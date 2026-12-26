@@ -1,5 +1,5 @@
 /** Native component registry. A schema type without an entry here fails the typecheck. */
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Component, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActionSheetIOS, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';
 import { ScreenStack, ScreenStackItem } from 'react-native-screens';
 import { Action, color, font, Icon, Section, size, space, type IconName } from './ui';
@@ -156,13 +156,13 @@ export function useScreens(root: UiNode | null, press: Press) {
 }
 
 /** Native push, pop and swipe back. The run screen's header stays in charge of the title. */
-export function Screens({ nav, press, bottom }: { nav: ReturnType<typeof useScreens>; press: Press; bottom: number }) {
+export function Screens({ nav, press, bottom, onError }: { nav: ReturnType<typeof useScreens>; press: Press; bottom: number; onError: (message: string) => void }) {
   return (
     <ScreenStack style={StyleSheet.absoluteFill}>
       {nav.screens.map((screen, i) => (
         <ScreenStackItem key={i} screenId={`screen-${i}`} activityState={2} stackPresentation="push" headerConfig={{ hidden: true }}
           style={StyleSheet.absoluteFill} onDismissed={(e) => nav.dismiss(i, e.nativeEvent.dismissCount)}>
-          <Scroll bottom={bottom}><Rendered node={screen} press={press} /></Scroll>
+          <Scroll bottom={bottom}><Boundary node={screen} onError={onError}><Rendered node={screen} press={press} /></Boundary></Scroll>
         </ScreenStackItem>
       ))}
     </ScreenStack>
@@ -177,6 +177,17 @@ export function Scroll({ children, bottom, overlay }: { children: ReactNode; bot
       {children}
     </ScrollView>
   );
+}
+
+/** A component that fails to draw shows a message instead of closing the app. The next render retries. */
+export class Boundary extends Component<{ node: UiNode; onError: (message: string) => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  componentDidCatch(error: Error) { this.props.onError(`Could not draw the screen: ${error.message}`); }
+  componentDidUpdate(before: { node: UiNode }) { if (this.state.failed && before.node !== this.props.node) this.setState({ failed: false }); }
+  render() {
+    return this.state.failed ? <Text style={[font.body, { color: color.danger }]}>This screen could not be drawn. See the console.</Text> : this.props.children;
+  }
 }
 
 const REGISTRY: Registry = {

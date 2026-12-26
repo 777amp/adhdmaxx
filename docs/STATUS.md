@@ -1,1 +1,1 @@
-0.27.0: F-09, F-11 written; device checks pending. No date picker or slider. Next: F-12.
+0.28.0: F-12, G-04 written; device checks pending (cursor behaviour in colored text). Section F done. Next: G-05.

@@ -67,6 +67,22 @@ export type UiNode =
   | { type: 'navigation'; onBack: string; children?: UiNode[] }
   | { type: 'screen'; title?: string; children?: UiNode[] };
 
+const distance = (a: string, b: string): number => {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1]! + 1, row[j]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length]!;
+};
+
+/** " (did you mean 'x'?)" for a near miss, else nothing. */
+function suggest(word: string, known: string[]): string {
+  const near = word.length <= 40 ? known.find((k) => distance(word.toLowerCase(), k.toLowerCase()) <= (k.length > 4 ? 2 : 1)) : undefined;
+  return near ? ` (did you mean '${near}'?)` : '';
+}
+
 /** Returns a clean copy of the tree, or throws naming the bad node. */
 export function parseUi(message: unknown): UiNode {
   const { version, root } = (message ?? {}) as { version?: unknown; root?: unknown };
@@ -78,16 +94,16 @@ export function parseUi(message: unknown): UiNode {
     if (depth > UI_LIMITS.depth) throw fail(`Deeper than ${UI_LIMITS.depth}`);
     if (++count > UI_LIMITS.nodes) throw fail(`More than ${UI_LIMITS.nodes} components`);
     const { type, children, ...props } = node as Record<string, unknown>;
-    if (typeof type !== 'string' || !Object.hasOwn(SCHEMA, type)) throw fail(`Unknown component '${String(type).slice(0, 40)}'`);
+    if (typeof type !== 'string' || !Object.hasOwn(SCHEMA, type)) throw fail(`Unknown component '${String(type).slice(0, 40)}'${suggest(String(type), Object.keys(SCHEMA))}`);
     if (type === 'navigation' && depth > 1) throw fail('navigation must be the root');
     if ((type === 'screen') !== (parent === 'navigation')) throw fail('navigation holds screens, and screens go only in navigation');
     if (type === 'navigation' && !(Array.isArray(children) && children.length > 0 && children.length <= 10)) throw fail('navigation needs 1 to 10 screens');
     const spec: { props: Record<string, Spec>; required: string[]; children: boolean } = SCHEMA[type as NodeType];
-    for (const key of spec.required) if (props[key] === undefined) throw fail(`${type} needs '${key}'`);
     for (const [key, value] of Object.entries(props)) {
-      if (!Object.hasOwn(spec.props, key)) throw fail(`${type} has no '${key.slice(0, 40)}'`);
+      if (!Object.hasOwn(spec.props, key)) throw fail(`${type} has no '${key.slice(0, 40)}'${suggest(key, Object.keys(spec.props))}`);
       if (!spec.props[key]!.ok(value)) throw fail(`${type}.${key} must be ${spec.props[key]!.expects}`);
     }
+    for (const key of spec.required) if (props[key] === undefined) throw fail(`${type} needs '${key}'`);
     if (children === undefined) return { type, ...props } as UiNode;
     if (!spec.children || !Array.isArray(children)) throw fail(`${type} cannot have these children`);
     return { type, ...props, children: children.map((child, i) => visit(child, `${path}.children[${i}]`, depth + 1, type)) } as UiNode;

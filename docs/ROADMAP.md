@@ -81,13 +81,13 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] F-09 Forms and input controls
 - [x] F-10 Reactive state and events
 - [x] F-11 Mini-app navigation
-- [ ] F-12 Renderer validation and diagnostics
+- [x] F-12 Renderer validation and diagnostics
 
 ## G. Integrated code editor
 - [x] G-01 Basic source editing
 - [x] G-02 Run and stop controls
 - [x] G-03 Console panel
-- [ ] G-04 Syntax highlighting
+- [x] G-04 Syntax highlighting
 - [ ] G-05 Line numbers and indentation
 - [ ] G-06 Undo and redo
 - [ ] G-07 Search and replace

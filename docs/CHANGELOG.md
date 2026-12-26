@@ -1,3 +1,8 @@
+## 0.28.0
+- F-12: "did you mean" errors, warnings, Inspect UI, draw failures contained, oversized trees rejected instead of hanging.
+- G-04: syntax colors for JS, TS, JSON, HTML and CSS.
+- New dependency: prismjs.
+
 ## 0.27.0
 - F-09: `input`, `toggle`, `stepper`, `picker`.
 - F-11: `navigation` and `screen` with native push, back button and swipe back.
