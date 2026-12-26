@@ -2,7 +2,7 @@ export const API_VERSION = 1;
 export type MiniApp = { id: string; name: string; code: string; storage: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[] };
 export type Request = { id: number; method: 'storage.get' | 'storage.set'; key: string; value?: unknown };
 export type Level = 'log' | 'warn' | 'error';
-export type Event = Request | { method: 'log'; level: Level; text: string } | { method: 'done' } | { method: 'error'; text: string; line?: number };
+export type Event = Request | { method: 'log'; level: Level; text: string } | { method: 'ping' } | { method: 'done'; result?: string } | { method: 'error'; text: string; name?: string; line?: number; file?: string };
 
 const MAX = 100_000;
 
@@ -61,12 +61,14 @@ export function parseEvent(raw: string): Event | null {
   if (raw.length > MAX) return null;
   try {
     const m = JSON.parse(raw);
-    if (m?.method === 'done') return { method: 'done' };
+    if (m?.method === 'ping') return { method: 'ping' };
+    if (m?.method === 'done') return { method: 'done', result: typeof m.result === 'string' ? m.result.slice(0, 2000) : undefined };
     if (m?.method === 'log' && typeof m.text === 'string') {
       return { method: 'log', level: m.level === 'warn' || m.level === 'error' ? m.level : 'log', text: m.text.slice(0, 2000) };
     }
     if (m?.method === 'error' && typeof m.text === 'string') {
-      return { method: 'error', text: m.text.slice(0, 2000), line: Number.isInteger(m.line) && m.line > 0 ? m.line : undefined };
+      const str = (v: unknown) => (typeof v === 'string' && v ? v.slice(0, 200) : undefined);
+      return { method: 'error', text: m.text.slice(0, 2000), name: str(m.name), file: str(m.file), line: Number.isInteger(m.line) && m.line > 0 ? m.line : undefined };
     }
     if ((m?.method === 'storage.get' || m?.method === 'storage.set') &&
       Number.isInteger(m.id) && typeof m.key === 'string' && m.key.length <= 200) {
@@ -84,6 +86,9 @@ export function guestHtml(code: string, files: Record<string, string> = {}): str
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>:root{color-scheme:light dark}body{font:17px -apple-system;margin:16px}button,input{font:inherit;min-height:44px;padding:0 16px}</style>
 <body><script>(()=>{
+for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebSocket', 'EventSource']) {
+  try { Object.defineProperty(window, k, { value: undefined }); } catch {}
+}
 const post = m => window.ReactNativeWebView.postMessage(JSON.stringify(m));
 const pending = new Map(); let next = 0;
 const call = (method, key, value) => new Promise((ok, no) => {
@@ -99,19 +104,44 @@ const host = Object.freeze({ version: ${API_VERSION}, files, storage: Object.fre
   get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }) });
 const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;
-const at = e => e && !e.host ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;
+const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;
 let base = -1;
 const fail = e => {
-  const line = base < 0 ? 0 : at(e) - base;
-  post({ method: 'error', text: String(e && e.message || e), line: line > 0 && line <= ${code.split('\n').length} ? line : undefined });
+  const file = e && e.file;
+  const line = base < 0 || file ? 0 : at(e) - base;
+  post({ method: 'error', name: e && e.name, file, text: String(e && e.message || e), line: line > 0 && line <= ${code.split('\n').length} ? line : undefined });
 };
 onerror = (m, u, l, c, e) => fail(e || m); onunhandledrejection = e => fail(e.reason);
-new run('host', 'console', 'throw new Error()')().catch(probe => {
+const text = v => { try { return typeof v === 'string' ? v : JSON.stringify(v); } catch { return String(v); } };
+const done = v => post({ method: 'done', result: v === undefined ? undefined : String(text(v)).slice(0, 2000) });
+const cache = new Map();
+const load = (from, request) => {
+  const parts = /^\\.\\.?\\//.test(request) ? from.split('/').slice(0, -1) : [];
+  for (const s of String(request).split('/')) s === '..' ? parts.pop() : s && s !== '.' && parts.push(s);
+  const base = parts.join('/');
+  const path = [base, base + '.js', base + '.json'].find(p => /\\.(js|json)$/i.test(p) && Object.hasOwn(files, p));
+  if (!path) throw new Error('Module not found: ' + request);
+  if (cache.has(path)) return cache.get(path).exports;
+  const module = { exports: {} };
+  cache.set(path, module);
+  try {
+    if (/\\.json$/i.test(path)) module.exports = JSON.parse(files[path]);
+    else new Function('require', 'module', 'exports', 'host', 'console', files[path] + '\\n//# sourceURL=' + path)(
+      r => load(path, r), module, module.exports, host, logger);
+  } catch (e) {
+    cache.delete(path);
+    if (e && typeof e === 'object' && !e.file) e.file = path;
+    throw e;
+  }
+  return module.exports;
+};
+const logger = { log: say('log'), warn: say('warn'), error: say('error') };
+setInterval(() => post({ method: 'ping' }), 1000);
+new run('host', 'console', 'require', 'throw new Error()')().catch(probe => {
   base = at(probe) - 1;
   try {
-    new run('host', 'console', ${source})(host, { log: say('log'), warn: say('warn'), error: say('error') })
-      .then(() => post({ method: 'done' }), fail);
-  } catch (e) { post({ method: 'error', text: String(e && e.message || e) }); }
+    new run('host', 'console', 'require', ${source})(host, logger, r => load('', r)).then(done, fail);
+  } catch (e) { post({ method: 'error', name: e && e.name, text: String(e && e.message || e) }); }
 });
 })()</script>`;
 }

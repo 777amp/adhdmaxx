@@ -1,3 +1,12 @@
+## 0.14.0
+Automated: typecheck passed; tests 11/11; iOS bundle exported.
+Device (pending):
+1. Add a.js `module.exports = 2`; main `return require('./a') + 1`: log "Result: 3".
+2. In a.js `null.x`: red "a.js: TypeError: ...".
+3. `const b = document.createElement('button'); b.textContent = 'hang'; b.onclick = () => { while (true) {} }; document.body.append(b)`: tap; stops within about 6 s.
+4. Leave a running app, or background the phone, then return: it restarts or shows Stopped.
+5. Counter still keeps its count; leave it idle 30 s: not stopped.
+
 ## 0.12.0
 Automated: typecheck passed; tests 10/10; iOS bundle exported.
 Device (pending):
