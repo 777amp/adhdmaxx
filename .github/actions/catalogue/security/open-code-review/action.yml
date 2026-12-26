@@ -1,0 +1,148 @@
+name: Open Code Review
+description: Audit a repository or folder using Alibaba OCR and your own model API key
+inputs:
+  provider:
+    description: Built-in provider (openrouter, openai, anthropic, deepseek, etc.)
+    default: openrouter
+  api-key:
+    description: API key for the selected provider (required for live scans)
+    required: false
+  model:
+    description: Exact model ID (OpenRouter default is deepseek/deepseek-v4.1-flash-1214)
+    required: false
+  folder:
+    description: Repository-relative folder; blank or dot scans the whole repository
+    default: '.'
+  effort:
+    description: Review effort when supported by the installed scan CLI (low, medium, high)
+    default: medium
+  token-budget:
+    description: Optional soft total token budget (0 or blank uses OCR default)
+    default: ''
+  exclude:
+    description: Comma-separated gitignore-style exclusions
+    default: ''
+  rule:
+    description: Optional repository-relative rule JSON file (overrides shared defaults)
+    default: ''
+  preview:
+    description: Enumerate eligible files without model calls
+    default: 'false'
+  version:
+    description: OCR npm package version or latest
+    default: '1.14.13'
+outputs:
+  report-artifact:
+    description: Uploaded artifact name when OCR produced a report
+    value: ${{ steps.scan.outputs.report-artifact }}
+runs:
+  using: composite
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: '22'
+    - name: Install OCR
+      shell: bash
+      env:
+        OCR_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        [[ "$OCR_VERSION" =~ ^(latest|[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?)$ ]] || { echo "Invalid OCR version"; exit 1; }
+        npm install --global --no-audit --no-fund "@alibaba-group/open-code-review@$OCR_VERSION"
+        ocr version
+    - name: Scan codebase
+      id: scan
+      shell: bash
+      env:
+        PROVIDER: ${{ inputs.provider }}
+        MODEL: ${{ inputs.model }}
+        API_KEY: ${{ inputs.api-key }}
+        FOLDER: ${{ inputs.folder }}
+        EFFORT: ${{ inputs.effort }}
+        BUDGET: ${{ inputs.token-budget }}
+        EXCLUDE: ${{ inputs.exclude }}
+        ACTION_DIR: ${{ github.action_path }}
+        RULE: ${{ inputs.rule }}
+        PREVIEW: ${{ inputs.preview }}
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_WORKSPACE"
+        root=$(git rev-parse --show-toplevel)
+        cd "$root"
+        case "$EFFORT" in low|medium|high) ;; *) echo "Invalid effort"; exit 1;; esac
+        case "$PREVIEW" in true|false) ;; *) echo "Invalid preview"; exit 1;; esac
+        scope=$(realpath -e -- "$root/${FOLDER:-.}") || { echo "::error::Scan folder does not exist"; exit 1; }
+        [[ -d "$scope" && ( "$scope" == "$root" || "$scope" == "$root/"* ) ]] || { echo "Invalid folder"; exit 1; }
+        report_dir=$(mktemp -d "$RUNNER_TEMP/ocr-report.XXXXXX")
+        echo "report-dir=$report_dir" >> "$GITHUB_OUTPUT"
+        export OCR_HOME=$(mktemp -d "$RUNNER_TEMP/ocr-home.XXXXXX")
+        chmod 700 "$OCR_HOME"
+        trap 'rm -rf -- "$OCR_HOME"' EXIT
+        # Shared defaults are lower priority than project and explicit --rule files.
+        install -m 600 "$ACTION_DIR/rule.json" "$OCR_HOME/rule.json"
+        args=(scan --format json --output "$report_dir/review.json")
+        if [[ "$scope" != "$root" ]]; then
+          relative=${scope#"$root/"}
+          [[ "$relative" != *,* ]] || { echo "Folder must not contain a comma"; exit 1; }
+          args+=(--path "$relative")
+        fi
+        if [[ -n "$RULE" ]]; then
+          rule_path=$(realpath -e -- "$root/$RULE") || { echo "::error::Custom rule file does not exist"; exit 1; }
+          [[ -f "$rule_path" && "$rule_path" == "$root/"* ]] || { echo "Invalid rule path"; exit 1; }
+          args+=(--rule "$rule_path")
+        fi
+        args+=(--exclude ".reviews/**${EXCLUDE:+,$EXCLUDE}")
+        if [[ -n "$BUDGET" ]]; then
+          [[ "$BUDGET" =~ ^[0-9]+$ ]] || { echo "Invalid token budget"; exit 1; }
+          budget=${BUDGET#"${BUDGET%%[!0]*}"}
+          if [[ -n "$budget" ]]; then args+=(--max-tokens-budget "$budget"); fi
+        fi
+        if [[ "$PREVIEW" == true ]]; then
+          args+=(--preview)
+        else
+          [[ "$PROVIDER" =~ ^[a-z][a-z0-9-]*$ ]] || { echo "::error::Invalid OCR provider"; exit 1; }
+          if [[ "$PROVIDER" == openrouter && -z "${MODEL//[[:space:]]/}" ]]; then
+            MODEL='deepseek/deepseek-v4.1-flash-1214'
+          fi
+          [[ -n "${MODEL//[[:space:]]/}" ]] || { echo "::error::Enter a model ID for the selected provider"; exit 1; }
+          [[ -n "${API_KEY//[[:space:]]/}" ]] || { echo "::error::Set the selected provider's API key secret for a live scan"; exit 1; }
+          scan_help=$(ocr scan --help)
+          if grep -Eq '^[[:space:]]+--effort([[:space:]]|=|$)' <<< "$scan_help"; then
+            args+=(--effort "$EFFORT")
+          elif [[ "$EFFORT" != medium ]]; then
+            echo "::warning::This OCR version does not support $EFFORT effort for full-file scans. Using native scan settings."
+          fi
+          # Store credentials only in the isolated temporary OCR home.
+          ocr config set provider "$PROVIDER"
+          if [[ "$PROVIDER" == kilo ]]; then
+            ocr config set custom_providers.kilo.url https://ai-gateway.kilo.ai/api/v1
+            ocr config set custom_providers.kilo.protocol openai
+            ocr config set custom_providers.kilo.model "$MODEL"
+            ocr config set custom_providers.kilo.api_key "$API_KEY" >/dev/null
+          else
+            ocr config set model "$MODEL"
+            ocr config set "providers.$PROVIDER.api_key" "$API_KEY" >/dev/null
+          fi
+          args+=(--provider "$PROVIDER" --model "$MODEL")
+        fi
+        unset API_KEY
+        marker=$(cat /proc/sys/kernel/random/uuid)
+        echo "::stop-commands::$marker"
+        set +e
+        ocr "${args[@]}" 2>&1 | tee "$report_dir/scan.log"
+        result=${PIPESTATUS[0]}
+        set -e
+        echo "::$marker::"
+        if [[ -s "$report_dir/review.json" ]]; then
+          python3 "$ACTION_DIR/render-report.py" "$report_dir" "$PREVIEW" "${FOLDER:-.}"
+          echo "report-artifact=open-code-review-$GITHUB_JOB-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+        fi
+        exit "$result"
+    - name: Upload OCR report
+      if: always() && steps.scan.outputs.report-dir != ''
+      uses: actions/upload-artifact@v7
+      with:
+        name: open-code-review-${{ github.job }}-${{ github.run_attempt }}
+        path: ${{ steps.scan.outputs.report-dir }}
+        if-no-files-found: warn

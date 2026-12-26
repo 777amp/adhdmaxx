@@ -1,5 +1,5 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
-export const RELEASE = '0.38.0';
+export const RELEASE = '0.38.1';
 
 import type { Workspace } from './workspaces';
 
