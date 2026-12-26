@@ -10,7 +10,7 @@ import { compile } from '../src/compile.ts';
 import { REFERENCE } from '../src/reference.ts';
 import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
-import { CONTROL_LABEL, keyboardOverlap } from '../src/layout.ts';
+import { CONTROL_LABEL, isRevealTap, keyboardOverlap, runChrome, trackTap } from '../src/layout.ts';
 import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
 import { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';
@@ -810,4 +810,21 @@ test('a template makes a clean copy under the same name', () => {
   const apps = [{ id: 't', name: 'Base', code: '1', storage: true, template: true, pinned: true, packageId: 'p' }];
   const made = fromTemplate(apps, 't', 'n')[1]!;
   assert.deepEqual([made.id, made.name, made.code, made.storage, made.pinned, made.template, made.packageId], ['n', 'Base', '1', false, false, undefined, undefined]);
+});
+
+test('a running app has no chrome unless chosen, revealed or broken', () => {
+  assert.deepEqual(runChrome({}), { header: false, tools: false, exit: false });
+  assert.deepEqual(runChrome({ topBar: true }), { header: true, tools: false, exit: false });
+  assert.deepEqual(runChrome({ dev: true, broken: true }), { header: true, tools: true, exit: false });
+  assert.equal(runChrome({ revealed: true }).exit, true);
+  assert.equal(runChrome({ broken: true }).exit, true);
+});
+
+test('only a short two-finger tap reveals the bar', () => {
+  const at = (timestamp: number, ...points: number[]) => ({ timestamp, touches: points.map((pageX) => ({ pageX, pageY: 0 })) });
+  const two = trackTap(trackTap(null, at(0, 10)), at(20, 10, 200));
+  assert.equal(isRevealTap(two, 150), true);
+  assert.equal(isRevealTap(two, 900), false);
+  assert.equal(isRevealTap(trackTap(null, at(0, 10)), 100), false);
+  assert.equal(isRevealTap(trackTap(trackTap(trackTap(null, at(0, 10)), at(50, 90)), at(60, 90, 200)), 100), false); // a scroll first
 });

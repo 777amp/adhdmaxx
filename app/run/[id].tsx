@@ -5,7 +5,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, Appearance, AppState, Dimensions, Platform, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
+import { ActionSheetIOS, Alert, Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { compilePlace, filterLogs, type Entry, type Filter, type Place } from '../../src/logs';
@@ -14,6 +14,7 @@ import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from
 import { deviceCall, type Native } from '../../src/device';
 import { createEvents } from '../../src/events';
 import { useKeyboardInset } from '../../src/keyboard';
+import { isRevealTap, runChrome, trackTap, type Tap } from '../../src/layout';
 import { Boundary, Rendered, Screens, Scroll, useScreens } from '../../src/render';
 import { outline, warnings } from '../../src/ui-diagnostics';
 import { parseUi, type UiNode } from '../../src/ui-schema';
@@ -62,7 +63,10 @@ const native: Native = {
 
 export default function Run() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
+  const [revealed, setRevealed] = useState(false);
+  const tap = useRef<Tap | null>(null);
+  const paused = useRef(false);
   const { height } = useWindowDimensions();
   const web = useRef<WebView<object>>(null);
   const keyboard = useKeyboardInset();
@@ -102,6 +106,10 @@ export default function Run() {
   const warned = useRef(new Set<string>());
   const restart = () => { warned.current.clear(); cancel(); busy.current = 0; setWaiting(0); setUi(null); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
   const stop = (reason?: string) => { cancel(); current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };
+  // Running from the editor counts as development.
+  const dev = !!app?.devMode || from === 'edit';
+  const statusRef = useRef(status), devRef = useRef(dev);
+  statusRef.current = status; devRef.current = dev;
   const built = useMemo(() => {
     if (!app) return;
     try {
@@ -112,12 +120,17 @@ export default function Run() {
   useEffect(() => { if (built?.error) { setStatus('Failed'); log(built.error, 'error', compilePlace(built.error)); } }, [built, run]);
   useFocusEffect(useCallback(() => {
     let left = false;
+    setRevealed(false);
     load().then((l) => { if (!left) { const found = l.apps.find((a) => a.id === id); setOff(!!found?.disabled); setApp(found && !found.disabled ? found : null); restart(); } }, (e) => log(String(e), 'error'));
     // Leaving the screen ends the guest: unmounting the WebView drops its timers and requests.
     return () => { left = true; cancel(); current.current += 1; setApp(undefined); };
   }, [id]));
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'background') stop('Stopped in background'); });
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') { paused.current = statusRef.current === 'Running' || statusRef.current === 'Done'; stop('Stopped in background'); }
+      // As its own app, it simply starts again when you come back.
+      else if (s === 'active' && paused.current && !devRef.current) { paused.current = false; restart(); }
+    });
     return () => sub.remove();
   }, []);
   // Once the guest has pinged, 5 s of silence means its thread is stuck.
@@ -192,19 +205,35 @@ export default function Run() {
     }
   };
 
+  const broken = status === 'Failed' || status === 'Stopped';
+  const chrome = app === undefined ? { header: false, tools: false, exit: false }
+    : runChrome({ dev: dev || app === null, topBar: app?.topBar, revealed, broken, navigation: ui?.type === 'navigation' && status !== 'Stopped' });
+  // Native touches arrive even while the guest is frozen.
+  const touch = (e: GestureResponderEvent) => { tap.current = trackTap(tap.current, e.nativeEvent); };
+  const lift = (e: GestureResponderEvent) => {
+    if (e.nativeEvent.touches.length) return;
+    if (!dev && isRevealTap(tap.current, e.nativeEvent.timestamp)) setRevealed((v) => !v);
+    tap.current = null;
+  };
+  const stopOrRestart = broken
+    ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} />
+    : <Action title="Stop" icon="stop.fill" danger onPress={() => stop()} />;
+
   return (
-    <View ref={keyboard.ref} style={{ flex: 1, backgroundColor: color.bg, paddingBottom: keyboard.inset }}>
-      <Stack.Screen options={{ title: (status !== 'Stopped' && nav.title) || app?.name || '', headerTransparent: false,
+    <View ref={keyboard.ref} onTouchStart={touch} onTouchMove={touch} onTouchEnd={lift} onTouchCancel={lift}
+      style={{ flex: 1, backgroundColor: color.bg, paddingBottom: keyboard.inset, paddingTop: chrome.header ? 0 : top }}>
+      <Stack.Screen options={{ headerShown: chrome.header, title: (status !== 'Stopped' && nav.title) || app?.name || '', headerTransparent: false,
         // While a mini-app screen is pushed, back and swipe belong to it, not to the app list.
-        gestureEnabled: !nested, headerBackVisible: !nested,
-        headerLeft: nested ? () => <Action title="Back" icon="chevron.left" onPress={nav.back} /> : undefined,
-        headerRight: () => <View style={{ flexDirection: 'row' }}>
-        {ui && status !== 'Stopped' ? <Action title="Inspect UI" icon="list.bullet.indent" onPress={() => log(outline(ui))} /> : null}
-        {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
-        {status === 'Stopped' || status === 'Failed'
-          ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} />
-          : <Action title="Stop" icon="stop.fill" danger onPress={() => stop()} />}
-      </View> }} />
+        gestureEnabled: !nested, headerBackVisible: !nested && (chrome.tools || !!app?.topBar),
+        headerLeft: nested ? () => <View style={{ flexDirection: 'row' }}>
+          {chrome.exit ? <Action title="Exit app" icon="xmark" onPress={() => router.back()} /> : null}
+          <Action title="Back" icon="chevron.left" onPress={nav.back} />
+        </View> : chrome.exit && !app?.topBar ? () => <Action title="Exit app" icon="xmark" onPress={() => router.back()} /> : undefined,
+        headerRight: chrome.tools ? () => <View style={{ flexDirection: 'row' }}>
+          {ui && status !== 'Stopped' ? <Action title="Inspect UI" icon="list.bullet.indent" onPress={() => log(outline(ui))} /> : null}
+          {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
+          {stopOrRestart}
+        </View> : chrome.exit ? () => stopOrRestart : undefined }} />
       {app === null && <State message={off ? 'Deactivated. Hold it in the launcher and choose Activate.' : 'Mini-app not found'} />}
       {built?.html && status !== 'Stopped' && (
         <View style={{ flex: 1 }}>
@@ -219,12 +248,12 @@ export default function Run() {
               onContentProcessDidTerminate={() => stop('Guest process ended')}
               style={{ flex: 1, backgroundColor: 'transparent' }} />
           </View>
-          {ui?.type === 'navigation' ? <Screens nav={nav} press={press} bottom={logs.length ? 0 : bottom} onError={(m) => log(m, 'error')} /> : ui ? (
-            <Scroll overlay bottom={logs.length ? 0 : bottom}><Boundary node={ui} onError={(m) => log(m, 'error')}><Rendered node={ui} press={press} /></Boundary></Scroll>
+          {ui?.type === 'navigation' ? <Screens nav={nav} press={press} bottom={broken || (dev && logs.length) ? 0 : bottom} onError={(m) => log(m, 'error')} /> : ui ? (
+            <Scroll overlay bottom={broken || (dev && logs.length) ? 0 : bottom}><Boundary node={ui} onError={(m) => log(m, 'error')}><Rendered node={ui} press={press} /></Boundary></Scroll>
           ) : null}
         </View>
       )}
-      {keyboard.inset === 0 && (logs.length > 0 || status === 'Failed' || status === 'Stopped') && <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }}
+      {keyboard.inset === 0 && (broken || (dev && logs.length > 0)) && <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }}
         contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch }}>
           <Icon size={16} tint={status === 'Failed' ? color.danger : color.dim}

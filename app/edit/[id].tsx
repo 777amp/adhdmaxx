@@ -164,6 +164,10 @@ export default function Edit() {
               value={tags ?? app.tags?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}
               onChangeText={(text) => { setTags(text); save({ tags: [...new Set(text.split(',').map((t) => t.trim()).filter(Boolean))].slice(0, 10) }); }} />
           </Section>
+          <Section title="Display">
+            <Row label="Development mode"><Switch accessibilityLabel="Development mode" value={!!app.devMode} onValueChange={(devMode) => save({ devMode })} /></Row>
+            <Row label="Top bar"><Switch accessibilityLabel="Top bar" value={!!app.topBar} onValueChange={(topBar) => save({ topBar })} /></Row>
+          </Section>
           <Section title="Permissions">
             <Row label="Allow storage"><Switch accessibilityLabel="Allow storage" value={app.storage} onValueChange={(storage) => save({ storage })} /></Row>
             <Row label="Allow secrets"><Switch accessibilityLabel="Allow secrets" value={!!app.secrets} onValueChange={(secrets) => save({ secrets })} /></Row>

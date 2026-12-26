@@ -1,3 +1,8 @@
+## 0.37.0
+- Mini-apps run full screen. Per app: Development mode (bar, tools, console) and Top bar.
+- A two-finger tap, a failure or a freeze brings up the bar with Exit.
+- Apps opened full screen restart after returning from the background.
+
 ## 0.36.1
 - Patch fix: includes the 0.35.1 files that 0.36.0 assumed were already applied.
 

@@ -1,3 +1,7 @@
+## 0.37.0
+Automated: typecheck and npm test passed; iOS bundle exported. The two-finger tap over the web view is not verified on a device.
+Device (pending): Settings > Testing, checks 1-3.
+
 ## 0.36.0
 Automated: typecheck and npm test passed; iOS bundle exported. Row alignment not verified on a device.
 Device (pending): Settings > Testing, checks 1-2.

@@ -82,7 +82,7 @@ export default function Home() {
     setGroup(''); setReordering(false);
     if (missing.length) Alert.alert('Some apps are not installed', missing.join(', '));
   };
-  const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack>) => {
+  const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack> & { devMode?: boolean }) => {
     const id = newId();
     setLib(await update((l) => join({ ...l, apps: [...l.apps, { ...pack, id, storage: false }] }, id)));
     router.push(`/edit/${id}`);
@@ -112,10 +112,10 @@ export default function Home() {
     ActionSheetIOS.showActionSheetWithOptions(
       { options: ['Cancel', 'New script', 'From template', 'Import file', 'WASM test'], cancelButtonIndex: 0 },
       (i) => {
-        if (i === 1) add({ name: 'Untitled', code: "console.log('Hello');" }).catch(fail);
+        if (i === 1) add({ name: 'Untitled', code: "console.log('Hello');", devMode: true }).catch(fail);
         if (i === 2) pickTemplate();
         if (i === 3) importFile().catch(importFailed);
-        if (i === 4) add({ name: 'WASM test', code: WASM_SAMPLE }).catch(fail);
+        if (i === 4) add({ name: 'WASM test', code: WASM_SAMPLE, devMode: true }).catch(fail);
       },
     );
   const duplicate = (id: string) => {

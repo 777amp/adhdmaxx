@@ -27,3 +27,4 @@ UI handlers live in the guest; native controls send back only an id (`window.__u
 - `src/install.ts` validates a picked file before install; `src/integrity.ts` checks SHA-256 per file (corruption and edits, not authorship).
 - Package identity is manifest `id` (`MiniApp.packageId`). `src/install.ts` holds update and rollback rules, `src/install-flow.ts` the prompts. One previous release is kept; data is not versioned.
 - `src/sdk-modules.ts` holds the built-in guest modules as source, embedded in the guest document; packaged files of the same name win. Templates are mini-apps flagged `template`; `examples/` holds importable packages.
+- `runChrome` and `trackTap` in `src/layout.ts` decide the run screen bar. The tap is read by React Native, outside the guest.
