@@ -1,6 +1,6 @@
 # Roadmap
 - [x] 1 Lockfile committed
-- [ ] 2 Device: Expo Go startup over Jericho/Tailscale
+- [x] 2 Device: Expo Go startup over Jericho/Tailscale
 - [x] 3 Mini-app launcher (list/grid)
 - [x] 4 Sandboxed JS guest, narrow bridge
 - [x] 5 Persistence, storage permission

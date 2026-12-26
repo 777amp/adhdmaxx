@@ -1,3 +1,11 @@
+## 0.2.3
+Device checks, additionally:
+7. Code `for (let i = 0; i < 100; i++) console.log(i)`, Run: "Stopped", "Too many messages".
+8. Code `for (let i = 0; i < 11; i++) await host.storage.set("k" + i, "x".repeat(99000))` with Allow storage on: "Storage quota exceeded".
+
+## 0.2.2
+User report: app runs on device (0.2.1). Header overlap fix and checks below not yet verified.
+
 ## 0.2.0
 Automated: `npm test` (result in CHANGELOG). Typecheck: not run (no node_modules/network in build sandbox).
 Device (pending):

@@ -1,2 +1,11 @@
+## 0.2.3
+CSP base-uri/form-action, message rate limit, storage quota.
+
+## 0.2.2
+Runner: content no longer under header; console hidden when empty.
+
+## 0.2.1
+Fix 5 type errors (FlatList slots, WebView generic).
+
 ## 0.2.0
 Launcher, editor, WebView runtime (host API v1), storage permission. `npm test` 2/2.

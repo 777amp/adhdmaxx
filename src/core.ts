@@ -5,6 +5,17 @@ export type Event = Request | { method: 'log'; text: string } | { method: 'done'
 
 const MAX = 100_000;
 
+/** Allows `max` messages per one-second window. */
+export function limiter(max = 50) {
+  let start = 0, count = 0;
+  return (now: number) => {
+    if (now - start >= 1000) { start = now; count = 0; }
+    return ++count <= max;
+  };
+}
+
+export const QUOTA = 1_000_000;
+
 /** Guest messages are untrusted: anything off-contract is dropped. */
 export function parseEvent(raw: string): Event | null {
   if (raw.length > MAX) return null;
@@ -25,7 +36,7 @@ export function parseEvent(raw: string): Event | null {
 export function guestHtml(code: string): string {
   const source = JSON.stringify(code).replace(/</g, '\\u003c');
   return `<!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>:root{color-scheme:light dark}body{font:17px -apple-system;margin:16px}button,input{font:inherit;min-height:44px;padding:0 16px}</style>
 <body><script>(()=>{

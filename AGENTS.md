@@ -42,3 +42,10 @@ Report affected files, actual checks, what remains untested and blockers. No inv
 
 ## Delivery Docs
 Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALIDATION,ARCHITECTURE,CHANGELOG,POTENTIAL}.md and give exact device test steps.
+
+## Patch Delivery
+- Before any work, read docs/STATUS.md and docs/ROADMAP.md.
+- Ship changes as adhdmaxx-X.Y.Z-patch.zip: changed files only, repo-relative paths, with exact unzip, apply and check commands.
+- Version-bump every change. Never ship package.json, the lockfile or app.json whole.
+- docs/ROADMAP.md is the permanent master roadmap: never replace or rewrite it; only tick supported items or append.
+- PLAN.md holds only the current batch. Update docs/STATUS.md and docs/CHANGELOG.md in every patch.

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { MiniApp } from './core';
+import { QUOTA, type MiniApp } from './core';
 
 export type Library = { apps: MiniApp[]; grid: boolean };
 
@@ -44,7 +44,9 @@ export const getData = (app: string, key: string) =>
 export const setData = (app: string, key: string, value: unknown) =>
   serial(async () => {
     const data = await read<Record<string, unknown>>(`data:${app}`, {});
-    await write(`data:${app}`, { ...data, [key]: value });
+    const next = { ...data, [key]: value };
+    if (JSON.stringify(next).length > QUOTA) throw new Error('Storage quota exceeded');
+    await write(`data:${app}`, next);
   });
 export const remove = async (id: string) => {
   await update((l) => ({ ...l, apps: l.apps.filter((a) => a.id !== id) }));

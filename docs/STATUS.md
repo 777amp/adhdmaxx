@@ -1,1 +1,1 @@
-0.2.0: roadmap 3–5 written, not yet typechecked or device-tested. Next: verify on device (2), then 6–7.
+0.2.3: MVP (Phase 2) runs in Expo Go; runner audited by code review and hardened. Pending: VALIDATION device checks 2-8. Next: close Phase 2, then Phase 3 design system tokens and states.

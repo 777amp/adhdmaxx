@@ -1,2 +1,1 @@
 - Share-sheet import of scripts.
-- Per-app storage quota.

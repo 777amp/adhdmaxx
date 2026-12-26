@@ -30,8 +30,8 @@ export default function Home() {
         data={lib?.apps}
         keyExtractor={(a) => a.id}
         contentInsetAdjustmentBehavior="automatic"
-        ListHeaderComponent={error ? <Text style={{ color: color.danger, padding: space.m }}>{error}</Text> : null}
-        ListEmptyComponent={lib ? <Text style={{ color: color.dim, padding: space.m }}>No mini-apps</Text> : error ? null : <ActivityIndicator />}
+        ListHeaderComponent={error ? <Text style={{ color: color.danger, padding: space.m }}>{error}</Text> : undefined}
+        ListEmptyComponent={lib ? <Text style={{ color: color.dim, padding: space.m }}>No mini-apps</Text> : error ? undefined : <ActivityIndicator />}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" accessibilityHint="Runs the app. Hold to edit."
             onPress={() => router.push(`/run/${item.id}`)} onLongPress={() => router.push(`/edit/${item.id}`)}
