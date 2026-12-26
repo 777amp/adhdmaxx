@@ -3,9 +3,10 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, Share, Switch, View } from 'react-native';
 import { Chips, IconPicker, Squircle } from '../src/launcher';
+import { pickImage } from '../src/pick-image';
 import { load, update, type Library } from '../src/store';
 import { Action, Field, Row, Section, space, State } from '../src/ui';
-import { exportWorkspace, HOME, LAYOUTS, removeWorkspace, saveWorkspace, workspaces, type Workspace } from '../src/workspaces';
+import { ACCENTS, exportWorkspace, HOME, LAYOUTS, removeWorkspace, saveWorkspace, workspaces, type Workspace } from '../src/workspaces';
 
 export default function WorkspaceSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,8 +49,13 @@ export default function WorkspaceSettings() {
           <Row label="App names"><Switch accessibilityLabel="App names" value={!w.hideNames} onValueChange={(on) => save({ hideNames: !on })} /></Row>
           <Row label="Sort by name"><Switch accessibilityLabel="Sort by name" value={!!w.byName} onValueChange={(byName) => save({ byName })} /></Row>
         </Section>
+        <Section title="Background">
+          <Chips options={{ none: 'None', ...ACCENTS }} value={w.background?.startsWith('data:') ? ('photo' as 'none') : ((w.background ?? 'none') as 'none')} onPick={(k) => save({ background: k === 'none' ? undefined : k })} />
+          <Action title="Choose background photo" onPress={() => { pickImage(1000).then((background) => { if (background) save({ background }); }, fail); }} />
+        </Section>
         <Section title="Workspace icon">
-          <IconPicker icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} onPick={({ icon, tint }) => save(icon ? { icon } : { accent: tint })} />
+          <IconPicker icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} onPick={({ icon, tint }) => save(icon ? { icon } : { accent: tint })}
+            onPhoto={() => { pickImage(180, true).then((icon) => { if (icon) save({ icon }); }, fail); }} />
         </Section>
         {w.apps && <Section title="Apps in this workspace">
           {lib!.apps.map((a) => (

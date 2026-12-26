@@ -15,6 +15,7 @@ import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
 import { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';
 import { CDN, collect, urlFor } from '../src/npm.ts';
+import { launcherCall } from '../src/launcher-sdk.ts';
 import { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';
 import { compilePlace, filterLogs } from '../src/logs.ts';
 import { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
@@ -46,7 +47,7 @@ test('limiter caps a burst and resets', () => {
 
 test('a copy gets a new id and no storage permission', () => {
   const [, copy] = copyApp([{ id: 'a', name: 'A', code: '1', storage: true }], 'a', 'b');
-  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false });
+  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false, launcher: false });
 });
 
 test('search filters and sort leaves the stored order alone', () => {
@@ -840,4 +841,12 @@ test('npm packages are fetched once each and linked by URL', async () => {
   const pages: Record<string, string> = { [urlFor('x')]: "export * from '/x.mjs';", [`${CDN}/x.mjs`]: 'export const a = 1;' };
   const out = await collect("require('x'); require('x'); require('sdk/ui')", {}, async (u) => pages[u]!);
   assert.deepEqual([Object.keys(out.mods).length, Object.keys(out.alias)], [2, ['x']]);
+});
+
+test('host.launcher changes the workspace and icons, refusing bad values', () => {
+  const lib = { apps: [{ id: 'a', name: 'A', code: '', storage: false }] };
+  const set = launcherCall(lib, 'launcher.set', '', { color: 'pink', background: 'teal' }).lib;
+  assert.equal((launcherCall(set, 'launcher.get', '', null).result as any).workspace.background, 'teal');
+  assert.equal(launcherCall(lib, 'launcher.app', 'A', { icon: '🎨' }).lib.apps[0]!.icon, '🎨');
+  assert.throws(() => launcherCall(lib, 'launcher.set', '', { color: 'nope' }), /color/);
 });

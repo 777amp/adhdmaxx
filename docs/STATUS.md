@@ -1,1 +1,1 @@
-0.39.0: React, npm imports, folder sync; typecheck, tests and device checks pending.
+0.40.1: launcher SDK, custom icons and backgrounds; typecheck, tests and device checks pending.

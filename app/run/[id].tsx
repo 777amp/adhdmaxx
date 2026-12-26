@@ -20,9 +20,10 @@ import { isRevealTap, runChrome, trackTap, type Tap } from '../../src/layout';
 import { Boundary, Rendered, Screens, Scroll, useScreens } from '../../src/render';
 import { outline, warnings } from '../../src/ui-diagnostics';
 import { parseUi, type UiNode } from '../../src/ui-schema';
+import { launcherCall } from '../../src/launcher-sdk';
 import { netFetch } from '../../src/net';
 import { notifyCall } from '../../src/notify';
-import { fsCall, getData, load, secrets, setData } from '../../src/store';
+import { fsCall, getData, load, secrets, setData, update } from '../../src/store';
 import { currentLocation, notifier, sources } from '../../src/system';
 import { Action, color, font, Icon, size, space, State } from '../../src/ui';
 
@@ -193,6 +194,11 @@ export default function Run() {
         requests.current.add(abort);
         try { reply(true, await netFetch(m.key, m.value, app.hosts ?? [], fetch, abort)); }
         finally { requests.current.delete(abort); }
+      }
+      else if (m.method.startsWith('launcher.')) {
+        let result: unknown = null;
+        await update((l) => { const r = launcherCall(l, m.method, m.key, m.value); result = r.result; return r.lib; });
+        reply(true, result);
       }
       else if (m.method.startsWith('notify.')) reply(true, await notifyCall(notifier, app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('events.')) {

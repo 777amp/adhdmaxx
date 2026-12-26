@@ -6,7 +6,7 @@ export const SYMBOLS = ['curlybraces', 'house.fill', 'star.fill', 'heart.fill', 
 export type Layout = keyof typeof LAYOUTS;
 export type Accent = keyof typeof ACCENTS;
 /** `apps` is the collection; Home has none and shows everything. `wide` marks full-width dashboard tiles. */
-export type Workspace = { id: string; name: string; apps?: string[]; order?: string[]; wide?: string[]; layout?: Layout; byName?: boolean; accent?: Accent; icon?: string; shape?: 'circle'; hideNames?: boolean };
+export type Workspace = { id: string; name: string; apps?: string[]; order?: string[]; wide?: string[]; layout?: Layout; byName?: boolean; accent?: Accent; icon?: string; shape?: 'circle'; hideNames?: boolean; background?: string };
 type Stored = { workspaces?: Workspace[]; active?: string; grid?: boolean; byName?: boolean };
 
 export const HOME = 'home';
@@ -85,7 +85,7 @@ type Ref = { id: string; name: string; wide?: boolean };
 /** Settings and app references in launcher order. App code is not included. */
 export function exportWorkspace(w: Workspace, apps: MiniApp[]): string {
   const refs: Ref[] = arrange(members(apps, w), w).map((a) => ({ id: a.id, name: a.name, ...(w.wide?.includes(a.id) && { wide: true }) }));
-  return JSON.stringify({ adhdmaxxWorkspace: 1, name: w.name, layout: w.layout, accent: w.accent, byName: w.byName, icon: w.icon, shape: w.shape, hideNames: w.hideNames, apps: refs }, null, 2);
+  return JSON.stringify({ adhdmaxxWorkspace: 1, name: w.name, layout: w.layout, accent: w.accent, byName: w.byName, icon: w.icon?.startsWith('data:') ? undefined : w.icon, shape: w.shape, hideNames: w.hideNames, apps: refs }, null, 2);
 }
 
 /** Adds a new workspace and opens it. Apps match by id, then by name. */
