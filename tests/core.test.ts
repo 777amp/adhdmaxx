@@ -14,7 +14,7 @@ import { CONTROL_LABEL, isRevealTap, keyboardOverlap, runChrome, trackTap } from
 import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
 import { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';
-import { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair } from '../src/workspaces.ts';
+import { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';
 import { compilePlace, filterLogs } from '../src/logs.ts';
 import { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
 import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
@@ -827,4 +827,10 @@ test('only a short two-finger tap reveals the bar', () => {
   assert.equal(isRevealTap(two, 900), false);
   assert.equal(isRevealTap(trackTap(null, at(0, 10)), 100), false);
   assert.equal(isRevealTap(trackTap(trackTap(trackTap(null, at(0, 10)), at(50, 90)), at(60, 90, 200)), 100), false); // a scroll first
+});
+
+test('launcher tiles gather folders where their first app sits', () => {
+  const list = [{ id: 'a' }, { id: 'b', folder: 'F' }, { id: 'c' }, { id: 'd', folder: 'F' }];
+  assert.deepEqual(tiles(list, true).map((e) => [e.id, e.apps.length]), [['a', 1], ['folder:F', 2], ['c', 1]]);
+  assert.equal(tiles(list, false).length, 4);
 });

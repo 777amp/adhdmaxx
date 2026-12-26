@@ -1,10 +1,11 @@
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, Pressable, ScrollView, Share, Switch } from 'react-native';
+import { Alert, ScrollView, Share, Switch, View } from 'react-native';
+import { Chips, IconPicker, Squircle } from '../src/launcher';
 import { load, update, type Library } from '../src/store';
 import { Action, Field, Row, Section, space, State } from '../src/ui';
-import { ACCENTS, exportWorkspace, HOME, LAYOUTS, removeWorkspace, saveWorkspace, workspaces, type Workspace } from '../src/workspaces';
+import { exportWorkspace, HOME, LAYOUTS, removeWorkspace, saveWorkspace, workspaces, type Workspace } from '../src/workspaces';
 
 export default function WorkspaceSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -19,10 +20,6 @@ export default function WorkspaceSettings() {
       const current = workspaces(l).find((x) => x.id === id);
       return current ? saveWorkspace(l, { ...current, ...patch }) : l;
     }).then(setLib, fail);
-  };
-  const pick = <K extends string>(title: string, options: Record<K, string>, choose: (key: K) => void) => {
-    const keys = Object.keys(options) as K[];
-    ActionSheetIOS.showActionSheetWithOptions({ title, options: ['Cancel', ...keys.map((k) => options[k])], cancelButtonIndex: 0 }, (i) => { if (i) choose(keys[i - 1]!); });
   };
   const share = async () => {
     const out = new File(Paths.cache, `${w!.name.replace(/[^\w .-]/g, '_')}.workspace.json`);
@@ -44,14 +41,15 @@ export default function WorkspaceSettings() {
       {w && <>
         {w.id !== HOME && <Field accessibilityLabel="Name" value={name ?? w.name} maxLength={30}
           onChangeText={(text) => { setName(text); if (text.trim()) save({ name: text.trim() }); }} />}
-        <Section title="Appearance">
-          <Pressable accessibilityRole="button" onPress={() => pick('Layout', LAYOUTS, (layout) => save({ layout }))}>
-            <Row label="Layout" value={LAYOUTS[w.layout ?? 'list']} />
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => pick('Color', ACCENTS, (accent) => save({ accent }))}>
-            <Row label="Color" value={ACCENTS[w.accent ?? 'blue']} />
-          </Pressable>
+        <View style={{ alignItems: 'center' }}><Squircle icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} side={72} circle={w.shape === 'circle'} /></View>
+        <Section title="Layout">
+          <Chips options={LAYOUTS} value={w.layout ?? 'list'} onPick={(layout) => save({ layout })} />
+          <Chips options={{ square: 'Squircle', circle: 'Circle' }} value={w.shape ?? 'square'} onPick={(k) => save({ shape: k === 'circle' ? 'circle' : undefined })} />
+          <Row label="App names"><Switch accessibilityLabel="App names" value={!w.hideNames} onValueChange={(on) => save({ hideNames: !on })} /></Row>
           <Row label="Sort by name"><Switch accessibilityLabel="Sort by name" value={!!w.byName} onValueChange={(byName) => save({ byName })} /></Row>
+        </Section>
+        <Section title="Workspace icon">
+          <IconPicker icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} onPick={({ icon, tint }) => save(icon ? { icon } : { accent: tint })} />
         </Section>
         {w.apps && <Section title="Apps in this workspace">
           {lib!.apps.map((a) => (

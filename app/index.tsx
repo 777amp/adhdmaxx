@@ -1,8 +1,8 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, FlatList, PlatformColor, Share, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, FlatList, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { copyApp, fromTemplate, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
 import { inspect, rollback, versionName } from '../src/install';
 import { installPicked } from '../src/install-flow';
@@ -11,13 +11,11 @@ import { notifier } from '../src/system';
 import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
-import { Action, Item, Row, size, space, State, useGrid } from '../src/ui';
-import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, members, moved, rows, saveWorkspace, workspaces, type Accent, type Workspace } from '../src/workspaces';
+import { AppIcon, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile } from '../src/launcher';
+import { Action, color, Icon, Row, size, space, State, useGrid } from '../src/ui';
+import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, LAYOUTS, members, moved, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
 
-const ACCENT: Record<Accent, ReturnType<typeof PlatformColor>> = {
-  blue: PlatformColor('systemBlue'), purple: PlatformColor('systemPurple'), pink: PlatformColor('systemPink'),
-  orange: PlatformColor('systemOrange'), green: PlatformColor('systemGreen'),
-};
+type Panel = { type: 'spaces' | 'add' | 'templates' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };
 
 export default function Home() {
   const [lib, setLib] = useState<Library>();
@@ -25,6 +23,8 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
   const [reordering, setReordering] = useState(false);
+  const [panel, setPanel] = useState<Panel>();
+  const pending = useRef<() => void>(undefined);
   const ws = lib ? activeWorkspace(lib) : undefined;
   const inside = lib && ws ? members(lib.apps, ws) : [];
   const all = groups(inside);
@@ -35,8 +35,15 @@ export default function Home() {
   const shown = ws ? arrange(visibleApps(inside, query, false, active), ws) : [];
   const canReorder = !!ws && !ws.byName && !query && !active && shown.length > 1;
   const sorting = reordering && canReorder;
-  const columns = !grid || sorting ? 1 : layout === 'compact' ? 3 : 2;
-  const lines = rows(shown, columns, layout === 'dashboard' && !sorting ? ws?.wide : []);
+  const icons = grid && !sorting;
+  const columns = !icons ? 1 : layout === 'compact' ? 5 : 4;
+  const side = layout === 'compact' ? 50 : 62;
+  const circle = ws?.shape === 'circle';
+  const wide = layout === 'dashboard' && icons ? ws?.wide ?? [] : [];
+  const lines = rows(tiles(shown, !sorting && !query && !active), columns, wide);
+  const flush = () => { const job = pending.current; pending.current = undefined; job?.(); };
+  /** Closes the popup first: iOS cannot present over a closing modal. */
+  const close = (job?: () => void) => { pending.current = job; setPanel(undefined); if (job) setTimeout(flush, 600); };
   const fail = (e: unknown) => setError(String(e));
   const refresh = useCallback(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, []);
   useFocusEffect(refresh);
@@ -62,16 +69,6 @@ export default function Home() {
       update((l) => ({ ...saveWorkspace(l, { id, name: name.trim(), apps: [], layout: 'list' }), active: id }))
         .then((l) => { setLib(l); router.push(`/workspace?id=${id}`); }, (e) => Alert.alert('Not created', e instanceof Error ? e.message : String(e)));
     });
-  const pickWorkspace = () => {
-    const list = workspaces(lib!);
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Workspaces', options: ['Cancel', ...list.map((w) => w.name), 'New workspace', 'Import workspace', 'Workspace settings'], cancelButtonIndex: 0 }, (i) => {
-      if (!i) return;
-      if (i <= list.length) open(list[i - 1]!.id);
-      else if (i === list.length + 1) createWorkspace();
-      else if (i === list.length + 2) importSpace().catch((e) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e)));
-      else router.push(`/workspace?id=${ws!.id}`);
-    });
-  };
   const importSpace = async () => {
     const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];
     if (!file) return;
@@ -98,26 +95,11 @@ export default function Home() {
     router.push(`/edit/${done.app.id}`);
   };
   const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
-  const pickTemplate = () => {
-    const list = lib!.apps.filter((x) => x.template);
-    if (!list.length) return Alert.alert('No templates yet', 'Hold a mini-app and choose Use as template.');
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Templates', options: ['Cancel', ...list.map((t) => t.name)], cancelButtonIndex: 0 }, (i) => {
-      if (!i) return;
-      const next = newId();
-      update((l) => join({ ...l, apps: fromTemplate(l.apps, list[i - 1]!.id, next) }, next))
-        .then((l) => { setLib(l); router.push(`/edit/${next}`); }, fail);
-    });
+  const fromOne = (id: string) => {
+    const next = newId();
+    update((l) => join({ ...l, apps: fromTemplate(l.apps, id, next) }, next))
+      .then((l) => { setLib(l); router.push(`/edit/${next}`); }, fail);
   };
-  const create = () =>
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options: ['Cancel', 'New script', 'From template', 'Import file', 'WASM test'], cancelButtonIndex: 0 },
-      (i) => {
-        if (i === 1) add({ name: 'Untitled', code: "console.log('Hello');", devMode: true }).catch(fail);
-        if (i === 2) pickTemplate();
-        if (i === 3) importFile().catch(importFailed);
-        if (i === 4) add({ name: 'WASM test', code: WASM_SAMPLE, devMode: true }).catch(fail);
-      },
-    );
   const duplicate = (id: string) => {
     const next = newId();
     update((l) => join({ ...l, apps: copyApp(l.apps, id, next) }, next)).then(setLib, fail);
@@ -141,10 +123,6 @@ export default function Home() {
     out.write(zipApp({ ...app, packageId: app.packageId ?? app.id }));
     await Share.share({ url: out.uri });
   };
-  const pickGroup = () =>
-    ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'All', ...all], cancelButtonIndex: 0 }, (i) => {
-      if (i) setGroup(i === 1 ? '' : all[i - 2]!);
-    });
   const toggle = (list: string[] = [], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   const actions = (app: MiniApp) => {
     const choices: [string, () => void][] = [
@@ -160,56 +138,124 @@ export default function Home() {
     choices.push([app.template ? 'Remove from templates' : 'Use as template', () => { replace(app.id, (a) => ({ ...a, template: !a.template })); }]);
     choices.push([app.disabled ? 'Activate' : 'Deactivate', () => setActive(app)]);
     choices.push(['Uninstall', () => confirmDelete(app)]);
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: app.name, options: ['Cancel', ...choices.map(([name]) => name)], cancelButtonIndex: 0, destructiveButtonIndex: choices.length },
-      (i) => choices[i - 1]?.[1](),
-    );
+    return choices;
   };
+  const picked = panel && 'id' in panel ? lib?.apps.find((a) => a.id === panel.id) : undefined;
+  const folders = [...new Set((lib?.apps ?? []).flatMap((a) => (a.folder ? [a.folder] : [])))];
+  const moveTo = (id: string, folder?: string) => { replace(id, (a) => ({ ...a, folder })); close(); };
+  const newFolder = (id: string) => Alert.prompt('New folder', undefined, (name) => { if (name.trim()) moveTo(id, name.trim().slice(0, 30)); });
+  const tags = all.filter((g) => g.startsWith('#'));
+  const inFolder = panel?.type === 'folder' ? shown.filter((a) => a.folder === panel.name) : [];
+  const run = (id: string) => router.push(`/run/${id}`);
+  const appTile = (app: MiniApp, onPress: () => void, isWide = false) => (
+    <Tile key={app.id} label={app.name} hint="Runs the app" hideName={ws!.hideNames} wide={isWide} onPress={onPress} onOptions={() => setPanel({ type: 'app', id: app.id })}>
+      <AppIcon app={app} side={side} circle={circle} />
+    </Tile>
+  );
 
   return (
     <>
       <Stack.Screen options={{
-        title: ws && ws.id !== HOME ? ws.name : 'ADHDMaxx', headerLargeTitle: true,
+        title: '',
         headerSearchBarOptions: {
           placeholder: 'Search', autoCapitalize: 'none',
           onChangeText: (e) => setQuery(e.nativeEvent.text), onCancelButtonPress: () => setQuery(''),
         },
         headerLeft: () => <Action title="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
-        headerRight: () => <Action title="Add" icon="plus" onPress={create} />,
+        headerRight: () => <Action title="Add" icon="plus" onPress={() => setPanel({ type: 'add' })} />,
       }} />
       <FlatList
-        contentContainerStyle={{ paddingHorizontal: space.m, gap: columns > 1 ? space.s : 0 }}
+        contentContainerStyle={{ paddingHorizontal: space.m, paddingBottom: space.l, gap: space.s }}
         keyboardDismissMode="on-drag"
         data={lines}
-        keyExtractor={(row) => row[0]!.id}
+        keyExtractor={(row) => `${columns}:${row[0]!.id}`}
         contentInsetAdjustmentBehavior="automatic"
-        ListHeaderComponent={lib ? <View>
+        ListHeaderComponent={lib ? <View style={{ gap: space.s }}>
           {error ? <State error={error} retry={refresh} /> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            <Action title={`Workspace: ${ws!.name}`} onPress={pickWorkspace} />
-            {all.length ? <Action title={`Show: ${active || 'All'}`} onPress={pickGroup} /> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Workspace ${ws!.name}`} accessibilityHint="Switches workspace" onPress={() => setPanel({ type: 'spaces' })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, flexShrink: 1 }}>
+              <Squircle icon={ws!.icon ?? 'house.fill'} tint={ws!.accent ?? 'blue'} side={34} circle={circle} />
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 30, fontWeight: '700', color: color.text, flexShrink: 1 }}>{ws!.name}</Text>
+              <Icon name="chevron.down" size={16} tint={color.dim} />
+            </Pressable>
             {canReorder ? <Action title={sorting ? 'Done' : 'Reorder'} onPress={() => setReordering((v) => !v)} /> : null}
           </View>
+          {tags.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <Chips options={Object.fromEntries([['', 'All'], ...tags.map((t) => [t, t])])} value={active} onPick={setGroup} />
+          </ScrollView> : null}
         </View> : error ? <State error={error} retry={refresh} /> : undefined}
         ListEmptyComponent={error ? undefined : <State loading={!lib} icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined} message={lib ? (query ? 'No matches' : ws?.apps ? 'Tap + to add a mini-app, or pick apps in Workspace settings.' : 'No mini-apps. Tap + to add one.') : undefined} />}
         renderItem={({ item: row }) => sorting ? (
-          <Row label={row[0]!.name}>
+          <Row label={row[0]!.apps[0]!.name}>
             <View style={{ flexDirection: 'row', gap: space.s, minHeight: size.touch }}>
-              <Action title={`Move ${row[0]!.name} up`} icon="arrow.up" onPress={() => { change(() => ({ order: moved(shown, row[0]!.id, -1) })); }} />
-              <Action title={`Move ${row[0]!.name} down`} icon="arrow.down" onPress={() => { change(() => ({ order: moved(shown, row[0]!.id, 1) })); }} />
+              <Action title={`Move ${row[0]!.apps[0]!.name} up`} icon="arrow.up" onPress={() => { change(() => ({ order: moved(shown, row[0]!.id, -1) })); }} />
+              <Action title={`Move ${row[0]!.apps[0]!.name} down`} icon="arrow.down" onPress={() => { change(() => ({ order: moved(shown, row[0]!.id, 1) })); }} />
             </View>
           </Row>
+        ) : !icons ? (
+          row[0]!.app ? <MenuList app={row[0]!.app} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
+            : <MenuRow label={row[0]!.folder!} lead={<FolderIcon apps={row[0]!.apps} side={36} />} onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })} />
         ) : (
-          <View style={{ flexDirection: 'row', gap: space.s }}>
-            {row.map((item) => (
-              <Item key={item.id} title={item.name} pinned={item.pinned} off={item.disabled} grid={grid} tint={ACCENT[ws!.accent ?? 'blue']}
-                onPress={() => router.push(`/run/${item.id}`)} onOptions={() => actions(item)} />
+          <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
+            {row.map((e) => e.app ? appTile(e.app, () => run(e.id), wide.includes(e.id)) : (
+              <Tile key={e.id} label={e.folder!} hint="Opens the folder" hideName={ws!.hideNames} onPress={() => setPanel({ type: 'folder', name: e.folder! })}>
+                <FolderIcon apps={e.apps} side={side} />
+              </Tile>
             ))}
-            {/* Keeps a short last row the same width as the others. */}
-            {Array.from({ length: layout === 'dashboard' && ws?.wide?.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => <View key={i} style={{ flex: 1 }} />)}
+            {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => <View key={i} style={{ flex: 1 }} />)}
           </View>
         )}
       />
+      <Sheet open={!!panel} at={panel?.type === 'spaces' ? 'top' : panel?.type === 'folder' ? 'center' : 'bottom'}
+        title={panel?.type === 'folder' ? panel.name : panel?.type === 'add' ? 'Add' : panel?.type === 'templates' ? 'Templates' : panel?.type === 'move' ? 'Move to folder' : picked?.name}
+        onClose={() => close()} onDismiss={flush}>
+        {panel?.type === 'spaces' && lib && <>
+          {workspaces(lib).map((w) => <MenuRow key={w.id} label={w.name} checked={w.id === ws!.id} lead={<Squircle icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} side={32} />} onPress={() => { open(w.id); close(); }} />)}
+          <Chips options={LAYOUTS} value={layout} onPick={(next) => { change(() => ({ layout: next })); }} />
+          <MenuRow label="Customize" icon="paintbrush" onPress={() => close(() => router.push(`/workspace?id=${ws!.id}`))} />
+          <MenuRow label="New workspace" icon="plus" onPress={() => close(createWorkspace)} />
+          <MenuRow label="Import workspace" icon="square.and.arrow.down" onPress={() => close(() => { importSpace().catch(importFailed); })} />
+        </>}
+        {panel?.type === 'add' && <>
+          <MenuRow label="New script" icon="curlybraces" onPress={() => close(() => { add({ name: 'Untitled', code: "console.log('Hello');", devMode: true }).catch(fail); })} />
+          <MenuRow label="From template" icon="square.on.square" onPress={() => setPanel({ type: 'templates' })} />
+          <MenuRow label="Import file" icon="square.and.arrow.down" onPress={() => close(() => { importFile().catch(importFailed); })} />
+          <MenuRow label="WASM test" icon="cpu" onPress={() => close(() => { add({ name: 'WASM test', code: WASM_SAMPLE, devMode: true }).catch(fail); })} />
+        </>}
+        {panel?.type === 'templates' && (lib?.apps.some((a) => a.template)
+          ? lib.apps.filter((a) => a.template).map((a) => <MenuRow key={a.id} label={a.name} lead={<AppIcon app={a} side={32} />} onPress={() => close(() => fromOne(a.id))} />)
+          : <State message="Hold a mini-app and choose Use as template." />)}
+        {panel?.type === 'folder' && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {inFolder.map((a) => <View key={a.id} style={{ width: '33.3%' }}>{appTile(a, () => close(() => run(a.id)))}</View>)}
+        </View>}
+        {panel?.type === 'app' && picked && <>
+          <MenuRow label="Icon and color" icon="paintpalette" onPress={() => setPanel({ type: 'icon', id: picked.id })} />
+          <MenuRow label="Move to folder" icon="folder" onPress={() => setPanel({ type: 'move', id: picked.id })} />
+          {actions(picked).map(([name, job]) => <MenuRow key={name} label={name} danger={name === 'Uninstall'} onPress={() => close(job)} />)}
+        </>}
+        {panel?.type === 'icon' && picked && <>
+          <View style={{ alignItems: 'center' }}><AppIcon app={picked} side={72} circle={circle} /></View>
+          <IconPicker icon={picked.icon ?? 'curlybraces'} tint={appTint(picked)} onPick={(patch) => { replace(picked.id, (a) => ({ ...a, ...patch })); }} />
+        </>}
+        {panel?.type === 'move' && picked && <>
+          <MenuRow label="No folder" checked={!picked.folder} onPress={() => moveTo(picked.id)} />
+          {folders.map((f) => <MenuRow key={f} label={f} icon="folder" checked={picked.folder === f} onPress={() => moveTo(picked.id, f)} />)}
+          <MenuRow label="New folder" icon="folder.badge.plus" onPress={() => close(() => newFolder(picked.id))} />
+        </>}
+      </Sheet>
     </>
+  );
+}
+
+function MenuList({ app, onPress, onOptions }: { app: MiniApp; onPress: () => void; onOptions: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={[app.name, app.pinned && 'pinned', app.disabled && 'deactivated'].filter(Boolean).join(', ')}
+      accessibilityActions={[{ name: 'options', label: 'Options' }]} onAccessibilityAction={onOptions} onPress={onPress} onLongPress={onOptions}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: size.row, opacity: pressed ? 0.5 : 1 })}>
+      <AppIcon app={app} side={36} />
+      <Text style={{ flex: 1, fontSize: 17, color: color.text }}>{app.name}</Text>
+      {app.pinned ? <Icon name="pin.fill" size={14} tint={color.dim} /> : null}
+    </Pressable>
   );
 }

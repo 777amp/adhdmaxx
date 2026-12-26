@@ -2,7 +2,7 @@ import { verify } from './integrity.ts';
 import { SDK_MODULES } from './sdk-modules.ts';
 
 export const API_VERSION = 1;
-export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string; disabled?: boolean; previous?: Release; template?: boolean; devMode?: boolean; topBar?: boolean };
+export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string; disabled?: boolean; previous?: Release; template?: boolean; devMode?: boolean; topBar?: boolean; icon?: string; tint?: import('./workspaces').Accent };
 /** The parts of a mini-app a package update replaces. */
 export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
