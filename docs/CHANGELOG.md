@@ -1,3 +1,9 @@
+## 0.41.2
+- Imports check the size on disk before reading a file.
+- The editor saves only what changed and reloads on return; import clears typed tags and hosts.
+- Valid names for .wasm loaders; quick workspace switches no longer overwrite each other.
+- Run screen shows load errors; backgrounding keeps a Failed status.
+
 ## 0.41.1
 - Redirects are checked before they are followed; oversize downloads stop early.
 - Export refuses packages that import would reject; UTF-8 bytes count; the root manifest.json wins.

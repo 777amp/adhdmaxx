@@ -6,7 +6,7 @@ import { Chips, IconPicker, Squircle } from '../src/launcher';
 import { pickImage } from '../src/pick-image';
 import { load, update, type Library } from '../src/store';
 import { Action, Field, Row, Section, space, State } from '../src/ui';
-import { ACCENTS, exportWorkspace, HOME, LAYOUTS, removeWorkspace, saveWorkspace, workspaces, type Workspace } from '../src/workspaces';
+import { ACCENTS, exportWorkspace, HOME, LAYOUTS, removeWorkspace, saveWorkspace, setMember, workspaces, type Workspace } from '../src/workspaces';
 
 export default function WorkspaceSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,10 +16,11 @@ export default function WorkspaceSettings() {
   const fail = (e: unknown) => setError(String(e));
   useEffect(() => { load().then(setLib, fail); }, [id]);
   const w = lib && workspaces(lib).find((x) => x.id === id);
-  const save = (patch: Partial<Workspace>) => {
+  // A function patch reads the stored workspace, so quick taps do not overwrite each other.
+  const save = (patch: Partial<Workspace> | ((w: Workspace) => Partial<Workspace>)) => {
     update((l) => {
       const current = workspaces(l).find((x) => x.id === id);
-      return current ? saveWorkspace(l, { ...current, ...patch }) : l;
+      return current ? saveWorkspace(l, { ...current, ...(typeof patch === 'function' ? patch(current) : patch) }) : l;
     }).then(setLib, fail);
   };
   const share = async () => {
@@ -61,7 +62,7 @@ export default function WorkspaceSettings() {
           {lib!.apps.map((a) => (
             <Row key={a.id} label={a.name}>
               <Switch accessibilityLabel={a.name} value={w.apps!.includes(a.id)}
-                onValueChange={(on) => save({ apps: on ? [...w.apps!, a.id] : w.apps!.filter((x) => x !== a.id) })} />
+                onValueChange={(on) => save((c) => ({ apps: setMember(c.apps ?? [], a.id, on) }))} />
             </Row>
           ))}
         </Section>}

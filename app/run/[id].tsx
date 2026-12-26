@@ -76,6 +76,7 @@ export default function Run() {
   const [ui, setUi] = useState<UiNode | null>(null);
   const [app, setApp] = useState<MiniApp | null>();
   const [off, setOff] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [run, setRun] = useState(0);
   const allow = useRef(limiter());
   const current = useRef(0);
@@ -129,13 +130,17 @@ export default function Run() {
   useFocusEffect(useCallback(() => {
     let left = false;
     setRevealed(false);
-    load().then((l) => { if (!left) { const found = l.apps.find((a) => a.id === id); setOff(!!found?.disabled); setApp(found && !found.disabled ? found : null); restart(); } }, (e) => log(String(e), 'error'));
+    load().then((l) => { if (!left) { const found = l.apps.find((a) => a.id === id); setLoadError(''); setOff(!!found?.disabled); setApp(found && !found.disabled ? found : null); restart(); } }, (e) => { if (!left) { setLoadError(String(e)); setApp(null); } });
     // Leaving the screen ends the guest: unmounting the WebView drops its timers and requests.
     return () => { left = true; cancel(); current.current += 1; setApp(undefined); };
   }, [id]));
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'background') { paused.current = statusRef.current === 'Running' || statusRef.current === 'Done'; stop('Stopped in background'); }
+      if (s === 'background') {
+        // A failed or stopped run keeps its status; only its native work is released.
+        if (statusRef.current === 'Running' || statusRef.current === 'Done') { paused.current = true; stop('Stopped in background'); }
+        else cancel();
+      }
       // As its own app, it simply starts again when you come back.
       else if (s === 'active' && paused.current && !devRef.current) { paused.current = false; restart(); }
     });
@@ -247,7 +252,7 @@ export default function Run() {
           {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
           {stopOrRestart}
         </View> : chrome.exit ? () => stopOrRestart : undefined }} />
-      {app === null && <State message={off ? 'Deactivated. Hold it in the launcher and choose Activate.' : 'Mini-app not found'} />}
+      {app === null && <State message={loadError || (off ? 'Deactivated. Hold it in the launcher and choose Activate.' : 'Mini-app not found')} />}
       {built?.html && status !== 'Stopped' && (
         <View style={{ flex: 1 }}>
           {/* Stays mounted under a native screen: it is what runs the guest. */}

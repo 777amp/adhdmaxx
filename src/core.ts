@@ -52,6 +52,10 @@ const UI_MAX = 3_000_000;
 /** Assigned once; data is keyed by it, so renaming or editing never changes it. */
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
+/** Changes only the given fields of one app. */
+export const patchApp = (apps: MiniApp[], id: string, patch: Partial<MiniApp>): MiniApp[] =>
+  apps.map((a) => (a.id === id ? { ...a, ...patch } : a));
+
 /** Appends a copy without its data or storage permission. */
 export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
   const found = apps.find((a) => a.id === id);

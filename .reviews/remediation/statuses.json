@@ -18,20 +18,20 @@
       "note": ""
     },
     "G-07af338078e8": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "G-e19a1264609b": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "G-965c94cbcc54": {
       "state": "pending",
       "note": ""
     },
     "G-6af986f3ca57": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "G-02c8c051d4fb": {
       "state": "pending",
@@ -82,16 +82,16 @@
       "note": ""
     },
     "G-4c666af5539d": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "G-2f310deb7cea": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "G-01e066da0512": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "G-a1f5b3a626da": {
       "state": "pending",
@@ -126,8 +126,8 @@
       "note": ""
     },
     "G-56627a381faa": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "G-66b5c918d489": {
       "state": "pending",
@@ -298,24 +298,24 @@
       "note": "store.secrets already serialises calls"
     },
     "R-aa0dd212d7e4": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "R-bcfb42d24113": {
       "state": "rejected",
       "note": "store.secrets already serialises calls"
     },
     "R-cd91797f87ca": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "R-89572411dbc6": {
       "state": "pending",
       "note": ""
     },
     "R-c40f79e58285": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.2"
     },
     "R-636959c3b604": {
       "state": "pending",

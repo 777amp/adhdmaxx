@@ -143,6 +143,15 @@ export function readAsset(name: string, bytes: Uint8Array): Asset {
   return { kind: 'file', path: name, text: encodeAsset(name, bytes) };
 }
 
+/** A free JavaScript name for a loaded .wasm module: "2024.wasm" becomes "wasm_2024_wasm". */
+export function wasmName(path: string, code: string): string {
+  const clean = path.replace(/\W/g, '_');
+  const base = /^\d/.test(clean) ? `wasm_${clean}` : clean;
+  let name = base;
+  for (let n = 2; new RegExp(`\\b${name}\\b`).test(code); n++) name = `${base}_${n}`;
+  return name;
+}
+
 export type Entry = { path: string; name: string; depth: number; folder: boolean };
 
 /** Paths as rows: folders first, each above its contents. */

@@ -10,6 +10,7 @@ import { installPicked } from '../src/install-flow';
 import { clearNotifications } from '../src/notify';
 import { notifier } from '../src/system';
 import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
+import { readCapped } from '../src/read-capped';
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
@@ -71,8 +72,7 @@ export default function Home() {
   const importSpace = async () => {
     const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];
     if (!file) return;
-    if ((file.size ?? 0) > FILE_MAX) throw new Error('Workspace file is too large');
-    const text = decodeText(file.name, await new File(file.uri).bytes());
+    const text = decodeText(file.name, await readCapped(new File(file.uri), FILE_MAX, 'Workspace file is too large'));
     let missing: string[] = [];
     setLib(await update((l) => { const r = importWorkspace(l, text, newId()); missing = r.missing; return r.lib; }));
     setGroup('');
@@ -87,8 +87,8 @@ export default function Home() {
     const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
     const file = picked.assets?.[0];
     if (!file) return;
-    if ((file.size ?? 0) > ZIP_MAX) throw new Error('File is too large (limit 1 MB)');
-    const done = await installPicked(inspect(file.name, await new File(file.uri).bytes()), join);
+    const bytes = await readCapped(new File(file.uri), ZIP_MAX, 'File is too large (limit 1 MB)');
+    const done = await installPicked(inspect(file.name, bytes), join);
     if (!done) return;
     setLib(done.library);
     router.push(`/edit/${done.app.id}`);

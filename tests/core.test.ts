@@ -1,3 +1,7 @@
+import { readCapped } from '../src/read-capped.ts';
+import { patchApp } from '../src/core.ts';
+import { wasmName } from '../src/pack.ts';
+import { setMember } from '../src/workspaces.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -875,4 +879,22 @@ test('export refuses what import would, and the root manifest wins', () => {
   assert.throws(() => zipApp({ name: 'n', code: '1', files: { 'a.js': '€'.repeat(200_000) } }), /too large/);
   assert.throws(() => zipApp({ name: 'n', code: 'x'.repeat(500_001) }), /too large to export/);
   assert.equal(parseZip(zipApp({ name: 'n', code: '1', files: { 'd/manifest.json': '{}' } })).name, 'n');
+});
+
+test('a capped read refuses before loading, and after when the size is unknown', async () => {
+  let reads = 0;
+  const file = (size: number | null) => ({ size, bytes: async () => { reads++; return new Uint8Array(5); } });
+  await assert.rejects(readCapped(file(9), 4, 'big'), /big/);
+  assert.equal(reads, 0);
+  await assert.rejects(readCapped(file(null), 4, 'big'), /big/);
+  assert.equal((await readCapped(file(null), 5, 'big')).length, 5);
+});
+
+test('saves patch the stored app, wasm names are valid, members do not overwrite', () => {
+  const stored = [{ id: 'a', name: 'n', code: '1', storage: false, launcher: false }];
+  assert.deepEqual(patchApp(stored, 'a', { code: '2' }), [{ ...stored[0], code: '2' }]);
+  assert.equal(wasmName('add.wasm', ''), 'add_wasm');
+  assert.equal(wasmName('2024.wasm', ''), 'wasm_2024_wasm');
+  assert.equal(wasmName('a-b.wasm', 'const a_b_wasm = 1;'), 'a_b_wasm_2');
+  assert.deepEqual(setMember(setMember([], 'a', true), 'b', true), ['a', 'b']);
 });

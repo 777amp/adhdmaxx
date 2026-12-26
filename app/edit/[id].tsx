@@ -3,11 +3,12 @@ import { File } from 'expo-file-system';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View } from 'react-native';
-import { API_VERSION, IMPORT_MAX, type MiniApp } from '../../src/core';
+import { API_VERSION, IMPORT_MAX, patchApp, type MiniApp } from '../../src/core';
 import { inspect } from '../../src/install';
 import { installPicked } from '../../src/install-flow';
-import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
+import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, wasmName, ZIP_MAX } from '../../src/pack';
 import { parseHosts } from '../../src/net';
+import { readCapped } from '../../src/read-capped';
 import { clearNotifications } from '../../src/notify';
 import { load, remove, update } from '../../src/store';
 import { notifier } from '../../src/system';
@@ -49,13 +50,14 @@ export default function Edit() {
     const hide = Keyboard.addListener('keyboardWillHide', () => setTyping(false));
     return () => { show.remove(); hide.remove(); };
   }, []);
-  useEffect(() => { load().then((l) => setApp(l.apps.find((a) => a.id === id) ?? null), fail); }, [id]);
+  // Reloaded on every return: permissions or a rollback may have changed the app meanwhile.
+  useFocusEffect(useCallback(() => { load().then((l) => setApp(l.apps.find((a) => a.id === id) ?? null), fail); }, [id]));
 
   const save = (patch: Partial<MiniApp>) => {
     if (!app) return;
-    const next = { ...app, ...patch };
-    setApp(next);
-    update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? next : a)) })).catch(fail);
+    setApp((a) => a && { ...a, ...patch });
+    // Only the edited fields are written, over the latest stored app.
+    update((l) => ({ ...l, apps: patchApp(l.apps, id, patch) })).catch(fail);
   };
   const rejected = (e: unknown) => Alert.alert('File not added', e instanceof Error ? e.message : String(e));
   const addFile = (path: string, text: string) => {
@@ -72,7 +74,7 @@ export default function Edit() {
       { text: 'Close', style: 'cancel' },
       { text: 'Add to main', onPress: () => {
         if (!app!.code.includes(call)) {
-          const code = `const ${path.replace(/\W/g, '_')} = await ${call};\n${app!.code}`;
+          const code = `const ${wasmName(path, app!.code)} = await ${call};\n${app!.code}`;
           editor.write(app!.ts ? 'main.ts' : 'main.js', app!.code, code);
           save({ code });
         }
@@ -83,8 +85,7 @@ export default function Edit() {
   const importAsset = async () => {
     const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];
     if (!file) return;
-    if ((file.size ?? 0) > ZIP_MAX) throw new Error('File is too large (limit 1 MB)');
-    const bytes = await new File(file.uri).bytes();
+    const bytes = await readCapped(new File(file.uri), ZIP_MAX, 'File is too large (limit 1 MB)');
     const asset = readAsset(file.name, bytes);
     if (asset.kind === 'file') return addFile(asset.path, asset.text);
     if (asset.kind === 'app') {
@@ -93,7 +94,7 @@ export default function Edit() {
       if (done.app.id !== id) return router.replace(`/edit/${done.app.id}`);
       // This app was updated: drop stale editor state.
       for (const path of ['main.js', 'main.ts', ...Object.keys(app!.files ?? {})]) editor.forget(path);
-      setApp(done.app); setVersion(undefined); setOpen(ENTRY);
+      setApp(done.app); setVersion(undefined); setTags(undefined); setHosts(undefined); setOpen(ENTRY);
       return;
     }
     if (asset.code.length > IMPORT_MAX) throw new Error('File is too large (limit 100 KB)');

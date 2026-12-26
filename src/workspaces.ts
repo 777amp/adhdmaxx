@@ -38,6 +38,9 @@ export function removeWorkspace<T extends Stored>(lib: T, id: string): T {
 
 export const members = (apps: MiniApp[], w: Workspace) => (w.apps ? apps.filter((a) => w.apps!.includes(a.id)) : apps);
 
+export const setMember = (list: string[], id: string, on: boolean) =>
+  on ? [...new Set([...list, id])] : list.filter((x) => x !== id);
+
 /** Pinned first, then by name or by the chosen order; apps without a place go last. */
 export function arrange(apps: MiniApp[], w: Workspace): MiniApp[] {
   const at = (a: MiniApp) => { const i = w.order?.indexOf(a.id) ?? -1; return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
