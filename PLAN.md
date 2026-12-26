@@ -1,9 +1,8 @@
-# Plan: batch 3 (0.3.0)
-Goal: Phase 3 design system foundation. Started before Phase 2 device checks (no dependency on them).
-Checkpoints: color, typography, spacing/sizing tokens; list rows; inputs; loading/empty/error states.
-- [x] src/ui.tsx: tokens, Action, Item, Field, State
-- [x] Screens use them; home error clears and retries; missing app shows a message
-Acceptance: npm test, npm run check pass; device: no layout regressions, dark mode, large text.
-Decisions: extend src/ui.tsx; rejected: theme folder (not needed at this size).
-Files: src/ui.tsx, app/*
+# Plan: batch 4 (0.4.0)
+Goal: application shell actions. Checkpoints: Phase 3 contextual actions, settings navigation; Phase 4 rename/duplication, deletion/cleanup (moved earlier: the menu exposes them).
+- [x] Hold menu: Edit, Duplicate, Delete
+- [x] Settings screen: grid layout, versions
+Acceptance: npm test, npm run check pass; docs/VALIDATION.md 0.4.0 checks.
+Decisions: ActionSheetIOS (native, no dependency); rejected: custom menu. Copies start without storage permission.
+Files: app/index.tsx, app/settings.tsx, src/core.ts, src/ui.tsx, tests/core.test.ts
 Blockers: device checks need the iPhone.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { guestHtml, limiter, parseEvent } from '../src/core.ts';
+import { copyApp, guestHtml, limiter, parseEvent } from '../src/core.ts';
 
 test('bridge drops off-contract messages', () => {
   for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)])
@@ -17,4 +17,9 @@ test('guest code cannot break out and the script parses', () => {
 test('limiter caps a burst and resets', () => {
   const allow = limiter(2);
   assert.deepEqual([1000, 1001, 1002, 2000].map(allow), [true, true, false, true]);
+});
+
+test('a copy gets a new id and no storage permission', () => {
+  const [, copy] = copyApp([{ id: 'a', name: 'A', code: '1', storage: true }], 'a', 'b');
+  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false });
 });

@@ -1,3 +1,6 @@
+## 0.4.0
+Hold menu (edit, duplicate, delete), Settings screen.
+
 ## 0.3.0
 Design tokens, shared components, screen states.
 

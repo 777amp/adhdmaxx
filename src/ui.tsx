@@ -28,7 +28,7 @@ export function Action({ title, onPress, danger }: { title: string; onPress: () 
 
 export function Item({ title, grid, onPress, onLongPress }: { title: string; grid?: boolean; onPress: () => void; onLongPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityHint="Runs the app. Hold to edit."
+    <Pressable accessibilityRole="button" accessibilityHint="Runs the app. Hold for options."
       onPress={onPress} onLongPress={onLongPress}
       style={({ pressed }) => [
         { flex: 1, justifyContent: 'center', opacity: pressed ? 0.5 : 1 },

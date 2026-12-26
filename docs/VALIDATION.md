@@ -1,3 +1,8 @@
+## 0.4.0 (pending)
+- Hold Counter, Duplicate: "Counter copy" appears; running it fails with storage not granted.
+- Hold the copy, Delete, confirm: it disappears.
+- Settings, turn Grid on, go back: grid. Force-quit and reopen: still grid (replaces the old Grid button in check 6).
+
 ## 0.3.0 (pending)
 - Home, editor, runner look right in light and dark mode.
 - iOS Larger Text: rows grow, nothing clips.

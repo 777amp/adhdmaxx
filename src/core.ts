@@ -5,6 +5,12 @@ export type Event = Request | { method: 'log'; text: string } | { method: 'done'
 
 const MAX = 100_000;
 
+/** Appends a copy without its data or storage permission. */
+export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
+  const source = apps.find((a) => a.id === id);
+  return source ? [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false }] : apps;
+}
+
 /** Allows `max` messages per one-second window. */
 export function limiter(max = 50) {
   let start = 0, count = 0;
