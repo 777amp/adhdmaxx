@@ -1,3 +1,6 @@
+## 0.7.0 (pending)
+- Run Counter, tap Stop: app disappears, "Stopped"; tap Restart: it returns with the same count.
+
 ## 0.6.0 (pending)\n- Save hi.js (console.log(1)) to Files. Add, Import file, pick it: editor opens "hi"; Run logs 1.\n- Import a .png: "Import failed".\n- Add replaces New in earlier checks (Add, New script).\n\n## 0.5.0 (pending)
 - Home, pull down, type "cou": only Counter apps show; "zzz": "No matches".
 - Settings, Sort by name on: list is alphabetical.

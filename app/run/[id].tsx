@@ -46,7 +46,9 @@ export default function Run() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
-      <Stack.Screen options={{ title: app?.name ?? '', headerTransparent: false, headerRight: () => <Action title="Restart" onPress={restart} /> }} />
+      <Stack.Screen options={{ title: app?.name ?? '', headerTransparent: false, headerRight: () => status === 'Stopped' || status === 'Failed'
+        ? <Action title="Restart" onPress={restart} />
+        : <Action title="Stop" danger onPress={() => setStatus('Stopped')} /> }} />
       {app === null && <State message="Mini-app not found" />}
       {app && status !== 'Stopped' && (
         <WebView<object> key={run} ref={web} source={{ html: guestHtml(app.code) }}

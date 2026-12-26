@@ -1,1 +1,1 @@
-0.6.0: .js and manifest v1 import written; typecheck and device check pending. Earlier device checks still open. Next: Phase 4 stable identifiers, ZIP packages with validation.
+0.7.0: master roadmap restored, Stop button written; its typecheck and device check pending. 0.6.0 checks passed on host. Device checks in VALIDATION still open. Next: Phase 4 stable identifiers, favorites.
