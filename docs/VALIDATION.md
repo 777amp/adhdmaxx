@@ -1,3 +1,6 @@
+## 0.8.0 (pending)
+- Hold the last app, Pin: it moves to the top with a star; force-quit, reopen: still there. Unpin: it moves back.
+
 ## 0.7.0 (pending)
 - Run Counter, tap Stop: app disappears, "Stopped"; tap Restart: it returns with the same count.
 

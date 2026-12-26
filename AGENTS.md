@@ -49,3 +49,7 @@ Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALI
 - Version-bump every change. Never ship package.json, the lockfile or app.json whole.
 - docs/ROADMAP.md is the permanent master roadmap: never replace or rewrite it; only tick supported items or append.
 - PLAN.md holds only the current batch. Update docs/STATUS.md and docs/CHANGELOG.md in every patch.
+
+## Patch Command
+- Give one line: unzip, test, check, apply, then delete apply.mjs and the patch zip.
+- No start command: an Expo service picks up updates.

@@ -3,7 +3,7 @@ import { File } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActionSheetIOS, Alert, FlatList, Share } from 'react-native';
-import { copyApp, IMPORT_MAX, parseImport, visibleApps, type MiniApp } from '../src/core';
+import { copyApp, IMPORT_MAX, newId, parseImport, visibleApps, type MiniApp } from '../src/core';
 import { load, remove, update, type Library } from '../src/store';
 import { Action, Item, State } from '../src/ui';
 
@@ -16,7 +16,7 @@ export default function Home() {
   useFocusEffect(refresh);
 
   const add = async (name: string, code: string) => {
-    const id = Date.now().toString(36);
+    const id = newId();
     setLib(await update((l) => ({ ...l, apps: [...l.apps, { id, name, code, storage: false }] })));
     router.push(`/edit/${id}`);
   };
@@ -38,20 +38,23 @@ export default function Home() {
       },
     );
   const duplicate = (id: string) =>
-    update((l) => ({ ...l, apps: copyApp(l.apps, id, Date.now().toString(36)) })).then(setLib, fail);
+    update((l) => ({ ...l, apps: copyApp(l.apps, id, newId()) })).then(setLib, fail);
   const confirmDelete = (app: MiniApp) =>
     Alert.alert(`Delete ${app.name}?`, 'Its stored data is deleted too.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => remove(app.id).then(refresh, fail) },
     ]);
+  const pin = (id: string) =>
+    update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? { ...a, pinned: !a.pinned } : a)) })).then(setLib, fail);
   const actions = (app: MiniApp) =>
     ActionSheetIOS.showActionSheetWithOptions(
-      { title: app.name, options: ['Cancel', 'Edit', 'Duplicate', 'Share code', 'Delete'], cancelButtonIndex: 0, destructiveButtonIndex: 4 },
+      { title: app.name, options: ['Cancel', 'Edit', 'Duplicate', 'Share code', app.pinned ? 'Unpin' : 'Pin', 'Delete'], cancelButtonIndex: 0, destructiveButtonIndex: 5 },
       (i) => {
         if (i === 1) router.push(`/edit/${app.id}`);
         if (i === 2) duplicate(app.id);
         if (i === 3) Share.share({ title: app.name, message: app.code }).catch(fail);
-        if (i === 4) confirmDelete(app);
+        if (i === 4) pin(app.id);
+        if (i === 5) confirmDelete(app);
       },
     );
 
@@ -75,7 +78,7 @@ export default function Home() {
         ListHeaderComponent={error ? <State error={error} retry={refresh} /> : undefined}
         ListEmptyComponent={error ? undefined : <State loading={!lib} message={lib ? (query ? 'No matches' : 'No mini-apps') : undefined} />}
         renderItem={({ item }) => (
-          <Item title={item.name} grid={lib?.grid}
+          <Item title={item.pinned ? `★ ${item.name}` : item.name} grid={lib?.grid}
             onPress={() => router.push(`/run/${item.id}`)} onLongPress={() => actions(item)} />
         )}
       />

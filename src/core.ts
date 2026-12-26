@@ -1,9 +1,12 @@
 export const API_VERSION = 1;
-export type MiniApp = { id: string; name: string; code: string; storage: boolean };
+export type MiniApp = { id: string; name: string; code: string; storage: boolean; pinned?: boolean };
 export type Request = { id: number; method: 'storage.get' | 'storage.set'; key: string; value?: unknown };
 export type Event = Request | { method: 'log'; text: string } | { method: 'done' } | { method: 'error'; text: string };
 
 const MAX = 100_000;
+
+/** Assigned once; data is keyed by it, so renaming or editing never changes it. */
+export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
 /** Appends a copy without its data or storage permission. */
 export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
@@ -14,7 +17,8 @@ export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
 export function visibleApps(apps: MiniApp[], query: string, byName: boolean): MiniApp[] {
   const q = query.trim().toLowerCase();
   const found = apps.filter((a) => a.name.toLowerCase().includes(q));
-  return byName ? found.sort((a, b) => a.name.localeCompare(b.name)) : found;
+  if (byName) found.sort((a, b) => a.name.localeCompare(b.name));
+  return found.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
 }
 
 export const IMPORT_MAX = 100_000;
