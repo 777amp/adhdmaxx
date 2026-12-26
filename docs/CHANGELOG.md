@@ -1,3 +1,13 @@
+## 0.36.1
+- Patch fix: includes the 0.35.1 files that 0.36.0 assumed were already applied.
+
+## 0.36.0
+- Templates are your own mini-apps: hold one, Use as template. Removed the four built-in templates; they are packages in `examples/`.
+- Fixed: text in settings rows sat above center.
+
+## 0.35.1
+- Fixed: toggle names were invisible inside a row (To-do list template).
+
 ## 0.35.0
 - I-08: built-in modules `sdk/store` and `sdk/format`.
 - I-09: `sdk/ui` components.

@@ -1,6 +1,7 @@
 /** Native component registry. A schema type without an entry here fails the typecheck. */
 import { Component, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActionSheetIOS, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { CONTROL_LABEL } from './layout';
 import { ScreenStack, ScreenStackItem } from 'react-native-screens';
 import { Action, color, font, Icon, Section, size, space, type IconName } from './ui';
 import type { Align, NodeType, UiNode } from './ui-schema';
@@ -63,8 +64,8 @@ function useSynced<T>(remote: T | undefined, initial: T) {
   return [local, (next: T) => { sent.current = [...sent.current.slice(-49), next]; setLocal(next); }] as const;
 }
 
-const line = { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, alignSelf: 'stretch' } as const;
-const grow = [font.body, { color: color.text, flex: 1 }];
+const line = { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, alignSelf: 'stretch', flexShrink: 1 } as const;
+const grow = [font.body, { color: color.text }, CONTROL_LABEL];
 const KEYBOARD = { default: 'default', number: 'number-pad', decimal: 'decimal-pad', email: 'email-address', url: 'url' } as const;
 
 function Input({ node, press }: { node: Of<'input'>; press: Press }) {

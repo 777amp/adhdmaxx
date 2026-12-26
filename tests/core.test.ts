@@ -2,16 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
+import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE } from '../src/core.ts';
 import { inspect, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
-import { TEMPLATES } from '../src/templates.ts';
 import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
 import { REFERENCE } from '../src/reference.ts';
 import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
-import { keyboardOverlap } from '../src/layout.ts';
+import { CONTROL_LABEL, keyboardOverlap } from '../src/layout.ts';
 import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
 import { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';
@@ -763,31 +762,32 @@ const withStore = async (code: string, store = new Map<string, unknown>(), files
     fire: async (id: string, value?: unknown) => { window.__ui(id, value); await tick(); },
   };
 };
-const template = (name: string) => TEMPLATES.find((x) => x.name === name)!.code;
+const example = (slug: string) => readFileSync(new URL(`../examples/${slug}.json`, import.meta.url), 'utf8');
+const template = (slug: string) => parseImport(`${slug}.json`, example(slug)).code;
 
-test('every template draws a valid screen', async () => {
-  for (const { name, code, storage } of TEMPLATES) {
-    const g = await withStore(code);
-    assert.deepEqual(g.errors, [], name);
-    assert.ok(g.node(() => true), name);
-    assert.equal(storage, code.includes('sdk/store'), name);
+test('every example package installs and draws a valid screen', async () => {
+  for (const slug of ['counter', 'to-do-list', 'notes', 'converter']) {
+    assert.ok(inspect(`${slug}.json`, strToU8(example(slug))).summary, slug);
+    const g = await withStore(template(slug));
+    assert.deepEqual(g.errors, [], slug);
+    assert.ok(g.node(() => true), slug);
   }
 });
 
 test('the to-do, notes and converter templates work', async () => {
-  const g = await withStore(template('To-do list'));
+  const g = await withStore(template('to-do-list'));
   await g.fire(g.node((n) => n.type === 'input').onChange, 'Milk');
   await g.fire(g.node((n) => n.title === 'Add').onPress);
   await g.fire(g.node((n) => n.type === 'toggle').onChange, true);
   assert.deepEqual(g.store.get('todos'), [{ title: 'Milk', done: true, id: 1 }]);
   await g.fire(g.node((n) => n.type === 'menu').items[0].onPress);
   assert.deepEqual(g.store.get('todos'), []);
-  const n = await withStore(template('Notes'));
+  const n = await withStore(template('notes'));
   await n.fire(n.node((x) => x.title === 'New note').onPress);
   await n.fire(n.node((x) => x.type === 'input').onChange, 'Hi\nthere');
   await n.fire(n.node((x) => x.type === 'navigation').onBack);
   assert.ok(n.node((x) => x.title === 'Hi'));
-  const c = await withStore(template('Converter'));
+  const c = await withStore(template('converter'));
   assert.ok(c.node((x) => x.value === '6.21'));
 });
 
@@ -800,4 +800,14 @@ console.log((await c.all()).map(x => x.id).join(), f.plural(1, 'tap'), f.bytes(1
   assert.deepEqual([g.logs, g.errors], [['1,3,4 1 tap 1.5 KB 2 hours ago'], []]);
   const own = await withStore("console.log(require('sdk/format').x)", new Map(), { 'sdk/format.js': "exports.x = 'mine'" });
   assert.deepEqual(own.logs, ['mine']);
+});
+
+test('control labels keep their width inside a row', () => {
+  assert.deepEqual(CONTROL_LABEL, { flexGrow: 1, flexShrink: 1 }); // no flexBasis 0
+});
+
+test('a template makes a clean copy under the same name', () => {
+  const apps = [{ id: 't', name: 'Base', code: '1', storage: true, template: true, pinned: true, packageId: 'p' }];
+  const made = fromTemplate(apps, 't', 'n')[1]!;
+  assert.deepEqual([made.id, made.name, made.code, made.storage, made.pinned, made.template, made.packageId], ['n', 'Base', '1', false, false, undefined, undefined]);
 });
