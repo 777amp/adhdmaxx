@@ -216,7 +216,7 @@ def consolidate(root):
                "Review entries are unverified claims, including heuristics and model notes. "
                "All original entries are retained; grouping is not proof of a defect.", "",
                "## Source reports", ""]
-    backlog += [f"- [{src['path']}](../../{src['path'].removeprefix('.reviews/')}) — {src['count']} findings" for src in sources]
+    backlog += [f"- [{src['path']}](../{src['path'].removeprefix('.reviews/')}) — {src['count']} findings" for src in sources]
     backlog += ["", "| Finding ID | Priority | File | Status | Batch |", "|---|---|---|---|---|"]
     for row in sorted_rows(rows):
         backlog.append(f"| {row['id']} | {row['priority']} | {row['file'].replace('|', '/')[:75]} | "

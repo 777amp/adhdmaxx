@@ -6,8 +6,8 @@ Review entries are unverified claims, including heuristics and model notes. All 
 
 ## Source reports
 
-- [.reviews/code-review/51943923475-1/review.json](../../code-review/51943923475-1/review.json) — 49 findings
-- [.reviews/repolens/51943941431-1/review/gate_review_report_review_2026-12-26_1154.json](../../repolens/51943941431-1/review/gate_review_report_review_2026-12-26_1154.json) — 37 findings
+- [.reviews/code-review/51943923475-1/review.json](../code-review/51943923475-1/review.json) — 49 findings
+- [.reviews/repolens/51943941431-1/review/gate_review_report_review_2026-12-26_1154.json](../repolens/51943941431-1/review/gate_review_report_review_2026-12-26_1154.json) — 37 findings
 
 | Finding ID | Priority | File | Status | Batch |
 |---|---|---|---|---|
