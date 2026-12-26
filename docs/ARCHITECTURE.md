@@ -13,3 +13,4 @@ Heartbeat: 5 s silence stops the guest. `require` is CommonJS over app files.
 `host.wasm(path)` instantiates a packaged module with no host imports; memory is not capped, Stop and the heartbeat still apply. Device checks live in `src/testing.ts`.
 `CAPABILITIES` in `src/core.ts` lists guest methods and their permission. `host.fs` (`src/fs.ts`) is a per-app text file map in AsyncStorage.
 `host.fetch` is performed by the runner (`src/net.ts`) against the per-app host list; redirects are followed by iOS and an unlisted final host is discarded after sending. Secrets (`src/secrets.ts`) use the keychain; Expo Go shares its keychain across projects.
+Device APIs (`src/device.ts`) validate in one place; the runner supplies the native calls. The startup limit pauses while a host call is open.

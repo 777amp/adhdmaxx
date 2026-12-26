@@ -1,3 +1,7 @@
+## 0.20.0
+- E-08: `host.clipboard.read/write` ("Allow clipboard"), `host.share(text)`.
+- E-09: `host.device()`, `host.haptics(type)`.
+
 ## 0.19.1
 - Label on the "Allowed hosts" box.
 

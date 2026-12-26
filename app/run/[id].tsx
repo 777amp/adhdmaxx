@@ -1,13 +1,41 @@
+import * as Clipboard from 'expo-clipboard';
+import Constants from 'expo-constants';
+import * as Haptics from 'expo-haptics';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Appearance, AppState, Dimensions, Platform, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
+import { deviceCall, type Native } from '../../src/device';
 import { netFetch } from '../../src/net';
 import { fsCall, getData, load, secrets, setData } from '../../src/store';
 import { Action, color, font, Icon, size, space, State } from '../../src/ui';
+
+const native: Native = {
+  readClipboard: () => Clipboard.getStringAsync(),
+  writeClipboard: (text) => Clipboard.setStringAsync(text),
+  share: async (message) => (await Share.share({ message })).action === Share.sharedAction,
+  info: () => {
+    const { width, height, fontScale } = Dimensions.get('window');
+    return {
+      os: Platform.OS, version: String(Platform.Version), width, height, fontScale,
+      theme: Appearance.getColorScheme() === 'dark' ? 'dark' : 'light',
+      locale: Intl.DateTimeFormat().resolvedOptions().locale,
+      app: Constants.expoConfig?.version ?? '',
+    };
+  },
+  haptic: (type) => {
+    if (type === 'selection') return Haptics.selectionAsync();
+    if (type === 'success' || type === 'warning' || type === 'error') {
+      const kind = { success: Haptics.NotificationFeedbackType.Success, warning: Haptics.NotificationFeedbackType.Warning, error: Haptics.NotificationFeedbackType.Error };
+      return Haptics.notificationAsync(kind[type]);
+    }
+    const style = { light: Haptics.ImpactFeedbackStyle.Light, medium: Haptics.ImpactFeedbackStyle.Medium, heavy: Haptics.ImpactFeedbackStyle.Heavy };
+    return Haptics.impactAsync(style[type]);
+  },
+};
 
 export default function Run() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -19,6 +47,7 @@ export default function Run() {
   const allow = useRef(limiter());
   const current = useRef(0);
   const beat = useRef(0);
+  const [waiting, setWaiting] = useState(0);
   const requests = useRef(new Set<AbortController>());
   const cancel = () => { requests.current.forEach((c) => c.abort()); requests.current.clear(); };
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
@@ -26,7 +55,7 @@ export default function Run() {
   const [errorsOnly, setErrorsOnly] = useState(false);
   const log = (text: string, level: Level = 'log') => setLogs((l) => [...l.slice(-99), { level, text }]);
 
-  const restart = () => { cancel(); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
+  const restart = () => { cancel(); setWaiting(0); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
   const stop = (reason?: string) => { cancel(); current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };
   const built = useMemo(() => {
     if (!app) return;
@@ -53,10 +82,11 @@ export default function Run() {
     return () => clearInterval(t);
   }, [status, run, app]);
   useEffect(() => {
-    if (status !== 'Running' || !app) return;
+    // Not while a host call is open: the share sheet and paste prompt wait for the user.
+    if (status !== 'Running' || !app || waiting) return;
     const t = setTimeout(() => stop('Stopped: startup took over 10 s'), 10_000);
     return () => clearTimeout(t);
-  }, [status, run, app]);
+  }, [status, run, app, waiting]);
 
   const onMessage = async (raw: string) => {
     if (status === 'Stopped' || run !== current.current) return;
@@ -78,18 +108,21 @@ export default function Run() {
       run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)});true;`);
     const refused = denied(app, m.method);
     if (refused) return reply(false, refused);
+    setWaiting((n) => n + 1);
     try {
       if (m.method === 'storage.get') reply(true, await getData(app.id, m.key));
       else if (m.method === 'storage.set') { await setData(app.id, m.key, m.value); reply(true, null); }
       else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
-      else {
+      else if (m.method === 'net.fetch') {
         const abort = new AbortController();
         requests.current.add(abort);
         try { reply(true, await netFetch(m.key, m.value, app.hosts ?? [], fetch, abort)); }
         finally { requests.current.delete(abort); }
       }
+      else reply(true, await deviceCall(native, m.method, m.key, m.value));
     } catch (e) { reply(false, e instanceof Error ? e.message : String(e)); }
+    finally { if (run === current.current) setWaiting((n) => n - 1); }
   };
 
   return (
