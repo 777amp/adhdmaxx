@@ -1,8 +1,9 @@
-# Plan: batch 4 (0.4.0)
-Goal: application shell actions. Checkpoints: Phase 3 contextual actions, settings navigation; Phase 4 rename/duplication, deletion/cleanup (moved earlier: the menu exposes them).
-- [x] Hold menu: Edit, Duplicate, Delete
-- [x] Settings screen: grid layout, versions
-Acceptance: npm test, npm run check pass; docs/VALIDATION.md 0.4.0 checks.
-Decisions: ActionSheetIOS (native, no dependency); rejected: custom menu. Copies start without storage permission.
-Files: app/index.tsx, app/settings.tsx, src/core.ts, src/ui.tsx, tests/core.test.ts
-Blockers: device checks need the iPhone.
+# Plan: batch 5 (0.5.0)
+Goal: find and share mini-apps; fix editor keyboard handling. Checkpoints: Phase 4 search/sorting, export/sharing; Phase 3 keyboard.
+- [x] Header search, Sort by name setting
+- [x] Share code from hold menu (source text only; packages later)
+- [x] Editor uses native keyboard insets instead of a fixed offset
+Acceptance: npm test, npm run check pass; docs/VALIDATION.md 0.5.0 checks.
+Decisions: RN Share; rejected: file export (needs package format first).
+Files: app/*, src/core.ts, src/store.ts, tests/core.test.ts
+Blockers: keyboard item stays unticked until checked on iPhone.

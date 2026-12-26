@@ -1,3 +1,9 @@
+## 0.5.0 (pending)
+- Home, pull down, type "cou": only Counter apps show; "zzz": "No matches".
+- Settings, Sort by name on: list is alphabetical.
+- Hold an app, Share code: share sheet holds the source.
+- Edit, type at the end of long code: caret stays above the keyboard.
+
 ## 0.4.0 (pending)
 - Hold Counter, Duplicate: "Counter copy" appears; running it fails with storage not granted.
 - Hold the copy, Delete, confirm: it disappears.

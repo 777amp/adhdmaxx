@@ -1,1 +1,1 @@
-0.4.0: hold menu and Settings written; typecheck and device check pending. Phase 2 and 0.3.0 device checks still open. Next: Phase 3 safe areas and keyboard review, then Phase 4 manifest.
+0.5.0: search, sort, code sharing, editor keyboard insets written; typecheck and device check pending. Earlier device checks still open. Next: Phase 4 manifest and script import.

@@ -1,3 +1,6 @@
+## 0.5.0
+Search, sort by name, share code, editor keyboard fix.
+
 ## 0.4.0
 Hold menu (edit, duplicate, delete), Settings screen.
 

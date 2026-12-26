@@ -11,6 +11,12 @@ export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
   return source ? [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false }] : apps;
 }
 
+export function visibleApps(apps: MiniApp[], query: string, byName: boolean): MiniApp[] {
+  const q = query.trim().toLowerCase();
+  const found = apps.filter((a) => a.name.toLowerCase().includes(q));
+  return byName ? found.sort((a, b) => a.name.localeCompare(b.name)) : found;
+}
+
 /** Allows `max` messages per one-second window. */
 export function limiter(max = 50) {
   let start = 0, count = 0;

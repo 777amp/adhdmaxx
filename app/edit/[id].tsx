@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 import type { MiniApp } from '../../src/core';
 import { load, remove, update } from '../../src/store';
 import { Action, color, Field, font, size, space, State } from '../../src/ui';
@@ -25,9 +25,9 @@ export default function Edit() {
     ]);
 
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={100} style={{ flex: 1 }}>
+    <>
       <Stack.Screen options={{ title: 'Edit', headerRight: () => <Action title="Run" onPress={() => router.push(`/run/${id}`)} /> }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive"
+      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.m }}>
         {error ? <State error={error} /> : app === undefined ? <State loading /> : app === null ? <State message="Mini-app not found" /> : null}
         {app && <>
@@ -43,6 +43,6 @@ export default function Edit() {
           <Action title="Delete" danger onPress={confirmDelete} />
         </>}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </>
   );
 }
