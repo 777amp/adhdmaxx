@@ -1,3 +1,6 @@
+## 0.19.1
+- Label on the "Allowed hosts" box.
+
 ## 0.19.0
 - E-06: `host.secrets.get/set/remove` (iOS keychain via expo-secure-store), "Allow secrets".
 - E-07: `host.fetch` over HTTPS to "Allowed hosts" only; 8 s, 80 KB response.
