@@ -11,7 +11,8 @@ import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts'
 import { keyboardOverlap } from '../src/layout.ts';
 import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
-import { highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
+import { autoIndent, findAll, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
+import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
 import { echoed, popped } from '../src/ui-state.ts';
 import { granted, revoke } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
@@ -547,4 +548,41 @@ test('highlighting keeps every character and colors by language', () => {
   }
   assert.deepEqual(highlight('const', 'a.txt'), [{ text: 'const' }]);
   assert.equal(highlight(' '.repeat(HIGHLIGHT_MAX + 1), 'a.js').length, 1);
+});
+
+test('Return keeps and adds indent, buttons shift lines', () => {
+  assert.equal(autoIndent('if (a) {', 'if (a) {\n', 8)!.text, 'if (a) {\n  ');
+  assert.equal(autoIndent('  x\n\ny', '  x\n\n\ny', 3)!.text, '  x\n  \n\ny');
+  assert.equal(autoIndent('  x', '  x\n', 4)!.sel.start, 6); // cursor already reported as moved
+  assert.equal(autoIndent('a', 'ab', 1), null);
+  assert.deepEqual(shift('a\nb', { start: 0, end: 3 }, 1), { text: '  a\n  b', sel: { start: 2, end: 7 } });
+  assert.equal(shift('  a\n  b', { start: 0, end: 4 }, -1).text, 'a\n  b');
+  assert.deepEqual(shift('a', { start: 0, end: 0 }, -1), { text: 'a', sel: { start: 0, end: 0 } });
+});
+
+test('undo groups quick typing and redo restores', () => {
+  let h = newHistory();
+  h = record(h, '', 'a', 1000);
+  h = record(h, 'a', 'ab', 1100);
+  h = record(h, 'ab', 'ab ', 1200);
+  h = record(h, 'ab ', 'ab c', 5000);
+  let text = 'ab c';
+  [h, text] = undo(h, text); assert.equal(text, 'ab ');
+  [h, text] = undo(h, text); assert.equal(text, 'ab');
+  [h, text] = undo(h, text); assert.equal(text, '');
+  [h, text] = undo(h, text); assert.equal(text, '');
+  [h, text] = redo(h, text); assert.equal(text, 'ab');
+  assert.equal(record(h, text, 'z', 9000).future.length, 0);
+});
+
+test('search is literal, replace keeps the rest, marks keep the text', () => {
+  const code = 'A.a a*a a.A';
+  assert.equal(findAll(code, 'a.a').length, 2);
+  assert.equal(findAll(code, '').length, 0);
+  assert.equal(replaceRanges(code, findAll(code, 'a.a'), '$&'), '$& a*a $&');
+  const marked = mark(highlight('const cat = 1;', 'a.js'), findAll('const cat = 1;', 'st ca'), 0);
+  assert.equal(marked.map((s) => s.text).join(''), 'const cat = 1;');
+  assert.equal(marked.filter((s) => s.mark === 'current').map((s) => s.text).join(''), 'st ca');
+  assert.deepEqual(place('ab\ncd', 4), { line: 1, column: 1 });
+  assert.equal(widest('a\n\tb'), 5);
 });

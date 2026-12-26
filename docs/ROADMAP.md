@@ -88,9 +88,9 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] G-02 Run and stop controls
 - [x] G-03 Console panel
 - [x] G-04 Syntax highlighting
-- [ ] G-05 Line numbers and indentation
-- [ ] G-06 Undo and redo
-- [ ] G-07 Search and replace
+- [x] G-05 Line numbers and indentation
+- [x] G-06 Undo and redo
+- [x] G-07 Search and replace
 - [~] G-08 File explorer and multi-file editing
 - [ ] G-09 Editor preferences
 - [~] G-10 Error locations and log filtering

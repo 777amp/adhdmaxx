@@ -1,3 +1,8 @@
+## 0.29.0
+- G-05: line numbers, sideways scrolling, auto indent, indent and outdent.
+- G-06: undo and redo per file.
+- G-07: find and replace.
+
 ## 0.28.0
 - F-12: "did you mean" errors, warnings, Inspect UI, draw failures contained, oversized trees rejected instead of hanging.
 - G-04: syntax colors for JS, TS, JSON, HTML and CSS.

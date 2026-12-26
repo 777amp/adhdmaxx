@@ -1,9 +1,9 @@
-# Plan: 0.28.0 (F-12 renderer diagnostics; G-04 syntax highlighting). Applies on 0.27.0.
-- [x] 1 name suggestions, warnings, Inspect UI, draw error boundary, oversized tree error
-- [x] 2 colored editor
-- [x] 3 Testing page, tests, docs, patch
+# Plan: 0.29.0 (G-05 line numbers and indent; G-06 undo/redo; G-07 search and replace). Applies on 0.28.0.
+- [x] 1 editor rules and tests
+- [x] 2 editor view, bottom bar, screen wiring
+- [x] 3 Testing page, docs, patch
 Decisions:
-- G-01 was already done, so "G1" was read as G-04.
-- prismjs tokenizer; rejected: hand-written regexes, a WebView editor.
-- files over 20,000 characters stay plain, to keep typing fast.
-Next: G-05.
+- lines scroll sideways so numbers stay aligned; rejected: measuring wrapped lines.
+- own undo history per file, kept while the editor is open; rejected: relying on iOS undo (lost when colors redraw).
+- search is literal and ignores case; rejected: regular expressions.
+Next: G-08.

@@ -9,7 +9,9 @@ import { parseHosts } from '../../src/net';
 import { clearNotifications } from '../../src/notify';
 import { load, remove, update } from '../../src/store';
 import { notifier } from '../../src/system';
-import { CodeField } from '../../src/code-field';
+import { useCodeEditor } from '../../src/code-editor';
+import { useKeyboardInset } from '../../src/keyboard';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Action, Field, Icon, Row, Section, size, space, State } from '../../src/ui';
 
 export default function Edit() {
@@ -22,6 +24,12 @@ export default function Edit() {
   const [options, setOptions] = useState(false);
   const [hosts, setHosts] = useState<string>();
   const fail = (e: unknown) => setError(String(e));
+  const keyboard = useKeyboardInset();
+  const { bottom } = useSafeAreaInsets();
+  const current = app?.files && Object.hasOwn(app.files, open) && !isBinary(open) ? open : ENTRY;
+  const source = !app ? '' : current === ENTRY ? app.code : app.files![current]!;
+  const language = current === ENTRY ? (app?.ts ? 'main.ts' : 'main.js') : current;
+  const editor = useCodeEditor(language, source, (text) => save(current === ENTRY ? { code: text } : { files: { ...app?.files, [current]: text } }));
   useEffect(() => {
     const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));
     const hide = Keyboard.addListener('keyboardWillHide', () => setTyping(false));
@@ -49,7 +57,11 @@ export default function Edit() {
     Alert.alert(path, `${binarySize(app!.files![path]!)} bytes. Load it with: await ${call}`, [
       { text: 'Close', style: 'cancel' },
       { text: 'Add to main', onPress: () => {
-        if (!app!.code.includes(call)) save({ code: `const ${path.replace(/\W/g, '_')} = await ${call};\n${app!.code}` });
+        if (!app!.code.includes(call)) {
+          const code = `const ${path.replace(/\W/g, '_')} = await ${call};\n${app!.code}`;
+          editor.write(app!.ts ? 'main.ts' : 'main.js', app!.code, code);
+          save({ code });
+        }
         setOpen(ENTRY);
       } },
     ]);
@@ -69,7 +81,10 @@ export default function Edit() {
     if (asset.code.length > IMPORT_MAX) throw new Error('File is too large (limit 100 KB)');
     Alert.alert('Replace main source?', `${file.name} replaces the current code.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Replace', style: 'destructive', onPress: () => { save({ code: asset.code, ts: asset.ts }); setOpen(ENTRY); } },
+      { text: 'Replace', style: 'destructive', onPress: () => {
+        editor.write(asset.ts ? 'main.ts' : 'main.js', app!.code, asset.code);
+        save({ code: asset.code, ts: asset.ts }); setOpen(ENTRY);
+      } },
     ]);
   };
   const newFile = () =>
@@ -84,11 +99,11 @@ export default function Edit() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => {
         const { [path]: _, ...files } = app?.files ?? {};
+        editor.forget(path);
         save({ files });
         setOpen(ENTRY);
       } },
     ]);
-  const current = app?.files && Object.hasOwn(app.files, open) && !isBinary(open) ? open : ENTRY;
   const confirmDelete = () =>
     Alert.alert('Delete mini-app?', 'Its stored data is deleted too.', [
       { text: 'Cancel', style: 'cancel' },
@@ -96,14 +111,14 @@ export default function Edit() {
     ]);
 
   return (
-    <>
+    <View ref={keyboard.ref} style={{ flex: 1, paddingBottom: keyboard.inset }}>
       <Stack.Screen options={{ title: options ? 'App settings' : 'Edit', headerRight: () => typing
         ? <Action title="Done" onPress={Keyboard.dismiss} />
         : <View style={{ flexDirection: 'row' }}>
           <Action title={options ? 'Back to code' : 'App settings'} icon={options ? 'checkmark' : 'gearshape'} onPress={() => setOptions((v) => !v)} />
           <Action title="Run" icon="play.fill" onPress={() => { Keyboard.dismiss(); if (from === 'run') router.back(); else router.push(`/run/${id}`); }} />
         </View> }} />
-      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets
+      <ScrollView {...editor.scroll} style={{ flex: 1 }} contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets={options}
         keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.m }}>
         {error ? <State error={error} /> : app === undefined ? <State loading /> : app === null ? <State message="Mini-app not found" /> : null}
         {app && options && <>
@@ -143,14 +158,10 @@ export default function Edit() {
             ))}
             <Action title="Add file" onPress={newFile} />
           </Section>
-          <CodeField key={current} accessibilityLabel={current} code={current === ENTRY ? app.code : app.files![current]!}
-            path={current === ENTRY ? (app.ts ? 'main.ts' : 'main.js') : current}
-            onChangeText={(text) => save(current === ENTRY ? { code: text } : { files: { ...app.files, [current]: text } })}
-            autoCapitalize="none" autoCorrect={false} spellCheck={false} smartInsertDelete={false}
-            keyboardType="ascii-capable" scrollEnabled={false}
-            style={{ minHeight: size.editor, textAlignVertical: 'top' }} />
+          {editor.field}
         </>}
       </ScrollView>
-    </>
+      {app && !options && <View style={{ paddingBottom: keyboard.inset ? 0 : bottom }}>{editor.bar}</View>}
+    </View>
   );
 }
