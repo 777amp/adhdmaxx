@@ -1,56 +1,42 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
-export const RELEASE = '0.25.0';
+export const RELEASE = '0.26.0';
 
 type Extra = { files?: Record<string, string> };
 const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id: `test-${id}`, name, code, storage: false, ...extra });
 
 export type Check = { title: string; steps: string[]; pass: string; open?: 'run' | 'reference' | 'permissions'; app?: ReturnType<typeof app>; expect?: string };
 
-const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAABQCAIAAAARP+ljAAAAkUlEQVR42u3RMQ0AAAzDsEIv9JHoNVkKgjhp9TkLAAuwAAuwAAuwAAMWYAEWYAEWYAEGLMACLMACLMACLMCABViABViABViAAQuwAAuwAAuwAAMWYAEWYAEWYAEWYMACLMACLMACLMCABViABViABViAAVsAWIAFWIAFWIAFGLAAC7AAC7AACzBgARZgARZgrTrQ7QLvkSydVQAAAABJRU5ErkJggg==';
-
 export const CHECKS: Check[] = [
   {
-    title: 'Native screen',
-    steps: ['Tap Run.'],
-    pass: 'A large title, a grouped block, three icons in a row and a teal rectangle. No web styling.',
+    title: 'Keyboard closes',
+    steps: ['Tap Run.', 'Tap the field, type, then tap empty space below it.'],
+    pass: 'The keyboard closes.',
     open: 'run',
-    expect: 'rendered',
-    app: app('native', 'Test 0.25.0 native', `await host.ui.render({ type: 'column', gap: 16, children: [
-  { type: 'text', value: 'Native UI', style: 'title' },
-  { type: 'section', title: 'Details', children: [
-    { type: 'text', value: 'Drawn by iOS, not the web page.' },
-    { type: 'divider' },
-    { type: 'row', gap: 24, children: ['star.fill', 'heart.fill', 'bolt.fill'].map((name) => ({ type: 'icon', name, size: 28, label: name })) },
-  ] },
-  { type: 'image', src: '${PNG}', height: 80, label: 'Teal rectangle' },
-] });
-return 'rendered';`),
+    app: app('keys', 'Test 0.26.0 keyboard', '', { files: { 'index.html': '<input placeholder="Type here">' } }),
   },
   {
-    title: 'Live update',
-    steps: ['Tap Run and watch for 5 seconds.'],
-    pass: 'The number counts from 1 to 5 in place, then \'Result: counted\'.',
+    title: 'Buttons and state',
+    steps: ['Tap Run.', 'Tap Add three times quickly, then Reset.'],
+    pass: 'The count reaches 3, then returns to 0. Reset is faded at 0.',
     open: 'run',
-    expect: 'counted',
-    app: app('update', 'Test 0.25.0 update', `for (let i = 1; i <= 5; i++) {
-  await host.ui.render({ type: 'text', value: 'Count ' + i, style: 'title', align: 'center' });
-  await new Promise((done) => setTimeout(done, 1000));
-}
-return 'counted';`),
+    expect: 'ready',
+    app: app('count', 'Test 0.26.0 counter', `await host.ui.mount({ count: 0 }, (state, set) => ({ type: 'column', gap: 16, children: [
+  { type: 'text', value: String(state.count), style: 'title', align: 'center' },
+  { type: 'button', title: 'Add', icon: 'plus', onPress: () => set({ count: state.count + 1 }) },
+  { type: 'button', title: 'Reset', style: 'danger', disabled: state.count === 0, onPress: () => set({ count: 0 }) },
+] }));
+return 'ready';`),
   },
   {
-    title: 'Bad component',
-    steps: ['Tap Run.'],
-    pass: 'Red \"Unknown component \'slider\' at root.children[0]\".',
+    title: 'Menu and sheet',
+    steps: ['Tap Run.', 'Tap Actions, then Open sheet.', 'Swipe the sheet down, open it again, tap Done.'],
+    pass: 'The sheet opens and closes both times.',
     open: 'run',
-    expect: "Unknown component 'slider' at root.children[0]",
-    app: app('bad', 'Test 0.25.0 bad', "await host.ui.render({ type: 'column', children: [{ type: 'slider' }] });"),
-  },
-  {
-    title: 'No keyboard bar',
-    steps: ['Tap Run.', 'Tap the field, type, then tap empty space.'],
-    pass: 'No bar with a checkmark above the keyboard, and tapping away closes it.',
-    open: 'run',
-    app: app('keys', 'Test 0.25.0 keyboard', '', { files: { 'index.html': '<input placeholder="Type here">' } }),
+    expect: 'ready',
+    app: app('sheet', 'Test 0.26.0 sheet', `await host.ui.mount({ open: false }, (state, set) => ({ type: 'column', children: [
+  { type: 'menu', title: 'Actions', items: [{ title: 'Open sheet', onPress: () => set({ open: true }) }] },
+  { type: 'sheet', title: 'Sheet', open: state.open, onClose: () => set({ open: false }), children: [{ type: 'text', value: 'Inside the sheet' }] },
+] }));
+return 'ready';`),
   },
 ];

@@ -72,3 +72,7 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - `await host.ui.render(node)`: Native screen. Call again to update it.
 - Components: column, row (gap, padding, align), section (title), text (value, style, color, align), icon (name, size, color, label), image (PNG or JPEG data: URL, height, label), spacer (size), divider.
 - Unknown components or props are rejected with their path. Limits: depth 10, 500 components.
+- `await host.ui.mount(state, (state, set) => node)`: Draws again after set(patch). Returns { state, set }.
+- `{ type: 'button', title, onPress, style, icon, disabled }`: style: filled, plain, danger.
+- `{ type: 'menu', title, items }`: items: { title, onPress, destructive }.
+- `{ type: 'sheet', title, open, onClose, children }`: Set open to false in onClose.

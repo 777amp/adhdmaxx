@@ -77,9 +77,9 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] F-05 Native declarative UI schema
 - [x] F-06 Native component registry
 - [x] F-07 Layouts, text, icons and images
-- [ ] F-08 Buttons, menus and sheets
+- [x] F-08 Buttons, menus and sheets
 - [ ] F-09 Forms and input controls
-- [ ] F-10 Reactive state and events
+- [x] F-10 Reactive state and events
 - [ ] F-11 Mini-app navigation
 - [ ] F-12 Renderer validation and diagnostics
 
@@ -356,18 +356,18 @@ Support both existing HTML-based mini-apps and a native declarative renderer.
 * [x] Establish native component registry.
 * [x] Implement layout containers.
 * [x] Implement text and icons.
-* [ ] Implement buttons and actions.
+* [x] Implement buttons and actions.
 * [ ] Implement lists and collections.
 * [ ] Implement text inputs.
 * [ ] Implement switches and selectors.
 * [ ] Implement forms.
 * [x] Implement images.
 * [ ] Implement progress indicators.
-* [ ] Implement menus and sheets.
+* [x] Implement menus and sheets.
 * [ ] Implement navigation.
-* [ ] Implement reactive state bindings.
-* [ ] Implement guest event handlers.
-* [ ] Implement conditional rendering.
+* [x] Implement reactive state bindings.
+* [x] Implement guest event handlers.
+* [x] Implement conditional rendering.
 * [ ] Implement theme integration.
 * [ ] Implement renderer diagnostics.
 * [x] Validate malformed UI definitions.

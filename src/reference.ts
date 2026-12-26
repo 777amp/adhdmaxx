@@ -57,6 +57,10 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ["{ type: 'icon', name, size, color, label }", 'SF Symbol.'],
     ["{ type: 'image', src, height, label }", 'PNG or JPEG data: URL.'],
     ["{ type: 'spacer', size } and { type: 'divider' }", 'Space and line.'],
+    ["await host.ui.mount(state, (state, set) => node)", 'Draws again after set(patch). Returns { state, set }.'],
+    ["{ type: 'button', title, onPress, style, icon, disabled }", 'style: filled, plain, danger.'],
+    ["{ type: 'menu', title, items }", 'items: { title, onPress, destructive }.'],
+    ["{ type: 'sheet', title, open, onClose, children }", 'Set open to false in onClose.'],
   ] },
   { group: 'events', calls: [
     ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],

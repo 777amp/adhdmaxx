@@ -9,6 +9,18 @@ const str = (max: number): Spec => ({ expects: `text of at most ${max} character
 const oneOf = (...list: string[]): Spec => ({ expects: list.join(', '), ok: (v) => typeof v === 'string' && list.includes(v) });
 const matching = (expects: string, re: RegExp, max: number): Spec => ({ expects, ok: (v) => typeof v === 'string' && v.length <= max && re.test(v) });
 
+const flag: Spec = { expects: 'true or false', ok: (v) => typeof v === 'boolean' };
+const action = matching('a function', /^h\d+$/, 20);
+const symbol = matching('an SF Symbol name', /^[a-z0-9.]+$/, 64);
+const items: Spec = {
+  expects: '1 to 20 items of { title, onPress, destructive? }',
+  ok: (v) => Array.isArray(v) && v.length > 0 && v.length <= 20 && v.every((item) => {
+    if (!item || typeof item !== 'object') return false;
+    const { title, onPress, destructive, ...rest } = item as Record<string, unknown>;
+    return !Object.keys(rest).length && str(100).ok(title) && action.ok(onPress) && (destructive === undefined || flag.ok(destructive));
+  }),
+};
+
 const box = { gap: num(0, 64), padding: num(0, 64), align: oneOf('start', 'center', 'end', 'stretch') };
 const tone = oneOf('text', 'dim', 'tint', 'danger', 'warn');
 
@@ -19,8 +31,11 @@ export const SCHEMA = {
   spacer: { props: { size: num(0, 200) }, required: [], children: false },
   divider: { props: {}, required: [], children: false },
   text: { props: { value: str(UI_LIMITS.text), style: oneOf('title', 'headline', 'body', 'caption', 'code'), color: tone, align: oneOf('left', 'center', 'right') }, required: ['value'], children: false },
-  icon: { props: { name: matching('an SF Symbol name', /^[a-z0-9.]+$/, 64), size: num(8, 128), color: tone, label: str(200) }, required: ['name'], children: false },
+  icon: { props: { name: symbol, size: num(8, 128), color: tone, label: str(200) }, required: ['name'], children: false },
   image: { props: { src: matching('a PNG or JPEG data: URL', /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/, UI_LIMITS.image), height: num(16, 1000), label: str(200) }, required: ['src'], children: false },
+  button: { props: { title: str(100), onPress: action, style: oneOf('filled', 'plain', 'danger'), icon: symbol, disabled: flag }, required: ['title', 'onPress'], children: false },
+  menu: { props: { title: str(100), items }, required: ['title', 'items'], children: false },
+  sheet: { props: { title: str(100), open: flag, onClose: action }, required: ['open', 'onClose'], children: true },
 } satisfies Record<string, { props: Record<string, Spec>; required: string[]; children: boolean }>;
 
 export type NodeType = keyof typeof SCHEMA;
@@ -33,7 +48,10 @@ export type UiNode =
   | { type: 'divider' }
   | { type: 'text'; value: string; style?: 'title' | 'headline' | 'body' | 'caption' | 'code'; color?: Tone; align?: 'left' | 'center' | 'right' }
   | { type: 'icon'; name: string; size?: number; color?: Tone; label?: string }
-  | { type: 'image'; src: string; height?: number; label?: string };
+  | { type: 'image'; src: string; height?: number; label?: string }
+  | { type: 'button'; title: string; onPress: string; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean }
+  | { type: 'menu'; title: string; items: { title: string; onPress: string; destructive?: boolean }[] }
+  | { type: 'sheet'; title?: string; open: boolean; onClose: string; children?: UiNode[] };
 
 /** Returns a clean copy of the tree, or throws naming the bad node. */
 export function parseUi(message: unknown): UiNode {

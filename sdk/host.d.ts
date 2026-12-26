@@ -18,7 +18,12 @@ export type UiNode =
   | { type: 'divider' }
   | { type: 'text'; value: string; style?: 'title' | 'headline' | 'body' | 'caption' | 'code'; color?: Tone; align?: 'left' | 'center' | 'right' }
   | { type: 'icon'; name: string; size?: number; color?: Tone; label?: string }
-  | { type: 'image'; src: string; height?: number; label?: string };
+  | { type: 'image'; src: string; height?: number; label?: string }
+  | { type: 'button'; title: string; onPress: Handler; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean }
+  | { type: 'menu'; title: string; items: { title: string; onPress: Handler; destructive?: boolean }[] }
+  | { type: 'sheet'; title?: string; open: boolean; onClose: Handler; children?: UiNode[] };
+export type Handler = () => unknown;
+export type SetState<S> = (patch?: Partial<S> | ((state: S) => Partial<S>)) => Promise<null>;
 
 export interface Host {
   readonly version: 1;
@@ -48,7 +53,11 @@ export interface Host {
   };
   location(): Promise<Position>;
   /** Draws a native screen in place of the page. Call again to update it. */
-  ui: { render(root: UiNode): Promise<null> };
+  ui: {
+    render(root: UiNode): Promise<null>;
+    /** Draws view(state) again after each set(). */
+    mount<S extends object>(initial: S, view: (state: S, set: SetState<S>) => UiNode): Promise<{ state: S; set: SetState<S> }>;
+  };
   /** Resolves to a function that unsubscribes. */
   on<K extends keyof Events>(name: K, handler: (data: Events[K]) => void): Promise<() => Promise<void>>;
 }

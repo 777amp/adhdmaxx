@@ -198,6 +198,37 @@ const on = async (name, fn) => {
   try { await call('events.on', String(name)); } catch (e) { set.delete(entry); throw e; }
   return async () => { if (set.delete(entry) && !set.size) await call('events.off', String(name)); };
 };
+// UI handlers stay here; the native side only sends back an id.
+let handlers = new Map(), older = new Map(), serial = 0;
+const wire = (node, table, depth) => {
+  if (typeof node === 'function') { const id = 'h' + ++serial; table.set(id, node); return id; }
+  if (depth > 40) throw new Error('UI tree is too deep');
+  if (Array.isArray(node)) return node.map(n => wire(n, table, depth + 1));
+  if (!node || typeof node !== 'object') return node;
+  return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, wire(v, table, depth + 1)]));
+};
+const render = async root => {
+  const table = new Map(), wired = wire(root, table, 0), before = [handlers, older];
+  older = handlers; handlers = table;
+  try { return await call('ui.render', '', { version: 1, root: wired }); }
+  catch (e) { [handlers, older] = before; throw e; }
+};
+window.__ui = id => {
+  const fn = handlers.get(id) || older.get(id);
+  if (fn) try { Promise.resolve(fn()).catch(fail); } catch (e) { fail(e); }
+};
+const mount = async (initial, view) => {
+  if (typeof view !== 'function') throw new Error('host.ui.mount needs a view function');
+  const state = Object.assign({}, initial);
+  let queued;
+  // Several set() calls in one turn draw once.
+  const set = patch => {
+    Object.assign(state, typeof patch === 'function' ? patch(state) : patch);
+    return queued ||= Promise.resolve().then(() => { queued = undefined; return render(view(state, set)); });
+  };
+  await set();
+  return { state, set };
+};
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).map(([n, c]) => [n, c.version])))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }),
@@ -210,7 +241,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }),
   notify: Object.freeze({ schedule: (n, o) => call('notify.schedule', String(n), o), cancel: n => call('notify.cancel', String(n)), list: () => call('notify.list', '') }),
   location: () => call('location.get', ''), on,
-  ui: Object.freeze({ render: root => call('ui.render', '', { version: 1, root }) }) });
+  ui: Object.freeze({ render, mount }) });
 const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;
 const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;
@@ -244,6 +275,16 @@ const load = (from, request) => {
 };
 const logger = { log: say('log'), warn: say('warn'), error: say('error') };
 setInterval(() => post({ method: 'ping' }), 1000);
+// iOS keeps the keyboard open on taps outside a field, so close it. A drag is a scroll, not a tap.
+if (typeof addEventListener === 'function') {
+  let from;
+  addEventListener('touchstart', e => { from = e.touches[0]; }, { capture: true, passive: true });
+  addEventListener('touchend', e => {
+    const to = e.changedTouches[0];
+    if (!from || Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) > 10) return;
+    if (!e.target.closest?.('input,textarea,select,label,button,a,[contenteditable]')) document.activeElement?.blur?.();
+  }, { capture: true, passive: true });
+}
 new run('host', 'console', 'require', 'throw new Error()')().catch(probe => {
   base = at(probe) - 1;
   for (const e of broken) fail(e);

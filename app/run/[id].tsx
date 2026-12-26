@@ -190,7 +190,7 @@ export default function Run() {
           {ui && (
             <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: color.bg }]}
               contentContainerStyle={{ padding: space.m, paddingBottom: space.m + (logs.length ? 0 : bottom) }}>
-              <Rendered node={ui} />
+              <Rendered node={ui} press={(handler) => web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)});true;`)} />
             </ScrollView>
           )}
         </View>

@@ -382,3 +382,48 @@ test('only UI messages may be large', () => {
   assert.equal(parseEvent(big('ui.render'))?.method, 'ui.render');
   assert.equal(parseEvent(big('clipboard.write')), null);
 });
+
+test('handlers stay in the guest, state redraws once, stale ids are dropped', async () => {
+  const sent: any[] = [], logs: string[] = [];
+  const window: any = {};
+  window.ReactNativeWebView = { postMessage: (s: string) => {
+    const m = JSON.parse(s);
+    if (m.method === 'log') logs.push(m.text);
+    if (!m.id) return;
+    sent.push(parseUi(m.value));
+    queueMicrotask(() => window.__reply(m.id, true, null));
+  } };
+  const code = "await host.ui.mount({ n: 0 }, (s, set) => ({ type: 'button', title: String(s.n), onPress: () => { set({ n: s.n + 1 }); set({}); } }));";
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
+  const tick = () => new Promise((r) => setTimeout(r, 10));
+  await tick();
+  const first = sent[0].onPress;
+  window.__ui(first); await tick();
+  window.__ui(first); await tick(); // previous render's id still works
+  window.__ui(first); await tick(); // two renders old: ignored
+  window.__ui('nope'); await tick();
+  assert.deepEqual(sent.map((n) => n.title), ['0', '1', '2']);
+});
+
+test('menus and sheets are validated', () => {
+  const ui = (root: unknown) => parseUi({ version: 1, root });
+  assert.throws(() => ui({ type: 'button', title: 'a', onPress: 'alert(1)' }), /onPress must be a function/);
+  assert.throws(() => ui({ type: 'menu', title: 'a', items: [{ title: 'b', onPress: 'h1', run: 1 }] }), /items must be/);
+  assert.throws(() => ui({ type: 'sheet', open: true }), /needs 'onClose'/);
+});
+
+test('a tap outside a field closes the keyboard; a scroll does not', () => {
+  const on: Record<string, (e: unknown) => void> = {};
+  let blurred = 0;
+  const window: any = { ReactNativeWebView: { postMessage: () => {} } };
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(''))![1]!, {
+    window, setInterval: () => 0, document: { activeElement: { blur: () => blurred++ } },
+    addEventListener: (n: string, f: (e: unknown) => void) => { on[n] = f; },
+  });
+  const touch = (y: number, field: boolean) => {
+    on.touchstart!({ touches: [{ clientX: 0, clientY: 0 }] });
+    on.touchend!({ changedTouches: [{ clientX: 0, clientY: y }], target: { closest: () => (field ? {} : null) } });
+  };
+  touch(0, false); touch(80, false); touch(0, true);
+  assert.equal(blurred, 1);
+});

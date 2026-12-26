@@ -1,3 +1,8 @@
+## 0.26.0
+- F-08: native button, menu and sheet.
+- F-10: `onPress`/`onClose` handlers and `host.ui.mount(state, view)`.
+- Tapping empty page space closes the keyboard.
+
 ## 0.25.0
 - F-05 to F-07: `host.ui.render(tree)` draws native layouts, text, icons and images.
 - Removed the keyboard accessory bar in mini-apps.

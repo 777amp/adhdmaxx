@@ -1,3 +1,10 @@
+## 0.26.0
+Automated: typecheck passed; npm test passed; iOS bundle exported.
+Device (pending): Settings > Testing, checks 1-3.
+
+## 0.25.0 device results (user, iPhone)
+Only failure: tapping empty space did not close the keyboard.
+
 ## 0.25.0
 Automated: typecheck passed; npm test passed; iOS bundle exported.
 Device (pending): Settings > Testing, checks 1-4.
