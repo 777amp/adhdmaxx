@@ -28,16 +28,32 @@ inputs:
   preview:
     description: Enumerate eligible files without model calls
     default: 'false'
+  fallback:
+    description: 'Optional fallback provider/model, used only on credit exhaustion (no token budget)'
+    default: ''
+  fallback-api-key:
+    description: Secret for the optional fallback provider
+    required: false
   version:
     description: OCR npm package version or latest
     default: '1.14.13'
 outputs:
   report-artifact:
     description: Uploaded artifact name when OCR produced a report
-    value: ${{ steps.scan.outputs.report-artifact }}
+    value: ${{ steps.finalize.outputs.report-artifact }}
 runs:
   using: composite
   steps:
+    - name: Initialize report
+      id: init
+      shell: bash
+      run: |
+        set -euo pipefail
+        report_dir=$(mktemp -d "$RUNNER_TEMP/ocr-report.XXXXXX")
+        ocr_home=$(mktemp -d "$RUNNER_TEMP/ocr-home.XXXXXX")
+        chmod 700 "$ocr_home"
+        echo "report-dir=$report_dir" >> "$GITHUB_OUTPUT"
+        echo "ocr-home=$ocr_home" >> "$GITHUB_OUTPUT"
     - name: Set up Node
       uses: actions/setup-node@v7
       with:
@@ -58,6 +74,10 @@ runs:
         PROVIDER: ${{ inputs.provider }}
         MODEL: ${{ inputs.model }}
         API_KEY: ${{ inputs.api-key }}
+        FALLBACK: ${{ inputs.fallback }}
+        FALLBACK_KEY: ${{ inputs.fallback-api-key }}
+        REPORT_DIR: ${{ steps.init.outputs.report-dir }}
+        OCR_HOME: ${{ steps.init.outputs.ocr-home }}
         FOLDER: ${{ inputs.folder }}
         EFFORT: ${{ inputs.effort }}
         BUDGET: ${{ inputs.token-budget }}
@@ -74,11 +94,9 @@ runs:
         case "$PREVIEW" in true|false) ;; *) echo "Invalid preview"; exit 1;; esac
         scope=$(realpath -e -- "$root/${FOLDER:-.}") || { echo "::error::Scan folder does not exist"; exit 1; }
         [[ -d "$scope" && ( "$scope" == "$root" || "$scope" == "$root/"* ) ]] || { echo "Invalid folder"; exit 1; }
-        report_dir=$(mktemp -d "$RUNNER_TEMP/ocr-report.XXXXXX")
-        echo "report-dir=$report_dir" >> "$GITHUB_OUTPUT"
-        export OCR_HOME=$(mktemp -d "$RUNNER_TEMP/ocr-home.XXXXXX")
-        chmod 700 "$OCR_HOME"
-        trap 'rm -rf -- "$OCR_HOME"' EXIT
+        report_dir=$REPORT_DIR
+        # The finalizer reads persisted checkpoints before deleting the isolated home.
+        export OCR_NO_UPDATE=1
         # Shared defaults are lower priority than project and explicit --rule files.
         install -m 600 "$ACTION_DIR/rule.json" "$OCR_HOME/rule.json"
         args=(scan --format json --output "$report_dir/review.json")
@@ -98,56 +116,132 @@ runs:
           budget=${BUDGET#"${BUDGET%%[!0]*}"}
           if [[ -n "$budget" ]]; then args+=(--max-tokens-budget "$budget"); fi
         fi
+        configure_provider() {
+          local provider=$1 model=$2 key=$3 gateway_url
+          case "$provider" in
+            kilo|vercel)
+              if [[ "$provider" == kilo ]]; then
+                gateway_url=https://ai-gateway.kilo.ai/api/v1
+              else
+                gateway_url=https://ai-gateway.vercel.sh/v1
+              fi
+              ocr config set "custom_providers.$provider.url" "$gateway_url"
+              ocr config set "custom_providers.$provider.protocol" openai
+              ocr config set "custom_providers.$provider.model" "$model"
+              ocr config set "custom_providers.$provider.api_key" "$key" >/dev/null
+              ;;
+            openrouter|openai)
+              ocr config set "providers.$provider.api_key" "$key" >/dev/null
+              ;;
+            *) echo "::error::Unsupported OCR provider"; return 1 ;;
+          esac
+          ocr config set provider "$provider" >/dev/null
+          ocr config set model "$model" >/dev/null
+        }
         if [[ "$PREVIEW" == true ]]; then
           args+=(--preview)
         else
-          [[ "$PROVIDER" =~ ^[a-z][a-z0-9-]*$ ]] || { echo "::error::Invalid OCR provider"; exit 1; }
           if [[ "$PROVIDER" == openrouter && -z "${MODEL//[[:space:]]/}" ]]; then
             MODEL='deepseek/deepseek-v4.1-flash-1214'
           fi
           [[ -n "${MODEL//[[:space:]]/}" ]] || { echo "::error::Enter a model ID for the selected provider"; exit 1; }
           [[ -n "${API_KEY//[[:space:]]/}" ]] || { echo "::error::Set the selected provider's API key secret for a live scan"; exit 1; }
+          if [[ -n "$FALLBACK" ]]; then
+            fallback_provider=${FALLBACK%%/*}
+            fallback_model=${FALLBACK#*/}
+            [[ "$FALLBACK" == */* && -n "$fallback_model" && -n "$FALLBACK_KEY" ]] || { echo "::error::Fallback requires provider/model and its API key"; exit 1; }
+            case "$fallback_provider" in openrouter|openai|vercel|kilo) ;; *) echo "::error::Invalid fallback provider"; exit 1;; esac
+            [[ "$fallback_provider" != "$PROVIDER" ]] || { echo "::error::Fallback must use a different provider"; exit 1; }
+          fi
           scan_help=$(ocr scan --help)
           if grep -Eq '^[[:space:]]+--effort([[:space:]]|=|$)' <<< "$scan_help"; then
             args+=(--effort "$EFFORT")
           elif [[ "$EFFORT" != medium ]]; then
             echo "::warning::This OCR version does not support $EFFORT effort for full-file scans. Using native scan settings."
           fi
-          # Store credentials only in the isolated temporary OCR home.
-          ocr config set provider "$PROVIDER"
-          if [[ "$PROVIDER" == kilo || "$PROVIDER" == vercel ]]; then
-            if [[ "$PROVIDER" == kilo ]]; then
-              gateway_url=https://ai-gateway.kilo.ai/api/v1
-            else
-              gateway_url=https://ai-gateway.vercel.sh/v1
-            fi
-            ocr config set "custom_providers.$PROVIDER.url" "$gateway_url"
-            ocr config set "custom_providers.$PROVIDER.protocol" openai
-            ocr config set "custom_providers.$PROVIDER.model" "$MODEL"
-            ocr config set "custom_providers.$PROVIDER.api_key" "$API_KEY" >/dev/null
-          else
-            ocr config set model "$MODEL"
-            ocr config set "providers.$PROVIDER.api_key" "$API_KEY" >/dev/null
-          fi
-          args+=(--provider "$PROVIDER" --model "$MODEL")
+          configure_provider "$PROVIDER" "$MODEL" "$API_KEY"
         fi
         unset API_KEY
-        marker=$(cat /proc/sys/kernel/random/uuid)
-        echo "::stop-commands::$marker"
-        set +e
-        ocr "${args[@]}" 2>&1 | tee "$report_dir/scan.log"
-        result=${PIPESTATUS[0]}
-        set -e
-        echo "::$marker::"
-        if [[ -s "$report_dir/review.json" ]]; then
-          python3 "$ACTION_DIR/render-report.py" "$report_dir" "$PREVIEW" "${FOLDER:-.}"
-          echo "report-artifact=open-code-review-$GITHUB_JOB-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+        backup_key=$FALLBACK_KEY
+        unset FALLBACK_KEY
+        deadline=$((SECONDS + 50 * 60))
+        run_scan() {
+          local log=$1
+          shift
+          local marker result
+          marker=$(cat /proc/sys/kernel/random/uuid)
+          echo "::stop-commands::$marker"
+          set +e
+          local remaining=$((deadline - SECONDS))
+          if (( remaining <= 0 )); then
+            SCAN_RESULT=124
+            echo "Scan time budget exhausted." > "$log"
+            set -e
+            echo "::$marker::"
+            return 0
+          fi
+          timeout --signal=INT --kill-after=15s "${remaining}s" ocr "$@" 2>&1 | tee "$log"
+          result=${PIPESTATUS[0]}
+          set -e
+          echo "::$marker::"
+          SCAN_RESULT=$result
+        }
+        if [[ "$PREVIEW" == true ]]; then
+          run_scan "$report_dir/scan.log" "${args[@]}"
+        else
+          run_scan "$report_dir/scan.log" "${args[@]}" --provider "$PROVIDER" --model "$MODEL"
         fi
+        result=$SCAN_RESULT
+        echo "exit-code=$result" >> "$GITHUB_OUTPUT"
+        # Fallback is opt-in, only for explicit billing failures, and never
+        # starts over or resets a user's configured token budget.
+        if [[ "$PREVIEW" != true && "$result" != 0 && -n "$FALLBACK" ]]; then
+          if [[ -n "${budget:-}" ]]; then
+            echo "::warning::Fallback skipped to avoid resetting the token budget."
+          elif grep -Eqi 'insufficient[_ -](credits|balance|funds|quota)|credit balance too low|payment required|out of credits|billing hard limit|HTTP[ /]+402|status([ :=]+)402' "$report_dir/scan.log"; then
+            session_file=$(find "$OCR_HOME/sessions" -mindepth 2 -maxdepth 2 -type f -name '*.jsonl' -print -quit 2>/dev/null || true)
+            session_id=$(basename "$session_file" .jsonl)
+            if [[ "$session_id" =~ ^[A-Za-z0-9_-]+$ ]] && grep -Eq '^[[:space:]]+--resume([[:space:]]|=|$)' <<< "$scan_help"; then
+              echo "fallback-attempted=true" >> "$GITHUB_OUTPUT"
+              # Keep the primary result even if configuration or resume fails.
+              if [[ -f "$report_dir/review.json" ]]; then
+                mv "$report_dir/review.json" "$report_dir/primary.json"
+              fi
+              configure_provider "$fallback_provider" "$fallback_model" "$backup_key"
+              unset backup_key
+              run_scan "$report_dir/fallback.log" "${args[@]}" --provider "$fallback_provider" --model "$fallback_model" --resume "$session_id"
+              result=$SCAN_RESULT
+              echo "exit-code=$result" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::No resumable OCR session found; preserving available findings."
+            fi
+          fi
+        fi
+        unset backup_key
         exit "$result"
+    - name: Finalize review (including failures)
+      id: finalize
+      if: always() && steps.init.outputs.report-dir != ''
+      shell: bash
+      env:
+        REPORT_DIR: ${{ steps.init.outputs.report-dir }}
+        OCR_HOME: ${{ steps.init.outputs.ocr-home }}
+        ACTION_DIR: ${{ github.action_path }}
+        PREVIEW: ${{ inputs.preview }}
+        FOLDER: ${{ inputs.folder }}
+        SCAN_OUTCOME: ${{ steps.scan.outcome }}
+        SCAN_EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+        FALLBACK_ATTEMPTED: ${{ steps.scan.outputs.fallback-attempted }}
+      run: |
+        set -euo pipefail
+        trap 'rm -rf -- "$OCR_HOME"' EXIT
+        cd "$GITHUB_WORKSPACE"
+        python3 "$ACTION_DIR/render-report.py" "$REPORT_DIR" "$PREVIEW" "${FOLDER:-.}"
+        echo "report-artifact=open-code-review-$GITHUB_JOB-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
     - name: Upload OCR report
-      if: always() && steps.scan.outputs.report-dir != ''
+      if: always() && steps.init.outputs.report-dir != ''
       uses: actions/upload-artifact@v7
       with:
         name: open-code-review-${{ github.job }}-${{ github.run_attempt }}
-        path: ${{ steps.scan.outputs.report-dir }}
-        if-no-files-found: warn
+        path: ${{ steps.init.outputs.report-dir }}
+        if-no-files-found: error
