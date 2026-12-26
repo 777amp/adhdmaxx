@@ -1,5 +1,5 @@
 import { transform } from 'sucrase';
-import { API_VERSION, parseImport } from './core.ts';
+import { API_VERSION, parseImport, type MiniApp, type Release } from './core.ts';
 import { binarySize, decodeText, isBinary, isZip, readPackage, type Pack } from './pack.ts';
 
 export type Inspection = { pack: Pick<Pack, 'name' | 'code'> & Partial<Pack>; summary?: string };
@@ -41,4 +41,33 @@ export function inspect(name: string, bytes: Uint8Array): Inspection {
     verified ? 'Checksums verified' : 'Not verified: no checksums',
     'No permissions are granted.',
   ].join('\n') };
+}
+
+/** I-06: the installed app a package updates. A package's identity is its manifest "id". */
+export const findInstalled = (apps: MiniApp[], pack: { packageId?: string }) =>
+  pack.packageId ? apps.find((a) => (a.packageId ?? a.id) === pack.packageId) : undefined;
+
+const release = ({ code, files = {}, ts, version, sdk }: Release): Release => ({ code, files, ts, version, sdk });
+
+/** Replaces code only: id, data, permissions, name and organization stay. The old release is kept. */
+export const updateApp = (app: MiniApp, pack: Release & { packageId?: string }): MiniApp =>
+  ({ ...app, ...release(pack), packageId: pack.packageId, previous: release(app) });
+
+/** I-07: swaps with the kept release, so a rollback can be undone. Data is not rolled back. */
+export function rollback(app: MiniApp): MiniApp {
+  if (!app.previous) throw new Error('No earlier version');
+  return { ...app, ...release(app.previous), previous: release(app) };
+}
+
+export const versionName = (v?: string) => v ?? 'unversioned';
+
+export function updateSummary(app: MiniApp, pack: { version?: string }, summary: string): string {
+  const granted = [app.storage && 'storage', app.secrets && 'secrets', app.clipboard && 'clipboard', app.photos && 'photos',
+    app.notify && 'notifications', app.location && 'location', app.hosts?.length && `network (${app.hosts.join(', ')})`].filter(Boolean);
+  const older = !!app.version && !!pack.version && pack.version.localeCompare(app.version, undefined, { numeric: true }) < 0;
+  return [
+    `${versionName(app.version)} → ${versionName(pack.version)}${older ? ' (older)' : ''}`,
+    summary.replace('\nNo permissions are granted.', ''),
+    `Keeps data and permissions: ${granted.join(', ') || 'none'}.`,
+  ].join('\n');
 }

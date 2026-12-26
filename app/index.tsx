@@ -4,11 +4,14 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, FlatList, PlatformColor, Share, View } from 'react-native';
 import { copyApp, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
-import { inspect } from '../src/install';
+import { inspect, rollback, versionName } from '../src/install';
+import { installPicked } from '../src/install-flow';
+import { clearNotifications } from '../src/notify';
+import { notifier } from '../src/system';
 import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
-import { Action, confirmInstall, Item, Row, size, space, State, useGrid } from '../src/ui';
+import { Action, Item, Row, size, space, State, useGrid } from '../src/ui';
 import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, members, moved, rows, saveWorkspace, workspaces, type Accent, type Workspace } from '../src/workspaces';
 
 const ACCENT: Record<Accent, ReturnType<typeof PlatformColor>> = {
@@ -89,9 +92,10 @@ export default function Home() {
     const file = picked.assets?.[0];
     if (!file) return;
     if ((file.size ?? 0) > ZIP_MAX) throw new Error('File is too large (limit 1 MB)');
-    const { pack, summary } = inspect(file.name, await new File(file.uri).bytes());
-    if (summary && !(await confirmInstall(pack.name, summary))) return;
-    await add(pack);
+    const done = await installPicked(inspect(file.name, await new File(file.uri).bytes()), join);
+    if (!done) return;
+    setLib(done.library);
+    router.push(`/edit/${done.app.id}`);
   };
   const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
   const create = () =>
@@ -108,16 +112,22 @@ export default function Home() {
     update((l) => join({ ...l, apps: copyApp(l.apps, id, next) }, next)).then(setLib, fail);
   };
   const confirmDelete = (app: MiniApp) =>
-    Alert.alert(`Delete ${app.name}?`, 'Its stored data is deleted too.', [
+    Alert.alert(`Uninstall ${app.name}?`, 'Its stored data is deleted too.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => remove(app.id).then(refresh, fail) },
+      { text: 'Uninstall', style: 'destructive', onPress: () => remove(app.id).then(refresh, fail) },
     ]);
   const pin = (id: string) =>
     update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? { ...a, pinned: !a.pinned } : a)) })).then(setLib, fail);
+  const replace = (id: string, next: (a: MiniApp) => MiniApp) =>
+    update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? next(a) : a)) })).then(setLib, fail);
+  const setActive = (app: MiniApp) => {
+    replace(app.id, (a) => ({ ...a, disabled: !a.disabled }));
+    if (!app.disabled) clearNotifications(notifier, app.id).catch(fail);
+  };
   const exportZip = async (app: MiniApp) => {
     const out = new File(Paths.cache, `${app.name.replace(/[^\w .-]/g, '_') || 'app'}.zip`);
     out.create({ overwrite: true });
-    out.write(zipApp(app));
+    out.write(zipApp({ ...app, packageId: app.packageId ?? app.id }));
     await Share.share({ url: out.uri });
   };
   const pickGroup = () =>
@@ -135,7 +145,9 @@ export default function Home() {
     ];
     if (layout === 'dashboard') choices.push([ws?.wide?.includes(app.id) ? 'Small tile' : 'Wide tile', () => { change((w) => ({ wide: toggle(w.wide, app.id) })); }]);
     if (ws?.apps) choices.push(['Remove from workspace', () => { change((w) => ({ apps: w.apps!.filter((x) => x !== app.id) })); }]);
-    choices.push(['Delete', () => confirmDelete(app)]);
+    if (app.previous) choices.push([`Roll back to ${versionName(app.previous.version)}`, () => { replace(app.id, rollback); }]);
+    choices.push([app.disabled ? 'Activate' : 'Deactivate', () => setActive(app)]);
+    choices.push(['Uninstall', () => confirmDelete(app)]);
     ActionSheetIOS.showActionSheetWithOptions(
       { title: app.name, options: ['Cancel', ...choices.map(([name]) => name)], cancelButtonIndex: 0, destructiveButtonIndex: choices.length },
       (i) => choices[i - 1]?.[1](),
@@ -178,7 +190,7 @@ export default function Home() {
         ) : (
           <View style={{ flexDirection: 'row', gap: space.s }}>
             {row.map((item) => (
-              <Item key={item.id} title={item.name} pinned={item.pinned} grid={grid} tint={ACCENT[ws!.accent ?? 'blue']}
+              <Item key={item.id} title={item.name} pinned={item.pinned} off={item.disabled} grid={grid} tint={ACCENT[ws!.accent ?? 'blue']}
                 onPress={() => router.push(`/run/${item.id}`)} onOptions={() => actions(item)} />
             ))}
             {/* Keeps a short last row the same width as the others. */}

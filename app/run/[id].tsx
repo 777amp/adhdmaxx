@@ -68,6 +68,7 @@ export default function Run() {
   const keyboard = useKeyboardInset();
   const [ui, setUi] = useState<UiNode | null>(null);
   const [app, setApp] = useState<MiniApp | null>();
+  const [off, setOff] = useState(false);
   const [run, setRun] = useState(0);
   const allow = useRef(limiter());
   const current = useRef(0);
@@ -111,7 +112,7 @@ export default function Run() {
   useEffect(() => { if (built?.error) { setStatus('Failed'); log(built.error, 'error', compilePlace(built.error)); } }, [built, run]);
   useFocusEffect(useCallback(() => {
     let left = false;
-    load().then((l) => { if (!left) { setApp(l.apps.find((a) => a.id === id) ?? null); restart(); } }, (e) => log(String(e), 'error'));
+    load().then((l) => { if (!left) { const found = l.apps.find((a) => a.id === id); setOff(!!found?.disabled); setApp(found && !found.disabled ? found : null); restart(); } }, (e) => log(String(e), 'error'));
     // Leaving the screen ends the guest: unmounting the WebView drops its timers and requests.
     return () => { left = true; cancel(); current.current += 1; setApp(undefined); };
   }, [id]));
@@ -204,7 +205,7 @@ export default function Run() {
           ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} />
           : <Action title="Stop" icon="stop.fill" danger onPress={() => stop()} />}
       </View> }} />
-      {app === null && <State message="Mini-app not found" />}
+      {app === null && <State message={off ? 'Deactivated. Hold it in the launcher and choose Activate.' : 'Mini-app not found'} />}
       {built?.html && status !== 'Stopped' && (
         <View style={{ flex: 1 }}>
           {/* Stays mounted under a native screen: it is what runs the guest. */}

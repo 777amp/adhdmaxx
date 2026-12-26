@@ -22,7 +22,7 @@ export default function Testing() {
     if (check.open === 'settings') return router.push('/settings');
     router.push(check.open === 'permissions' ? '/permissions' : check.open === 'edit' ? `/edit/${check.app!.id}` : `/run/${check.app!.id}`);
   };
-  const saveFile = async ({ file, text }: NonNullable<Check['save']>) => {
+  const saveFile = async ({ file, text }: NonNullable<Check['saves']>[number]) => {
     const out = new File(Paths.cache, file);
     out.create({ overwrite: true });
     out.write(text);
@@ -55,7 +55,7 @@ export default function Testing() {
             <Icon name="checkmark.circle.fill" size={18} />
             <Text style={[font.body, { color: color.dim, flex: 1 }]}>{check.pass}</Text>
           </View>
-          {check.save ? <Action title="Save test file" onPress={() => saveFile(check.save!).catch(failed)} /> : null}
+          {check.saves?.map((f) => <Action key={f.file} title={`Save ${f.file}`} onPress={() => saveFile(f).catch(failed)} />)}
           {check.open ? (
             <Pressable accessibilityRole="button" onPress={() => open(check).catch(failed)}
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, backgroundColor: color.tint, borderRadius: size.radius, minHeight: size.touch, alignItems: 'center', justifyContent: 'center' })}>

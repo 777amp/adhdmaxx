@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
-import { inspect, validateSources } from '../src/install.ts';
+import { inspect, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
@@ -716,9 +716,22 @@ test('install validates scripts and JSON before anything is added', () => {
   assert.equal(inspect('a.js', strToU8('const x = (')).summary, undefined);
 });
 
-test('the testing page packages pass or fail as their steps say', () => {
-  const [good, damaged, broken] = CHECKS.map((c) => () => inspect(c.save!.file, strToU8(c.save!.text)));
-  assert.match(good!().summary!, /Checksums verified/);
-  assert.throws(damaged!, /main\.js changed/);
-  assert.throws(broken!, /main\.js has an error/);
+test('a package updates its own app, keeps data and permissions, and rolls back', () => {
+  const [v1, v2] = CHECKS[0]!.saves!.map((f) => inspect(f.file, strToU8(f.text)));
+  const app = { ...v1!.pack, id: 'i', name: 'Mine', storage: true, hosts: ['a.com'], tags: ['t'] };
+  assert.equal(findInstalled([app], v2!.pack), app);
+  assert.equal(findInstalled([app], { packageId: 'other' }), undefined);
+  assert.equal(findInstalled([app], {}), undefined);
+  assert.equal(findInstalled(copyApp([app], 'i', 'c').slice(1), v2!.pack), undefined);
+  const next = updateApp(app, v2!.pack);
+  assert.deepEqual([next.id, next.name, next.storage, next.tags, next.version], ['i', 'Mine', true, ['t'], '2.0.0']);
+  const back = rollback(next);
+  assert.deepEqual([back.version, back.code, back.previous!.version], ['1.0.0', app.code, '2.0.0']);
+  assert.throws(() => rollback(app), /No earlier version/);
+  assert.match(updateSummary(next, v1!.pack, v1!.summary!), /2\.0\.0 → 1\.0\.0 \(older\)[^]*storage, network \(a\.com\)/);
+});
+
+test('exports carry the package id, and bad ids are refused', () => {
+  assert.equal(parseZip(zipApp({ name: 'n', code: '1', packageId: 'abc-1' })).packageId, 'abc-1');
+  assert.throws(() => packageMeta({ id: '../x' }), /manifest "id"/);
 });

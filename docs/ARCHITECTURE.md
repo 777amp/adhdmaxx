@@ -25,3 +25,4 @@ UI handlers live in the guest; native controls send back only an id (`window.__u
 - `src/workspaces.ts` holds workspace rules; workspaces are stored in the library, and apps are referenced by id.
 - `repair` in `src/workspaces.ts` cleans stored workspaces on every library read. `packageMeta` in `src/core.ts` checks manifest `version` and `sdk` at import.
 - `src/install.ts` validates a picked file before install; `src/integrity.ts` checks SHA-256 per file (corruption and edits, not authorship).
+- Package identity is manifest `id` (`MiniApp.packageId`). `src/install.ts` holds update and rollback rules, `src/install-flow.ts` the prompts. One previous release is kept; data is not versioned.

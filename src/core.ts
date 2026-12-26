@@ -1,7 +1,9 @@
 import { verify } from './integrity.ts';
 
 export const API_VERSION = 1;
-export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number };
+export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string; disabled?: boolean; previous?: Release };
+/** The parts of a mini-app a package update replaces. */
+export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
 export const CAPABILITIES = {
   storage: { version: 1, permission: 'storage', methods: ['storage.get', 'storage.set'] },
@@ -48,8 +50,10 @@ export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(
 
 /** Appends a copy without its data or storage permission. */
 export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
-  const source = apps.find((a) => a.id === id);
-  return source ? [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false }] : apps;
+  const found = apps.find((a) => a.id === id);
+  if (!found) return apps;
+  const { packageId, previous, disabled, ...source } = found;
+  return [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false }];
 }
 
 export function visibleApps(apps: MiniApp[], query: string, byName: boolean, group = ''): MiniApp[] {
@@ -70,16 +74,17 @@ export const groups = (apps: MiniApp[]) => [
 export const IMPORT_MAX = 100_000;
 
 /** I-03: the manifest's own version, and the oldest host API it runs on. */
-export function packageMeta(m: { version?: unknown; sdk?: unknown }): { version?: string; sdk?: number } {
-  const { version, sdk } = m;
+export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown }): { version?: string; sdk?: number; packageId?: string } {
+  const { version, sdk, id } = m;
+  if (id !== undefined && (typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id))) throw new Error('manifest "id" may use up to 64 letters, digits, _ . -');
   if (version !== undefined && (typeof version !== 'string' || !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version))) throw new Error('manifest "version" must look like 1.0.0');
   if (sdk !== undefined && (!Number.isInteger(sdk) || (sdk as number) < 1)) throw new Error('manifest "sdk" must be a whole number, 1 or higher');
   if ((sdk as number) > API_VERSION) throw new Error(`Needs host API ${sdk}; this ADHDMaxx has ${API_VERSION}. Update ADHDMaxx.`);
-  return { ...(version !== undefined && { version: version as string }), ...(sdk !== undefined && { sdk: sdk as number }) };
+  return { ...(version !== undefined && { version: version as string }), ...(sdk !== undefined && { sdk: sdk as number }), ...(id !== undefined && { packageId: id as string }) };
 }
 
 /** A .js file, or a manifest v1 .json package. Declared permissions are never granted on import. */
-export function parseImport(file: string, text: string): { name: string; code: string; ts?: boolean; version?: string; sdk?: number } {
+export function parseImport(file: string, text: string): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string } {
   if (text.length > IMPORT_MAX) throw new Error('File is too large');
   const [, base = '', ext = ''] = /^(.*)\.(js|ts|json)$/i.exec(file) ?? [];
   if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file. For .wasm, open a mini-app and use Add file.');

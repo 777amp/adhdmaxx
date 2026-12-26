@@ -3,8 +3,9 @@ import { File } from 'expo-file-system';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View } from 'react-native';
-import { API_VERSION, IMPORT_MAX, newId, type MiniApp } from '../../src/core';
+import { API_VERSION, IMPORT_MAX, type MiniApp } from '../../src/core';
 import { inspect } from '../../src/install';
+import { installPicked } from '../../src/install-flow';
 import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
 import { parseHosts } from '../../src/net';
 import { clearNotifications } from '../../src/notify';
@@ -15,7 +16,7 @@ import { FileExplorer } from '../../src/file-explorer';
 import { useCodeEditor } from '../../src/code-editor';
 import { useKeyboardInset } from '../../src/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Action, confirmInstall, Field, Row, Section, size, space, State } from '../../src/ui';
+import { Action, Field, Row, Section, size, space, State } from '../../src/ui';
 
 export default function Edit() {
   const { id, from, file, line, at } = useLocalSearchParams<{ id: string; from?: string; file?: string; line?: string; at?: string }>();
@@ -84,12 +85,13 @@ export default function Edit() {
     const asset = readAsset(file.name, bytes);
     if (asset.kind === 'file') return addFile(asset.path, asset.text);
     if (asset.kind === 'app') {
-      const { summary } = inspect(file.name, bytes);
-      if (!(await confirmInstall(asset.pack.name, summary!))) return;
-      const created = newId();
-      await update((l) => ({ ...l, apps: [...l.apps, { ...asset.pack, id: created, storage: false }] }));
-      Alert.alert('Imported as a new mini-app', asset.pack.name);
-      return router.replace(`/edit/${created}`);
+      const done = await installPicked(inspect(file.name, bytes));
+      if (!done) return;
+      if (done.app.id !== id) return router.replace(`/edit/${done.app.id}`);
+      // This app was updated: drop stale editor state.
+      for (const path of ['main.js', 'main.ts', ...Object.keys(app!.files ?? {})]) editor.forget(path);
+      setApp(done.app); setVersion(undefined); setOpen(ENTRY);
+      return;
     }
     if (asset.code.length > IMPORT_MAX) throw new Error('File is too large (limit 100 KB)');
     Alert.alert('Replace main source?', `${file.name} replaces the current code.`, [

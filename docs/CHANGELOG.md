@@ -1,3 +1,8 @@
+## 0.34.0
+- I-05: deactivate and activate mini-apps.
+- I-06: importing a package with the same `id` offers an update that keeps data, permissions and name.
+- I-07: roll back to the previous version; Delete is now Uninstall.
+
 ## 0.33.0
 - I-04: packages are validated and confirmed before installing; broken scripts or JSON are refused.
 - I-11: exports carry SHA-256 checksums that import verifies.
