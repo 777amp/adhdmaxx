@@ -83,7 +83,7 @@ jobs:
     name: Save review to .reviews
     needs: review
     if: ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' && !inputs.preview && startsWith(github.ref, 'refs/heads/') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     permissions:
       contents: write

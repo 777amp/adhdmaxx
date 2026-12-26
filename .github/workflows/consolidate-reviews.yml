@@ -68,7 +68,7 @@ jobs:
           REVIEW_MODEL: ${{ inputs.model || 'meta/muse-ember-1.1' }}
           REVIEW_REFRESH: ${{ inputs.refresh || false }}
           BATCH_SIZE: ${{ inputs.batch_size || '4' }}
-          REVIEW_API_KEY: ${{ github.event_name != 'push' && (inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || secrets.VERCEL_AI_API_KEY) || '' }}
+          REVIEW_API_KEY: ${{ github.event_name != 'push' && secrets[inputs.provider == 'openrouter' && 'OPENROUTER_API_KEY' || inputs.provider == 'kilo' && 'KILO_API_KEY' || inputs.provider == 'openai' && 'OPENAI_API_KEY' || 'VERCEL_AI_API_KEY'] || '' }}
         run: python3 .github/scripts/consolidate-reviews.py
 
       - name: Save backlog to main
