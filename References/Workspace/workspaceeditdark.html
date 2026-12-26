@@ -1,0 +1,362 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ADHDMaxx — Workspace Editing Mode (Dark)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600&amp;family=PT+Sans:wght@400;700&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'claude-orange': '#D97757',
+        'action-orange': '#C6613F',
+        'light-primary': '#141413',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#C6613F',
+        'light-on-primary-container': '#151515',
+        'light-secondary': '#73726C',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0EEE6',
+        'light-on-secondary-container': '#141413',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-background': '#FAF9F5',
+        'light-on-background': '#141413',
+        'light-surface': '#FAF9F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0EEE6',
+        'light-surface-container': '#F0EEE6',
+        'light-surface-container-high': '#FFFFFF',
+        'light-surface-container-highest': '#E5E3DA',
+        'light-on-surface': '#141413',
+        'light-on-surface-variant': '#73726C',
+        'light-outline': '#73726C',
+        'light-outline-variant': '#E5E3DA',
+        'dark-primary': '#D97757',
+        'dark-on-primary': '#141413',
+        'dark-primary-container': '#C6613F',
+        'dark-on-primary-container': '#151515',
+        'dark-secondary': '#B0AEA5',
+        'dark-on-secondary': '#262624',
+        'dark-secondary-container': '#30302E',
+        'dark-on-secondary-container': '#E5E4DF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-background': '#262624',
+        'dark-on-background': '#E5E4DF',
+        'dark-surface': '#262624',
+        'dark-surface-container-lowest': '#262624',
+        'dark-surface-container-low': '#30302E',
+        'dark-surface-container': '#30302E',
+        'dark-surface-container-high': '#393937',
+        'dark-surface-container-highest': '#41413D',
+        'dark-on-surface': '#E5E4DF',
+        'dark-on-surface-variant': '#B0AEA5',
+        'dark-outline': '#B0AEA5',
+        'dark-outline-variant': '#41413D',
+      },
+      borderRadius: {
+        'xs': '6px',
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-2xs': '4px',
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"PT Sans"', 'sans-serif'],
+        'body': ['"PT Sans"', 'sans-serif'],
+        'label': ['"PT Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '40px', letterSpacing: '-0.6px', fontWeight: '500' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '500' }],
+        'headline-md': ['20px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'title-lg': ['17px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '15px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      font-family: 'PT Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #262624;
+      color: #E5E4DF;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface antialiased min-h-[884px] flex flex-col justify-between select-none" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Dimmed iOS Status Bar + Underlying Workspace Peek -->
+  <div class="w-full px-6 pt-3 pb-2">
+    <div class="flex items-center justify-between text-[13px] font-bold tracking-tight text-dark-on-surface/70">
+      <span>9:41</span>
+      <div class="flex items-center gap-1.5">
+        <svg width="16" height="11" viewBox="0 0 16 11" fill="none" aria-hidden="true">
+          <rect x="0.5" y="7" width="2.5" height="3.5" rx="0.6" fill="currentColor"></rect>
+          <rect x="4.5" y="5" width="2.5" height="5.5" rx="0.6" fill="currentColor"></rect>
+          <rect x="8.5" y="2.8" width="2.5" height="7.7" rx="0.6" fill="currentColor"></rect>
+          <rect x="12.5" y="0.5" width="2.5" height="10" rx="0.6" fill="currentColor"></rect>
+        </svg>
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="none" aria-hidden="true">
+          <path d="M7.5 8.8a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Zm-3.3-2a4.7 4.7 0 0 1 6.6 0M1.5 4.1a8.5 8.5 0 0 1 12 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+        </svg>
+        <svg width="24" height="12" viewBox="0 0 24 12" fill="none" aria-hidden="true">
+          <rect x="0.75" y="1" width="19.5" height="10" rx="2.5" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.2"></rect>
+          <rect x="2.2" y="2.5" width="16.5" height="7" rx="1.2" fill="currentColor"></rect>
+          <path d="M21.5 4.2v3.6a1.5 1.5 0 0 0 0-3.6Z" fill="currentColor" fill-opacity="0.5"></path>
+        </svg>
+      </div>
+    </div>
+    <!-- Subtle recessed card peek -->
+    <div class="mt-2 mx-2 h-2.5 rounded-t-md bg-dark-surface/70 border-t border-x border-dark-outline-variant"></div>
+  </div>
+
+  <!-- Native iOS Edit Sheet (Raycast Edit Home + iOS Editing) -->
+  <div class="flex-1 w-full rounded-t-xl bg-dark-surface border-t border-dark-outline-variant flex flex-col justify-between">
+    <div>
+      <!-- Sheet Grabber -->
+      <div class="flex justify-center pt-2 pb-1">
+        <div class="w-9 h-1 rounded-full bg-dark-outline-variant"></div>
+      </div>
+
+      <!-- Sheet Header: Centered Title + Done Pill -->
+      <header class="relative flex items-center justify-center px-4 py-2.5">
+        <h1 class="text-[16px] font-bold text-dark-on-surface tracking-tight">Edit Workspace</h1>
+        <button type="button" class="absolute right-4 px-3.5 py-1 rounded-full bg-dark-on-surface text-dark-surface text-[13px] font-bold active:opacity-80 transition-opacity">
+          Done
+        </button>
+      </header>
+
+      <main class="px-4 pt-1 pb-4 space-y-4">
+
+        <!-- Layout Mode Selector -->
+        <section>
+          <div class="px-1.5 pb-1.5 text-[12px] font-bold text-dark-on-surface-variant">Layout</div>
+          <div class="grid grid-cols-4 p-0.5 rounded bg-dark-surface-container border border-dark-outline-variant text-[11.5px] font-bold">
+            <button type="button" class="layout-btn py-1.5 rounded-sm bg-dark-surface-container-high text-dark-on-surface">Classic</button>
+            <button type="button" class="layout-btn py-1.5 rounded-sm text-dark-on-surface-variant">Compact</button>
+            <button type="button" class="layout-btn py-1.5 rounded-sm text-dark-on-surface-variant">Grouped</button>
+            <button type="button" class="layout-btn py-1.5 rounded-sm text-dark-on-surface-variant">List</button>
+          </div>
+        </section>
+
+        <!-- Active Workspace Items (Remove + Reorder) -->
+        <section>
+          <div class="px-1.5 pb-1.5 flex items-center justify-between">
+            <span class="text-[12px] font-bold text-dark-on-surface-variant">In Workspace</span>
+            <span class="text-[11px] text-dark-on-surface-variant">Drag to reorder</span>
+          </div>
+          <div id="activeList" class="rounded-md bg-dark-surface-container border border-dark-outline-variant divide-y divide-dark-outline-variant overflow-hidden">
+
+            <div class="edit-row flex items-center justify-between px-3 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" aria-label="Remove Terminal" class="remove-btn w-5 h-5 rounded-full bg-claude-orange text-dark-on-primary flex items-center justify-center shrink-0 active:scale-90 transition-transform">
+                  <svg width="10" height="2" viewBox="0 0 10 2" fill="none"><path d="M1 1h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                </button>
+                <div class="w-7 h-7 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="text-dark-on-surface"><rect x="3" y="4.5" width="18" height="15" rx="3" stroke="currentColor" stroke-width="1.6"></rect><path d="M7.5 10l3 2.5-3 2.5M12.5 15h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-bold text-dark-on-surface truncate leading-tight">Terminal</div>
+                  <div class="text-[11.5px] text-dark-on-surface-variant truncate">App · Shell</div>
+                </div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" class="text-dark-on-surface-variant shrink-0 cursor-grab">
+                <path d="M3 5h10M3 8h10M3 11h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+              </svg>
+            </div>
+
+            <div class="edit-row flex items-center justify-between px-3 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" aria-label="Remove GitHub Manager" class="remove-btn w-5 h-5 rounded-full bg-claude-orange text-dark-on-primary flex items-center justify-center shrink-0 active:scale-90 transition-transform">
+                  <svg width="10" height="2" viewBox="0 0 10 2" fill="none"><path d="M1 1h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                </button>
+                <div class="w-7 h-7 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="text-dark-on-surface"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-bold text-dark-on-surface truncate leading-tight">GitHub Manager</div>
+                  <div class="text-[11.5px] text-dark-on-surface-variant truncate">App · TypeScript</div>
+                </div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" class="text-dark-on-surface-variant shrink-0 cursor-grab">
+                <path d="M3 5h10M3 8h10M3 11h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+              </svg>
+            </div>
+
+            <div class="edit-row flex items-center justify-between px-3 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" aria-label="Remove API Usage Tracker" class="remove-btn w-5 h-5 rounded-full bg-claude-orange text-dark-on-primary flex items-center justify-center shrink-0 active:scale-90 transition-transform">
+                  <svg width="10" height="2" viewBox="0 0 10 2" fill="none"><path d="M1 1h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                </button>
+                <div class="w-7 h-7 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="text-dark-on-surface"><path d="M4 19V5M4 19h16M8 15v-4M12 15V7M16 15v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-bold text-dark-on-surface truncate leading-tight">API Usage Tracker</div>
+                  <div class="text-[11.5px] text-dark-on-surface-variant truncate">Script · Telemetry</div>
+                </div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" class="text-dark-on-surface-variant shrink-0 cursor-grab">
+                <path d="M3 5h10M3 8h10M3 11h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+              </svg>
+            </div>
+
+            <div class="edit-row flex items-center justify-between px-3 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" aria-label="Remove Code Folder" class="remove-btn w-5 h-5 rounded-full bg-claude-orange text-dark-on-primary flex items-center justify-center shrink-0 active:scale-90 transition-transform">
+                  <svg width="10" height="2" viewBox="0 0 10 2" fill="none"><path d="M1 1h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                </button>
+                <div class="w-7 h-7 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" class="text-dark-on-surface"><path d="M5 4L2 8l3 4M11 4l3 4-3 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-bold text-dark-on-surface truncate leading-tight">Code</div>
+                  <div class="text-[11.5px] text-dark-on-surface-variant truncate">Folder · 4 items</div>
+                </div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" class="text-dark-on-surface-variant shrink-0 cursor-grab">
+                <path d="M3 5h10M3 8h10M3 11h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+              </svg>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Suggested Section (Raycast Edit Home Reference) -->
+        <section>
+          <div class="px-1.5 pb-1.5 text-[12px] font-bold text-dark-on-surface-variant">Suggested</div>
+          <div id="suggestedList" class="rounded-md bg-dark-surface-container border border-dark-outline-variant divide-y divide-dark-outline-variant overflow-hidden">
+
+            <div class="suggest-row flex items-center justify-between px-3 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" aria-label="Add Quick Deploy" class="add-btn w-5 h-5 rounded-full border border-dark-outline-variant bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center shrink-0 active:scale-90 transition-transform">
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+                </button>
+                <div class="w-7 h-7 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="text-dark-on-surface"><path d="M12 19V5m0 0l-5 5m5-5l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-bold text-dark-on-surface truncate leading-tight">Quick Deploy</div>
+                  <div class="text-[11.5px] text-dark-on-surface-variant truncate">Command</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="suggest-row flex items-center justify-between px-3 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" aria-label="Add JSON Formatter" class="add-btn w-5 h-5 rounded-full border border-dark-outline-variant bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center shrink-0 active:scale-90 transition-transform">
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+                </button>
+                <div class="w-7 h-7 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="text-dark-on-surface"><path d="M8 6c-2 0-2 2-2 4s-1 2-2 2c1 0 2 0 2 2s0 4 2 4M16 6c2 0 2 2 2 4s1 2 2 2c-1 0-2 0-2 2s0 4-2 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-bold text-dark-on-surface truncate leading-tight">JSON Formatter</div>
+                  <div class="text-[11.5px] text-dark-on-surface-variant truncate">Snippet</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="suggest-row flex items-center justify-between px-3 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" aria-label="Add Env Switcher" class="add-btn w-5 h-5 rounded-full border border-dark-outline-variant bg-dark-surface-container-high text-dark-on-surface flex items-center justify-center shrink-0 active:scale-90 transition-transform">
+                  <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+                </button>
+                <div class="w-7 h-7 rounded-sm bg-dark-surface-container-high border border-dark-outline-variant flex items-center justify-center shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="text-dark-on-surface"><path d="M4 9h12l-3-3M20 15H8l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[14px] font-bold text-dark-on-surface truncate leading-tight">Env Switcher</div>
+                  <div class="text-[11.5px] text-dark-on-surface-variant truncate">Preset</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Home Indicator -->
+    <div class="w-full pb-2 pt-1 flex justify-center">
+      <div class="w-32 h-1 rounded-full bg-dark-on-surface/80"></div>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.layout-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.layout-btn').forEach(b => {
+          b.classList.remove('bg-dark-surface-container-high', 'text-dark-on-surface');
+          b.classList.add('text-dark-on-surface-variant');
+        });
+        btn.classList.add('bg-dark-surface-container-high', 'text-dark-on-surface');
+        btn.classList.remove('text-dark-on-surface-variant');
+      });
+    });
+
+    document.querySelectorAll('.remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('.edit-row');
+        if (row) row.style.opacity = row.style.opacity === '0.4' ? '1' : '0.4';
+      });
+    });
+
+    document.querySelectorAll('.add-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.classList.toggle('bg-claude-orange');
+        btn.classList.toggle('text-dark-on-primary');
+      });
+    });
+  </script>
+
+
+</body></html>
