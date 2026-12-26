@@ -1,6 +1,14 @@
 /** Types for the `host` object inside a mini-app (API version 1). */
 export interface Photo { uri: string; width: number; height: number }
 
+export interface Position { latitude: number; longitude: number; accuracy: number | null }
+export interface Events {
+  appstate: 'active' | 'inactive';
+  theme: 'light' | 'dark';
+  location: Position;
+  notification: { name: string; title: string | null; body: string | null };
+}
+
 export interface Host {
   readonly version: 1;
   readonly capabilities: Readonly<Record<string, number>>;
@@ -22,4 +30,12 @@ export interface Host {
   device(): Promise<{ os: string; version: string; width: number; height: number; fontScale: number; theme: 'light' | 'dark'; locale: string; app: string }>;
   haptics(type: 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error' | 'selection'): Promise<null>;
   photos: { pick(): Promise<Photo | null>; take(): Promise<Photo | null> };
+  notify: {
+    schedule(name: string, options: { title: string; body?: string; seconds: number }): Promise<null>;
+    cancel(name: string): Promise<null>;
+    list(): Promise<string[]>;
+  };
+  location(): Promise<Position>;
+  /** Resolves to a function that unsubscribes. */
+  on<K extends keyof Events>(name: K, handler: (data: Events[K]) => void): Promise<() => Promise<void>>;
 }

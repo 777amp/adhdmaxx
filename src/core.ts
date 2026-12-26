@@ -1,5 +1,5 @@
 export const API_VERSION = 1;
-export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean };
+export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
 export const CAPABILITIES = {
   storage: { version: 1, permission: 'storage', methods: ['storage.get', 'storage.set'] },
@@ -11,17 +11,25 @@ export const CAPABILITIES = {
   device: { version: 1, permission: null, methods: ['device.info'] },
   haptics: { version: 1, permission: null, methods: ['haptics.play'] },
   photos: { version: 1, permission: 'photos', methods: ['photos.pick', 'photos.take'] },
+  notify: { version: 1, permission: 'notify', methods: ['notify.schedule', 'notify.cancel', 'notify.list'] },
+  location: { version: 1, permission: 'location', methods: ['location.get'] },
+  events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
   wasm: { version: 1, permission: null, methods: [] },
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
 export const capability = (method: string) => Object.values(CAPABILITIES).find((c) => (c.methods as readonly string[]).includes(method));
 /** Why a call is refused, or null. Hosts are checked per request in net.ts. */
-export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos'>, method: string): string | null {
-  const need = capability(method)?.permission;
+export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location'>, method: string, key = ''): string | null {
+  // A subscription needs the permission of what it listens to.
+  const need = method === 'events.on'
+    ? (key === 'location' ? 'location' : key === 'notification' ? 'notify' : null)
+    : capability(method)?.permission;
   if (need === 'storage' && !app.storage) return 'Storage permission not granted';
   if (need === 'secrets' && !app.secrets) return 'Secrets permission not granted';
   if (need === 'clipboard' && !app.clipboard) return 'Clipboard permission not granted';
   if (need === 'photos' && !app.photos) return 'Photos permission not granted';
+  if (need === 'notify' && !app.notify) return 'Notifications permission not granted';
+  if (need === 'location' && !app.location) return 'Location permission not granted';
   if (need === 'network' && !app.hosts?.length) return 'Network permission not granted';
   return null;
 }
@@ -37,7 +45,7 @@ export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(
 /** Appends a copy without its data or storage permission. */
 export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
   const source = apps.find((a) => a.id === id);
-  return source ? [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false }] : apps;
+  return source ? [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false }] : apps;
 }
 
 export function visibleApps(apps: MiniApp[], query: string, byName: boolean, group = ''): MiniApp[] {
@@ -132,6 +140,19 @@ const wasm = async path => {
   if (!(files[path] instanceof Uint8Array)) throw new Error('No .wasm file: ' + path);
   return (await WebAssembly.instantiate(files[path])).instance.exports;
 };
+const listeners = new Map();
+window.__emit = (name, data) => { for (const fn of [...(listeners.get(name) || [])]) {
+  try { Promise.resolve(fn(data)).catch(fail); } catch (e) { fail(e); }
+} };
+const on = async (name, fn) => {
+  if (typeof fn !== 'function') throw new Error('host.on needs a function');
+  const set = listeners.get(name) || new Set();
+  listeners.set(name, set);
+  const entry = data => fn(data);
+  set.add(entry);
+  try { await call('events.on', String(name)); } catch (e) { set.delete(entry); throw e; }
+  return async () => { if (set.delete(entry) && !set.size) await call('events.off', String(name)); };
+};
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).map(([n, c]) => [n, c.version])))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }),
@@ -141,7 +162,9 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   fetch: (url, init) => call('net.fetch', String(url), init),
   clipboard: Object.freeze({ read: () => call('clipboard.read', ''), write: t => call('clipboard.write', '', t) }),
   share: t => call('share.text', '', t), device: () => call('device.info', ''), haptics: type => call('haptics.play', String(type)),
-  photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }) });
+  photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }),
+  notify: Object.freeze({ schedule: (n, o) => call('notify.schedule', String(n), o), cancel: n => call('notify.cancel', String(n)), list: () => call('notify.list', '') }),
+  location: () => call('location.get', ''), on });
 const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;
 const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;

@@ -41,3 +41,16 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 ## photos (needs Allow camera and photos)
 - `await host.photos.pick()`: JPEG { uri, width, height }, or null if cancelled.
 - `await host.photos.take()`: Same, from the camera.
+
+## notify (needs Allow notifications)
+- `await host.notify.schedule(name, { title, body, seconds })`: Local notification; the same name replaces it.
+- `await host.notify.cancel(name)`: Removes a pending one.
+- `await host.notify.list()`: Pending names (20 at most).
+
+## location (needs Allow location)
+- `await host.location()`: { latitude, longitude, accuracy }.
+
+## events
+- `const off = await host.on(name, fn)`: appstate, theme, location, notification.
+- `await off()`: Unsubscribes. Stop and leaving do this for you.
+- Events arrive only while the mini-app is on screen. There is no remote push or tap event.

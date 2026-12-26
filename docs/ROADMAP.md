@@ -64,8 +64,8 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] E-08 Clipboard and sharing
 - [x] E-09 Device information and haptics
 - [x] E-10 Camera and photo access
-- [ ] E-11 Notifications and location where supported
-- [ ] E-12 Events and subscriptions
+- [x] E-11 Notifications and location where supported
+- [x] E-12 Events and subscriptions
 - [ ] E-13 Permission management and revocation
 - [x] E-14 SDK type definitions and reference
 
@@ -291,8 +291,8 @@ Do not implement a custom interpreter or compiler when a suitable maintained run
 * [ ] Implement SDK version negotiation.
 * [ ] Implement structured SDK errors.
 * [ ] Implement asynchronous host requests.
-* [ ] Implement event subscriptions.
-* [ ] Implement event cleanup.
+* [x] Implement event subscriptions.
+* [x] Implement event cleanup.
 * [ ] Generate SDK type definitions.
 * [ ] Establish backward compatibility policy.
 ### Storage and filesystem
@@ -324,8 +324,8 @@ Do not implement a custom interpreter or compiler when a suitable maintained run
 * [ ] Device information.
 * [ ] Appearance and theme information.
 * [ ] Camera and photo access where supported.
-* [ ] Notifications where supported.
-* [ ] Location where supported.
+* [x] Notifications where supported.
+* [x] Location where supported.
 * [ ] Document Expo Go restrictions for each capability.
 ### Permissions
 * [ ] Define capability declarations in manifests.

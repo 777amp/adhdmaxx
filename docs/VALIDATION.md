@@ -1,3 +1,8 @@
+## 0.22.0
+Automated: typecheck passed; tests 25/25; iOS bundle exported; `expo install --check` offline only (unreliable).
+Device (pending): Settings > Testing, checks 1-4.
+Limits: notification delivery, location and Control Center events not run on a device. Scheduled notifications run under Expo Go's identity. Standalone build: expo-notifications config plugin not added (its push entitlement needs a paid account); verify at J-06.
+
 ## 0.21.0
 Automated: typecheck passed; tests 22/22; iOS bundle exported.
 Device (pending): the Testing screen's 5 checks. 0.20.0 results not itemised.
