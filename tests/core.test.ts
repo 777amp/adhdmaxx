@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import vm from 'node:vm';
 import { copyApp, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps } from '../src/core.ts';
 import { parseZip, zipApp } from '../src/pack.ts';
 
@@ -48,7 +49,7 @@ test('pinned apps come first and ids do not repeat', () => {
 test('runtime errors report the line in the mini-app source', async () => {
   const sent: any[] = [];
   const window = { ReactNativeWebView: { postMessage: (m: string) => sent.push(JSON.parse(m)) } };
-  new Function('window', guestHtml('console.warn(1);\nnull.x;').split('<script>')[1]!.split('</script>')[0]!)(window);
+  new Function('window', 'setInterval', guestHtml('console.warn(1);\nnull.x;').split('<script>')[1]!.split('</script>')[0]!)(window, () => 0);
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(sent[0].level, 'warn');
   assert.equal(sent[1].line, 2);
@@ -65,4 +66,21 @@ test('groups filter and guest assets are escaped', () => {
   const apps = [{ id: '1', name: 'A', code: '', storage: false, folder: 'F', tags: ['t'] }, { id: '2', name: 'B', code: '', storage: false }];
   for (const g of ['F', '#t']) assert.deepEqual(visibleApps(apps, '', false, g).map((a) => a.id), ['1']);
   assert.ok(!guestHtml('', { 'a.html': '</script><b>' }).includes('</script><b>'));
+});
+
+const runGuest = async (code: string, files: Record<string, string> = {}) => {
+  const out: any[] = [];
+  const js = /<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!;
+  const window = { ReactNativeWebView: { postMessage: (s: string) => out.push(JSON.parse(s)) } };
+  vm.runInNewContext(js, { window, setInterval: () => 0 });
+  await new Promise((r) => setTimeout(r, 20));
+  return out.at(-1);
+};
+
+test('guest returns results and loads modules', async () => {
+  const files = { 'lib/a.js': "module.exports = require('./b') + require('../c.json').n", 'lib/b.js': 'exports.x = 0; module.exports = 1', 'c.json': '{"n":2}' };
+  assert.deepEqual(await runGuest("return require('./lib/a')", files), { method: 'done', result: '3' });
+  assert.match((await runGuest("require('nope')")).text, /Module not found/);
+  const bad = await runGuest("require('x')", { 'x.js': 'null.y' });
+  assert.deepEqual([bad.name, bad.file, bad.line], ['TypeError', 'x.js', undefined]);
 });

@@ -1,3 +1,6 @@
+## 0.14.0
+require() modules, return values, clearer errors, hang watchdog, stop on leave/background.
+
 ## 0.12.0
 ZIP import/export, multi-file apps, assets via host.files, folders and tags.
 

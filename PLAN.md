@@ -1,10 +1,10 @@
-# Plan: batches 11-12 (0.12.0)
-Goal: finish section C. Applies on 0.10.0.
-Spec: package = zip of manifest.json {manifest:1,name,entry,folder?,tags?} + main.js + .js/.json/.html/.css files; 50 files, 500 KB unpacked.
-- [x] 1 C-08, C-09: src/pack.ts, src/core.ts, edit/[id].tsx (ZIP validation, file list)
-- [x] 2 C-10, C-11, C-12: index.tsx, core.ts, tests (folders, tags, filter, assets, export)
+# Plan: batches 13-14 (0.14.0)
+Goal: D-05 to D-09. Applies on 0.12.0.
+- [x] 1 D-05, D-06: run/[id].tsx, core.ts (stop on leave/background, stale replies dropped, return values, error name/file)
+- [x] 2 D-07, D-08, D-09: heartbeat watchdog, WebView lockdown, require() for .js/.json
 Decisions:
-- fflate; rejected: own ZIP code.
-- CSS/HTML injected before main.js, all assets in host.files; extra .js not executed (D-09); rejected: ad hoc require.
-- One folder per app plus tags as collections; rejected: nested folders.
-Next: batch 13, D-05 lifecycle, D-06 structured results.
+- CommonJS in the guest; rejected: bundler or ES modules (revisit with D-10).
+- 1 s ping, 5 s silence stops; rejected: fixed total run time (kills UI apps).
+- D-08 stays partial: global removal is best-effort, not a sandbox.
+- No line numbers for module errors (file name only).
+Next: batch 15, D-10 TypeScript, D-11 WASM experiment.

@@ -44,11 +44,11 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] D-02 Host messaging bridge
 - [x] D-03 Console capture
 - [x] D-04 Stop control
-- [ ] D-05 Execution lifecycle and cleanup
-- [~] D-06 Structured errors and results
-- [~] D-07 Reliable execution limits
+- [x] D-05 Execution lifecycle and cleanup
+- [x] D-06 Structured errors and results
+- [x] D-07 Reliable execution limits
 - [~] D-08 Runtime security and isolation
-- [ ] D-09 Multi-file JavaScript and modules
+- [x] D-09 Multi-file JavaScript and modules
 - [ ] D-10 TypeScript execution strategy
 - [ ] D-11 WebAssembly compatibility experiment
 - [ ] D-12 WebAssembly execution support
