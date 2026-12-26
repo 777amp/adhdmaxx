@@ -1,0 +1,109 @@
+name: Consolidate code reviews
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: AI grouping gateway
+        type: choice
+        default: vercel
+        options: [vercel, openrouter, kilo, openai]
+      model:
+        description: Gateway model ID
+        type: string
+        default: meta/muse-ember-1.1
+      offline:
+        description: Deterministic only, no model call
+        type: boolean
+        default: false
+      refresh:
+        description: Force regeneration even when inputs are unchanged
+        type: boolean
+        default: false
+      batch_size:
+        description: Maximum findings per Claude batch (1-5)
+        type: number
+        default: 4
+  workflow_run:
+    workflows:
+      - RepoLens full codebase review
+      - Code Review full codebase audit
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/consolidate-reviews.yml'
+      - '.github/scripts/consolidate-reviews.py'
+      - '.github/scripts/test_consolidate_reviews.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: consolidated-reviews-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  consolidate:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main') }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Self-test consolidator
+        shell: bash
+        run: python3 -m unittest discover -s .github/scripts -p test_consolidate_reviews.py -v
+
+      - name: Consolidate saved findings
+        shell: bash
+        env:
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+          REVIEW_AI: ${{ github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && !inputs.offline) }}
+          REVIEW_PROVIDER: ${{ inputs.provider || 'vercel' }}
+          REVIEW_MODEL: ${{ inputs.model || 'meta/muse-ember-1.1' }}
+          REVIEW_REFRESH: ${{ inputs.refresh || false }}
+          BATCH_SIZE: ${{ inputs.batch_size || '4' }}
+          REVIEW_API_KEY: ${{ github.event_name != 'push' && (inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || secrets.VERCEL_AI_API_KEY) || '' }}
+        run: python3 .github/scripts/consolidate-reviews.py
+
+      - name: Save backlog to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add --all -- .reviews/remediation/
+          if git diff --cached --quiet; then
+            echo 'No new remediation changes.'
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Refresh remediation backlog [skip ci]'
+          for retry in 1 2 3; do
+            if git push origin HEAD:refs/heads/main; then
+              echo '## Saved remediation backlog' >> "$GITHUB_STEP_SUMMARY"
+              echo "[Open remediation](https://github.com/$GITHUB_REPOSITORY/tree/main/.reviews/remediation)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [[ "$retry" -lt 3 ]]; then
+              git pull --rebase origin main || {
+                echo '::error::Concurrent update conflict; report remains in artifact.'
+                exit 1
+              }
+              sleep "$retry"
+            fi
+          done
+          echo '::error::Failed to publish remediation backlog.'
+          exit 1
+
+      - name: Upload remediation files (including failures)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: consolidated-reviews-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .reviews/remediation/
+          if-no-files-found: warn
+          retention-days: 14
