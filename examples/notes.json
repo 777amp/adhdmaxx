@@ -1,0 +1,7 @@
+{
+  "manifest": 1,
+  "id": "example-notes",
+  "name": "Notes",
+  "version": "1.0.0",
+  "code": "const ui = require('sdk/ui');\nconst { ago } = require('sdk/format');\nconst notes = require('sdk/store').collection('notes');\n\nawait host.ui.mount({ items: await notes.all(), open: 0 }, (s, set) => {\n  const note = s.items.find((x) => x.id === s.open);\n  const create = async () => {\n    const items = await notes.add({ body: '', time: Date.now() });\n    set({ items, open: items[items.length - 1].id });\n  };\n  return { type: 'navigation', onBack: () => set({ open: 0 }), children: [\n    { type: 'screen', title: 'Notes', children: [ui.column(\n      ui.button('New note', create, { style: 'filled' }),\n      ui.list(s.items, (x) => ui.column(\n        ui.button(x.body.split('\\n')[0].slice(0, 60) || 'Empty note', () => set({ open: x.id })),\n        ui.caption(ago(x.time)),\n      ), 'No notes'),\n    )] },\n    note && { type: 'screen', title: 'Note', children: [ui.column(\n      ui.field('Text', note.body, async (body) => set({ items: await notes.update(note.id, { body, time: Date.now() }) }), { multiline: true }),\n      ui.confirm('More', 'Delete note', async () => set({ items: await notes.remove(note.id), open: 0 })),\n    )] },\n  ].filter(Boolean) };\n});"
+}

@@ -74,7 +74,7 @@ export function Section({ title, children }: { title?: string; children: ReactNo
 
 export function Row({ label, value, children }: { label: string; value?: string; children?: ReactNode }) {
   return (
-    <View accessible={!children} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s, minHeight: size.row, paddingVertical: space.s }}>
+    <View accessible={!children} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', gap: space.s, minHeight: size.row, paddingVertical: space.s }}>
       <Text style={[font.body, { color: color.text, flexShrink: 1 }]}>{label}</Text>
       {value === undefined ? children : <Text style={[font.body, { color: color.dim }]}>{value}</Text>}
     </View>

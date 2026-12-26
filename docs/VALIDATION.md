@@ -1,3 +1,14 @@
+## 0.36.0
+Automated: typecheck and npm test passed; iOS bundle exported. Row alignment not verified on a device.
+Device (pending): Settings > Testing, checks 1-2.
+
+## 0.35.1
+Automated: typecheck and npm test passed; iOS bundle exported. Layout fix not verified on a device.
+Device (pending): Settings > Testing, check 1.
+
+## 0.35.0 device results (user, iPhone)
+To-do task names missing.
+
 ## 0.35.0
 Automated: typecheck passed; npm test passed (58/58); iOS bundle exported. `expo install --check`: not run (network blocked).
 Device (pending): Settings > Testing, checks 1-3.

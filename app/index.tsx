@@ -3,14 +3,13 @@ import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, FlatList, PlatformColor, Share, View } from 'react-native';
-import { copyApp, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
+import { copyApp, fromTemplate, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
 import { inspect, rollback, versionName } from '../src/install';
 import { installPicked } from '../src/install-flow';
 import { clearNotifications } from '../src/notify';
 import { notifier } from '../src/system';
 import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
-import { TEMPLATES } from '../src/templates';
 import { RELEASE } from '../src/testing';
 import { Action, Item, Row, size, space, State, useGrid } from '../src/ui';
 import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, members, moved, rows, saveWorkspace, workspaces, type Accent, type Workspace } from '../src/workspaces';
@@ -83,9 +82,9 @@ export default function Home() {
     setGroup(''); setReordering(false);
     if (missing.length) Alert.alert('Some apps are not installed', missing.join(', '));
   };
-  const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack> & { storage?: boolean }) => {
+  const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack>) => {
     const id = newId();
-    setLib(await update((l) => join({ ...l, apps: [...l.apps, { storage: false, ...pack, id }] }, id)));
+    setLib(await update((l) => join({ ...l, apps: [...l.apps, { ...pack, id, storage: false }] }, id)));
     router.push(`/edit/${id}`);
   };
   const importFile = async () => {
@@ -99,10 +98,16 @@ export default function Home() {
     router.push(`/edit/${done.app.id}`);
   };
   const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
-  const pickTemplate = () =>
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Templates', options: ['Cancel', ...TEMPLATES.map((t) => t.name)], cancelButtonIndex: 0 }, (i) => {
-      if (i) add(TEMPLATES[i - 1]!).catch(fail);
+  const pickTemplate = () => {
+    const list = lib!.apps.filter((x) => x.template);
+    if (!list.length) return Alert.alert('No templates yet', 'Hold a mini-app and choose Use as template.');
+    ActionSheetIOS.showActionSheetWithOptions({ title: 'Templates', options: ['Cancel', ...list.map((t) => t.name)], cancelButtonIndex: 0 }, (i) => {
+      if (!i) return;
+      const next = newId();
+      update((l) => join({ ...l, apps: fromTemplate(l.apps, list[i - 1]!.id, next) }, next))
+        .then((l) => { setLib(l); router.push(`/edit/${next}`); }, fail);
     });
+  };
   const create = () =>
     ActionSheetIOS.showActionSheetWithOptions(
       { options: ['Cancel', 'New script', 'From template', 'Import file', 'WASM test'], cancelButtonIndex: 0 },
@@ -152,6 +157,7 @@ export default function Home() {
     if (layout === 'dashboard') choices.push([ws?.wide?.includes(app.id) ? 'Small tile' : 'Wide tile', () => { change((w) => ({ wide: toggle(w.wide, app.id) })); }]);
     if (ws?.apps) choices.push(['Remove from workspace', () => { change((w) => ({ apps: w.apps!.filter((x) => x !== app.id) })); }]);
     if (app.previous) choices.push([`Roll back to ${versionName(app.previous.version)}`, () => { replace(app.id, rollback); }]);
+    choices.push([app.template ? 'Remove from templates' : 'Use as template', () => { replace(app.id, (a) => ({ ...a, template: !a.template })); }]);
     choices.push([app.disabled ? 'Activate' : 'Deactivate', () => setActive(app)]);
     choices.push(['Uninstall', () => confirmDelete(app)]);
     ActionSheetIOS.showActionSheetWithOptions(

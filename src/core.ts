@@ -2,7 +2,7 @@ import { verify } from './integrity.ts';
 import { SDK_MODULES } from './sdk-modules.ts';
 
 export const API_VERSION = 1;
-export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string; disabled?: boolean; previous?: Release };
+export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string; disabled?: boolean; previous?: Release; template?: boolean };
 /** The parts of a mini-app a package update replaces. */
 export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
@@ -53,9 +53,13 @@ export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(
 export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
   const found = apps.find((a) => a.id === id);
   if (!found) return apps;
-  const { packageId, previous, disabled, ...source } = found;
+  const { packageId, previous, disabled, template, ...source } = found;
   return [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false }];
 }
+
+/** A new mini-app from one marked as a template: its code and files, no data or permissions. */
+export const fromTemplate = (apps: MiniApp[], id: string, next: string): MiniApp[] =>
+  copyApp(apps, id, next).map((a) => (a.id === next ? { ...a, name: a.name.replace(/ copy$/, ''), pinned: false } : a));
 
 export function visibleApps(apps: MiniApp[], query: string, byName: boolean, group = ''): MiniApp[] {
   const q = query.trim().toLowerCase();

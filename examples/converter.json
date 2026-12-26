@@ -1,0 +1,7 @@
+{
+  "manifest": 1,
+  "id": "example-converter",
+  "name": "Converter",
+  "version": "1.0.0",
+  "code": "const ui = require('sdk/ui');\nconst units = { 'km to miles': (n) => n * 0.621371, 'kg to pounds': (n) => n * 2.20462, '°C to °F': (n) => n * 1.8 + 32 };\n\nawait host.ui.mount({ unit: 'km to miles', input: '10' }, (s, set) => {\n  const n = Number(s.input.replace(',', '.'));\n  return ui.column(\n    { type: 'picker', title: 'Convert', value: s.unit, options: Object.keys(units), onChange: (unit) => set({ unit }) },\n    ui.field('Value', s.input, (input) => set({ input }), { keyboard: 'decimal' }),\n    ui.stat('Result', s.input.trim() && Number.isFinite(n) ? Math.round(units[s.unit](n) * 100) / 100 : '—'),\n  );\n});"
+}

@@ -1,11 +1,8 @@
-# Plan: 0.35.0 (I-08 to I-10). Applies on 0.34.0.
-Goal/scope: reusable code, components and starting points.
-- [x] 1 I-08 sdk/store, sdk/format — src/sdk-modules.ts, src/core.ts.
-- [x] 2 I-09 sdk/ui — src/sdk-modules.ts, sdk/modules.d.ts, src/reference.ts.
-- [x] 3 I-10 templates — src/templates.ts, app/index.tsx.
-- [x] 4 Testing page, tests, docs, patch.
+# Plan: 0.36.0 (overhaul). Applies on 0.35.1.
+- [x] 1 user-made templates; built-ins moved to examples/ — src/core.ts, app/index.tsx; src/templates.ts deleted.
+- [x] 2 row text centered (wrapped rows need alignContent) — src/ui.tsx.
 Decisions:
-- modules are built into the host; rejected: user-installable module packages (not needed yet).
-- components are builders over the existing UI schema; rejected: new native components.
-- built-in templates start with storage allowed; imports still never do.
-Next: I-12.
+- templates copy code and files, never data or permissions.
+- sdk/* modules stay built in: library code, not content.
+Next: collect more overhaul items before J-05 documentation.
+0.36.1: cumulative patch from 0.35.0, because 0.35.1 was not applied.
