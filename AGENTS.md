@@ -53,3 +53,11 @@ Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALI
 ## Patch Command
 - Give one line: unzip, test, check, apply, then delete apply.mjs and the patch zip.
 - No start command: an Expo service picks up updates.
+
+## User Feedback (mandatory)
+- Terminal one-liners go in a code block.
+- Every patch updates Settings > Testing (`src/testing.ts`): numbered steps, what a pass looks like, and buttons that create every resource. No hand-typed or pasted code, no computer needed.
+- Never ask for a test without its exact steps. A file that does nothing until code loads it must come with that code.
+- Test apps have unique, versioned names and fixed ids; never make the user find one among duplicates.
+- Selecting a file must not hide the code the user needs to edit.
+- Editor screen is for code; app settings sit behind the gear beside Run.

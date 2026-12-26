@@ -1,3 +1,11 @@
+## 0.17.0
+Device (pending): Settings > Testing, checks 1-4.
+Automated: 16 tests with stand-ins for fflate and sucrase: 15 pass; the line-count test fails only under the stand-in. Typecheck, real `npm test`, iOS bundle: not run.
+
+## 0.16.1 device results (user, iPhone)
+Passed: stored and deflated ZIP "Result: 15"; main.ts "Result: 42"; add.wasm "Result: 5"; broken ZIP rejected.
+Not tested: export and re-import round trip.
+
 ## 0.16.1
 Failures found on iPhone (0.16.0), both in editor > Add file > Import file:
 - A valid ZIP: "text encoding of its contents can't be determined". Cause: read as text.

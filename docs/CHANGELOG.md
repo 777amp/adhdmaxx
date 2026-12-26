@@ -1,3 +1,8 @@
+## 0.17.0
+- Settings > Testing with generated test apps and ZIPs.
+- Editor: app settings behind a gear; selecting .wasm keeps the code visible and offers to load it.
+- D-12: `await host.wasm(path)` returns a module's exports. AGENTS.md: user feedback rules.
+
 ## 0.16.1
 - Fixed: editor import reads files as bytes; ZIP imports as a new app; main.ts/main.js replace the main source.
 - Added .wasm assets, UTF-8 and ZIP checks, clearer import errors, test fixtures.

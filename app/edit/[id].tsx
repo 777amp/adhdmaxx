@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, Keyboard, Pressable, ScrollView, Switch } from 'react-native';
+import { ActionSheetIOS, Alert, Keyboard, Pressable, ScrollView, Switch, View } from 'react-native';
 import { IMPORT_MAX, newId, type MiniApp } from '../../src/core';
 import { binarySize, checkFiles, ENTRY, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
 import { load, remove, update } from '../../src/store';
@@ -15,6 +15,7 @@ export default function Edit() {
   const [typing, setTyping] = useState(false);
   const [open, setOpen] = useState(ENTRY);
   const [tags, setTags] = useState<string>();
+  const [options, setOptions] = useState(false);
   const fail = (e: unknown) => setError(String(e));
   useEffect(() => {
     const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));
@@ -35,7 +36,18 @@ export default function Edit() {
     const files = { ...app?.files, [path]: text };
     checkFiles(files);
     save({ files });
-    setOpen(path);
+    if (!isBinary(path)) setOpen(path);
+  };
+  // A .wasm file has no text to edit: offer the line that loads it and leave the code on screen.
+  const showBinary = (path: string) => {
+    const call = `host.wasm('${path}')`;
+    Alert.alert(path, `${binarySize(app!.files![path]!)} bytes. Load it with: await ${call}`, [
+      { text: 'Close', style: 'cancel' },
+      { text: 'Add to main', onPress: () => {
+        if (!app!.code.includes(call)) save({ code: `const ${path.replace(/\W/g, '_')} = await ${call};\n${app!.code}` });
+        setOpen(ENTRY);
+      } },
+    ]);
   };
   const importAsset = async () => {
     const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];
@@ -71,7 +83,7 @@ export default function Edit() {
         setOpen(ENTRY);
       } },
     ]);
-  const current = app?.files && Object.hasOwn(app.files, open) ? open : ENTRY;
+  const current = app?.files && Object.hasOwn(app.files, open) && !isBinary(open) ? open : ENTRY;
   const confirmDelete = () =>
     Alert.alert('Delete mini-app?', 'Its stored data is deleted too.', [
       { text: 'Cancel', style: 'cancel' },
@@ -80,13 +92,16 @@ export default function Edit() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Edit', headerRight: () => typing
+      <Stack.Screen options={{ title: options ? 'App settings' : 'Edit', headerRight: () => typing
         ? <Action title="Done" onPress={Keyboard.dismiss} />
-        : <Action title="Run" icon="play.fill" onPress={() => { Keyboard.dismiss(); router.push(`/run/${id}`); }} /> }} />
+        : <View style={{ flexDirection: 'row' }}>
+          <Action title={options ? 'Back to code' : 'App settings'} icon={options ? 'checkmark' : 'gearshape'} onPress={() => setOptions((v) => !v)} />
+          <Action title="Run" icon="play.fill" onPress={() => { Keyboard.dismiss(); router.push(`/run/${id}`); }} />
+        </View> }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.m }}>
         {error ? <State error={error} /> : app === undefined ? <State loading /> : app === null ? <State message="Mini-app not found" /> : null}
-        {app && <>
+        {app && options && <>
           <Field accessibilityLabel="Name" value={app.name} onChangeText={(name) => save({ name })} />
           <Section title="Organize">
             <Field accessibilityLabel="Folder" placeholder="Folder" value={app.folder ?? ''} onChangeText={(folder) => save({ folder })}
@@ -98,24 +113,27 @@ export default function Edit() {
           <Section title="Permissions">
             <Row label="Allow storage"><Switch accessibilityLabel="Allow storage" value={app.storage} onValueChange={(storage) => save({ storage })} /></Row>
           </Section>
+          <Section title="Language">
+            <Row label="TypeScript"><Switch accessibilityLabel="TypeScript" value={!!app.ts} onValueChange={(ts) => save({ ts })} /></Row>
+          </Section>
+          <Action title="Delete" danger onPress={confirmDelete} />
+        </>}
+        {app && !options && <>
           <Section title="Files">
             {[ENTRY, ...Object.keys(app.files ?? {}).sort()].map((path) => (
               <Pressable key={path} accessibilityRole="button" accessibilityState={{ selected: path === current }}
                 accessibilityActions={path === ENTRY ? undefined : [{ name: 'delete', label: 'Delete' }]} onAccessibilityAction={() => removeFile(path)}
-                onPress={() => setOpen(path)} onLongPress={path === ENTRY ? undefined : () => removeFile(path)}>
+                onPress={() => (isBinary(path) ? showBinary(path) : setOpen(path))} onLongPress={path === ENTRY ? undefined : () => removeFile(path)}>
                 <Row label={path === ENTRY && app.ts ? 'main.ts' : path}>{path === current ? <Icon name="checkmark" size={16} /> : null}</Row>
               </Pressable>
             ))}
-            <Row label="TypeScript"><Switch accessibilityLabel="TypeScript" value={!!app.ts} onValueChange={(ts) => save({ ts })} /></Row>
             <Action title="Add file" onPress={newFile} />
           </Section>
-          {isBinary(current) ? <State message={`Binary file, ${binarySize(app.files![current]!)} bytes`} /> :
-            <Field key={current} code accessibilityLabel={current} value={current === ENTRY ? app.code : app.files![current]} multiline
-              onChangeText={(text) => save(current === ENTRY ? { code: text } : { files: { ...app.files, [current]: text } })}
-              autoCapitalize="none" autoCorrect={false} spellCheck={false} smartInsertDelete={false}
-              keyboardType="ascii-capable" scrollEnabled={false}
-              style={{ minHeight: size.editor, textAlignVertical: 'top' }} />}
-          <Action title="Delete" danger onPress={confirmDelete} />
+          <Field key={current} code accessibilityLabel={current} value={current === ENTRY ? app.code : app.files![current]} multiline
+            onChangeText={(text) => save(current === ENTRY ? { code: text } : { files: { ...app.files, [current]: text } })}
+            autoCapitalize="none" autoCorrect={false} spellCheck={false} smartInsertDelete={false}
+            keyboardType="ascii-capable" scrollEnabled={false}
+            style={{ minHeight: size.editor, textAlignVertical: 'top' }} />
         </>}
       </ScrollView>
     </>

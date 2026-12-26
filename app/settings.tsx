@@ -1,9 +1,10 @@
 import Constants from 'expo-constants';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActionSheetIOS, Pressable, ScrollView, Switch } from 'react-native';
 import { API_VERSION } from '../src/core';
 import { load, update } from '../src/store';
+import { CHECKS } from '../src/testing';
 import { applyTheme, Row, Section, space, State } from '../src/ui';
 
 export default function Settings() {
@@ -43,6 +44,11 @@ export default function Settings() {
           <Row label="Sort by name"><Switch accessibilityLabel="Sort by name" value={byName} onValueChange={sort} /></Row>
         </Section>
       )}
+      <Section title="Testing">
+        <Pressable accessibilityRole="button" onPress={() => router.push('/testing')}>
+          <Row label="What to test" value={`${CHECKS.length} checks`} />
+        </Pressable>
+      </Section>
       <Section title="About">
         <Row label="Version" value={Constants.expoConfig?.version ?? ''} />
         <Row label="Host API" value={String(API_VERSION)} />

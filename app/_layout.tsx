@@ -12,6 +12,7 @@ export default function Layout() {
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Screen name="index" options={{ title: 'ADHDMaxx' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="testing" options={{ title: 'Testing' }} />
         <Stack.Screen name="edit/[id]" options={{ title: 'Edit' }} />
         <Stack.Screen name="run/[id]" options={{ title: '' }} />
       </Stack>
