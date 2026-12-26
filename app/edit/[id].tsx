@@ -115,6 +115,7 @@ export default function Edit() {
           <Section title="Permissions">
             <Row label="Allow storage"><Switch accessibilityLabel="Allow storage" value={app.storage} onValueChange={(storage) => save({ storage })} /></Row>
             <Row label="Allow secrets"><Switch accessibilityLabel="Allow secrets" value={!!app.secrets} onValueChange={(secrets) => save({ secrets })} /></Row>
+            <Row label="Allow clipboard"><Switch accessibilityLabel="Allow clipboard" value={!!app.clipboard} onValueChange={(clipboard) => save({ clipboard })} /></Row>
             <Row label="Allowed hosts" />
             <Field accessibilityLabel="Allowed hosts, comma separated" placeholder="e.g. api.github.com, example.com" autoCapitalize="none" autoCorrect={false}
               keyboardType="url" value={hosts ?? app.hosts?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}

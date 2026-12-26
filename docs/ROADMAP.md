@@ -61,8 +61,8 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] E-05 Application-scoped filesystem
 - [x] E-06 Secure credential storage
 - [x] E-07 Permission-controlled networking
-- [ ] E-08 Clipboard and sharing
-- [ ] E-09 Device information and haptics
+- [x] E-08 Clipboard and sharing
+- [x] E-09 Device information and haptics
 - [ ] E-10 Camera and photo access
 - [ ] E-11 Notifications and location where supported
 - [ ] E-12 Events and subscriptions

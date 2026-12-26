@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { copyApp, denied, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
 import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
+import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
@@ -29,7 +30,7 @@ test('limiter caps a burst and resets', () => {
 
 test('a copy gets a new id and no storage permission', () => {
   const [, copy] = copyApp([{ id: 'a', name: 'A', code: '1', storage: true }], 'a', 'b');
-  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [] });
+  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [], clipboard: false });
 });
 
 test('search filters and sort leaves the stored order alone', () => {
@@ -147,6 +148,11 @@ const runHost = async (app: Check['app']) => {
   const out: any[] = [];
   const window: any = {};
   const vault = vaultOf();
+  let copied = '';
+  const native: Native = {
+    readClipboard: async () => copied, writeClipboard: async (s) => void (copied = s), share: async () => false,
+    info: () => ({ os: 'ios', version: '1.0' }), haptic: async () => {},
+  };
   window.ReactNativeWebView = { postMessage: (s: string) => {
     const m = parseEvent(s) as any;
     if (!m?.id) return out.push(JSON.parse(s));
@@ -156,12 +162,13 @@ const runHost = async (app: Check['app']) => {
         if (refused) throw new Error(refused);
         const result = m.method === 'net.fetch'
           ? await netFetch(m.key, m.value, app.hosts ?? [], async (url) => reply(url), new AbortController())
-          : await secretCall(vault, app.id, m.method, m.key, m.value);
+          : m.method.startsWith('secrets.') ? await secretCall(vault, app.id, m.method, m.key, m.value)
+          : await deviceCall(native, m.method, m.key, m.value);
         window.__reply(m.id, true, result);
       } catch (e) { window.__reply(m.id, false, (e as Error).message); }
     });
   } };
-  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code))![1]!, { window, setInterval: () => 0 });
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code))![1]!, { window, setInterval: () => 0, setTimeout: (f: () => void) => queueMicrotask(f) });
   await new Promise((r) => setTimeout(r, 20));
   return out.at(-1);
 };
@@ -203,4 +210,11 @@ test('host.fs stays inside the app and within quota', () => {
 test('host.wasm names a missing file; unknown methods are dropped', async () => {
   assert.match((await runGuest("await host.wasm('x.wasm')")).text, /No \.wasm file: x\.wasm/);
   assert.equal(parseEvent('{"method":"fs.format","id":1,"key":""}'), null);
+});
+
+test('device calls validate input', async () => {
+  const native = { haptic: async () => {} } as unknown as Native;
+  await assert.rejects(deviceCall(native, 'haptics.play', 'boom'), /Haptic types/);
+  await assert.rejects(deviceCall(native, 'clipboard.write', '', 1), /text/);
+  await assert.rejects(deviceCall(native, 'share.text', '', ''), /text/);
 });
