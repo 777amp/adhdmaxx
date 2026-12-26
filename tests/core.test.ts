@@ -1,28 +1,23 @@
-import { groups } from '../src/core.ts';
-import { MODULE } from '../src/compile.ts';
+import { groups, patchApp, CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE } from '../src/core.ts';
+import { MODULE, compile } from '../src/compile.ts';
 import { readCapped } from '../src/read-capped.ts';
-import { patchApp } from '../src/core.ts';
-import { wasmName } from '../src/pack.ts';
-import { setMember } from '../src/workspaces.ts';
+import { wasmName, copyFile, copyFolder, fileTree, renameFile, checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';
+import { setMember, activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE } from '../src/core.ts';
 import { inspect, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
-import { fsApply, type Files } from '../src/fs.ts';
-import { compile } from '../src/compile.ts';
+import { fsApply } from '../src/fs.ts';
 import { REFERENCE } from '../src/reference.ts';
 import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
 import { CONTROL_LABEL, isRevealTap, keyboardOverlap, runChrome, trackTap } from '../src/layout.ts';
 import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
-import { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';
 import { CDN, collect, urlFor } from '../src/npm.ts';
 import { launcherCall } from '../src/launcher-sdk.ts';
-import { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';
 import { compilePlace, filterLogs } from '../src/logs.ts';
 import { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
 import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
@@ -32,11 +27,9 @@ import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
-import { checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';
 
 test('bridge drops off-contract messages', () => {
-  for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)])
-    assert.equal(parseEvent(bad), null);
+  for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)]) assert.equal(parseEvent(bad), null);
   assert.equal(parseEvent('{"method":"storage.get","id":1,"key":"a"}')?.method, 'storage.get');
 });
 
@@ -58,8 +51,14 @@ test('a copy gets a new id and no storage permission', () => {
 
 test('search filters and sort leaves the stored order alone', () => {
   const apps = ['beta', 'Alpha'].map((name) => ({ id: name, name, code: '', storage: false }));
-  assert.deepEqual(visibleApps(apps, '', true).map((a) => a.name), ['Alpha', 'beta']);
-  assert.deepEqual(visibleApps(apps, ' ALP', false).map((a) => a.name), ['Alpha']);
+  assert.deepEqual(
+    visibleApps(apps, '', true).map((a) => a.name),
+    ['Alpha', 'beta'],
+  );
+  assert.deepEqual(
+    visibleApps(apps, ' ALP', false).map((a) => a.name),
+    ['Alpha'],
+  );
   assert.equal(apps[0]!.name, 'beta');
 });
 
@@ -71,8 +70,14 @@ test('import accepts scripts and v1 packages only', () => {
 });
 
 test('pinned apps come first and ids do not repeat', () => {
-  const apps = [{ id: 'a', name: 'A', code: '', storage: false }, { id: 'b', name: 'B', code: '', storage: false, pinned: true }];
-  assert.deepEqual(visibleApps(apps, '', true).map((a) => a.id), ['b', 'a']);
+  const apps = [
+    { id: 'a', name: 'A', code: '', storage: false },
+    { id: 'b', name: 'B', code: '', storage: false, pinned: true },
+  ];
+  assert.deepEqual(
+    visibleApps(apps, '', true).map((a) => a.id),
+    ['b', 'a'],
+  );
   assert.equal(new Set(Array.from({ length: 100 }, newId)).size, 100);
 });
 
@@ -93,8 +98,15 @@ test('zip packages round trip and reject unsafe paths', () => {
 });
 
 test('groups filter and guest assets are escaped', () => {
-  const apps = [{ id: '1', name: 'A', code: '', storage: false, folder: 'F', tags: ['t'] }, { id: '2', name: 'B', code: '', storage: false }];
-  for (const g of ['F', '#t']) assert.deepEqual(visibleApps(apps, '', false, g).map((a) => a.id), ['1']);
+  const apps = [
+    { id: '1', name: 'A', code: '', storage: false, folder: 'F', tags: ['t'] },
+    { id: '2', name: 'B', code: '', storage: false },
+  ];
+  for (const g of ['F', '#t'])
+    assert.deepEqual(
+      visibleApps(apps, '', false, g).map((a) => a.id),
+      ['1'],
+    );
   assert.ok(!guestHtml('', { 'a.html': '</script><b>' }).includes('</script><b>'));
 });
 
@@ -184,28 +196,49 @@ const runHost = async (app: NonNullable<Check['app']>) => {
   const events = createEvents({ appstate: none, theme: none, location: none, notification: none }, () => {});
   const native: Native = {
     location: async () => ({ latitude: 1, longitude: 2, accuracy: 3 }),
-    readClipboard: async () => copied, writeClipboard: async (s) => void (copied = s), share: async () => false,
-    info: () => ({ os: 'ios', version: '1.0' }), haptic: async () => {}, photo: async () => ({ uri: 'data:,', width: 10, height: 10 }),
+    readClipboard: async () => copied,
+    writeClipboard: async (s) => {
+      copied = s;
+    },
+    share: async () => false,
+    info: () => ({ os: 'ios', version: '1.0' }),
+    haptic: async () => {},
+    photo: async () => ({ uri: 'data:,', width: 10, height: 10 }),
   };
-  window.ReactNativeWebView = { postMessage: (s: string) => {
-    const m = parseEvent(s) as any;
-    if (!m?.id) return out.push(JSON.parse(s));
-    queueMicrotask(async () => {
-      try {
-        const refused = denied(app, m.method, m.key);
-        if (refused) throw new Error(refused);
-        const result = m.method === 'net.fetch'
-          ? await netFetch(m.key, m.value, app.hosts ?? [], async (url) => reply(url), new AbortController())
-          : m.method.startsWith('secrets.') ? await secretCall(vault, app.id, m.method, m.key, m.value)
-          : m.method.startsWith('notify.') ? await notifyCall(notifier, app.id, m.method, m.key, m.value)
-          : m.method === 'ui.render' ? (parseUi(m.value), null)
-          : m.method === 'events.on' ? await events.on(m.key)
-          : await deviceCall(native, m.method, m.key, m.value);
-        window.__reply(m.id, true, result);
-      } catch (e) { window.__reply(m.id, false, (e as Error).message); }
-    });
-  } };
-  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code, app.files))![1]!, { window, document: { createElement: () => ({ style: {} }), body: { append: () => {} } }, setInterval: () => 0, setTimeout: (f: () => void) => queueMicrotask(f) });
+  window.ReactNativeWebView = {
+    postMessage: (s: string) => {
+      const m = parseEvent(s) as any;
+      if (!m?.id) return out.push(JSON.parse(s));
+      queueMicrotask(async () => {
+        try {
+          const refused = denied(app, m.method, m.key);
+          if (refused) throw new Error(refused);
+          if (m.method === 'ui.render') parseUi(m.value);
+          const result =
+            m.method === 'net.fetch'
+              ? await netFetch(m.key, m.value, app.hosts ?? [], async (url) => reply(url), new AbortController())
+              : m.method.startsWith('secrets.')
+                ? await secretCall(vault, app.id, m.method, m.key, m.value)
+                : m.method.startsWith('notify.')
+                  ? await notifyCall(notifier, app.id, m.method, m.key, m.value)
+                  : m.method === 'ui.render'
+                    ? null
+                    : m.method === 'events.on'
+                      ? await events.on(m.key)
+                      : await deviceCall(native, m.method, m.key, m.value);
+          window.__reply(m.id, true, result);
+        } catch (e) {
+          window.__reply(m.id, false, (e as Error).message);
+        }
+      });
+    },
+  };
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code, app.files))![1]!, {
+    window,
+    document: { createElement: () => ({ style: {} }), body: { append: () => {} } },
+    setInterval: () => 0,
+    setTimeout: (f: () => void) => queueMicrotask(f),
+  });
   await new Promise((r) => setTimeout(r, 20));
   return out.at(-1);
 };
@@ -223,8 +256,7 @@ test('device checks give the result they promise', async () => {
 test('network stays on listed https hosts, including after redirects', async () => {
   const run = (url: string, finalUrl = url) => netFetch(url, {}, ['a.com'], async () => reply(finalUrl), new AbortController());
   assert.equal((await run('https://A.com/x?y')).status, 200);
-  for (const bad of ['http://a.com', 'https://a.com@evil.com', 'https://a.com\\@evil.com', 'https://a.com.evil.com/', 'https://evil.com/'])
-    await assert.rejects(run(bad));
+  for (const bad of ['http://a.com', 'https://a.com@evil.com', 'https://a.com\\@evil.com', 'https://a.com.evil.com/', 'https://evil.com/']) await assert.rejects(run(bad));
   await assert.rejects(run('https://a.com/', 'https://evil.com/'), /not allowed/);
   assert.deepEqual(parseHosts(' A.com, https://x, a.com'), ['a.com']);
   assert.equal(denied({ storage: true }, 'net.fetch'), 'Network permission not granted');
@@ -285,11 +317,23 @@ test('notifications are scoped, validated and capped per app', async () => {
 });
 
 test('subscriptions open once, stop on clear, even mid-start', async () => {
-  let started = 0, stopped = 0;
+  let started = 0,
+    stopped = 0;
   const got: unknown[] = [];
   let send = (_: unknown) => {};
-  const source = (emit: (d: unknown) => void) => { started++; send = emit; return () => void stopped++; };
-  const sources: Sources = { appstate: source, theme: source, location: async () => { throw new Error('off'); }, notification: source };
+  const source = (emit: (d: unknown) => void) => {
+    started++;
+    send = emit;
+    return () => void stopped++;
+  };
+  const sources: Sources = {
+    appstate: source,
+    theme: source,
+    location: async () => {
+      throw new Error('off');
+    },
+    notification: source,
+  };
   const events = createEvents(sources, (_, d) => got.push(d));
   await Promise.all([events.on('theme'), events.on('theme')]);
   send(1);
@@ -308,40 +352,63 @@ test('subscriptions open once, stop on clear, even mid-start', async () => {
 test('guest handlers receive events until unsubscribed', async () => {
   const out: any[] = [];
   const window: any = {};
-  window.ReactNativeWebView = { postMessage: (s: string) => {
-    const m = JSON.parse(s);
-    if (!m.id) return out.push(m);
-    queueMicrotask(() => window.__reply(m.id, true, null));
-  } };
+  window.ReactNativeWebView = {
+    postMessage: (s: string) => {
+      const m = JSON.parse(s);
+      if (!m.id) return out.push(m);
+      queueMicrotask(() => window.__reply(m.id, true, null));
+    },
+  };
   const code = "const off = await host.on('theme', (t) => { console.log(t); off(); });";
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
   await new Promise((r) => setTimeout(r, 20));
   window.__emit('theme', 'dark');
   window.__emit('theme', 'light');
-  assert.deepEqual(out.filter((m) => m.method === 'log').map((m) => m.text), ['dark']);
+  assert.deepEqual(
+    out.filter((m) => m.method === 'log').map((m) => m.text),
+    ['dark'],
+  );
 });
 
 test('revoking removes only what was asked and keeps the app', () => {
   const app = { id: 'a', name: 'A', code: '1', storage: true, location: true, hosts: ['a.com'] };
-  assert.deepEqual(granted(app).map((p) => p.key), ['storage', 'location', 'hosts']);
+  assert.deepEqual(
+    granted(app).map((p) => p.key),
+    ['storage', 'location', 'hosts'],
+  );
   const less = revoke(app, ['hosts', 'location']);
   assert.deepEqual([less.storage, less.id, less.code], [true, 'a', '1']);
   assert.equal(denied(less, 'location.get'), 'Location permission not granted');
   assert.equal(denied(less, 'net.fetch'), 'Network permission not granted');
-  assert.deepEqual(granted(revoke(app, granted(app).map((p) => p.key))), []);
+  assert.deepEqual(
+    granted(
+      revoke(
+        app,
+        granted(app).map((p) => p.key),
+      ),
+    ),
+    [],
+  );
 });
 
 // Just enough DOM: a template yields the link and script tags of its HTML.
 const runPage = async (files: Record<string, string>, code = '') => {
-  const out: any[] = [], styles: string[] = [];
-  const make = () => ({ textContent: '', content: { querySelectorAll: () => [] as object[] }, set innerHTML(html: string) {
-    const tags = [...html.matchAll(/<(link)\b([^>]*)>|<(script)\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, link, linkAttrs, script, attrs = linkAttrs, text = '']) => ({
-      localName: link ?? script, textContent: text,
-      getAttribute: (n: string) => new RegExp(`\\b${n}="([^"]*)"`).exec(attrs!)?.[1] ?? null,
-      replaceWith: (s: { textContent: string }) => void styles.push(s.textContent), remove: () => {},
-    }));
-    this.content = { querySelectorAll: () => tags };
-  } });
+  const out: any[] = [],
+    styles: string[] = [];
+  const make = () => ({
+    textContent: '',
+    content: { querySelectorAll: () => [] as object[] },
+    set innerHTML(html: string) {
+      const tags = [...html.matchAll(/<(link)\b([^>]*)>|<(script)\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, link, linkAttrs, script, attrs = linkAttrs, text = '']) => ({
+        localName: link ?? script,
+        textContent: text,
+        getAttribute: (n: string) => new RegExp(`\\b${n}="([^"]*)"`).exec(attrs!)?.[1] ?? null,
+        replaceWith: (s: { textContent: string }) => void styles.push(s.textContent),
+        remove: () => {},
+      }));
+      this.content = { querySelectorAll: () => tags };
+    },
+  });
   const document = { createElement: make, head: { appendChild: (e: object) => e }, body: { appendChild: () => {} } };
   const window: any = { ReactNativeWebView: { postMessage: (s: string) => out.push(JSON.parse(s)) } };
   // In a browser window is the global object.
@@ -353,10 +420,14 @@ const runPage = async (files: Record<string, string>, code = '') => {
 };
 
 test('pages load their own css and scripts, in order, and nothing else', async () => {
-  const good = await runPage({
-    'web/index.html': '<link rel="stylesheet" href="a.css"><script src="../lib.js"></script><script>window.n += 1;</script>',
-    'web/a.css': 'b{}', 'lib.js': 'window.n = 1;',
-  }, 'return window.n');
+  const good = await runPage(
+    {
+      'web/index.html': '<link rel="stylesheet" href="a.css"><script src="../lib.js"></script><script>window.n += 1;</script>',
+      'web/a.css': 'b{}',
+      'lib.js': 'window.n = 1;',
+    },
+    'return window.n',
+  );
   assert.deepEqual(good.styles, ['b{}']);
   assert.equal(good.out.at(-1).result, '2');
   for (const url of ['nope.js', 'https://evil.com/x.js', '//evil.com/x.js', 'constructor']) {
@@ -381,9 +452,13 @@ test('UI trees: known components and props only, within limits', () => {
   const tree = { type: 'column', gap: 8, children: [{ type: 'text', value: 'a' }] };
   assert.deepEqual(ui(tree), tree);
   const bad: [unknown, RegExp][] = [
-    [null, /Expected a component/], [{ type: 'constructor' }, /Unknown component/], [{ type: 'text' }, /needs 'value'/],
-    [{ type: 'text', value: 'a', onPress: 'x' }, /has no 'onPress'/], [{ type: 'column', gap: null }, /gap must be/],
-    [{ type: 'divider', children: [] }, /children/], [{ type: 'image', src: 'https://evil.com/a.png' }, /data: URL/],
+    [null, /Expected a component/],
+    [{ type: 'constructor' }, /Unknown component/],
+    [{ type: 'text' }, /needs 'value'/],
+    [{ type: 'text', value: 'a', onPress: 'x' }, /has no 'onPress'/],
+    [{ type: 'column', gap: null }, /gap must be/],
+    [{ type: 'divider', children: [] }, /children/],
+    [{ type: 'image', src: 'https://evil.com/a.png' }, /data: URL/],
     [{ type: 'row', children: [tree, { type: 'icon', name: 'A B' }] }, /root\.children\[1\]/],
     [{ type: 'column', children: Array(500).fill({ type: 'divider' }) }, /More than 500/],
   ];
@@ -401,27 +476,40 @@ test('only UI messages may be large', () => {
 });
 
 test('handlers stay in the guest, state redraws once, stale ids are dropped', async () => {
-  const sent: any[] = [], logs: string[] = [];
+  const sent: any[] = [],
+    logs: string[] = [];
   const window: any = {};
-  window.ReactNativeWebView = { postMessage: (s: string) => {
-    const m = JSON.parse(s);
-    if (m.method === 'log') logs.push(m.text);
-    if (!m.id) return;
-    sent.push(parseUi(m.value));
-    queueMicrotask(() => window.__reply(m.id, true, null));
-  } };
+  window.ReactNativeWebView = {
+    postMessage: (s: string) => {
+      const m = JSON.parse(s);
+      if (m.method === 'log') logs.push(m.text);
+      if (!m.id) return;
+      sent.push(parseUi(m.value));
+      queueMicrotask(() => window.__reply(m.id, true, null));
+    },
+  };
   const code = "await host.ui.mount({ n: 0 }, (s, set) => ({ type: 'button', title: String(s.n), onPress: () => { set({ n: s.n + 1 }); set({}); } }));";
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
   const tick = () => new Promise((r) => setTimeout(r, 10));
   await tick();
   const first = sent[0].onPress;
-  window.__ui(first); await tick();
-  window.__ui(first); await tick(); // previous render's id still works
-  window.__ui('nope'); await tick();
-  assert.deepEqual(sent.map((n) => n.title), ['0', '1', '2']);
-  for (let i = 0; i < 6; i++) { window.__ui(first); await tick(); } // 8th render drops the first ids
+  window.__ui(first);
+  await tick();
+  window.__ui(first);
+  await tick(); // previous render's id still works
+  window.__ui('nope');
+  await tick();
+  assert.deepEqual(
+    sent.map((n) => n.title),
+    ['0', '1', '2'],
+  );
+  for (let i = 0; i < 6; i++) {
+    window.__ui(first);
+    await tick();
+  } // 8th render drops the first ids
   const count = sent.length;
-  window.__ui(first); await tick();
+  window.__ui(first);
+  await tick();
   assert.equal(sent.length, count);
 });
 
@@ -437,14 +525,20 @@ test('a tap outside a field closes the keyboard; a scroll does not', () => {
   let blurred = 0;
   const window: any = { ReactNativeWebView: { postMessage: () => {} } };
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(''))![1]!, {
-    window, setInterval: () => 0, document: { activeElement: { blur: () => blurred++ } },
-    addEventListener: (n: string, f: (e: unknown) => void) => { on[n] = f; },
+    window,
+    setInterval: () => 0,
+    document: { activeElement: { blur: () => blurred++ } },
+    addEventListener: (n: string, f: (e: unknown) => void) => {
+      on[n] = f;
+    },
   });
   const touch = (y: number, field: boolean) => {
     on.touchstart!({ touches: [{ clientX: 0, clientY: 0 }] });
     on.touchend!({ changedTouches: [{ clientX: 0, clientY: y }], target: { closest: () => (field ? {} : null) } });
   };
-  touch(0, false); touch(80, false); touch(0, true);
+  touch(0, false);
+  touch(80, false);
+  touch(0, true);
   assert.equal(blurred, 1);
 });
 
@@ -468,16 +562,24 @@ return 'ready';`;
 const guest = async (code: string) => {
   const sent: any[] = [];
   const window: any = {};
-  window.ReactNativeWebView = { postMessage: (s: string) => {
-    const m = JSON.parse(s);
-    if (!m.id) return;
-    sent.push(parseUi(m.value));
-    queueMicrotask(() => window.__reply(m.id, true, null));
-  } };
+  window.ReactNativeWebView = {
+    postMessage: (s: string) => {
+      const m = JSON.parse(s);
+      if (!m.id) return;
+      sent.push(parseUi(m.value));
+      queueMicrotask(() => window.__reply(m.id, true, null));
+    },
+  };
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
   const tick = () => new Promise((r) => setTimeout(r, 10));
   await tick();
-  return { last: () => sent.at(-1), fire: async (id: string, value?: unknown) => { window.__ui(id, value); await tick(); } };
+  return {
+    last: () => sent.at(-1),
+    fire: async (id: string, value?: unknown) => {
+      window.__ui(id, value);
+      await tick();
+    },
+  };
 };
 
 test('the form test app collects every control value', async () => {
@@ -494,7 +596,10 @@ test('the form test app collects every control value', async () => {
 test('the screens test app pushes and pops', async () => {
   const g = await guest(NAV_APP);
   await g.fire(g.last().children[0].children[1].onPress);
-  assert.deepEqual(g.last().children.map((s: any) => s.title), ['Home', 'Detail']);
+  assert.deepEqual(
+    g.last().children.map((s: any) => s.title),
+    ['Home', 'Detail'],
+  );
   await g.fire(g.last().onBack);
   await g.fire(g.last().onBack);
   assert.equal(g.last().children.length, 1);
@@ -531,19 +636,29 @@ test('diagnostics suggest names, warn and outline', () => {
   assert.throws(() => ui({ type: 'buton' }), /did you mean 'button'/);
   assert.throws(() => ui({ type: 'button', title: 'a', onpress: 'h1' }), /did you mean 'onPress'/);
   assert.throws(() => ui({ type: 'zzzzzzzz' }), /Unknown component 'zzzzzzzz' at root/);
-  const tree = ui({ type: 'column', children: [
-    { type: 'input', value: 'a' },
-    { type: 'picker', title: 'p', value: 'c', options: ['a'], onChange: 'h1' },
-    { type: 'stepper', title: 's', value: 9, max: 5, onChange: 'h2' },
-  ] });
+  const tree = ui({
+    type: 'column',
+    children: [
+      { type: 'input', value: 'a' },
+      { type: 'picker', title: 'p', value: 'c', options: ['a'], onChange: 'h1' },
+      { type: 'stepper', title: 's', value: 9, max: 5, onChange: 'h2' },
+    ],
+  });
   assert.equal(warnings(tree).length, 3);
   assert.match(warnings(tree)[0]!, /onChange.*root\.children\[0\]/);
-  assert.match(outline(tree), /4\/500 components, depth 2\/10\ncolumn\n  input/);
+  assert.match(outline(tree), /4\/500 components, depth 2\/10\ncolumn\n {2}input/);
 });
 
 test('an oversized tree rejects instead of hanging', async () => {
   const logs: string[] = [];
-  const window: any = { ReactNativeWebView: { postMessage: (s: string) => { const m = JSON.parse(s); if (m.method === 'log') logs.push(m.text); } } };
+  const window: any = {
+    ReactNativeWebView: {
+      postMessage: (s: string) => {
+        const m = JSON.parse(s);
+        if (m.method === 'log') logs.push(m.text);
+      },
+    },
+  };
   const code = "await host.ui.render({ type: 'text', value: 'x'.repeat(3000000) }).catch((e) => console.log(e.message));";
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
   await new Promise((r) => setTimeout(r, 30));
@@ -551,13 +666,23 @@ test('an oversized tree rejects instead of hanging', async () => {
 });
 
 test('highlighting keeps every character and colors by language', () => {
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the highlighted source contains a template placeholder on purpose
   const code = 'const a: number = `x${1 + 2}y`; // note\n';
   const spans = highlight(code, 'main.ts');
   assert.equal(spans.map((s) => s.text).join(''), code);
-  for (const kind of ['keyword', 'string', 'number', 'comment']) assert.ok(spans.some((s) => s.kind === kind), kind);
+  for (const kind of ['keyword', 'string', 'number', 'comment'])
+    assert.ok(
+      spans.some((s) => s.kind === kind),
+      kind,
+    );
   for (const path of ['a.js', 'a.json', 'a.html', 'a.css']) {
     const text = '<p class="a">{"b": 1} /* c */</p>';
-    assert.equal(highlight(text, path).map((s) => s.text).join(''), text);
+    assert.equal(
+      highlight(text, path)
+        .map((s) => s.text)
+        .join(''),
+      text,
+    );
   }
   assert.deepEqual(highlight('const', 'a.txt'), [{ text: 'const' }]);
   assert.equal(highlight(' '.repeat(HIGHLIGHT_MAX + 1), 'a.js').length, 1);
@@ -580,11 +705,16 @@ test('undo groups quick typing and redo restores', () => {
   h = record(h, 'ab', 'ab ', 1200);
   h = record(h, 'ab ', 'ab c', 5000);
   let text = 'ab c';
-  [h, text] = undo(h, text); assert.equal(text, 'ab ');
-  [h, text] = undo(h, text); assert.equal(text, 'ab');
-  [h, text] = undo(h, text); assert.equal(text, '');
-  [h, text] = undo(h, text); assert.equal(text, '');
-  [h, text] = redo(h, text); assert.equal(text, 'ab');
+  [h, text] = undo(h, text);
+  assert.equal(text, 'ab ');
+  [h, text] = undo(h, text);
+  assert.equal(text, 'ab');
+  [h, text] = undo(h, text);
+  assert.equal(text, '');
+  [h, text] = undo(h, text);
+  assert.equal(text, '');
+  [h, text] = redo(h, text);
+  assert.equal(text, 'ab');
   assert.equal(record(h, text, 'z', 9000).future.length, 0);
 });
 
@@ -595,13 +725,22 @@ test('search is literal, replace keeps the rest, marks keep the text', () => {
   assert.equal(replaceRanges(code, findAll(code, 'a.a'), '$&'), '$& a*a $&');
   const marked = mark(highlight('const cat = 1;', 'a.js'), findAll('const cat = 1;', 'st ca'), 0);
   assert.equal(marked.map((s) => s.text).join(''), 'const cat = 1;');
-  assert.equal(marked.filter((s) => s.mark === 'current').map((s) => s.text).join(''), 'st ca');
+  assert.equal(
+    marked
+      .filter((s) => s.mark === 'current')
+      .map((s) => s.text)
+      .join(''),
+    'st ca',
+  );
   assert.deepEqual(place('ab\ncd', 4), { line: 1, column: 1 });
   assert.equal(widest('a\n\tb'), 5);
 });
 
 test('the file tree nests folders, rename and copy stay inside the rules', () => {
-  assert.deepEqual(fileTree(['b.js', 'a/c/d.js', 'a/e.js']).map((e) => `${e.depth}:${e.path}`), ['0:a/', '1:a/c/', '2:a/c/d.js', '1:a/e.js', '0:b.js']);
+  assert.deepEqual(
+    fileTree(['b.js', 'a/c/d.js', 'a/e.js']).map((e) => `${e.depth}:${e.path}`),
+    ['0:a/', '1:a/c/', '2:a/c/d.js', '1:a/e.js', '0:b.js'],
+  );
   const files = { 'a.js': '1', 'b.js': '2' };
   assert.deepEqual(Object.keys(renameFile(files, 'a.js', 'lib/a.js')), ['lib/a.js', 'b.js']);
   assert.throws(() => renameFile(files, 'a.js', 'b.js'), /exists/);
@@ -614,7 +753,11 @@ test('the file tree nests folders, rename and copy stay inside the rules', () =>
 });
 
 test('console filters, error places and line ranges', () => {
-  const logs = [{ level: 'log', text: 'Hi' }, { level: 'warn', text: 'slow' }, { level: 'error', text: 'Boom hi' }] as const;
+  const logs = [
+    { level: 'log', text: 'Hi' },
+    { level: 'warn', text: 'slow' },
+    { level: 'error', text: 'Boom hi' },
+  ] as const;
   assert.equal(filterLogs([...logs], 'warn', '').length, 2);
   assert.equal(filterLogs([...logs], 'error', '').length, 1);
   assert.equal(filterLogs([...logs], 'all', 'HI').length, 2);
@@ -640,7 +783,10 @@ test('an error inside a required file reports that file and its line', async () 
 test('folders copy whole, and editor preferences fall back safely', () => {
   const files = { 'a/x.js': '1', 'a/b/y.js': '2', 'ab.js': '3' };
   const once = copyFolder(files, 'a/');
-  assert.deepEqual(Object.keys(once).filter((p) => p.startsWith('a copy/')), ['a copy/x.js', 'a copy/b/y.js']);
+  assert.deepEqual(
+    Object.keys(once).filter((p) => p.startsWith('a copy/')),
+    ['a copy/x.js', 'a copy/b/y.js'],
+  );
   assert.ok(Object.hasOwn(copyFolder(once, 'a/'), 'a copy 2/x.js'));
   assert.equal(Object.keys(once).length, 5);
   assert.deepEqual(editorPrefs({ size: 'huge' as never, lineNumbers: false }), { size: 'medium', indent: '  ', lineNumbers: false, autoIndent: true });
@@ -655,10 +801,19 @@ test('workspaces keep old settings, collections, order and Home', () => {
   const old: { grid: boolean; byName: boolean; workspaces?: any[]; active?: string } = { grid: true, byName: false };
   assert.equal(activeWorkspace(old).layout, 'grid');
   const added = { ...saveWorkspace(old, { id: 'w', name: 'Work', apps: ['a', 'b'] }), active: 'w' };
-  assert.deepEqual(workspaces(added).map((w) => w.id), ['home', 'w']);
-  assert.deepEqual(members(apps, activeWorkspace(added)).map((a) => a.id), ['a', 'b']);
+  assert.deepEqual(
+    workspaces(added).map((w) => w.id),
+    ['home', 'w'],
+  );
+  assert.deepEqual(
+    members(apps, activeWorkspace(added)).map((a) => a.id),
+    ['a', 'b'],
+  );
   const shown = arrange(apps, { id: 'w', name: 'w', order: ['b', 'a'] });
-  assert.deepEqual(shown.map((a) => a.id), ['c', 'b', 'a']);
+  assert.deepEqual(
+    shown.map((a) => a.id),
+    ['c', 'b', 'a'],
+  );
   assert.deepEqual(moved(shown, 'a', -1), ['c', 'a', 'b']);
   assert.deepEqual(moved(shown, 'b', -1), ['c', 'b', 'a']); // cannot pass a pinned app
   assert.equal(removeWorkspace(added, 'w').active, 'home');
@@ -667,8 +822,14 @@ test('workspaces keep old settings, collections, order and Home', () => {
   let full = old;
   for (let i = 0; i < 11; i++) full = saveWorkspace(full, { id: `${i}`, name: 'n' });
   assert.throws(() => saveWorkspace(full, { id: 'more', name: 'n' }), /limit 12/);
-  assert.deepEqual(rows(apps, 2, ['b']).map((r) => r.map((a) => a.id)), [['a'], ['b'], ['c']]);
-  assert.deepEqual(rows(apps, 3).map((r) => r.length), [3]);
+  assert.deepEqual(
+    rows(apps, 2, ['b']).map((r) => r.map((a) => a.id)),
+    [['a'], ['b'], ['c']],
+  );
+  assert.deepEqual(
+    rows(apps, 3).map((r) => r.length),
+    [3],
+  );
 });
 
 test('stored workspaces drop deleted apps and bad values', () => {
@@ -707,7 +868,10 @@ test('checksums catch changed, extra and missing files', () => {
   const open = unzipSync(zip);
   const rezip = (change: Record<string, Uint8Array | undefined>) => {
     const next: Record<string, Uint8Array> = { ...open };
-    for (const [p, b] of Object.entries(change)) b ? (next[p] = b) : delete next[p];
+    for (const [p, b] of Object.entries(change)) {
+      if (b) next[p] = b;
+      else delete next[p];
+    }
     return zipSync(next);
   };
   assert.throws(() => readPackage(rezip({ 'a.js': strToU8('exports.a = 2') })), /a\.js changed/);
@@ -737,7 +901,7 @@ test('a package updates its own app, keeps data and permissions, and rolls back'
   const back = rollback(next);
   assert.deepEqual([back.version, back.code, back.previous!.version], ['1.0.0', app.code, '2.0.0']);
   assert.throws(() => rollback(app), /No earlier version/);
-  assert.match(updateSummary(next, v1.pack, v1.summary!), /2\.0\.0 → 1\.0\.0 \(older\)[^]*storage, network \(a\.com\)/);
+  assert.match(updateSummary(next, v1.pack, v1.summary!), /2\.0\.0 → 1\.0\.0 \(older\)[\s\S]*storage, network \(a\.com\)/);
 });
 
 test('exports carry the package id, and bad ids are refused', () => {
@@ -747,27 +911,36 @@ test('exports carry the package id, and bad ids are refused', () => {
 
 /** Runs mini-app code with working storage; returns the drawn tree and a way to press things. */
 const withStore = async (code: string, store = new Map<string, unknown>(), files: Record<string, string> = {}) => {
-  const sent: any[] = [], errors: string[] = [], logs: string[] = [];
+  const sent: any[] = [],
+    errors: string[] = [],
+    logs: string[] = [];
   const window: any = {};
-  window.ReactNativeWebView = { postMessage: (raw: string) => {
-    const m = JSON.parse(raw);
-    if (m.method === 'error') errors.push(m.text);
-    if (m.method === 'log') logs.push(m.text);
-    if (!m.id) return;
-    let out: unknown = null;
-    if (m.method === 'storage.get') out = store.get(m.key) ?? null;
-    if (m.method === 'storage.set') store.set(m.key, m.value);
-    if (m.method === 'ui.render') sent.push(parseUi(m.value));
-    queueMicrotask(() => window.__reply(m.id, true, out));
-  } };
+  window.ReactNativeWebView = {
+    postMessage: (raw: string) => {
+      const m = JSON.parse(raw);
+      if (m.method === 'error') errors.push(m.text);
+      if (m.method === 'log') logs.push(m.text);
+      if (!m.id) return;
+      let out: unknown = null;
+      if (m.method === 'storage.get') out = store.get(m.key) ?? null;
+      if (m.method === 'storage.set') store.set(m.key, m.value);
+      if (m.method === 'ui.render') sent.push(parseUi(m.value));
+      queueMicrotask(() => window.__reply(m.id, true, out));
+    },
+  };
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!, { window, setInterval: () => 0 });
   const tick = () => new Promise((r) => setTimeout(r, 15));
   await tick();
   const find = (node: any, match: (n: any) => boolean): any => (match(node) ? node : (node.children ?? []).map((c: any) => find(c, match)).find(Boolean));
   return {
-    errors, logs, store,
+    errors,
+    logs,
+    store,
     node: (match: (n: any) => boolean) => find(sent.at(-1), match),
-    fire: async (id: string, value?: unknown) => { window.__ui(id, value); await tick(); },
+    fire: async (id: string, value?: unknown) => {
+      window.__ui(id, value);
+      await tick();
+    },
   };
 };
 const example = (slug: string) => readFileSync(new URL(`../examples/${slug}.json`, import.meta.url), 'utf8');
@@ -778,7 +951,10 @@ test('every example package installs and draws a valid screen', async () => {
     assert.ok(inspect(`${slug}.json`, strToU8(example(slug))).summary, slug);
     const g = await withStore(template(slug));
     assert.deepEqual(g.errors, [], slug);
-    assert.ok(g.node(() => true), slug);
+    assert.ok(
+      g.node(() => true),
+      slug,
+    );
   }
 });
 
@@ -839,7 +1015,14 @@ test('only a short two-finger tap reveals the bar', () => {
 
 test('launcher tiles gather folders where their first app sits', () => {
   const list = [{ id: 'a' }, { id: 'b', folder: 'F' }, { id: 'c' }, { id: 'd', folder: 'F' }];
-  assert.deepEqual(tiles(list, true).map((e) => [e.id, e.apps.length]), [['a', 1], ['folder:F', 2], ['c', 1]]);
+  assert.deepEqual(
+    tiles(list, true).map((e) => [e.id, e.apps.length]),
+    [
+      ['a', 1],
+      ['folder:F', 2],
+      ['c', 1],
+    ],
+  );
   assert.equal(tiles(list, false).length, 4);
 });
 
@@ -859,10 +1042,17 @@ test('host.launcher changes the workspace and icons, refusing bad values', () =>
 
 test('redirects are checked before they are sent, and lose credentials across hosts', async () => {
   const seen: any[] = [];
-  const go = (to: string, hosts: string[]) => netFetch('https://a.com/', { method: 'POST', body: 'x', headers: { Authorization: 's' } }, hosts, async (url, init) => {
-    seen.push([url, init.method, init.body, init.headers.Authorization]);
-    return url === 'https://a.com/' ? { ...reply(url), status: 302, headers: new Map([['v', to]]).set('location', to) } as any : reply(url);
-  }, new AbortController());
+  const go = (to: string, hosts: string[]) =>
+    netFetch(
+      'https://a.com/',
+      { method: 'POST', body: 'x', headers: { Authorization: 's' } },
+      hosts,
+      async (url, init) => {
+        seen.push([url, init.method, init.body, init.headers.Authorization]);
+        return url === 'https://a.com/' ? ({ ...reply(url), status: 302, headers: new Map([['v', to]]).set('location', to) } as any) : reply(url);
+      },
+      new AbortController(),
+    );
   await assert.rejects(go('https://evil.com/', ['a.com']), /not allowed/);
   assert.equal(seen.length, 1);
   seen.length = 0;
@@ -871,9 +1061,20 @@ test('redirects are checked before they are sent, and lose credentials across ho
 });
 
 test('a streamed response stops at the limit', async () => {
-  let reads = 0, stopped = false;
-  const body = { getReader: () => ({ read: async () => ({ done: ++reads > 100, value: new Uint8Array(100_000) }), cancel: async () => { stopped = true; } }) };
-  await assert.rejects(netFetch('https://a.com/', {}, ['a.com'], async (url) => ({ ...reply(url), body }) as any, new AbortController()), /too large/);
+  let reads = 0,
+    stopped = false;
+  const body = {
+    getReader: () => ({
+      read: async () => ({ done: ++reads > 100, value: new Uint8Array(100_000) }),
+      cancel: async () => {
+        stopped = true;
+      },
+    }),
+  };
+  await assert.rejects(
+    netFetch('https://a.com/', {}, ['a.com'], async (url) => ({ ...reply(url), body }) as any, new AbortController()),
+    /too large/,
+  );
   assert.deepEqual([reads, stopped], [3, true]);
 });
 
@@ -885,7 +1086,13 @@ test('export refuses what import would, and the root manifest wins', () => {
 
 test('a capped read refuses before loading, and after when the size is unknown', async () => {
   let reads = 0;
-  const file = (size: number | null) => ({ size, bytes: async () => { reads++; return new Uint8Array(5); } });
+  const file = (size: number | null) => ({
+    size,
+    bytes: async () => {
+      reads++;
+      return new Uint8Array(5);
+    },
+  });
   await assert.rejects(readCapped(file(9), 4, 'big'), /big/);
   assert.equal(reads, 0);
   await assert.rejects(readCapped(file(null), 4, 'big'), /big/);
@@ -937,9 +1144,15 @@ test('a package that throws while loading is not left in the cache', async () =>
 
 test('an unedited Home is not stored, a #folder is selectable, and wasm needs version 1', () => {
   const lib = saveWorkspace({ grid: false } as any, { id: 'w', name: 'W' }) as any;
-  assert.deepEqual(lib.workspaces.map((w: any) => w.id), ['w']);
+  assert.deepEqual(
+    lib.workspaces.map((w: any) => w.id),
+    ['w'],
+  );
   assert.equal((removeWorkspace(lib, 'w') as any).workspaces.length, 0);
-  const apps = [{ id: 'a', name: 'a', code: '', storage: false, folder: '#x' }, { id: 'b', name: 'b', code: '', storage: false, tags: ['x'] }];
+  const apps = [
+    { id: 'a', name: 'a', code: '', storage: false, folder: '#x' },
+    { id: 'b', name: 'b', code: '', storage: false, tags: ['x'] },
+  ];
   assert.deepEqual(groups(apps), ['#x']);
   assert.equal(visibleApps(apps, '', false, '#x').length, 2);
   assert.throws(() => readAsset('a.wasm', new Uint8Array([0, 97, 115, 109])), /WebAssembly/);

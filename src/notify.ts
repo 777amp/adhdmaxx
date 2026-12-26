@@ -8,13 +8,15 @@ export type Notifier = {
 };
 export const PENDING_MAX = 20;
 
-const own = async (notifier: Notifier, app: string) =>
-  (await notifier.pending()).filter((id) => id.startsWith(`${app}:`)).map((id) => id.slice(app.length + 1));
+const own = async (notifier: Notifier, app: string) => (await notifier.pending()).filter((id) => id.startsWith(`${app}:`)).map((id) => id.slice(app.length + 1));
 
 export async function notifyCall(notifier: Notifier, app: string, method: string, name: string, value?: unknown) {
   if (method === 'notify.list') return own(notifier, app);
   if (!/^[\w-]{1,64}$/.test(name)) throw new Error('Notification names use letters, digits, _ and -');
-  if (method === 'notify.cancel') { await notifier.cancel(`${app}:${name}`); return null; }
+  if (method === 'notify.cancel') {
+    await notifier.cancel(`${app}:${name}`);
+    return null;
+  }
   const { title, body = '', seconds } = (value ?? {}) as { title?: unknown; body?: unknown; seconds?: unknown };
   if (typeof title !== 'string' || !title || title.length > 200) throw new Error('Title is text of 1 to 200 characters');
   if (typeof body !== 'string' || body.length > 1000) throw new Error('Body is text of at most 1000 characters');

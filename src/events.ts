@@ -11,7 +11,10 @@ export function createEvents(sources: Sources, emit: (name: EventName, data: unk
     if (!(EVENTS as readonly string[]).includes(name)) throw new Error(`Events: ${EVENTS.join(', ')}`);
     return name as EventName;
   };
-  const off = (name: EventName) => { open.get(name)?.stop?.(); open.delete(name); };
+  const off = (name: EventName) => {
+    open.get(name)?.stop?.();
+    open.delete(name);
+  };
   return {
     async on(raw: string) {
       const name = check(raw);
@@ -20,16 +23,33 @@ export function createEvents(sources: Sources, emit: (name: EventName, data: unk
         const next: Entry = {};
         open.set(name, next);
         next.ready = Promise.resolve()
-          .then(() => sources[name]((data) => { if (open.get(name) === next) emit(name, data); }))
+          .then(() =>
+            sources[name]((data) => {
+              if (open.get(name) === next) emit(name, data);
+            }),
+          )
           // Closed while starting (Stop, leave): release at once.
-          .then((stop) => { if (open.get(name) === next) next.stop = stop; else stop(); },
-            (e) => { if (open.get(name) === next) open.delete(name); throw e; });
+          .then(
+            (stop) => {
+              if (open.get(name) === next) next.stop = stop;
+              else stop();
+            },
+            (e) => {
+              if (open.get(name) === next) open.delete(name);
+              throw e;
+            },
+          );
         entry = next;
       }
       await entry.ready;
       return null;
     },
-    off(raw: string) { off(check(raw)); return null; },
-    clear() { [...open.keys()].forEach(off); },
+    off(raw: string) {
+      off(check(raw));
+      return null;
+    },
+    clear() {
+      [...open.keys()].forEach(off);
+    },
   };
 }

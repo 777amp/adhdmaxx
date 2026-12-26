@@ -1,3 +1,9 @@
+## 0.41.6
+- ESLint clean: fixed all react-hooks, unused-import and duplicate-import findings.
+- Biome added for lint and formatting; `npm run check` now runs the whole suite.
+- Run screen rebuilds stay keyed to their app; a failed build still shows its error on Restart.
+- Editor resets search state on file switch without an extra render; folder tiles use a real component.
+
 ## 0.41.5
 - Uninstall keeps the app listed until its data is cleared, so it can be retried.
 - Parallel runs share a package download; only version 1 .wasm files import.

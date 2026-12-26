@@ -13,8 +13,13 @@ export const PERMISSIONS = [
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number]['key'];
 
-export const granted = (app: MiniApp) =>
-  PERMISSIONS.filter(({ key }) => (key === 'hosts' ? !!app.hosts?.length : !!app[key]));
+export const granted = (app: MiniApp) => PERMISSIONS.filter(({ key }) => (key === 'hosts' ? !!app.hosts?.length : !!app[key]));
 
-export const revoke = (app: MiniApp, keys: readonly Permission[]): MiniApp =>
-  keys.reduce<MiniApp>((next, key) => (key === 'hosts' ? { ...next, hosts: [] } : { ...next, [key]: false }), app);
+export const revoke = (app: MiniApp, keys: readonly Permission[]): MiniApp => {
+  const next = { ...app };
+  for (const key of keys) {
+    if (key === 'hosts') next.hosts = [];
+    else next[key] = false;
+  }
+  return next;
+};

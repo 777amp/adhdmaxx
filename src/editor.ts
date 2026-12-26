@@ -41,7 +41,8 @@ export function redo(h: History, text: string): [History, string] {
 /** Where the changed part of `after` ends: the place to put the cursor. */
 export function changeEnd(before: string, after: string): number {
   const limit = Math.min(before.length, after.length);
-  let start = 0, tail = 0;
+  let start = 0,
+    tail = 0;
   while (start < limit && before[start] === after[start]) start++;
   while (tail < limit - start && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
   return after.length - tail;
@@ -50,8 +51,7 @@ export function changeEnd(before: string, after: string): number {
 /** After a Return, the line keeps its indent, one more after an opening bracket. Null when it was not a Return. */
 export function autoIndent(before: string, after: string, cursor: number, unit: string = UNIT): Edit | null {
   if (after.length !== before.length + 1) return null;
-  const at = [cursor, cursor - 1, changeEnd(before, after) - 1].find((c) =>
-    c >= 0 && after[c] === '\n' && before.slice(0, c) === after.slice(0, c) && before.slice(c) === after.slice(c + 1));
+  const at = [cursor, cursor - 1, changeEnd(before, after) - 1].find((c) => c >= 0 && after[c] === '\n' && before.slice(0, c) === after.slice(0, c) && before.slice(c) === after.slice(c + 1));
   if (at === undefined) return null;
   const line = before.slice(before.lastIndexOf('\n', at - 1) + 1, at);
   const indent = (at ? /^[ \t]*/.exec(line)![0] : '') + (at && /[{[(]\s*$/.test(line) ? unit : '');
@@ -82,8 +82,7 @@ export function findAll(text: string, query: string): Sel[] {
   return Array.from(text.matchAll(pattern), (m) => ({ start: m.index, end: m.index + m[0].length }));
 }
 
-export const replaceRanges = (text: string, ranges: Sel[], value: string) =>
-  [...ranges].reverse().reduce((out, r) => out.slice(0, r.start) + value + out.slice(r.end), text);
+export const replaceRanges = (text: string, ranges: Sel[], value: string) => [...ranges].reverse().reduce((out, r) => out.slice(0, r.start) + value + out.slice(r.end), text);
 
 /** Zero-based line and column of a position. */
 export function place(text: string, pos: number) {
@@ -100,5 +99,4 @@ export function lineRange(text: string, line: number): Sel {
 }
 
 /** Longest line in character cells; tabs and non-ASCII are counted wide so lines never wrap. */
-export const widest = (text: string) =>
-  text.split('\n').reduce((max, l) => Math.max(max, l.replace(/\t/g, '    ').replace(/[^\x00-\x7f]/g, 'xx').length), 0);
+export const widest = (text: string) => text.split('\n').reduce((max, l) => Math.max(max, l.replace(/\t/g, '    ').replace(/[^\x20-\x7e]/g, 'xx').length), 0);

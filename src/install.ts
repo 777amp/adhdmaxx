@@ -12,7 +12,15 @@ export function validateSources(entry: string, code: string, files: Record<strin
       // Sucrase accepts the top-level await and return that mini-apps use.
       else if (/\.[jt]sx?$/i.test(path)) {
         const parse = (jsx: boolean) => transform(text, { transforms: ['typescript', 'imports', ...(jsx ? ['jsx' as const] : [])], disableESTransforms: true });
-        try { parse(/x$/i.test(path)); } catch (e) { try { parse(true); } catch { throw e; } }
+        try {
+          parse(/x$/i.test(path));
+        } catch (e) {
+          try {
+            parse(true);
+          } catch {
+            throw e;
+          }
+        }
       }
     } catch (e) {
       throw new Error(`Cannot install: ${path} has an error. ${e instanceof Error ? e.message : String(e)}`);
@@ -22,7 +30,8 @@ export function validateSources(entry: string, code: string, files: Record<strin
 
 /** I-04: reads and validates a picked file. `summary` is set for packages, which ask before installing. */
 export function inspect(name: string, bytes: Uint8Array): Inspection {
-  let pack: Inspection['pack'], verified = false;
+  let pack: Inspection['pack'],
+    verified = false;
   if (isZip(name, bytes)) ({ pack, verified } = readPackage(bytes));
   else {
     // Checked before decoding, so other binaries get the file type message.
@@ -37,24 +46,25 @@ export function inspect(name: string, bytes: Uint8Array): Inspection {
   validateSources(pack.ts ? 'main.ts' : 'main.js', pack.code, files);
   const all = Object.entries(files);
   const size = all.reduce((n, [p, t]) => n + (isBinary(p) ? binarySize(t) : t.length), pack.code.length);
-  return { pack, summary: [
-    pack.version ? `Version ${pack.version}` : 'No version',
-    `${all.length + 1} file${all.length ? 's' : ''}, ${Math.max(1, Math.round(size / 1000))} KB`,
-    `Host API ${pack.sdk ?? API_VERSION}`,
-    verified ? 'Checksums verified' : 'Not verified: no checksums',
-    'No permissions are granted.',
-  ].join('\n') };
+  return {
+    pack,
+    summary: [
+      pack.version ? `Version ${pack.version}` : 'No version',
+      `${all.length + 1} file${all.length ? 's' : ''}, ${Math.max(1, Math.round(size / 1000))} KB`,
+      `Host API ${pack.sdk ?? API_VERSION}`,
+      verified ? 'Checksums verified' : 'Not verified: no checksums',
+      'No permissions are granted.',
+    ].join('\n'),
+  };
 }
 
 /** I-06: the installed app a package updates. A package's identity is its manifest "id". */
-export const findInstalled = (apps: MiniApp[], pack: { packageId?: string }) =>
-  pack.packageId ? apps.find((a) => (a.packageId ?? a.id) === pack.packageId) : undefined;
+export const findInstalled = (apps: MiniApp[], pack: { packageId?: string }) => (pack.packageId ? apps.find((a) => (a.packageId ?? a.id) === pack.packageId) : undefined);
 
 const release = ({ code, files = {}, ts, version, sdk }: Release): Release => ({ code, files, ts, version, sdk });
 
 /** Replaces code only: id, data, permissions, name and organization stay. The old release is kept. */
-export const updateApp = (app: MiniApp, pack: Release & { packageId?: string }): MiniApp =>
-  ({ ...app, ...release(pack), packageId: pack.packageId, previous: release(app) });
+export const updateApp = (app: MiniApp, pack: Release & { packageId?: string }): MiniApp => ({ ...app, ...release(pack), packageId: pack.packageId, previous: release(app) });
 
 /** I-07: swaps with the kept release, so a rollback can be undone. Data is not rolled back. */
 export function rollback(app: MiniApp): MiniApp {
@@ -65,8 +75,16 @@ export function rollback(app: MiniApp): MiniApp {
 export const versionName = (v?: string) => v ?? 'unversioned';
 
 export function updateSummary(app: MiniApp, pack: { version?: string }, summary: string): string {
-  const granted = [app.storage && 'storage', app.secrets && 'secrets', app.clipboard && 'clipboard', app.photos && 'photos',
-    app.notify && 'notifications', app.location && 'location', app.launcher && 'launcher', app.hosts?.length && `network (${app.hosts.join(', ')})`].filter(Boolean);
+  const granted = [
+    app.storage && 'storage',
+    app.secrets && 'secrets',
+    app.clipboard && 'clipboard',
+    app.photos && 'photos',
+    app.notify && 'notifications',
+    app.location && 'location',
+    app.launcher && 'launcher',
+    app.hosts?.length && `network (${app.hosts.join(', ')})`,
+  ].filter(Boolean);
   const older = !!app.version && !!pack.version && pack.version.localeCompare(app.version, undefined, { numeric: true }) < 0;
   return [
     `${versionName(app.version)} → ${versionName(pack.version)}${older ? ' (older)' : ''}`,

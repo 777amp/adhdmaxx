@@ -8,13 +8,23 @@ export const MODULE = /^\s*(import|export)\b|[;}][ \t]*(export[ \t]*([{*]|(defau
 export function strip(source: string, path: string, ts = /\.tsx?$/i.test(path)) {
   const jsx = /\.[jt]sx$/i.test(path) || (/(^|\/)main\.[jt]s$/i.test(path) && JSX.test(source));
   if (!ts && !jsx && !MODULE.test(source)) return source;
-  const run = (withJsx: boolean) => transform(source, {
-    transforms: ['imports', ...(ts ? ['typescript' as const] : []), ...(withJsx ? ['jsx' as const] : [])],
-    jsxRuntime: 'automatic', disableESTransforms: true, production: true,
-  }).code;
+  const run = (withJsx: boolean) =>
+    transform(source, {
+      transforms: ['imports', ...(ts ? ['typescript' as const] : []), ...(withJsx ? ['jsx' as const] : [])],
+      jsxRuntime: 'automatic',
+      disableESTransforms: true,
+      production: true,
+    }).code;
   try {
-    try { return run(jsx); } catch (e) { if (!jsx || !ts) throw e; return run(false); }
-  } catch (e) { throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`); }
+    try {
+      return run(jsx);
+    } catch (e) {
+      if (!jsx || !ts) throw e;
+      return run(false);
+    }
+  } catch (e) {
+    throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 export function compile(code: string, files: Record<string, string> = {}, ts = false) {

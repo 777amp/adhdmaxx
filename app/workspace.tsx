@@ -1,6 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, Share, Switch, View } from 'react-native';
 import { Chips, IconPicker, Squircle } from '../src/launcher';
 import { pickImage } from '../src/pick-image';
@@ -13,15 +13,23 @@ export default function WorkspaceSettings() {
   const [lib, setLib] = useState<Library>();
   const [name, setName] = useState<string>();
   const [error, setError] = useState('');
-  const fail = (e: unknown) => setError(String(e));
-  useEffect(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, [id]);
+  const fail = useCallback((e: unknown) => setError(String(e)), []);
+  useEffect(() => {
+    load().then((l) => {
+      setLib(l);
+      setError('');
+    }, fail);
+  }, [fail]);
   const w = lib && workspaces(lib).find((x) => x.id === id);
   // A function patch reads the stored workspace, so quick taps do not overwrite each other.
   const save = (patch: Partial<Workspace> | ((w: Workspace) => Partial<Workspace>)) => {
     update((l) => {
       const current = workspaces(l).find((x) => x.id === id);
       return current ? saveWorkspace(l, { ...current, ...(typeof patch === 'function' ? patch(current) : patch) }) : l;
-    }).then((l) => { setLib(l); setError(''); }, fail);
+    }).then((l) => {
+      setLib(l);
+      setError('');
+    }, fail);
   };
   const share = async () => {
     const out = new File(Paths.cache, `${w!.name.replace(/[^\w .-]/g, '_')}.workspace.json`);
@@ -36,39 +44,80 @@ export default function WorkspaceSettings() {
     ]);
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
-      contentContainerStyle={{ padding: space.m, gap: space.l }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: space.m, gap: space.l }}>
       <Stack.Screen options={{ title: w?.name ?? 'Workspace' }} />
       {error ? <State error={error} /> : !lib ? <State loading /> : !w ? <State message="Workspace not found" /> : null}
-      {w && <>
-        {w.id !== HOME && <Field accessibilityLabel="Name" value={name ?? w.name} maxLength={30}
-          onChangeText={(text) => { setName(text); if (text.trim()) save({ name: text.trim() }); }} />}
-        <View style={{ alignItems: 'center' }}><Squircle icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} side={72} circle={w.shape === 'circle'} /></View>
-        <Section title="Layout">
-          <Chips options={LAYOUTS} value={w.layout ?? 'list'} onPick={(layout) => save({ layout })} />
-          <Chips options={{ square: 'Squircle', circle: 'Circle' }} value={w.shape ?? 'square'} onPick={(k) => save({ shape: k === 'circle' ? 'circle' : undefined })} />
-          <Row label="App names"><Switch accessibilityLabel="App names" value={!w.hideNames} onValueChange={(on) => save({ hideNames: !on })} /></Row>
-          <Row label="Sort by name"><Switch accessibilityLabel="Sort by name" value={!!w.byName} onValueChange={(byName) => save({ byName })} /></Row>
-        </Section>
-        <Section title="Background">
-          <Chips options={{ none: 'None', ...ACCENTS }} value={w.background?.startsWith('data:') ? ('photo' as 'none') : ((w.background ?? 'none') as 'none')} onPick={(k) => save({ background: k === 'none' ? undefined : k })} />
-          <Action title="Choose background photo" onPress={() => { pickImage(1000).then((background) => { if (background) save({ background }); }, fail); }} />
-        </Section>
-        <Section title="Workspace icon">
-          <IconPicker icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} onPick={({ icon, tint }) => save(icon ? { icon } : { accent: tint })}
-            onPhoto={() => { pickImage(180, true).then((icon) => { if (icon) save({ icon }); }, fail); }} />
-        </Section>
-        {w.apps && <Section title="Apps in this workspace">
-          {lib!.apps.map((a) => (
-            <Row key={a.id} label={a.name}>
-              <Switch accessibilityLabel={a.name} value={w.apps!.includes(a.id)}
-                onValueChange={(on) => save((c) => ({ apps: setMember(c.apps ?? [], a.id, on) }))} />
+      {w && (
+        <>
+          {w.id !== HOME && (
+            <Field
+              accessibilityLabel="Name"
+              value={name ?? w.name}
+              maxLength={30}
+              onChangeText={(text) => {
+                setName(text);
+                if (text.trim()) save({ name: text.trim() });
+              }}
+            />
+          )}
+          <View style={{ alignItems: 'center' }}>
+            <Squircle icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} side={72} circle={w.shape === 'circle'} />
+          </View>
+          <Section title="Layout">
+            <Chips options={LAYOUTS} value={w.layout ?? 'list'} onPick={(layout) => save({ layout })} />
+            <Chips options={{ square: 'Squircle', circle: 'Circle' }} value={w.shape ?? 'square'} onPick={(k) => save({ shape: k === 'circle' ? 'circle' : undefined })} />
+            <Row label="App names">
+              <Switch accessibilityLabel="App names" value={!w.hideNames} onValueChange={(on) => save({ hideNames: !on })} />
             </Row>
-          ))}
-        </Section>}
-        <Action title="Export workspace" onPress={() => { share().catch(fail); }} />
-        {w.id !== HOME && <Action title="Delete workspace" danger onPress={confirmDelete} />}
-      </>}
+            <Row label="Sort by name">
+              <Switch accessibilityLabel="Sort by name" value={!!w.byName} onValueChange={(byName) => save({ byName })} />
+            </Row>
+          </Section>
+          <Section title="Background">
+            <Chips
+              options={{ none: 'None', ...ACCENTS }}
+              value={w.background?.startsWith('data:') ? ('photo' as 'none') : ((w.background ?? 'none') as 'none')}
+              onPick={(k) => save({ background: k === 'none' ? undefined : k })}
+            />
+            <Action
+              title="Choose background photo"
+              onPress={() => {
+                pickImage(1000).then((background) => {
+                  if (background) save({ background });
+                }, fail);
+              }}
+            />
+          </Section>
+          <Section title="Workspace icon">
+            <IconPicker
+              icon={w.icon ?? 'house.fill'}
+              tint={w.accent ?? 'blue'}
+              onPick={({ icon, tint }) => save(icon ? { icon } : { accent: tint })}
+              onPhoto={() => {
+                pickImage(180, true).then((icon) => {
+                  if (icon) save({ icon });
+                }, fail);
+              }}
+            />
+          </Section>
+          {w.apps && (
+            <Section title="Apps in this workspace">
+              {lib!.apps.map((a) => (
+                <Row key={a.id} label={a.name}>
+                  <Switch accessibilityLabel={a.name} value={w.apps!.includes(a.id)} onValueChange={(on) => save((c) => ({ apps: setMember(c.apps ?? [], a.id, on) }))} />
+                </Row>
+              ))}
+            </Section>
+          )}
+          <Action
+            title="Export workspace"
+            onPress={() => {
+              share().catch(fail);
+            }}
+          />
+          {w.id !== HOME && <Action title="Delete workspace" danger onPress={confirmDelete} />}
+        </>
+      )}
     </ScrollView>
   );
 }

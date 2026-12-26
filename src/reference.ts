@@ -1,85 +1,129 @@
 /** The host API as shown in the app. sdk/host.d.ts holds the types; a test keeps both in step. */
 export const REFERENCE: { group: string; permission?: string; calls: [string, string][] }[] = [
-  { group: 'Basics', calls: [
-    ['host.version', 'API version number.'],
-    ['host.capabilities', 'Available capabilities and their versions.'],
-    ['host.files[path]', 'Text of a packaged file; bytes for .wasm.'],
-    ['await host.wasm(path)', 'Exports of a packaged .wasm module.'],
-  ] },
-  { group: 'storage', permission: 'Allow storage', calls: [
-    ['await host.storage.get(key)', 'Saved value or null.'],
-    ['await host.storage.set(key, value)', 'Saves a JSON value.'],
-  ] },
-  { group: 'fs', permission: 'Allow storage', calls: [
-    ['await host.fs.read(path)', 'File text or null.'],
-    ['await host.fs.write(path, text)', 'Creates or replaces a file.'],
-    ['await host.fs.list()', 'All file paths.'],
-    ['await host.fs.remove(path)', 'True if a file was removed.'],
-  ] },
-  { group: 'secrets', permission: 'Allow secrets', calls: [
-    ['await host.secrets.get(name)', 'Secret text or null.'],
-    ['await host.secrets.set(name, text)', 'Saves to the iOS keychain.'],
-    ['await host.secrets.remove(name)', 'Deletes a secret.'],
-  ] },
-  { group: 'net', permission: 'Allowed hosts', calls: [
-    ['await host.fetch(url, init)', 'HTTPS only. Gives status, ok, headers, text.'],
-  ] },
-  { group: 'clipboard', permission: 'Allow clipboard', calls: [
-    ['await host.clipboard.read()', 'Clipboard text.'],
-    ['await host.clipboard.write(text)', 'Copies text.'],
-  ] },
+  {
+    group: 'Basics',
+    calls: [
+      ['host.version', 'API version number.'],
+      ['host.capabilities', 'Available capabilities and their versions.'],
+      ['host.files[path]', 'Text of a packaged file; bytes for .wasm.'],
+      ['await host.wasm(path)', 'Exports of a packaged .wasm module.'],
+    ],
+  },
+  {
+    group: 'storage',
+    permission: 'Allow storage',
+    calls: [
+      ['await host.storage.get(key)', 'Saved value or null.'],
+      ['await host.storage.set(key, value)', 'Saves a JSON value.'],
+    ],
+  },
+  {
+    group: 'fs',
+    permission: 'Allow storage',
+    calls: [
+      ['await host.fs.read(path)', 'File text or null.'],
+      ['await host.fs.write(path, text)', 'Creates or replaces a file.'],
+      ['await host.fs.list()', 'All file paths.'],
+      ['await host.fs.remove(path)', 'True if a file was removed.'],
+    ],
+  },
+  {
+    group: 'secrets',
+    permission: 'Allow secrets',
+    calls: [
+      ['await host.secrets.get(name)', 'Secret text or null.'],
+      ['await host.secrets.set(name, text)', 'Saves to the iOS keychain.'],
+      ['await host.secrets.remove(name)', 'Deletes a secret.'],
+    ],
+  },
+  { group: 'net', permission: 'Allowed hosts', calls: [['await host.fetch(url, init)', 'HTTPS only. Gives status, ok, headers, text.']] },
+  {
+    group: 'clipboard',
+    permission: 'Allow clipboard',
+    calls: [
+      ['await host.clipboard.read()', 'Clipboard text.'],
+      ['await host.clipboard.write(text)', 'Copies text.'],
+    ],
+  },
   { group: 'share', calls: [['await host.share(text)', 'Share sheet. False if dismissed.']] },
   { group: 'device', calls: [['await host.device()', 'os, version, width, height, fontScale, theme, locale, app.']] },
   { group: 'haptics', calls: [['await host.haptics(type)', 'light, medium, heavy, success, warning, error or selection.']] },
-  { group: 'photos', permission: 'Allow camera and photos', calls: [
-    ['await host.photos.pick()', 'JPEG { uri, width, height }, or null if cancelled.'],
-    ['await host.photos.take()', 'Same, from the camera.'],
-  ] },
-  { group: 'notify', permission: 'Allow notifications', calls: [
-    ['await host.notify.schedule(name, { title, body, seconds })', 'Local notification; the same name replaces it.'],
-    ['await host.notify.cancel(name)', 'Removes a pending one.'],
-    ['await host.notify.list()', 'Pending names (20 at most).'],
-  ] },
-  { group: 'launcher', permission: 'Allow launcher changes', calls: [
-    ['await host.launcher.get()', 'The open workspace and its apps.'],
-    ['await host.launcher.set({ layout, color, icon, shape, names, background })', 'Changes the workspace. background: color name, small image data URI or null.'],
-    ['await host.launcher.app(name, { icon, color, folder })', 'Changes an app icon or folder.'],
-  ] },
+  {
+    group: 'photos',
+    permission: 'Allow camera and photos',
+    calls: [
+      ['await host.photos.pick()', 'JPEG { uri, width, height }, or null if cancelled.'],
+      ['await host.photos.take()', 'Same, from the camera.'],
+    ],
+  },
+  {
+    group: 'notify',
+    permission: 'Allow notifications',
+    calls: [
+      ['await host.notify.schedule(name, { title, body, seconds })', 'Local notification; the same name replaces it.'],
+      ['await host.notify.cancel(name)', 'Removes a pending one.'],
+      ['await host.notify.list()', 'Pending names (20 at most).'],
+    ],
+  },
+  {
+    group: 'launcher',
+    permission: 'Allow launcher changes',
+    calls: [
+      ['await host.launcher.get()', 'The open workspace and its apps.'],
+      ['await host.launcher.set({ layout, color, icon, shape, names, background })', 'Changes the workspace. background: color name, small image data URI or null.'],
+      ['await host.launcher.app(name, { icon, color, folder })', 'Changes an app icon or folder.'],
+    ],
+  },
   { group: 'location', permission: 'Allow location', calls: [['await host.location()', '{ latitude, longitude, accuracy }.']] },
-  { group: 'Pages', calls: [
-    ['<link rel="stylesheet" href="style.css">', 'In a packaged .html file: loads a packaged stylesheet.'],
-    ['<script src="app.js"></script>', 'Runs before main, sharing host and require. Module scripts are not supported.'],
-  ] },
-  { group: 'Page styling', calls: [
-    ['var(--host-bg | fill | text | dim | line | tint | danger)', 'iOS colors that follow light and dark.'],
-    ['var(--host-safe-bottom)', 'Home indicator space, for fixed bottom bars. The body already allows for it.'],
-  ] },
-  { group: 'ui', calls: [
-    ['await host.ui.render(node)', 'Native screen. Call again to update it.'],
-    ["{ type: 'column' | 'row', gap, padding, align, children }", 'Layouts.'],
-    ["{ type: 'section', title, children }", 'Grouped block.'],
-    ["{ type: 'text', value, style, color, align }", 'style: title, headline, body, caption, code.'],
-    ["{ type: 'icon', name, size, color, label }", 'SF Symbol.'],
-    ["{ type: 'image', src, height, label }", 'PNG or JPEG data: URL.'],
-    ["{ type: 'spacer', size } and { type: 'divider' }", 'Space and line.'],
-    ["await host.ui.mount(state, (state, set) => node)", 'Draws again after set(patch). Returns { state, set }.'],
-    ["{ type: 'button', title, onPress, style, icon, disabled }", 'style: filled, plain, danger.'],
-    ["{ type: 'menu', title, items }", 'items: { title, onPress, destructive }.'],
-    ["{ type: 'sheet', title, open, onClose, children }", 'Set open to false in onClose.'],
-    ["{ type: 'input', value, label, placeholder, keyboard, secure, multiline, onChange, onSubmit }", 'onChange and onSubmit get the text. keyboard: default, number, decimal, email, url.'],
-    ["{ type: 'toggle', title, value, onChange }", 'onChange gets true or false. Store it with set().'],
-    ["{ type: 'stepper', title, value, min, max, step, onChange }", 'onChange gets the number.'],
-    ["{ type: 'picker', title, value, options, onChange }", 'options: up to 50 texts. onChange gets the choice.'],
-    ["{ type: 'navigation', onBack, children }", 'Root only. 1 to 10 screens, last one shows. Remove the last in onBack.'],
-    ["{ type: 'screen', title, children }", 'One page of a navigation.'],
-  ] },
-  { group: 'modules', calls: [
-    ["require('sdk/store')", 'value(key, initial) and collection(key) over storage. Needs Allow storage.'],
-    ["require('sdk/format')", 'plural(n, word), bytes(n), ago(time).'],
-    ["require('sdk/ui')", 'column, row, section, text, title, caption, button, field, stat, list, confirm.'],
-  ] },
-  { group: 'events', calls: [
-    ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],
-    ['await off()', 'Unsubscribes. Stop and leaving do this for you.'],
-  ] },
+  {
+    group: 'Pages',
+    calls: [
+      ['<link rel="stylesheet" href="style.css">', 'In a packaged .html file: loads a packaged stylesheet.'],
+      ['<script src="app.js"></script>', 'Runs before main, sharing host and require. Module scripts are not supported.'],
+    ],
+  },
+  {
+    group: 'Page styling',
+    calls: [
+      ['var(--host-bg | fill | text | dim | line | tint | danger)', 'iOS colors that follow light and dark.'],
+      ['var(--host-safe-bottom)', 'Home indicator space, for fixed bottom bars. The body already allows for it.'],
+    ],
+  },
+  {
+    group: 'ui',
+    calls: [
+      ['await host.ui.render(node)', 'Native screen. Call again to update it.'],
+      ["{ type: 'column' | 'row', gap, padding, align, children }", 'Layouts.'],
+      ["{ type: 'section', title, children }", 'Grouped block.'],
+      ["{ type: 'text', value, style, color, align }", 'style: title, headline, body, caption, code.'],
+      ["{ type: 'icon', name, size, color, label }", 'SF Symbol.'],
+      ["{ type: 'image', src, height, label }", 'PNG or JPEG data: URL.'],
+      ["{ type: 'spacer', size } and { type: 'divider' }", 'Space and line.'],
+      ['await host.ui.mount(state, (state, set) => node)', 'Draws again after set(patch). Returns { state, set }.'],
+      ["{ type: 'button', title, onPress, style, icon, disabled }", 'style: filled, plain, danger.'],
+      ["{ type: 'menu', title, items }", 'items: { title, onPress, destructive }.'],
+      ["{ type: 'sheet', title, open, onClose, children }", 'Set open to false in onClose.'],
+      ["{ type: 'input', value, label, placeholder, keyboard, secure, multiline, onChange, onSubmit }", 'onChange and onSubmit get the text. keyboard: default, number, decimal, email, url.'],
+      ["{ type: 'toggle', title, value, onChange }", 'onChange gets true or false. Store it with set().'],
+      ["{ type: 'stepper', title, value, min, max, step, onChange }", 'onChange gets the number.'],
+      ["{ type: 'picker', title, value, options, onChange }", 'options: up to 50 texts. onChange gets the choice.'],
+      ["{ type: 'navigation', onBack, children }", 'Root only. 1 to 10 screens, last one shows. Remove the last in onBack.'],
+      ["{ type: 'screen', title, children }", 'One page of a navigation.'],
+    ],
+  },
+  {
+    group: 'modules',
+    calls: [
+      ["require('sdk/store')", 'value(key, initial) and collection(key) over storage. Needs Allow storage.'],
+      ["require('sdk/format')", 'plural(n, word), bytes(n), ago(time).'],
+      ["require('sdk/ui')", 'column, row, section, text, title, caption, button, field, stat, list, confirm.'],
+    ],
+  },
+  {
+    group: 'events',
+    calls: [
+      ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],
+      ['await off()', 'Unsubscribes. Stop and leaving do this for you.'],
+    ],
+  },
 ];

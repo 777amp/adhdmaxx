@@ -19,6 +19,9 @@ dev-client:
 check:
     npm run check
 
+format:
+    npm run format
+
 typecheck:
     npm run typecheck
 

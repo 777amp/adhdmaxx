@@ -15,8 +15,8 @@ export async function installPicked({ pack, summary }: Inspection, join: (l: Lib
   const id = choice === 'update' ? installed!.id : newId();
   // A separate copy drops the identity, so later updates go to the original.
   const fresh = installed ? { ...pack, name: `${pack.name} copy`, packageId: undefined } : pack;
-  const library = await update((l) => choice === 'update'
-    ? { ...l, apps: l.apps.map((a) => (a.id === id ? updateApp(a, pack) : a)) }
-    : join({ ...l, apps: [...l.apps, { ...fresh, id, storage: false }] }, id));
+  const library = await update((l) =>
+    choice === 'update' ? { ...l, apps: l.apps.map((a) => (a.id === id ? updateApp(a, pack) : a)) } : join({ ...l, apps: [...l.apps, { ...fresh, id, storage: false }] }, id),
+  );
   return { library, app: library.apps.find((a) => a.id === id)! };
 }

@@ -1,7 +1,15 @@
 /** Types for the `host` object inside a mini-app (API version 1). */
-export interface Photo { uri: string; width: number; height: number }
+export interface Photo {
+  uri: string;
+  width: number;
+  height: number;
+}
 
-export interface Position { latitude: number; longitude: number; accuracy: number | null }
+export interface Position {
+  latitude: number;
+  longitude: number;
+  accuracy: number | null;
+}
 export interface Events {
   appstate: 'active' | 'inactive';
   theme: 'light' | 'dark';
@@ -22,7 +30,17 @@ export type UiNode =
   | { type: 'button'; title: string; onPress: Handler; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean }
   | { type: 'menu'; title: string; items: { title: string; onPress: Handler; destructive?: boolean }[] }
   | { type: 'sheet'; title?: string; open: boolean; onClose: Handler; children?: UiNode[] }
-  | { type: 'input'; value?: string; label?: string; placeholder?: string; keyboard?: 'default' | 'number' | 'decimal' | 'email' | 'url'; secure?: boolean; multiline?: boolean; onChange?: Handler<string>; onSubmit?: Handler<string> }
+  | {
+      type: 'input';
+      value?: string;
+      label?: string;
+      placeholder?: string;
+      keyboard?: 'default' | 'number' | 'decimal' | 'email' | 'url';
+      secure?: boolean;
+      multiline?: boolean;
+      onChange?: Handler<string>;
+      onSubmit?: Handler<string>;
+    }
   | { type: 'toggle'; title: string; value: boolean; onChange: Handler<boolean> }
   | { type: 'stepper'; title: string; value: number; min?: number; max?: number; step?: number; onChange: Handler<number> }
   | { type: 'picker'; title: string; value?: string; options: string[]; onChange: Handler<string> }
@@ -46,8 +64,10 @@ export interface Host {
     remove(path: string): Promise<boolean>;
   };
   secrets: { get(name: string): Promise<string | null>; set(name: string, text: string): Promise<null>; remove(name: string): Promise<null> };
-  fetch(url: string, init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string }):
-    Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string }>;
+  fetch(
+    url: string,
+    init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string },
+  ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string }>;
   clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
   share(text: string): Promise<boolean>;
   device(): Promise<{ os: string; version: string; width: number; height: number; fontScale: number; theme: 'light' | 'dark'; locale: string; app: string }>;

@@ -15,14 +15,30 @@ export function hostOf(url: string): string {
 }
 
 export const parseHosts = (text: string) =>
-  [...new Set(text.split(',').map((h) => h.trim().toLowerCase()).filter((h) => /^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(h)))].slice(0, 10);
+  [
+    ...new Set(
+      text
+        .split(',')
+        .map((h) => h.trim().toLowerCase())
+        .filter((h) => /^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(h)),
+    ),
+  ].slice(0, 10);
 
-type Reply = { status: number; ok: boolean; url: string; headers: { forEach(f: (v: string, k: string) => void): void }; text(): Promise<string>; body?: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel(): Promise<unknown> } } | null };
+type Reply = {
+  status: number;
+  ok: boolean;
+  url: string;
+  headers: { forEach(f: (v: string, k: string) => void): void };
+  text(): Promise<string>;
+  body?: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel(): Promise<unknown> } } | null;
+};
 export type Fetcher = (url: string, init: { method: string; headers: Record<string, string>; body?: string; credentials: 'omit'; redirect: 'manual'; signal: AbortSignal }) => Promise<Reply>;
 
 const headersOf = (res: Reply) => {
   const out: Record<string, string> = {};
-  res.headers.forEach((v, k) => { out[k.toLowerCase()] = v; });
+  res.headers.forEach((v, k) => {
+    out[k.toLowerCase()] = v;
+  });
   return out;
 };
 
@@ -41,7 +57,10 @@ async function bodyOf(res: Reply) {
   }
   const all = new Uint8Array(size);
   let at = 0;
-  for (const c of chunks) { all.set(c, at); at += c.length; }
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.length;
+  }
   return new TextDecoder().decode(all);
 }
 
@@ -57,9 +76,15 @@ export async function netFetch(url: string, init: unknown, hosts: string[], fetc
   if (typeof headers !== 'object' || !headers || Object.values(headers).some((v) => typeof v !== 'string')) throw new Error('Headers must be text');
   if (body !== undefined && typeof body !== 'string') throw new Error('Body must be text; use JSON.stringify');
   let late = false;
-  const timer = setTimeout(() => { late = true; abort.abort(); }, NET_TIMEOUT);
+  const timer = setTimeout(() => {
+    late = true;
+    abort.abort();
+  }, NET_TIMEOUT);
   try {
-    let target = url, method = verb, sent = body, head = headers as Record<string, string>;
+    let target = url,
+      method = verb,
+      sent = body,
+      head = headers as Record<string, string>;
     // Redirects are followed here, so a disallowed target never receives the request.
     for (let hop = 0; ; hop++) {
       const res = await fetcher(target, { method, headers: head, body: sent, credentials: 'omit', redirect: 'manual', signal: abort.signal });

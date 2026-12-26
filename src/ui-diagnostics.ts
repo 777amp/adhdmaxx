@@ -2,7 +2,10 @@ import type { UiNode } from './ui-schema';
 
 function walk(node: UiNode, visit: (node: UiNode, path: string, depth: number) => void, path = 'root', depth = 1) {
   visit(node, path, depth);
-  if ('children' in node) node.children?.forEach((child, i) => walk(child, visit, `${path}.children[${i}]`, depth + 1));
+  if ('children' in node)
+    node.children?.forEach((child, i) => {
+      walk(child, visit, `${path}.children[${i}]`, depth + 1);
+    });
 }
 
 /** Trees that are valid but will not behave as written. */
@@ -21,7 +24,8 @@ export function warnings(root: UiNode): string[] {
 /** The drawn tree as indented text. */
 export function outline(root: UiNode): string {
   const lines: string[] = [];
-  let count = 0, deepest = 0;
+  let count = 0,
+    deepest = 0;
   walk(root, (n, _, depth) => {
     count++;
     deepest = Math.max(deepest, depth);

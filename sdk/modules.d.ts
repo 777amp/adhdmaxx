@@ -1,7 +1,9 @@
 /** Types for the built-in modules: require('sdk/…'). */
 declare module 'sdk/store' {
   export function value<T>(key: string, initial: T): { get(): Promise<T>; set(next: T): Promise<T> };
-  export function collection<T extends object>(key: string): {
+  export function collection<T extends object>(
+    key: string,
+  ): {
     all(): Promise<(T & { id: number })[]>;
     add(item: T): Promise<(T & { id: number })[]>;
     update(id: number, patch: Partial<T>): Promise<(T & { id: number })[]>;

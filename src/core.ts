@@ -3,7 +3,34 @@ import { verify } from './integrity.ts';
 import { SDK_MODULES } from './sdk-modules.ts';
 
 export const API_VERSION = 1;
-export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; launcher?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string; disabled?: boolean; previous?: Release; template?: boolean; devMode?: boolean; topBar?: boolean; icon?: string; tint?: import('./workspaces').Accent };
+export type MiniApp = {
+  id: string;
+  name: string;
+  code: string;
+  storage: boolean;
+  secrets?: boolean;
+  hosts?: string[];
+  clipboard?: boolean;
+  photos?: boolean;
+  notify?: boolean;
+  location?: boolean;
+  launcher?: boolean;
+  pinned?: boolean;
+  files?: Record<string, string>;
+  folder?: string;
+  tags?: string[];
+  ts?: boolean;
+  version?: string;
+  sdk?: number;
+  packageId?: string;
+  disabled?: boolean;
+  previous?: Release;
+  template?: boolean;
+  devMode?: boolean;
+  topBar?: boolean;
+  icon?: string;
+  tint?: import('./workspaces').Accent;
+};
 /** The parts of a mini-app a package update replaces. */
 export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
@@ -29,9 +56,7 @@ export const capability = (method: string) => Object.values(CAPABILITIES).find((
 /** Why a call is refused, or null. Hosts are checked per request in net.ts. */
 export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'launcher'>, method: string, key = ''): string | null {
   // A subscription needs the permission of what it listens to.
-  const need = method === 'events.on'
-    ? (key === 'location' ? 'location' : key === 'notification' ? 'notify' : null)
-    : capability(method)?.permission;
+  const need = method === 'events.on' ? (key === 'location' ? 'location' : key === 'notification' ? 'notify' : null) : capability(method)?.permission;
   if (need === 'storage' && !app.storage) return 'Storage permission not granted';
   if (need === 'secrets' && !app.secrets) return 'Secrets permission not granted';
   if (need === 'clipboard' && !app.clipboard) return 'Clipboard permission not granted';
@@ -44,7 +69,8 @@ export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'cli
 }
 export type Request = { id: number; method: Method; key: string; value?: unknown };
 export type Level = 'log' | 'warn' | 'error';
-export type Event = Request | { method: 'log'; level: Level; text: string } | { method: 'ping' } | { method: 'done'; result?: string } | { method: 'error'; text: string; name?: string; line?: number; file?: string };
+export type Event =
+  Request | { method: 'log'; level: Level; text: string } | { method: 'ping' } | { method: 'done'; result?: string } | { method: 'error'; text: string; name?: string; line?: number; file?: string };
 
 const MAX = 100_000;
 const UI_MAX = 3_000_000;
@@ -53,8 +79,7 @@ const UI_MAX = 3_000_000;
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
 /** Changes only the given fields of one app. */
-export const patchApp = (apps: MiniApp[], id: string, patch: Partial<MiniApp>): MiniApp[] =>
-  apps.map((a) => (a.id === id ? { ...a, ...patch } : a));
+export const patchApp = (apps: MiniApp[], id: string, patch: Partial<MiniApp>): MiniApp[] => apps.map((a) => (a.id === id ? { ...a, ...patch } : a));
 
 /** Appends a copy without its data or storage permission. */
 export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
@@ -70,22 +95,26 @@ export const fromTemplate = (apps: MiniApp[], id: string, next: string): MiniApp
 
 export function visibleApps(apps: MiniApp[], query: string, byName: boolean, group = ''): MiniApp[] {
   const q = query.trim().toLowerCase();
-  const found = apps.filter((a) =>
-    [a.name, a.folder ?? '', ...(a.tags ?? [])].some((s) => s.toLowerCase().includes(q))
-    && (!group || (a.folder === group || (group.startsWith('#') && !!a.tags?.includes(group.slice(1))))));
+  const found = apps.filter(
+    (a) => [a.name, a.folder ?? '', ...(a.tags ?? [])].some((s) => s.toLowerCase().includes(q)) && (!group || a.folder === group || (group.startsWith('#') && !!a.tags?.includes(group.slice(1)))),
+  );
   if (byName) found.sort((a, b) => a.name.localeCompare(b.name));
   return found.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
 }
 
 /** Folder names, then #tags. */
-export const groups = (apps: MiniApp[]) => [
-  ...new Set([...apps.flatMap((a) => (a.folder ? [a.folder] : [])), ...apps.flatMap((a) => (a.tags ?? []).map((t) => `#${t}`))]),
-];
+export const groups = (apps: MiniApp[]) => [...new Set([...apps.flatMap((a) => (a.folder ? [a.folder] : [])), ...apps.flatMap((a) => (a.tags ?? []).map((t) => `#${t}`))])];
 
 export const IMPORT_MAX = 100_000;
 
 /** I-03: the manifest's own version, and the oldest host API it runs on. */
-export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown }): { version?: string; sdk?: number; packageId?: string; icon?: string; tint?: import('./workspaces').Accent } {
+export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown }): {
+  version?: string;
+  sdk?: number;
+  packageId?: string;
+  icon?: string;
+  tint?: import('./workspaces').Accent;
+} {
   const look = {
     ...(typeof m.icon === 'string' && m.icon && (m.icon.length <= 40 || m.icon.startsWith('data:image/')) && { icon: m.icon }),
     ...(typeof m.color === 'string' && Object.hasOwn(ACCENTS, m.color) && { tint: m.color as import('./workspaces').Accent }),
@@ -95,7 +124,7 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   if (version !== undefined && (typeof version !== 'string' || !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version))) throw new Error('manifest "version" must look like 1.0.0');
   if (sdk !== undefined && (!Number.isInteger(sdk) || (sdk as number) < 1)) throw new Error('manifest "sdk" must be a whole number, 1 or higher');
   if ((sdk as number) > API_VERSION) throw new Error(`Needs host API ${sdk}; this ADHDMaxx has ${API_VERSION}. Update ADHDMaxx.`);
-  return { ...look,  ...(version !== undefined && { version: version as string }), ...(sdk !== undefined && { sdk: sdk as number }), ...(id !== undefined && { packageId: id as string }) };
+  return { ...look, ...(version !== undefined && { version: version as string }), ...(sdk !== undefined && { sdk: sdk as number }), ...(id !== undefined && { packageId: id as string }) };
 }
 
 /** A .js file, or a manifest v1 .json package. Declared permissions are never granted on import. */
@@ -115,9 +144,13 @@ export function parseImport(file: string, text: string): { name: string; code: s
 
 /** Allows `max` messages per one-second window. */
 export function limiter(max = 50) {
-  let start = 0, count = 0;
+  let start = 0,
+    count = 0;
   return (now: number) => {
-    if (now - start >= 1000) { start = now; count = 0; }
+    if (now - start >= 1000) {
+      start = now;
+      count = 0;
+    }
     return ++count <= max;
   };
 }
@@ -140,8 +173,7 @@ export function parseEvent(raw: string): Event | null {
       const str = (v: unknown) => (typeof v === 'string' && v ? v.slice(0, 200) : undefined);
       return { method: 'error', text: m.text.slice(0, 2000), name: str(m.name), file: str(m.file), line: Number.isInteger(m.line) && m.line > 0 ? m.line : undefined };
     }
-    if (typeof m?.method === 'string' && capability(m.method) &&
-      Number.isInteger(m.id) && typeof m.key === 'string' && m.key.length <= (m.method === 'net.fetch' ? 2000 : 200)) {
+    if (typeof m?.method === 'string' && capability(m.method) && Number.isInteger(m.id) && typeof m.key === 'string' && m.key.length <= (m.method === 'net.fetch' ? 2000 : 200)) {
       return { id: m.id, method: m.method, key: m.key, value: m.value };
     }
   } catch {}

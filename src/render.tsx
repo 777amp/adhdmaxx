@@ -21,16 +21,29 @@ type Of<K extends NodeType> = UiNode & { type: K };
 type Press = (id: string, value?: string | number | boolean) => void;
 type Registry = { [K in NodeType]: (node: Of<K>, children: ReactNode, press: Press) => ReactNode };
 
-const flex = (node: Of<'column'> | Of<'row'>) =>
-  ({ gap: node.gap ?? space.s, padding: node.padding, ...(node.align && { alignItems: ALIGN[node.align] }) });
+const flex = (node: Of<'column'> | Of<'row'>) => ({ gap: node.gap ?? space.s, padding: node.padding, ...(node.align && { alignItems: ALIGN[node.align] }) });
 
 function Button({ title, icon, style = 'filled', disabled, onPress }: { title: string; icon?: string; style?: 'filled' | 'plain' | 'danger'; disabled?: boolean; onPress: () => void }) {
   const filled = style === 'filled';
   const tint = filled ? 'white' : style === 'danger' ? color.danger : color.tint;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => ({ opacity: disabled ? 0.4 : pressed ? 0.6 : 1, flexDirection: 'row', gap: space.s, alignItems: 'center', justifyContent: 'center',
-        minHeight: size.touch, paddingHorizontal: space.m, borderRadius: size.radius, backgroundColor: filled ? color.tint : undefined })}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
+        flexDirection: 'row',
+        gap: space.s,
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: size.touch,
+        paddingHorizontal: space.m,
+        borderRadius: size.radius,
+        backgroundColor: filled ? color.tint : undefined,
+      })}
+    >
       {icon ? <Icon name={icon as IconName} size={18} tint={tint} /> : null}
       <Text style={[font.body, { fontWeight: '600', color: tint, flexShrink: 1 }]}>{title}</Text>
     </Pressable>
@@ -40,17 +53,32 @@ function Button({ title, icon, style = 'filled', disabled, onPress }: { title: s
 function Sheet({ node, children, press }: { node: Of<'sheet'>; children: ReactNode; press: Press }) {
   // Swiping down closes it even if the guest's handler leaves `open` true.
   const [dismissed, setDismissed] = useState(false);
-  useEffect(() => { if (!node.open) setDismissed(false); }, [node.open]);
-  const close = () => { setDismissed(true); press(node.onClose); };
+  const [wasOpen, setWasOpen] = useState(node.open);
+  if (node.open !== wasOpen) {
+    setWasOpen(node.open);
+    if (!node.open) setDismissed(false);
+  }
+  const close = () => {
+    setDismissed(true);
+    press(node.onClose);
+  };
   return (
     <Modal visible={node.open && !dismissed} animationType="slide" presentationStyle="pageSheet" allowSwipeDismissal onRequestClose={close}>
       <View style={{ flex: 1, backgroundColor: color.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.m, paddingTop: space.s }}>
-          <Text accessibilityRole="header" style={[TEXT.headline, { color: color.text, flex: 1 }]}>{node.title}</Text>
+          <Text accessibilityRole="header" style={[TEXT.headline, { color: color.text, flex: 1 }]}>
+            {node.title}
+          </Text>
           <Action title="Done" onPress={close} />
         </View>
-        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-          contentContainerStyle={{ padding: space.m, paddingBottom: space.l * 2, gap: space.s }}>{children}</ScrollView>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ padding: space.m, paddingBottom: space.l * 2, gap: space.s }}
+        >
+          {children}
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -60,8 +88,16 @@ function Sheet({ node, children, press }: { node: Of<'sheet'>; children: ReactNo
 function useSynced<T>(remote: T | undefined, initial: T) {
   const [local, setLocal] = useState(remote ?? initial);
   const sent = useRef<T[]>([]);
-  useEffect(() => { if (remote !== undefined && !echoed(sent.current, remote)) setLocal(remote); }, [remote]);
-  return [local, (next: T) => { sent.current = [...sent.current.slice(-49), next]; setLocal(next); }] as const;
+  useEffect(() => {
+    if (remote !== undefined && !echoed(sent.current, remote)) setLocal(remote);
+  }, [remote]);
+  return [
+    local,
+    (next: T) => {
+      sent.current = [...sent.current.slice(-49), next];
+      setLocal(next);
+    },
+  ] as const;
 }
 
 const line = { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, alignSelf: 'stretch', flexShrink: 1 } as const;
@@ -74,14 +110,39 @@ function Input({ node, press }: { node: Of<'input'>; press: Press }) {
   return (
     <View style={{ gap: space.xs, alignSelf: 'stretch', minWidth: 160 }}>
       {node.label ? <Text style={[font.caption, { color: color.dim }]}>{node.label}</Text> : null}
-      <TextInput value={text} placeholder={node.placeholder} accessibilityLabel={node.label ?? node.placeholder}
-        keyboardType={KEYBOARD[node.keyboard ?? 'default']} secureTextEntry={node.secure} multiline={node.multiline}
-        autoCapitalize={plain ? 'none' : undefined} autoCorrect={plain ? false : undefined} maxLength={10_000}
-        returnKeyType={node.onSubmit ? 'done' : undefined} placeholderTextColor={color.dim}
-        onChangeText={(next) => { setText(next); if (node.onChange) press(node.onChange, next); }}
-        onSubmitEditing={(e) => { if (node.onSubmit) press(node.onSubmit, e.nativeEvent.text); }}
-        style={[font.body, { color: color.text, backgroundColor: color.bg, borderColor: color.line, borderWidth: 0.5, borderRadius: size.radius, padding: space.s,
-          minHeight: node.multiline ? size.touch * 2 : size.touch, textAlignVertical: 'top' }]} />
+      <TextInput
+        value={text}
+        placeholder={node.placeholder}
+        accessibilityLabel={node.label ?? node.placeholder}
+        keyboardType={KEYBOARD[node.keyboard ?? 'default']}
+        secureTextEntry={node.secure}
+        multiline={node.multiline}
+        autoCapitalize={plain ? 'none' : undefined}
+        autoCorrect={plain ? false : undefined}
+        maxLength={10_000}
+        returnKeyType={node.onSubmit ? 'done' : undefined}
+        placeholderTextColor={color.dim}
+        onChangeText={(next) => {
+          setText(next);
+          if (node.onChange) press(node.onChange, next);
+        }}
+        onSubmitEditing={(e) => {
+          if (node.onSubmit) press(node.onSubmit, e.nativeEvent.text);
+        }}
+        style={[
+          font.body,
+          {
+            color: color.text,
+            backgroundColor: color.bg,
+            borderColor: color.line,
+            borderWidth: 0.5,
+            borderRadius: size.radius,
+            padding: space.s,
+            minHeight: node.multiline ? size.touch * 2 : size.touch,
+            textAlignVertical: 'top',
+          },
+        ]}
+      />
     </View>
   );
 }
@@ -91,7 +152,14 @@ function Toggle({ node, press }: { node: Of<'toggle'>; press: Press }) {
   return (
     <View style={line}>
       <Text style={grow}>{node.title}</Text>
-      <Switch accessibilityLabel={node.title} value={on} onValueChange={(next) => { setOn(next); press(node.onChange, next); }} />
+      <Switch
+        accessibilityLabel={node.title}
+        value={on}
+        onValueChange={(next) => {
+          setOn(next);
+          press(node.onChange, next);
+        }}
+      />
     </View>
   );
 }
@@ -103,9 +171,17 @@ function Stepper({ node, press }: { node: Of<'stepper'>; press: Press }) {
     const next = Math.min(max, Math.max(min, Math.round((value + sign * step) * 1e6) / 1e6));
     const off = next === value;
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${node.title}`} accessibilityState={{ disabled: off }} disabled={off}
-        onPress={() => { setValue(next); press(node.onChange, next); }}
-        style={({ pressed }) => ({ width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.3 : pressed ? 0.6 : 1 })}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label} ${node.title}`}
+        accessibilityState={{ disabled: off }}
+        disabled={off}
+        onPress={() => {
+          setValue(next);
+          press(node.onChange, next);
+        }}
+        style={({ pressed }) => ({ width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.3 : pressed ? 0.6 : 1 })}
+      >
         <Icon name={(sign < 0 ? 'minus.circle' : 'plus.circle') as IconName} size={24} />
       </Pressable>
     );
@@ -114,7 +190,9 @@ function Stepper({ node, press }: { node: Of<'stepper'>; press: Press }) {
     <View style={line}>
       <Text style={grow}>{node.title}</Text>
       {control('Decrease', -1)}
-      <Text accessibilityLiveRegion="polite" style={[font.body, { color: color.text, minWidth: 32, textAlign: 'center' }]}>{value}</Text>
+      <Text accessibilityLiveRegion="polite" style={[font.body, { color: color.text, minWidth: 32, textAlign: 'center' }]}>
+        {value}
+      </Text>
       {control('Increase', 1)}
     </View>
   );
@@ -122,13 +200,16 @@ function Stepper({ node, press }: { node: Of<'stepper'>; press: Press }) {
 
 function Picker({ node, press }: { node: Of<'picker'>; press: Press }) {
   const [value, setValue] = useSynced(node.value, '');
-  const choose = () => ActionSheetIOS.showActionSheetWithOptions({ title: node.title, options: ['Cancel', ...node.options], cancelButtonIndex: 0 }, (i) => {
-    const next = node.options[i - 1];
-    if (next !== undefined) { setValue(next); press(node.onChange, next); }
-  });
+  const choose = () =>
+    ActionSheetIOS.showActionSheetWithOptions({ title: node.title, options: ['Cancel', ...node.options], cancelButtonIndex: 0 }, (i) => {
+      const next = node.options[i - 1];
+      if (next !== undefined) {
+        setValue(next);
+        press(node.onChange, next);
+      }
+    });
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${node.title}, ${value || 'not set'}`} onPress={choose}
-      style={({ pressed }) => [line, { opacity: pressed ? 0.6 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${node.title}, ${value || 'not set'}`} onPress={choose} style={({ pressed }) => [line, { opacity: pressed ? 0.6 : 1 }]}>
       <Text style={grow}>{node.title}</Text>
       <Text style={[font.body, { color: color.dim, flexShrink: 1 }]}>{value || 'Choose'}</Text>
       <Icon name={'chevron.up.chevron.down' as IconName} size={14} tint={color.dim} />
@@ -138,13 +219,15 @@ function Picker({ node, press }: { node: Of<'picker'>; press: Press }) {
 
 /** The screens on show. The guest owns the list; a native swipe hides the top one at once. */
 export function useScreens(root: UiNode | null, press: Press) {
-  const all = root?.type === 'navigation' ? root.children ?? [] : [];
+  const all = root?.type === 'navigation' ? (root.children ?? []) : [];
   const total = all.length;
   const [pop, setPop] = useState({ total: 0, count: 0 });
   const count = pop.total === total ? pop.count : 0;
   if (pop.count && pop.total !== total) setPop({ total, count: 0 });
   const latest = useRef(count);
-  latest.current = count;
+  useEffect(() => {
+    latest.current = count;
+  });
   const screens = all.slice(0, total - count) as Of<'screen'>[];
   const dismiss = (index: number, dismissCount = 1) => {
     const next = popped(total, latest.current, index, dismissCount);
@@ -161,9 +244,20 @@ export function Screens({ nav, press, bottom, onError }: { nav: ReturnType<typeo
   return (
     <ScreenStack style={StyleSheet.absoluteFill}>
       {nav.screens.map((screen, i) => (
-        <ScreenStackItem key={i} screenId={`screen-${i}`} activityState={2} stackPresentation="push" headerConfig={{ hidden: true }}
-          style={StyleSheet.absoluteFill} onDismissed={(e) => nav.dismiss(i, e.nativeEvent.dismissCount)}>
-          <Scroll bottom={bottom}><Boundary node={screen} onError={onError}><Rendered node={screen} press={press} /></Boundary></Scroll>
+        <ScreenStackItem
+          key={i}
+          screenId={`screen-${i}`}
+          activityState={2}
+          stackPresentation="push"
+          headerConfig={{ hidden: true }}
+          style={StyleSheet.absoluteFill}
+          onDismissed={(e) => nav.dismiss(i, e.nativeEvent.dismissCount)}
+        >
+          <Scroll bottom={bottom}>
+            <Boundary node={screen} onError={onError}>
+              <Rendered node={screen} press={press} />
+            </Boundary>
+          </Scroll>
         </ScreenStackItem>
       ))}
     </ScreenStack>
@@ -172,9 +266,12 @@ export function Screens({ nav, press, bottom, onError }: { nav: ReturnType<typeo
 
 export function Scroll({ children, bottom, overlay }: { children: ReactNode; bottom: number; overlay?: boolean }) {
   return (
-    <ScrollView style={[overlay ? StyleSheet.absoluteFill : { flex: 1 }, { backgroundColor: color.bg }]}
-      keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-      contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}>
+    <ScrollView
+      style={[overlay ? StyleSheet.absoluteFill : { flex: 1 }, { backgroundColor: color.bg }]}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}
+    >
       {children}
     </ScrollView>
   );
@@ -184,8 +281,12 @@ export function Scroll({ children, bottom, overlay }: { children: ReactNode; bot
 export class Boundary extends Component<{ node: UiNode; onError: (message: string) => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError = () => ({ failed: true });
-  componentDidCatch(error: Error) { this.props.onError(`Could not draw the screen: ${error.message}`); }
-  componentDidUpdate(before: { node: UiNode }) { if (this.state.failed && before.node !== this.props.node) this.setState({ failed: false }); }
+  componentDidCatch(error: Error) {
+    this.props.onError(`Could not draw the screen: ${error.message}`);
+  }
+  componentDidUpdate(before: { node: UiNode }) {
+    if (this.state.failed && before.node !== this.props.node) this.setState({ failed: false });
+  }
   render() {
     return this.state.failed ? <Text style={[font.body, { color: color.danger }]}>This screen could not be drawn. See the console.</Text> : this.props.children;
   }
@@ -201,20 +302,45 @@ const REGISTRY: Registry = {
   screen: (_, children) => <View style={{ gap: space.s }}>{children}</View>,
   button: (node, _, press) => <Button title={node.title} icon={node.icon} style={node.style} disabled={node.disabled} onPress={() => press(node.onPress)} />,
   menu: (node, _, press) => (
-    <Button title={node.title} icon="ellipsis.circle" style="plain" onPress={() => ActionSheetIOS.showActionSheetWithOptions({
-      options: ['Cancel', ...node.items.map((i) => i.title)], cancelButtonIndex: 0,
-      destructiveButtonIndex: node.items.flatMap((item, i) => (item.destructive ? [i + 1] : [])),
-    }, (i) => { const item = node.items[i - 1]; if (item) press(item.onPress); })} />
+    <Button
+      title={node.title}
+      icon="ellipsis.circle"
+      style="plain"
+      onPress={() =>
+        ActionSheetIOS.showActionSheetWithOptions(
+          {
+            options: ['Cancel', ...node.items.map((i) => i.title)],
+            cancelButtonIndex: 0,
+            destructiveButtonIndex: node.items.flatMap((item, i) => (item.destructive ? [i + 1] : [])),
+          },
+          (i) => {
+            const item = node.items[i - 1];
+            if (item) press(item.onPress);
+          },
+        )
+      }
+    />
   ),
-  sheet: (node, children, press) => <Sheet node={node} press={press}>{children}</Sheet>,
+  sheet: (node, children, press) => (
+    <Sheet node={node} press={press}>
+      {children}
+    </Sheet>
+  ),
   column: (node, children) => <View style={flex(node)}>{children}</View>,
   row: (node, children) => <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, flex(node)]}>{children}</View>,
-  section: (node, children) => <Section title={node.title}><View style={{ paddingVertical: space.m, gap: space.s }}>{children}</View></Section>,
+  section: (node, children) => (
+    <Section title={node.title}>
+      <View style={{ paddingVertical: space.m, gap: space.s }}>{children}</View>
+    </Section>
+  ),
   spacer: (node) => <View style={{ height: node.size ?? space.m, width: node.size ?? space.m }} />,
   divider: () => <View style={{ height: 0.5, alignSelf: 'stretch', backgroundColor: color.line }} />,
   text: (node) => (
-    <Text selectable accessibilityRole={node.style === 'title' || node.style === 'headline' ? 'header' : undefined}
-      style={[TEXT[node.style ?? 'body'], { color: color[node.color ?? (node.style === 'caption' ? 'dim' : 'text')], textAlign: node.align, flexShrink: 1 }]}>
+    <Text
+      selectable
+      accessibilityRole={node.style === 'title' || node.style === 'headline' ? 'header' : undefined}
+      style={[TEXT[node.style ?? 'body'], { color: color[node.color ?? (node.style === 'caption' ? 'dim' : 'text')], textAlign: node.align, flexShrink: 1 }]}
+    >
       {node.value}
     </Text>
   ),
@@ -224,8 +350,13 @@ const REGISTRY: Registry = {
     </View>
   ),
   image: (node) => (
-    <Image source={{ uri: node.src }} resizeMode="contain" accessible={!!node.label} accessibilityLabel={node.label}
-      style={{ height: node.height ?? 200, alignSelf: 'stretch', minWidth: Math.min(node.height ?? 200, 200) }} />
+    <Image
+      source={{ uri: node.src }}
+      resizeMode="contain"
+      accessible={!!node.label}
+      accessibilityLabel={node.label}
+      style={{ height: node.height ?? 200, alignSelf: 'stretch', minWidth: Math.min(node.height ?? 200, 200) }}
+    />
   ),
 };
 

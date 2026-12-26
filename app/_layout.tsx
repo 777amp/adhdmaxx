@@ -6,7 +6,12 @@ import { applyTheme } from '../src/ui';
 
 export default function Layout() {
   const scheme = useColorScheme();
-  useEffect(() => { load().then((l) => applyTheme(l.theme), () => {}); }, []);
+  useEffect(() => {
+    load().then(
+      (l) => applyTheme(l.theme),
+      () => {},
+    );
+  }, []);
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>

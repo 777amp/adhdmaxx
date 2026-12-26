@@ -16,11 +16,15 @@ const amount = num(-1e9, 1e9);
 const options: Spec = { expects: '1 to 50 texts', ok: (v) => Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(str(100).ok) };
 const items: Spec = {
   expects: '1 to 20 items of { title, onPress, destructive? }',
-  ok: (v) => Array.isArray(v) && v.length > 0 && v.length <= 20 && v.every((item) => {
-    if (!item || typeof item !== 'object') return false;
-    const { title, onPress, destructive, ...rest } = item as Record<string, unknown>;
-    return !Object.keys(rest).length && str(100).ok(title) && action.ok(onPress) && (destructive === undefined || flag.ok(destructive));
-  }),
+  ok: (v) =>
+    Array.isArray(v) &&
+    v.length > 0 &&
+    v.length <= 20 &&
+    v.every((item) => {
+      if (!item || typeof item !== 'object') return false;
+      const { title, onPress, destructive, ...rest } = item as Record<string, unknown>;
+      return !Object.keys(rest).length && str(100).ok(title) && action.ok(onPress) && (destructive === undefined || flag.ok(destructive));
+    }),
 };
 
 const box = { gap: num(0, 64), padding: num(0, 64), align: oneOf('start', 'center', 'end', 'stretch') };
@@ -32,13 +36,34 @@ export const SCHEMA = {
   section: { props: { title: str(100) }, required: [], children: true },
   spacer: { props: { size: num(0, 200) }, required: [], children: false },
   divider: { props: {}, required: [], children: false },
-  text: { props: { value: str(UI_LIMITS.text), style: oneOf('title', 'headline', 'body', 'caption', 'code'), color: tone, align: oneOf('left', 'center', 'right') }, required: ['value'], children: false },
+  text: {
+    props: { value: str(UI_LIMITS.text), style: oneOf('title', 'headline', 'body', 'caption', 'code'), color: tone, align: oneOf('left', 'center', 'right') },
+    required: ['value'],
+    children: false,
+  },
   icon: { props: { name: symbol, size: num(8, 128), color: tone, label: str(200) }, required: ['name'], children: false },
-  image: { props: { src: matching('a PNG or JPEG data: URL', /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/, UI_LIMITS.image), height: num(16, 1000), label: str(200) }, required: ['src'], children: false },
+  image: {
+    props: { src: matching('a PNG or JPEG data: URL', /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/, UI_LIMITS.image), height: num(16, 1000), label: str(200) },
+    required: ['src'],
+    children: false,
+  },
   button: { props: { title: str(100), onPress: action, style: oneOf('filled', 'plain', 'danger'), icon: symbol, disabled: flag }, required: ['title', 'onPress'], children: false },
   menu: { props: { title: str(100), items }, required: ['title', 'items'], children: false },
   sheet: { props: { title: str(100), open: flag, onClose: action }, required: ['open', 'onClose'], children: true },
-  input: { props: { value: str(UI_LIMITS.text), label: str(100), placeholder: str(200), keyboard: oneOf('default', 'number', 'decimal', 'email', 'url'), secure: flag, multiline: flag, onChange: action, onSubmit: action }, required: [], children: false },
+  input: {
+    props: {
+      value: str(UI_LIMITS.text),
+      label: str(100),
+      placeholder: str(200),
+      keyboard: oneOf('default', 'number', 'decimal', 'email', 'url'),
+      secure: flag,
+      multiline: flag,
+      onChange: action,
+      onSubmit: action,
+    },
+    required: [],
+    children: false,
+  },
   toggle: { props: { title: str(100), value: flag, onChange: action }, required: ['title', 'value', 'onChange'], children: false },
   stepper: { props: { title: str(100), value: amount, min: amount, max: amount, step: num(0.000001, 1e6), onChange: action }, required: ['title', 'value', 'onChange'], children: false },
   picker: { props: { title: str(100), value: str(100), options, onChange: action }, required: ['title', 'options', 'onChange'], children: false },
@@ -60,7 +85,17 @@ export type UiNode =
   | { type: 'button'; title: string; onPress: string; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean }
   | { type: 'menu'; title: string; items: { title: string; onPress: string; destructive?: boolean }[] }
   | { type: 'sheet'; title?: string; open: boolean; onClose: string; children?: UiNode[] }
-  | { type: 'input'; value?: string; label?: string; placeholder?: string; keyboard?: 'default' | 'number' | 'decimal' | 'email' | 'url'; secure?: boolean; multiline?: boolean; onChange?: string; onSubmit?: string }
+  | {
+      type: 'input';
+      value?: string;
+      label?: string;
+      placeholder?: string;
+      keyboard?: 'default' | 'number' | 'decimal' | 'email' | 'url';
+      secure?: boolean;
+      multiline?: boolean;
+      onChange?: string;
+      onSubmit?: string;
+    }
   | { type: 'toggle'; title: string; value: boolean; onChange: string }
   | { type: 'stepper'; title: string; value: number; min?: number; max?: number; step?: number; onChange: string }
   | { type: 'picker'; title: string; value?: string; options: string[]; onChange: string }

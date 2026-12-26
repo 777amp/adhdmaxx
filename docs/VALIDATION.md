@@ -1,3 +1,7 @@
+## 0.41.6
+Automated: `npm run check` passed — eslint 0 problems (was 45 in eslint-report.json), `biome check` clean, typecheck passed, npm test 76/76, expo install --check up to date.
+Device (pending): Settings > Testing once after update; run an app, open a console error into the editor, switch editor files, restart a failed build.
+
 ## 0.37.0
 Automated: typecheck and npm test passed; iOS bundle exported. The two-finger tap over the web view is not verified on a device.
 Device (pending): Settings > Testing, checks 1-3.

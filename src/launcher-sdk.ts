@@ -9,21 +9,31 @@ const icon = (v: unknown) => {
   if (typeof v !== 'string' || !v || (!v.startsWith('data:image/') && v.length > 40)) throw new Error('icon: an SF Symbol name, emoji or image data URI');
   return v;
 };
-const color = (v: unknown) => { if (!has(ACCENTS, v)) throw new Error(`color: one of ${Object.keys(ACCENTS).join(', ')}`); return v as keyof typeof ACCENTS; };
+const color = (v: unknown) => {
+  if (!has(ACCENTS, v)) throw new Error(`color: one of ${Object.keys(ACCENTS).join(', ')}`);
+  return v as keyof typeof ACCENTS;
+};
 
 /** host.launcher: the open workspace and its app icons. */
 export function launcherCall<T extends Lib>(lib: T, method: string, key: string, value: unknown): { lib: T; result: unknown } {
-  const w = activeWorkspace(lib), p = (value ?? {}) as Patch;
+  const w = activeWorkspace(lib),
+    p = (value ?? {}) as Patch;
   if (method === 'launcher.get') {
     const { name, layout = 'grid', accent = 'blue', shape = 'squircle', hideNames, background } = w;
-    return { lib, result: {
-      workspace: { name, layout, color: accent, icon: w.icon, shape, names: !hideNames, background },
-      apps: members(lib.apps, w).map((a) => ({ id: a.id, name: a.name, folder: a.folder, icon: a.icon, color: a.tint })),
-    } };
+    return {
+      lib,
+      result: {
+        workspace: { name, layout, color: accent, icon: w.icon, shape, names: !hideNames, background },
+        apps: members(lib.apps, w).map((a) => ({ id: a.id, name: a.name, folder: a.folder, icon: a.icon, color: a.tint })),
+      },
+    };
   }
   if (method === 'launcher.set') {
     const next: Workspace = { ...w };
-    if ('layout' in p) { if (!has(LAYOUTS, p.layout)) throw new Error(`layout: one of ${Object.keys(LAYOUTS).join(', ')}`); next.layout = p.layout as Workspace['layout']; }
+    if ('layout' in p) {
+      if (!has(LAYOUTS, p.layout)) throw new Error(`layout: one of ${Object.keys(LAYOUTS).join(', ')}`);
+      next.layout = p.layout as Workspace['layout'];
+    }
     if ('color' in p) next.accent = color(p.color);
     if ('icon' in p) next.icon = icon(p.icon);
     if ('shape' in p) next.shape = p.shape === 'circle' ? 'circle' : undefined;

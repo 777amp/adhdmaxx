@@ -1,0 +1,1065 @@
+[
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/app/_layout.tsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/app/edit/[id].tsx",
+    "messages": [
+      {
+        "ruleId": "@typescript-eslint/no-unused-vars",
+        "severity": 1,
+        "message": "'size' is defined but never used.",
+        "line": 21,
+        "column": 39,
+        "nodeType": "Identifier",
+        "messageId": "unusedVar",
+        "endLine": 21,
+        "endColumn": 43,
+        "suggestions": [{ "messageId": "removeUnusedVar", "data": { "varName": "size" }, "fix": { "range": [1268, 1274], "text": "" }, "desc": "Remove unused variable \"size\"." }]
+      },
+      {
+        "ruleId": "react-hooks/immutability",
+        "severity": 2,
+        "message": "Error: Cannot access variable before it is declared\n\n`save` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.\n\n/home/bool/dexxx/adhdmaxx/app/edit/[id].tsx:44:60\n  42 |   const language = current === ENTRY ? (app?.ts ? 'main.ts' : 'main.js') : current;\n  43 |   const jumpTo = file || (app?.ts ? 'main.ts' : 'main.js');\n> 44 |   const editor = useCodeEditor(language, source, (text) => save(current === ENTRY ? { code: text } : { files: { ...app?.files, [current]: text } }),\n     |                                                            ^^^^ `save` accessed before it is declared\n  45 |     at && line && app ? { path: jumpTo, line: Number(line), at } : undefined, prefs);\n  46 |   // Opened from a console error: show its file.\n  47 |   useEffect(() => { if (at && app) { show(file || ENTRY); } }, [at, !!app]);\n\n/home/bool/dexxx/adhdmaxx/app/edit/[id].tsx:56:3\n  54 |   useFocusEffect(useCallback(() => { load().then((l) => setApp(l.apps.find((a) => a.id === id) ?? null), fail); }, [id]));\n  55 |\n> 56 |   const save = (patch: Partial<MiniApp>) => {\n     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 57 |     if (!app) return;\n     | ^^^^^^^^^^^^^^^^^^^^^\n> 58 |     setApp((a) => a && { ...a, ...patch });\n     | ^^^^^^^^^^^^^^^^^^^^^\n> 59 |     // Only the edited fields are written, over the latest stored app.\n     | ^^^^^^^^^^^^^^^^^^^^^\n> 60 |     update((l) => ({ ...l, apps: patchApp(l.apps, id, patch) })).catch(fail);\n     | ^^^^^^^^^^^^^^^^^^^^^\n> 61 |   };\n     | ^^^^^ `save` is declared here\n  62 |   // Undo history is kept per file name, so it follows the entry code when its name changes.\n  63 |   const keepHistory = (ts: boolean) => { if (ts !== !!app?.ts) editor.move(ts ? 'main.js' : 'main.ts', ts ? 'main.ts' : 'main.js'); };\n  64 |   const rejected = (e: unknown) => Alert.alert('File not added', e instanceof Error ? e.message : String(e));",
+        "line": 44,
+        "column": 60,
+        "nodeType": null,
+        "endLine": 44,
+        "endColumn": 64
+      },
+      {
+        "ruleId": "react-hooks/set-state-in-effect",
+        "severity": 2,
+        "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n/home/bool/dexxx/adhdmaxx/app/edit/[id].tsx:47:38\n  45 |     at && line && app ? { path: jumpTo, line: Number(line), at } : undefined, prefs);\n  46 |   // Opened from a console error: show its file.\n> 47 |   useEffect(() => { if (at && app) { show(file || ENTRY); } }, [at, !!app]);\n     |                                      ^^^^ Avoid calling setState() directly within an effect\n  48 |   useEffect(() => {\n  49 |     const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));\n  50 |     const hide = Keyboard.addListener('keyboardWillHide', () => setTyping(false));",
+        "line": 47,
+        "column": 38,
+        "nodeType": null,
+        "endLine": 47,
+        "endColumn": 42
+      },
+      {
+        "ruleId": "react-hooks/exhaustive-deps",
+        "severity": 1,
+        "message": "React Hook useEffect has missing dependencies: 'app' and 'file'. Either include them or remove the dependency array.",
+        "line": 47,
+        "column": 64,
+        "nodeType": "ArrayExpression",
+        "endLine": 47,
+        "endColumn": 75,
+        "suggestions": [{ "desc": "Update the dependencies array to be: [app, at, file]", "fix": { "range": [2969, 2980], "text": "[app, at, file]" } }]
+      },
+      {
+        "ruleId": "react-hooks/exhaustive-deps",
+        "severity": 1,
+        "message": "React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked.",
+        "line": 47,
+        "column": 69,
+        "nodeType": "UnaryExpression",
+        "endLine": 47,
+        "endColumn": 74
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/edit/[id].tsx:155:16\n  153 |\n  154 |   return (\n> 155 |     <View ref={keyboard.ref} style={{ flex: 1, paddingBottom: keyboard.inset }}>\n      |                ^^^^^^^^^^^^ Cannot access ref value during render\n  156 |       <Stack.Screen options={{ title: app?.name ?? 'Edit', headerRight: () => typing\n  157 |         ? <Action title=\"Done\" onPress={Keyboard.dismiss} />\n  158 |         : <View style={{ flexDirection: 'row' }}>",
+        "line": 155,
+        "column": 16,
+        "nodeType": null,
+        "endLine": 155,
+        "endColumn": 28
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/edit/[id].tsx:155:37\n  153 |\n  154 |   return (\n> 155 |     <View ref={keyboard.ref} style={{ flex: 1, paddingBottom: keyboard.inset }}>\n      |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render\n  156 |       <Stack.Screen options={{ title: app?.name ?? 'Edit', headerRight: () => typing\n  157 |         ? <Action title=\"Done\" onPress={Keyboard.dismiss} />\n  158 |         : <View style={{ flexDirection: 'row' }}>",
+        "line": 155,
+        "column": 37,
+        "nodeType": null,
+        "endLine": 155,
+        "endColumn": 79
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/edit/[id].tsx:155:63\n  153 |\n  154 |   return (\n> 155 |     <View ref={keyboard.ref} style={{ flex: 1, paddingBottom: keyboard.inset }}>\n      |                                                               ^^^^^^^^^^^^^^ Cannot access ref value during render\n  156 |       <Stack.Screen options={{ title: app?.name ?? 'Edit', headerRight: () => typing\n  157 |         ? <Action title=\"Done\" onPress={Keyboard.dismiss} />\n  158 |         : <View style={{ flexDirection: 'row' }}>",
+        "line": 155,
+        "column": 63,
+        "nodeType": null,
+        "endLine": 155,
+        "endColumn": 77
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/edit/[id].tsx:209:63\n  207 |         </>}\n  208 |       </ScrollView>\n> 209 |       {app && tab === 'code' && <View style={{ paddingBottom: keyboard.inset ? 0 : bottom }}>{editor.bar}</View>}\n      |                                                               ^^^^^^^^^^^^^^ Cannot access ref value during render\n  210 |     </View>\n  211 |   );\n  212 | }",
+        "line": 209,
+        "column": 63,
+        "nodeType": null,
+        "endLine": 209,
+        "endColumn": 77
+      }
+    ],
+    "suppressedMessages": [],
+    "errorCount": 6,
+    "fatalErrorCount": 0,
+    "warningCount": 3,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "source": "import * as DocumentPicker from 'expo-document-picker';\nimport { File } from 'expo-file-system';\nimport { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';\nimport { useCallback, useEffect, useState } from 'react';\nimport { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View } from 'react-native';\nimport { API_VERSION, IMPORT_MAX, patchApp, type MiniApp } from '../../src/core';\nimport { inspect } from '../../src/install';\nimport { installPicked } from '../../src/install-flow';\nimport { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, wasmName, ZIP_MAX } from '../../src/pack';\nimport { parseHosts } from '../../src/net';\nimport { readCapped } from '../../src/read-capped';\nimport { clearNotifications } from '../../src/notify';\nimport { load, remove, update } from '../../src/store';\nimport { notifier } from '../../src/system';\nimport type { EditorPrefs } from '../../src/editor';\nimport { FileExplorer } from '../../src/file-explorer';\nimport { useCodeEditor } from '../../src/code-editor';\nimport { useKeyboardInset } from '../../src/keyboard';\nimport { useSafeAreaInsets } from 'react-native-safe-area-context';\nimport { Chips } from '../../src/launcher';\nimport { Action, Field, Row, Section, size, space, State } from '../../src/ui';\n\nexport default function Edit() {\n  const { id, from, file, line, at } = useLocalSearchParams<{ id: string; from?: string; file?: string; line?: string; at?: string }>();\n  const [app, setApp] = useState<MiniApp | null>();\n  const [error, setError] = useState('');\n  const [typing, setTyping] = useState(false);\n  const [open, setOpen] = useState(ENTRY);\n  const [tags, setTags] = useState<string>();\n  const [tab, setTab] = useState<'settings' | 'files' | 'code'>(at ? 'code' : 'settings');\n  const options = tab === 'settings';\n  const show = (path: string) => { setOpen(path); setTab('code'); };\n  const [hosts, setHosts] = useState<string>();\n  const [version, setVersion] = useState<string>();\n  const fail = (e: unknown) => setError(String(e));\n  const [prefs, setPrefs] = useState<Partial<EditorPrefs>>();\n  useFocusEffect(useCallback(() => { load().then((l) => setPrefs(l.editor), fail); }, []));\n  const keyboard = useKeyboardInset();\n  const { bottom } = useSafeAreaInsets();\n  const current = app?.files && Object.hasOwn(app.files, open) && !isBinary(open) ? open : ENTRY;\n  const source = !app ? '' : current === ENTRY ? app.code : app.files![current]!;\n  const language = current === ENTRY ? (app?.ts ? 'main.ts' : 'main.js') : current;\n  const jumpTo = file || (app?.ts ? 'main.ts' : 'main.js');\n  const editor = useCodeEditor(language, source, (text) => save(current === ENTRY ? { code: text } : { files: { ...app?.files, [current]: text } }),\n    at && line && app ? { path: jumpTo, line: Number(line), at } : undefined, prefs);\n  // Opened from a console error: show its file.\n  useEffect(() => { if (at && app) { show(file || ENTRY); } }, [at, !!app]);\n  useEffect(() => {\n    const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));\n    const hide = Keyboard.addListener('keyboardWillHide', () => setTyping(false));\n    return () => { show.remove(); hide.remove(); };\n  }, []);\n  // Reloaded on every return: permissions or a rollback may have changed the app meanwhile.\n  useFocusEffect(useCallback(() => { load().then((l) => setApp(l.apps.find((a) => a.id === id) ?? null), fail); }, [id]));\n\n  const save = (patch: Partial<MiniApp>) => {\n    if (!app) return;\n    setApp((a) => a && { ...a, ...patch });\n    // Only the edited fields are written, over the latest stored app.\n    update((l) => ({ ...l, apps: patchApp(l.apps, id, patch) })).catch(fail);\n  };\n  // Undo history is kept per file name, so it follows the entry code when its name changes.\n  const keepHistory = (ts: boolean) => { if (ts !== !!app?.ts) editor.move(ts ? 'main.js' : 'main.ts', ts ? 'main.ts' : 'main.js'); };\n  const rejected = (e: unknown) => Alert.alert('File not added', e instanceof Error ? e.message : String(e));\n  const addFile = (path: string, text: string) => {\n    if (app?.files && Object.hasOwn(app.files, path)) throw new Error('That file already exists');\n    const files = { ...app?.files, [path]: text };\n    checkFiles(files);\n    save({ files });\n    if (!isBinary(path)) show(path);\n  };\n  // A .wasm file has no text to edit: offer the line that loads it and leave the code on screen.\n  const showBinary = (path: string) => {\n    const call = `host.wasm('${path}')`;\n    Alert.alert(path, `${binarySize(app!.files![path]!)} bytes. Load it with: await ${call}`, [\n      { text: 'Close', style: 'cancel' },\n      { text: 'Add to main', onPress: () => {\n        if (!app!.code.includes(call)) {\n          const code = `const ${wasmName(path, app!.code)} = await ${call};\\n${app!.code}`;\n          editor.write(app!.ts ? 'main.ts' : 'main.js', app!.code, code);\n          save({ code });\n        }\n        show(ENTRY);\n      } },\n    ]);\n  };\n  const importAsset = async () => {\n    const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];\n    if (!file) return;\n    const bytes = await readCapped(new File(file.uri), ZIP_MAX, 'File is too large (limit 1 MB)');\n    const asset = readAsset(file.name, bytes);\n    if (asset.kind === 'file') return addFile(asset.path, asset.text);\n    if (asset.kind === 'app') {\n      const done = await installPicked(inspect(file.name, bytes));\n      if (!done) return;\n      if (done.app.id !== id) return router.replace(`/edit/${done.app.id}`);\n      // This app was updated: drop stale editor state.\n      for (const path of ['main.js', 'main.ts', ...Object.keys(app!.files ?? {})]) editor.forget(path);\n      setApp(done.app); setVersion(undefined); setTags(undefined); setHosts(undefined); setOpen(ENTRY);\n      return;\n    }\n    if (asset.code.length > IMPORT_MAX) throw new Error('File is too large (limit 100 KB)');\n    Alert.alert('Replace main source?', `${file.name} replaces the current code.`, [\n      { text: 'Cancel', style: 'cancel' },\n      { text: 'Replace', style: 'destructive', onPress: () => {\n        keepHistory(asset.ts);\n        editor.write(asset.ts ? 'main.ts' : 'main.js', app!.code, asset.code);\n        save({ code: asset.code, ts: asset.ts }); show(ENTRY);\n      } },\n    ]);\n  };\n  const newFile = () =>\n    ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'New file', 'Import file'], cancelButtonIndex: 0 }, (i) => {\n      if (i === 1) Alert.prompt('New file', 'Name ending in .ts, .js, .json, .html or .css', (name) => {\n        try { if (isBinary(name.trim())) throw new Error('Use Import file for .wasm'); addFile(name.trim(), ''); } catch (e) { rejected(e); }\n      });\n      if (i === 2) importAsset().catch(rejected);\n    });\n  const removeFile = (path: string) =>\n    Alert.alert(`Delete ${path}?`, undefined, [\n      { text: 'Cancel', style: 'cancel' },\n      { text: 'Delete', style: 'destructive', onPress: () => {\n        const { [path]: _, ...files } = app?.files ?? {};\n        editor.forget(path);\n        save({ files });\n        if (open === path) setOpen(ENTRY);\n      } },\n    ]);\n  const rename = (from: string, to: string) => {\n    try {\n      const files = renameFile(app!.files!, from, to);\n      editor.move(from, to);\n      save({ files });\n      if (current === from && !isBinary(to)) setOpen(to);\n    } catch (e) { Alert.alert('Not renamed', e instanceof Error ? e.message : String(e)); }\n  };\n  const duplicate = (path: string) => {\n    try {\n      const copy = copyFile(app!.files!, path);\n      save({ files: copy.files });\n      if (!isBinary(copy.path)) setOpen(copy.path);\n    } catch (e) { Alert.alert('Not copied', e instanceof Error ? e.message : String(e)); }\n  };\n  const duplicateFolder = (folder: string) => {\n    try { save({ files: copyFolder(app!.files!, folder) }); }\n    catch (e) { Alert.alert('Not copied', e instanceof Error ? e.message : String(e)); }\n  };\n  const confirmDelete = () =>\n    Alert.alert('Delete mini-app?', 'Its stored data is deleted too.', [\n      { text: 'Cancel', style: 'cancel' },\n      { text: 'Delete', style: 'destructive', onPress: () => remove(id).then(() => router.dismissAll(), fail) },\n    ]);\n\n  return (\n    <View ref={keyboard.ref} style={{ flex: 1, paddingBottom: keyboard.inset }}>\n      <Stack.Screen options={{ title: app?.name ?? 'Edit', headerRight: () => typing\n        ? <Action title=\"Done\" onPress={Keyboard.dismiss} />\n        : <View style={{ flexDirection: 'row' }}>\n          <Action title=\"Run\" icon=\"play.fill\" onPress={() => { Keyboard.dismiss(); if (from === 'run') router.back(); else router.push(`/run/${id}?from=edit`); }} />\n        </View> }} />\n      <ScrollView {...editor.scroll} style={{ flex: 1 }} contentInsetAdjustmentBehavior=\"automatic\" keyboardDismissMode=\"interactive\" automaticallyAdjustKeyboardInsets={options}\n        keyboardShouldPersistTaps=\"handled\" contentContainerStyle={{ padding: space.m, gap: space.m }}>\n        {error ? <State error={error} /> : app === undefined ? <State loading /> : app === null ? <State message=\"Mini-app not found\" /> : null}\n        {app ? <Chips options={{ settings: 'Settings', files: 'Files', code: 'Code' }} value={tab} onPick={(next) => { Keyboard.dismiss(); setTab(next); }} /> : null}\n        {app && options && <>\n          <Field accessibilityLabel=\"Name\" value={app.name} onChangeText={(name) => save({ name })} />\n          <Section title=\"Organize\">\n            <Field accessibilityLabel=\"Folder\" placeholder=\"Folder\" value={app.folder ?? ''} onChangeText={(folder) => save({ folder })}\n              onEndEditing={() => save({ folder: app.folder?.trim() })} style={{ paddingHorizontal: 0 }} />\n            <Field accessibilityLabel=\"Tags, comma separated\" placeholder=\"Tags, comma separated\" autoCapitalize=\"none\"\n              value={tags ?? app.tags?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}\n              onChangeText={(text) => { setTags(text); save({ tags: [...new Set(text.split(',').map((t) => t.trim()).filter(Boolean))].slice(0, 10) }); }} />\n          </Section>\n          <Section title=\"Display\">\n            <Row label=\"Development mode\"><Switch accessibilityLabel=\"Development mode\" value={!!app.devMode} onValueChange={(devMode) => save({ devMode })} /></Row>\n            <Row label=\"Top bar\"><Switch accessibilityLabel=\"Top bar\" value={!!app.topBar} onValueChange={(topBar) => save({ topBar })} /></Row>\n          </Section>\n          <Section title=\"Permissions\">\n            <Row label=\"Allow storage\"><Switch accessibilityLabel=\"Allow storage\" value={app.storage} onValueChange={(storage) => save({ storage })} /></Row>\n            <Row label=\"Allow secrets\"><Switch accessibilityLabel=\"Allow secrets\" value={!!app.secrets} onValueChange={(secrets) => save({ secrets })} /></Row>\n            <Row label=\"Allow clipboard\"><Switch accessibilityLabel=\"Allow clipboard\" value={!!app.clipboard} onValueChange={(clipboard) => save({ clipboard })} /></Row>\n            <Row label=\"Allow camera and photos\"><Switch accessibilityLabel=\"Allow camera and photos\" value={!!app.photos} onValueChange={(photos) => save({ photos })} /></Row>\n            <Row label=\"Allow notifications\"><Switch accessibilityLabel=\"Allow notifications\" value={!!app.notify} onValueChange={(notify) => { save({ notify }); if (!notify) clearNotifications(notifier, app.id).catch(fail); }} /></Row>\n            <Row label=\"Allow location\"><Switch accessibilityLabel=\"Allow location\" value={!!app.location} onValueChange={(location) => save({ location })} /></Row>\n            <Row label=\"Allow launcher changes\"><Switch accessibilityLabel=\"Allow launcher changes\" value={!!app.launcher} onValueChange={(launcher) => save({ launcher })} /></Row>\n            <Row label=\"Allowed hosts\" />\n            <Field accessibilityLabel=\"Allowed hosts, comma separated\" placeholder=\"e.g. api.github.com, example.com\" autoCapitalize=\"none\" autoCorrect={false}\n              keyboardType=\"url\" value={hosts ?? app.hosts?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}\n              onChangeText={(text) => { setHosts(text); save({ hosts: parseHosts(text) }); }} />\n          </Section>\n          <Section title=\"Package\">\n            <Field accessibilityLabel=\"Version\" placeholder=\"Version, e.g. 1.0.0\" keyboardType=\"numbers-and-punctuation\" value={version ?? app.version ?? ''} style={{ paddingHorizontal: 0 }}\n              onChangeText={(text) => { setVersion(text); if (!text || /^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}$/.test(text)) save({ version: text || undefined }); }} />\n            <Row label=\"Needs host API\" value={String(app.sdk ?? API_VERSION)} />\n          </Section>\n          <Section title=\"Language\">\n            <Row label=\"TypeScript\"><Switch accessibilityLabel=\"TypeScript\" value={!!app.ts} onValueChange={(ts) => { keepHistory(ts); save({ ts }); }} /></Row>\n          </Section>\n          <Action title=\"Delete\" danger onPress={confirmDelete} />\n        </>}\n        {app && tab === 'files' && <FileExplorer paths={Object.keys(app.files ?? {})} current={current} entryName={app.ts ? 'main.ts' : ENTRY}\n          onOpen={(path) => (isBinary(path) ? showBinary(path) : show(path))} onAdd={newFile}\n          onRename={rename} onCopy={duplicate} onCopyFolder={duplicateFolder} onDelete={removeFile} />}\n        {app && tab === 'code' && <>\n          <Row label={current === ENTRY ? (app.ts ? 'main.ts' : ENTRY) : current} />\n          {editor.field}\n        </>}\n      </ScrollView>\n      {app && tab === 'code' && <View style={{ paddingBottom: keyboard.inset ? 0 : bottom }}>{editor.bar}</View>}\n    </View>\n  );\n}\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/app/index.tsx",
+    "messages": [
+      {
+        "ruleId": "@typescript-eslint/no-unused-vars",
+        "severity": 1,
+        "message": "'HOME' is defined but never used.",
+        "line": 19,
+        "column": 46,
+        "nodeType": "Identifier",
+        "messageId": "unusedVar",
+        "endLine": 19,
+        "endColumn": 50,
+        "suggestions": [{ "messageId": "removeUnusedVar", "data": { "varName": "HOME" }, "fix": { "range": [1235, 1241], "text": "" }, "desc": "Remove unused variable \"HOME\"." }]
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/index.tsx:228:25\n  226 |           : <State message=\"Hold a mini-app and choose Use as template.\" />)}\n  227 |         {panel?.type === 'folder' && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>\n> 228 |           {inFolder.map((a) => <View key={a.id} style={{ width: '33.3%' }}>{appTile(a, () => close(() => run(a.id)))}</View>)}\n      |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render\n  229 |         </View>}\n  230 |         {panel?.type === 'app' && picked && <>\n  231 |           <MenuRow label=\"Icon and color\" icon=\"paintpalette\" onPress={() => setPanel({ type: 'icon', id: picked.id })} />",
+        "line": 228,
+        "column": 25,
+        "nodeType": null,
+        "endLine": 228,
+        "endColumn": 125
+      }
+    ],
+    "suppressedMessages": [],
+    "errorCount": 1,
+    "fatalErrorCount": 0,
+    "warningCount": 1,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "source": "import * as DocumentPicker from 'expo-document-picker';\nimport { File, Paths } from 'expo-file-system';\nimport { router, Stack, useFocusEffect } from 'expo-router';\nimport { useCallback, useEffect, useRef, useState } from 'react';\nimport { Alert, FlatList, Pressable, ScrollView, Share, Text, View } from 'react-native';\nimport { copyApp, fromTemplate, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';\nimport { loadFromFolder, saveToFolder } from '../src/folder';\nimport { inspect, rollback, updateApp, versionName } from '../src/install';\nimport { installPicked } from '../src/install-flow';\nimport { clearNotifications } from '../src/notify';\nimport { notifier } from '../src/system';\nimport { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';\nimport { readCapped } from '../src/read-capped';\nimport { load, remove, update, type Library } from '../src/store';\nimport { RELEASE } from '../src/testing';\nimport { pickImage } from '../src/pick-image';\nimport { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile } from '../src/launcher';\nimport { Action, color, Icon, size, space, State, useGrid } from '../src/ui';\nimport { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, LAYOUTS, members, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';\n\ntype Panel = { type: 'spaces' | 'add' | 'templates' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };\n\nexport default function Home() {\n  const [lib, setLib] = useState<Library>();\n  const [error, setError] = useState('');\n  const [query, setQuery] = useState('');\n  const [group, setGroup] = useState('');\n  const [panel, setPanel] = useState<Panel>();\n  const pending = useRef<() => void>(undefined);\n  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);\n  const ws = lib ? activeWorkspace(lib) : undefined;\n  const inside = lib && ws ? members(lib.apps, ws) : [];\n  const all = groups(inside);\n  const active = all.includes(group) ? group : '';\n  const layout = ws?.layout ?? 'list';\n  // Very large text falls back to the list.\n  const grid = useGrid(layout !== 'list');\n  const shown = ws ? arrange(visibleApps(inside, query, false, active), ws) : [];\n  const icons = grid;\n  const columns = !icons ? 1 : layout === 'compact' ? 5 : 4;\n  const side = layout === 'compact' ? 50 : 62;\n  const circle = ws?.shape === 'circle';\n  const wide = layout === 'dashboard' && icons ? ws?.wide ?? [] : [];\n  const lines = rows(tiles(shown, !query && !active), columns, wide);\n  const flush = () => { clearTimeout(closing.current); const job = pending.current; pending.current = undefined; job?.(); };\n  /** Closes the popup first: iOS cannot present over a closing modal. */\n  const close = (job?: () => void) => { pending.current = job; setPanel(undefined); clearTimeout(closing.current); if (job) closing.current = setTimeout(flush, 600); };\n  const fail = (e: unknown) => setError(String(e));\n  const refresh = useCallback(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, []);\n  useFocusEffect(refresh);\n  // Once per release: show what to test.\n  useEffect(() => {\n    let unseen = false;\n    update((l) => { unseen = l.seenTests !== RELEASE; return { ...l, seenTests: RELEASE }; })\n      .then(() => { if (unseen) router.push('/testing'); }, fail);\n  }, []);\n\n  /** A new app also joins the open workspace's collection. */\n  const join = (l: Library, id: string) => {\n    const w = activeWorkspace(l);\n    return w.apps ? saveWorkspace(l, { ...w, apps: [...w.apps, id] }) : l;\n  };\n  /** Changes the open workspace. */\n  const change = (patch: (w: Workspace) => Partial<Workspace>) =>\n    update((l) => { const w = activeWorkspace(l); return saveWorkspace(l, { ...w, ...patch(w) }); }).then(setLib, fail);\n  const open = (id: string) => update((l) => ({ ...l, active: id })).then((l) => { setLib(l); setGroup(''); }, fail);\n  const createWorkspace = () =>\n    Alert.prompt('New workspace', undefined, (name) => {\n      if (!name.trim()) return;\n      const id = newId();\n      update((l) => ({ ...saveWorkspace(l, { id, name: name.trim(), apps: [], layout: 'list' }), active: id }))\n        .then((l) => { setLib(l); router.push(`/workspace?id=${id}`); }, (e) => Alert.alert('Not created', e instanceof Error ? e.message : String(e)));\n    });\n  const importSpace = async () => {\n    const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];\n    if (!file) return;\n    const text = decodeText(file.name, await readCapped(new File(file.uri), FILE_MAX, 'Workspace file is too large'));\n    let missing: string[] = [];\n    setLib(await update((l) => { const r = importWorkspace(l, text, newId()); missing = r.missing; return r.lib; }));\n    setGroup('');\n    if (missing.length) Alert.alert('Some apps are not installed', missing.join(', '));\n  };\n  const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack> & { devMode?: boolean }) => {\n    const id = newId();\n    setLib(await update((l) => join({ ...l, apps: [...l.apps, { ...pack, id, storage: false }] }, id)));\n    router.push(`/edit/${id}`);\n  };\n  const importFile = async () => {\n    const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });\n    const file = picked.assets?.[0];\n    if (!file) return;\n    const bytes = await readCapped(new File(file.uri), ZIP_MAX, 'File is too large (limit 1 MB)');\n    const done = await installPicked(inspect(file.name, bytes), join);\n    if (!done) return;\n    setLib(done.library);\n    router.push(`/edit/${done.app.id}`);\n  };\n  const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));\n  const fromOne = (id: string) => {\n    const next = newId();\n    update((l) => join({ ...l, apps: fromTemplate(l.apps, id, next) }, next))\n      .then((l) => { setLib(l); router.push(`/edit/${next}`); }, fail);\n  };\n  const duplicate = (id: string) => {\n    const next = newId();\n    update((l) => join({ ...l, apps: copyApp(l.apps, id, next) }, next)).then(setLib, fail);\n  };\n  const confirmDelete = (app: MiniApp) =>\n    Alert.alert(`Uninstall ${app.name}?`, 'Its stored data is deleted too.', [\n      { text: 'Cancel', style: 'cancel' },\n      { text: 'Uninstall', style: 'destructive', onPress: () => remove(app.id).then(refresh, fail) },\n    ]);\n  const pin = (id: string) =>\n    update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? { ...a, pinned: !a.pinned } : a)) })).then(setLib, fail);\n  const replace = (id: string, next: (a: MiniApp) => MiniApp) =>\n    update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? next(a) : a)) })).then(setLib, fail);\n  const setActive = (app: MiniApp) => {\n    replace(app.id, (a) => ({ ...a, disabled: !a.disabled }));\n    if (!app.disabled) clearNotifications(notifier, app.id).catch(fail);\n  };\n  const exportZip = async (app: MiniApp) => {\n    const out = new File(Paths.cache, `${app.name.replace(/[^\\w .-]/g, '_') || 'app'}.zip`);\n    out.create({ overwrite: true });\n    out.write(zipApp({ ...app, packageId: app.packageId ?? app.id }));\n    await Share.share({ url: out.uri });\n  };\n  const toggle = (list: string[] = [], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);\n  const actions = (app: MiniApp) => {\n    const choices: [string, () => void][] = [\n      ['Edit', () => router.push(`/edit/${app.id}`)],\n      ['Duplicate', () => duplicate(app.id)],\n      ['Share code', () => { Share.share({ title: app.name, message: app.code }).catch(fail); }],\n      [app.pinned ? 'Unpin' : 'Pin', () => { pin(app.id); }],\n      ['Export .zip', () => { exportZip(app).catch((e) => Alert.alert('Export failed', String(e))); }],\n    ];\n    const failed = (e: unknown) => Alert.alert('Folder sync failed', e instanceof Error ? e.message : String(e));\n    choices.push(['Save to folder', () => { saveToFolder(app).catch(failed); }]);\n    choices.push(['Reload from folder', () => { loadFromFolder().then((pack) => replace(app.id, (a) => updateApp(a, pack))).catch(failed); }]);\n    if (layout === 'dashboard') choices.push([ws?.wide?.includes(app.id) ? 'Small tile' : 'Wide tile', () => { change((w) => ({ wide: toggle(w.wide, app.id) })); }]);\n    if (ws?.apps) choices.push(['Remove from workspace', () => { change((w) => ({ apps: w.apps!.filter((x) => x !== app.id) })); }]);\n    if (app.previous) choices.push([`Roll back to ${versionName(app.previous.version)}`, () => { replace(app.id, rollback); }]);\n    choices.push([app.template ? 'Remove from templates' : 'Use as template', () => { replace(app.id, (a) => ({ ...a, template: !a.template })); }]);\n    choices.push([app.disabled ? 'Activate' : 'Deactivate', () => setActive(app)]);\n    choices.push(['Uninstall', () => confirmDelete(app)]);\n    return choices;\n  };\n  const picked = panel && 'id' in panel ? lib?.apps.find((a) => a.id === panel.id) : undefined;\n  const folders = [...new Set((lib?.apps ?? []).flatMap((a) => (a.folder ? [a.folder] : [])))];\n  const moveTo = (id: string, folder?: string) => { replace(id, (a) => ({ ...a, folder })); close(); };\n  const newFolder = (id: string) => Alert.prompt('New folder', undefined, (name) => { if (name.trim()) moveTo(id, name.trim().slice(0, 30)); });\n  const tags = all.filter((g) => g.startsWith('#'));\n  const inFolder = panel?.type === 'folder' ? shown.filter((a) => a.folder === panel.name) : [];\n  const run = (id: string) => router.push(`/run/${id}`);\n  const appTile = (app: MiniApp, onPress: () => void, isWide = false) => (\n    <Tile key={app.id} label={app.name} hint=\"Runs the app\" hideName={ws!.hideNames} wide={isWide} onPress={onPress} onOptions={() => setPanel({ type: 'app', id: app.id })}>\n      <AppIcon app={app} side={side} circle={circle} />\n    </Tile>\n  );\n\n  return (\n    <>\n      <Stack.Screen options={{\n        title: '',\n        headerSearchBarOptions: {\n          placeholder: 'Search', autoCapitalize: 'none',\n          onChangeText: (e) => setQuery(e.nativeEvent.text), onCancelButtonPress: () => setQuery(''),\n        },\n        headerLeft: () => <Action title=\"Settings\" icon=\"gearshape\" onPress={() => router.push('/settings')} />,\n        headerRight: () => <Action title=\"Add\" icon=\"plus\" onPress={() => setPanel({ type: 'add' })} />,\n      }} />\n      <Backdrop value={ws?.background}>\n      <FlatList\n        contentContainerStyle={{ paddingHorizontal: space.m, paddingBottom: space.l, gap: space.s }}\n        keyboardDismissMode=\"on-drag\"\n        data={lines}\n        keyExtractor={(row) => `${columns}:${row[0]!.id}`}\n        contentInsetAdjustmentBehavior=\"automatic\"\n        ListHeaderComponent={lib ? <View style={{ gap: space.s }}>\n          {error ? <State error={error} retry={refresh} /> : null}\n          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>\n            <Pressable accessibilityRole=\"button\" accessibilityLabel={`Workspace ${ws!.name}`} accessibilityHint=\"Switches workspace\" onPress={() => setPanel({ type: 'spaces' })}\n              style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, flexShrink: 1 }}>\n              <Squircle icon={ws!.icon ?? 'house.fill'} tint={ws!.accent ?? 'blue'} side={34} circle={circle} />\n              <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 30, fontWeight: '700', color: color.text, flexShrink: 1 }}>{ws!.name}</Text>\n              <Icon name=\"chevron.down\" size={16} tint={color.dim} />\n            </Pressable>\n          </View>\n          {tags.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false}>\n            <Chips options={Object.fromEntries([['', 'All'], ...tags.map((t) => [t, t])])} value={active} onPick={setGroup} />\n          </ScrollView> : null}\n        </View> : error ? <State error={error} retry={refresh} /> : undefined}\n        ListEmptyComponent={error ? undefined : <State loading={!lib} icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined} message={lib ? (query ? 'No matches' : ws?.apps ? 'Tap + to add a mini-app, or pick apps in Workspace settings.' : 'No mini-apps. Tap + to add one.') : undefined} />}\n        renderItem={({ item: row }) => (!icons ? (\n          row[0]!.app ? <MenuList app={row[0]!.app} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />\n            : <MenuRow label={row[0]!.folder!} lead={<FolderIcon apps={row[0]!.apps} side={36} />} onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })} />\n        ) : (\n          <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>\n            {row.map((e) => e.app ? appTile(e.app, () => run(e.id), wide.includes(e.id)) : (\n              <Tile key={e.id} label={e.folder!} hint=\"Opens the folder\" hideName={ws!.hideNames} onPress={() => setPanel({ type: 'folder', name: e.folder! })}>\n                <FolderIcon apps={e.apps} side={side} />\n              </Tile>\n            ))}\n            {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => <View key={i} style={{ flex: 1 }} />)}\n          </View>\n        ))}\n      />\n      </Backdrop>\n      <Sheet open={!!panel} at={panel?.type === 'spaces' ? 'top' : panel?.type === 'folder' ? 'center' : 'bottom'}\n        title={panel?.type === 'folder' ? panel.name : panel?.type === 'add' ? 'Add' : panel?.type === 'templates' ? 'Templates' : panel?.type === 'move' ? 'Move to folder' : picked?.name}\n        onClose={() => close()} onDismiss={flush}>\n        {panel?.type === 'spaces' && lib && <>\n          {workspaces(lib).map((w) => <MenuRow key={w.id} label={w.name} checked={w.id === ws!.id} lead={<Squircle icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} side={32} />} onPress={() => { open(w.id); close(); }} />)}\n          <Chips options={LAYOUTS} value={layout} onPick={(next) => { change(() => ({ layout: next })); }} />\n          <MenuRow label=\"Customize\" icon=\"paintbrush\" onPress={() => close(() => router.push(`/workspace?id=${ws!.id}`))} />\n          <MenuRow label=\"New workspace\" icon=\"plus\" onPress={() => close(createWorkspace)} />\n          <MenuRow label=\"Import workspace\" icon=\"square.and.arrow.down\" onPress={() => close(() => { importSpace().catch(importFailed); })} />\n        </>}\n        {panel?.type === 'add' && <>\n          <MenuRow label=\"New script\" icon=\"curlybraces\" onPress={() => close(() => { add({ name: 'Untitled', code: \"console.log('Hello');\", devMode: true }).catch(fail); })} />\n          <MenuRow label=\"From template\" icon=\"square.on.square\" onPress={() => setPanel({ type: 'templates' })} />\n          <MenuRow label=\"Import file\" icon=\"square.and.arrow.down\" onPress={() => close(() => { importFile().catch(importFailed); })} />\n          <MenuRow label=\"WASM test\" icon=\"cpu\" onPress={() => close(() => { add({ name: 'WASM test', code: WASM_SAMPLE, devMode: true }).catch(fail); })} />\n        </>}\n        {panel?.type === 'templates' && (lib?.apps.some((a) => a.template)\n          ? lib.apps.filter((a) => a.template).map((a) => <MenuRow key={a.id} label={a.name} lead={<AppIcon app={a} side={32} />} onPress={() => close(() => fromOne(a.id))} />)\n          : <State message=\"Hold a mini-app and choose Use as template.\" />)}\n        {panel?.type === 'folder' && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>\n          {inFolder.map((a) => <View key={a.id} style={{ width: '33.3%' }}>{appTile(a, () => close(() => run(a.id)))}</View>)}\n        </View>}\n        {panel?.type === 'app' && picked && <>\n          <MenuRow label=\"Icon and color\" icon=\"paintpalette\" onPress={() => setPanel({ type: 'icon', id: picked.id })} />\n          <MenuRow label=\"Move to folder\" icon=\"folder\" onPress={() => setPanel({ type: 'move', id: picked.id })} />\n          {actions(picked).map(([name, job]) => <MenuRow key={name} label={name} danger={name === 'Uninstall'} onPress={() => close(job)} />)}\n        </>}\n        {panel?.type === 'icon' && picked && <>\n          <View style={{ alignItems: 'center' }}><AppIcon app={picked} side={72} circle={circle} /></View>\n          <IconPicker icon={picked.icon ?? 'curlybraces'} tint={appTint(picked)} onPick={(patch) => { replace(picked.id, (a) => ({ ...a, ...patch })); }}\n            onPhoto={() => close(() => { pickImage(180, true).then((icon) => { if (icon) replace(picked.id, (a) => ({ ...a, icon })); }, fail); })} />\n        </>}\n        {panel?.type === 'move' && picked && <>\n          <MenuRow label=\"No folder\" checked={!picked.folder} onPress={() => moveTo(picked.id)} />\n          {folders.map((f) => <MenuRow key={f} label={f} icon=\"folder\" checked={picked.folder === f} onPress={() => moveTo(picked.id, f)} />)}\n          <MenuRow label=\"New folder\" icon=\"folder.badge.plus\" onPress={() => close(() => newFolder(picked.id))} />\n        </>}\n      </Sheet>\n    </>\n  );\n}\n\nfunction MenuList({ app, onPress, onOptions }: { app: MiniApp; onPress: () => void; onOptions: () => void }) {\n  return (\n    <Pressable accessibilityRole=\"button\" accessibilityLabel={[app.name, app.pinned && 'pinned', app.disabled && 'deactivated'].filter(Boolean).join(', ')}\n      accessibilityActions={[{ name: 'options', label: 'Options' }]} onAccessibilityAction={onOptions} onPress={onPress} onLongPress={onOptions}\n      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: size.row, opacity: pressed ? 0.5 : 1 })}>\n      <AppIcon app={app} side={36} />\n      <Text style={{ flex: 1, fontSize: 17, color: color.text }}>{app.name}</Text>\n      {app.pinned ? <Icon name=\"pin.fill\" size={14} tint={color.dim} /> : null}\n    </Pressable>\n  );\n}\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/app/permissions.tsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/app/reference.tsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/app/run/[id].tsx",
+    "messages": [
+      {
+        "ruleId": "react-hooks/purity",
+        "severity": 2,
+        "message": "Error: Cannot call impure function during render\n\n`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).\n\n/home/bool/dexxx/adhdmaxx/app/run/[id].tsx:94:84\n  92 |   const log = (text: string, level: Level = 'log', at?: Place) => setLogs((l) => [...l.slice(-99), { level, text, at }]);\n  93 |   const openError = ({ file, line }: Place) => {\n> 94 |     const target = `line=${line ?? ''}&file=${encodeURIComponent(file ?? '')}&at=${Date.now()}`;\n     |                                                                                    ^^^^^^^^^^ Cannot call impure function\n  95 |     if (from === 'edit') router.dismissTo(`/edit/${id}?${target}`);\n  96 |     else router.push(`/edit/${id}?from=run&${target}`);\n  97 |   };",
+        "line": 94,
+        "column": 84,
+        "nodeType": null,
+        "endLine": 94,
+        "endColumn": 94
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/run/[id].tsx:115:3\n  113 |   const dev = !!app?.devMode || from === 'edit';\n  114 |   const statusRef = useRef(status), devRef = useRef(dev);\n> 115 |   statusRef.current = status; devRef.current = dev;\n      |   ^^^^^^^^^^^^^^^^^ Cannot update ref during render\n  116 |   const [built, setBuilt] = useState<{ html?: string; error?: string }>();\n  117 |   useEffect(() => {\n  118 |     setBuilt(undefined);",
+        "line": 115,
+        "column": 3,
+        "nodeType": null,
+        "endLine": 115,
+        "endColumn": 20
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/run/[id].tsx:115:31\n  113 |   const dev = !!app?.devMode || from === 'edit';\n  114 |   const statusRef = useRef(status), devRef = useRef(dev);\n> 115 |   statusRef.current = status; devRef.current = dev;\n      |                               ^^^^^^^^^^^^^^ Cannot update ref during render\n  116 |   const [built, setBuilt] = useState<{ html?: string; error?: string }>();\n  117 |   useEffect(() => {\n  118 |     setBuilt(undefined);",
+        "line": 115,
+        "column": 31,
+        "nodeType": null,
+        "endLine": 115,
+        "endColumn": 45
+      },
+      {
+        "ruleId": "react-hooks/set-state-in-effect",
+        "severity": 2,
+        "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n/home/bool/dexxx/adhdmaxx/app/run/[id].tsx:118:5\n  116 |   const [built, setBuilt] = useState<{ html?: string; error?: string }>();\n  117 |   useEffect(() => {\n> 118 |     setBuilt(undefined);\n      |     ^^^^^^^^ Avoid calling setState() directly within an effect\n  119 |     if (!app) return;\n  120 |     let left = false;\n  121 |     (async () => {",
+        "line": 118,
+        "column": 5,
+        "nodeType": null,
+        "endLine": 118,
+        "endColumn": 13
+      },
+      {
+        "ruleId": "react-hooks/set-state-in-effect",
+        "severity": 2,
+        "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n/home/bool/dexxx/adhdmaxx/app/run/[id].tsx:128:41\n  126 |     return () => { left = true; };\n  127 |   }, [app]);\n> 128 |   useEffect(() => { if (built?.error) { setStatus('Failed'); log(built.error, 'error', compilePlace(built.error)); } }, [built, run]);\n      |                                         ^^^^^^^^^ Avoid calling setState() directly within an effect\n  129 |   useFocusEffect(useCallback(() => {\n  130 |     let left = false;\n  131 |     setRevealed(false);",
+        "line": 128,
+        "column": 41,
+        "nodeType": null,
+        "endLine": 128,
+        "endColumn": 50
+      },
+      {
+        "ruleId": "react-hooks/exhaustive-deps",
+        "severity": 1,
+        "message": "React Hook useCallback has a missing dependency: 'restart'. Either include it or remove the dependency array.",
+        "line": 135,
+        "column": 6,
+        "nodeType": "ArrayExpression",
+        "endLine": 135,
+        "endColumn": 10,
+        "suggestions": [{ "desc": "Update the dependencies array to be: [id, restart]", "fix": { "range": [8168, 8172], "text": "[id, restart]" } }]
+      },
+      {
+        "ruleId": "react-hooks/exhaustive-deps",
+        "severity": 1,
+        "message": "React Hook useEffect has missing dependencies: 'restart' and 'stop'. Either include them or remove the dependency array.",
+        "line": 147,
+        "column": 6,
+        "nodeType": "ArrayExpression",
+        "endLine": 147,
+        "endColumn": 8,
+        "suggestions": [{ "desc": "Update the dependencies array to be: [restart, stop]", "fix": { "range": [8761, 8763], "text": "[restart, stop]" } }]
+      },
+      {
+        "ruleId": "react-hooks/exhaustive-deps",
+        "severity": 1,
+        "message": "React Hook useEffect has a missing dependency: 'stop'. Either include it or remove the dependency array.",
+        "line": 153,
+        "column": 6,
+        "nodeType": "ArrayExpression",
+        "endLine": 153,
+        "endColumn": 24,
+        "suggestions": [{ "desc": "Update the dependencies array to be: [status, run, app, stop]", "fix": { "range": [9098, 9116], "text": "[status, run, app, stop]" } }]
+      },
+      {
+        "ruleId": "react-hooks/exhaustive-deps",
+        "severity": 1,
+        "message": "React Hook useEffect has a missing dependency: 'stop'. Either include it or remove the dependency array.",
+        "line": 162,
+        "column": 6,
+        "nodeType": "ArrayExpression",
+        "endLine": 162,
+        "endColumn": 46,
+        "suggestions": [
+          { "desc": "Update the dependencies array to be: [status, run, app, built?.html, waiting, stop]", "fix": { "range": [9700, 9740], "text": "[status, run, app, built?.html, waiting, stop]" } }
+        ]
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/run/[id].tsx:243:16\n  241 |\n  242 |   return (\n> 243 |     <View ref={keyboard.ref} onTouchStart={touch} onTouchMove={touch} onTouchEnd={lift} onTouchCancel={lift}\n      |                ^^^^^^^^^^^^ Cannot access ref value during render\n  244 |       style={{ flex: 1, backgroundColor: color.bg, paddingBottom: keyboard.inset, paddingTop: chrome.header ? 0 : top }}>\n  245 |       <Stack.Screen options={{ headerShown: chrome.header, title: (status !== 'Stopped' && nav.title) || app?.name || '', headerTransparent: false,\n  246 |         // While a mini-app screen is pushed, back and swipe belong to it, not to the app list.",
+        "line": 243,
+        "column": 16,
+        "nodeType": null,
+        "endLine": 243,
+        "endColumn": 28
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/run/[id].tsx:244:14\n  242 |   return (\n  243 |     <View ref={keyboard.ref} onTouchStart={touch} onTouchMove={touch} onTouchEnd={lift} onTouchCancel={lift}\n> 244 |       style={{ flex: 1, backgroundColor: color.bg, paddingBottom: keyboard.inset, paddingTop: chrome.header ? 0 : top }}>\n      |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render\n  245 |       <Stack.Screen options={{ headerShown: chrome.header, title: (status !== 'Stopped' && nav.title) || app?.name || '', headerTransparent: false,\n  246 |         // While a mini-app screen is pushed, back and swipe belong to it, not to the app list.\n  247 |         gestureEnabled: !nested, headerBackVisible: !nested && (chrome.tools || !!app?.topBar),",
+        "line": 244,
+        "column": 14,
+        "nodeType": null,
+        "endLine": 244,
+        "endColumn": 120
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/run/[id].tsx:244:67\n  242 |   return (\n  243 |     <View ref={keyboard.ref} onTouchStart={touch} onTouchMove={touch} onTouchEnd={lift} onTouchCancel={lift}\n> 244 |       style={{ flex: 1, backgroundColor: color.bg, paddingBottom: keyboard.inset, paddingTop: chrome.header ? 0 : top }}>\n      |                                                                   ^^^^^^^^^^^^^^ Cannot access ref value during render\n  245 |       <Stack.Screen options={{ headerShown: chrome.header, title: (status !== 'Stopped' && nav.title) || app?.name || '', headerTransparent: false,\n  246 |         // While a mini-app screen is pushed, back and swipe belong to it, not to the app list.\n  247 |         gestureEnabled: !nested, headerBackVisible: !nested && (chrome.tools || !!app?.topBar),",
+        "line": 244,
+        "column": 67,
+        "nodeType": null,
+        "endLine": 244,
+        "endColumn": 81
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/app/run/[id].tsx:276:8\n  274 |         </View>\n  275 |       )}\n> 276 |       {keyboard.inset === 0 && (broken || (dev && logs.length > 0)) && <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }}\n      |        ^^^^^^^^^^^^^^ Cannot access ref value during render\n  277 |         contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}>\n  278 |         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch }}>\n  279 |           <Icon size={16} tint={status === 'Failed' ? color.danger : color.dim}",
+        "line": 276,
+        "column": 8,
+        "nodeType": null,
+        "endLine": 276,
+        "endColumn": 22
+      }
+    ],
+    "suppressedMessages": [],
+    "errorCount": 9,
+    "fatalErrorCount": 0,
+    "warningCount": 4,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "source": "import * as Clipboard from 'expo-clipboard';\nimport Constants from 'expo-constants';\nimport * as Haptics from 'expo-haptics';\nimport { ImageManipulator, SaveFormat } from 'expo-image-manipulator';\nimport * as ImagePicker from 'expo-image-picker';\nimport { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';\nimport { useCallback, useEffect, useRef, useState } from 'react';\nimport { ActionSheetIOS, Alert, Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';\nimport { useSafeAreaInsets } from 'react-native-safe-area-context';\nimport { WebView } from 'react-native-webview';\nimport { compilePlace, filterLogs, type Entry, type Filter, type Place } from '../../src/logs';\nimport { collect } from '../../src/npm';\nimport { packageSource , fsCall, getData, load, secrets, setData, update } from '../../src/store';\nimport { compile } from '../../src/compile';\nimport { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';\nimport { deviceCall, type Native } from '../../src/device';\nimport { createEvents } from '../../src/events';\nimport { useKeyboardInset } from '../../src/keyboard';\nimport { isRevealTap, runChrome, trackTap, type Tap } from '../../src/layout';\nimport { Boundary, Rendered, Screens, Scroll, useScreens } from '../../src/render';\nimport { outline, warnings } from '../../src/ui-diagnostics';\nimport { parseUi, type UiNode } from '../../src/ui-schema';\nimport { launcherCall } from '../../src/launcher-sdk';\nimport { netFetch } from '../../src/net';\nimport { notifyCall } from '../../src/notify';\nimport { currentLocation, notifier, sources } from '../../src/system';\nimport { Action, color, font, Icon, size, space, State } from '../../src/ui';\n\nconst native: Native = {\n  location: currentLocation,\n  readClipboard: () => Clipboard.getStringAsync(),\n  writeClipboard: (text) => Clipboard.setStringAsync(text),\n  share: async (message) => (await Share.share({ message })).action === Share.sharedAction,\n  info: () => {\n    const { width, height, fontScale } = Dimensions.get('window');\n    return {\n      os: Platform.OS, version: String(Platform.Version), width, height, fontScale,\n      theme: Appearance.getColorScheme() === 'dark' ? 'dark' : 'light',\n      locale: Intl.DateTimeFormat().resolvedOptions().locale,\n      app: Constants.expoConfig?.version ?? '',\n    };\n  },\n  haptic: (type) => {\n    if (type === 'selection') return Haptics.selectionAsync();\n    if (type === 'success' || type === 'warning' || type === 'error') {\n      const kind = { success: Haptics.NotificationFeedbackType.Success, warning: Haptics.NotificationFeedbackType.Warning, error: Haptics.NotificationFeedbackType.Error };\n      return Haptics.notificationAsync(kind[type]);\n    }\n    const style = { light: Haptics.ImpactFeedbackStyle.Light, medium: Haptics.ImpactFeedbackStyle.Medium, heavy: Haptics.ImpactFeedbackStyle.Heavy };\n    return Haptics.impactAsync(style[type]);\n  },\n  photo: async (source) => {\n    if (source === 'take' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {\n      throw new Error('Camera access is off. Allow it for Expo Go in iOS Settings.');\n    }\n    const picked = await (source === 'take' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'] });\n    const asset = picked.assets?.[0];\n    if (picked.canceled || !asset) return null;\n    const context = ImageManipulator.manipulate(asset.uri);\n    if (Math.max(asset.width, asset.height) > 1024) context.resize(asset.width >= asset.height ? { width: 1024 } : { height: 1024 });\n    const out = await (await context.renderAsync()).saveAsync({ base64: true, compress: 0.6, format: SaveFormat.JPEG });\n    return { uri: `data:image/jpeg;base64,${out.base64}`, width: out.width, height: out.height };\n  },\n};\n\nexport default function Run() {\n  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();\n  const { top, bottom } = useSafeAreaInsets();\n  const [revealed, setRevealed] = useState(false);\n  const tap = useRef<Tap | null>(null);\n  const paused = useRef(false);\n  const { height } = useWindowDimensions();\n  const web = useRef<WebView<object>>(null);\n  const keyboard = useKeyboardInset();\n  const [ui, setUi] = useState<UiNode | null>(null);\n  const [app, setApp] = useState<MiniApp | null>();\n  const [off, setOff] = useState(false);\n  const [loadError, setLoadError] = useState('');\n  const [run, setRun] = useState(0);\n  const allow = useRef(limiter());\n  const current = useRef(0);\n  const beat = useRef(0);\n  const busy = useRef(0);\n  const [waiting, setWaiting] = useState(0);\n  const requests = useRef(new Set<AbortController>());\n  const events = useRef<ReturnType<typeof createEvents>>(null);\n  const cancel = () => { events.current?.clear(); events.current = null; requests.current.forEach((c) => c.abort()); requests.current.clear(); };\n  const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');\n  const [logs, setLogs] = useState<Entry[]>([]);\n  const [filter, setFilter] = useState<Filter>('all');\n  const [query, setQuery] = useState('');\n  const log = (text: string, level: Level = 'log', at?: Place) => setLogs((l) => [...l.slice(-99), { level, text, at }]);\n  const openError = ({ file, line }: Place) => {\n    const target = `line=${line ?? ''}&file=${encodeURIComponent(file ?? '')}&at=${Date.now()}`;\n    if (from === 'edit') router.dismissTo(`/edit/${id}?${target}`);\n    else router.push(`/edit/${id}?from=run&${target}`);\n  };\n  const chooseFilter = () =>\n    ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'All messages', 'Warnings and errors', 'Errors only', 'Search text'], cancelButtonIndex: 0 }, (i) => {\n      if (i >= 1 && i <= 3) { setFilter((['all', 'warn', 'error'] as const)[i - 1]!); setQuery(''); }\n      if (i === 4) Alert.prompt('Search console', undefined, setQuery, 'plain-text', query);\n    });\n  const shown = filterLogs(logs, filter, query);\n\n  const press = (handler: string, value?: string | number | boolean) =>\n    web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)},${JSON.stringify(value)});true;`);\n  const nav = useScreens(ui, press);\n  const nested = status !== 'Stopped' && nav.canBack;\n  const warned = useRef(new Set<string>());\n  const restart = () => { warned.current.clear(); cancel(); busy.current = 0; setWaiting(0); setUi(null); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };\n  const stop = (reason?: string) => { cancel(); current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };\n  // Running from the editor counts as development.\n  const dev = !!app?.devMode || from === 'edit';\n  const statusRef = useRef(status), devRef = useRef(dev);\n  statusRef.current = status; devRef.current = dev;\n  const [built, setBuilt] = useState<{ html?: string; error?: string }>();\n  useEffect(() => {\n    setBuilt(undefined);\n    if (!app) return;\n    let left = false;\n    (async () => {\n      const out = compile(app.code, app.files, app.ts);\n      const packages = await collect(out.code, out.files, packageSource);\n      if (!left) setBuilt({ html: guestHtml(out.code, out.files, packages) });\n    })().catch((e) => { if (!left) setBuilt({ error: e instanceof Error ? e.message : String(e) }); });\n    return () => { left = true; };\n  }, [app]);\n  useEffect(() => { if (built?.error) { setStatus('Failed'); log(built.error, 'error', compilePlace(built.error)); } }, [built, run]);\n  useFocusEffect(useCallback(() => {\n    let left = false;\n    setRevealed(false);\n    load().then((l) => { if (!left) { const found = l.apps.find((a) => a.id === id); setLoadError(''); setOff(!!found?.disabled); setApp(found && !found.disabled ? found : null); restart(); } }, (e) => { if (!left) { setLoadError(String(e)); setApp(null); } });\n    // Leaving the screen ends the guest: unmounting the WebView drops its timers and requests.\n    return () => { left = true; cancel(); current.current += 1; setApp(undefined); };\n  }, [id]));\n  useEffect(() => {\n    const sub = AppState.addEventListener('change', (s) => {\n      if (s === 'background') {\n        // A failed or stopped run keeps its status; only its native work is released.\n        if (statusRef.current === 'Running' || statusRef.current === 'Done') { paused.current = true; stop('Stopped in background'); }\n        else cancel();\n      }\n      // As its own app, it simply starts again when you come back.\n      else if (s === 'active' && paused.current && !devRef.current) { paused.current = false; restart(); }\n    });\n    return () => sub.remove();\n  }, []);\n  // Once the guest has pinged, 5 s of silence means its thread is stuck.\n  useEffect(() => {\n    if (status === 'Stopped' || !app) return;\n    const t = setInterval(() => { if (!busy.current && beat.current && Date.now() - beat.current > 5000) stop('Stopped: app not responding'); }, 1000);\n    return () => clearInterval(t);\n  }, [status, run, app]);\n  const startup = useRef({ run: -1, spent: 0 });\n  useEffect(() => {\n    // Counts only while the guest is loaded and no host call is open: the share sheet and paste prompt wait for the user.\n    if (status !== 'Running' || !app || !built?.html || waiting) return;\n    if (startup.current.run !== run) startup.current = { run, spent: 0 };\n    const clock = startup.current, since = Date.now();\n    const t = setTimeout(() => stop('Stopped: startup took over 10 s'), Math.max(0, 10_000 - clock.spent));\n    return () => { clearTimeout(t); clock.spent += Date.now() - since; };\n  }, [status, run, app, built?.html, waiting]);\n\n  const onMessage = async (raw: string) => {\n    if (status === 'Stopped' || run !== current.current) return;\n    if (!allow.current(Date.now())) return stop('Too many messages');\n    const m = parseEvent(raw);\n    if (!m || !app) return;\n    if (m.method === 'log') return log(m.text, m.level);\n    if (m.method === 'ping') { beat.current = Date.now(); return; }\n    if (m.method === 'done') {\n      if (m.result !== undefined) log(`Result: ${m.result}`);\n      return setStatus((s) => (s === 'Running' ? 'Done' : s));\n    }\n    if (m.method === 'error') {\n      setStatus('Failed'); const at = m.file ? `${m.file}${m.line ? `:${m.line}` : ''}: ` : m.line ? `Line ${m.line}: ` : '';\n      return log(`${at}${m.name && m.name !== 'Error' ? `${m.name}: ` : ''}${m.text}`, 'error', m.file || m.line ? { file: m.file, line: m.line } : undefined);\n    }\n    const target = web.current;\n    const reply = (ok: boolean, v: unknown) =>\n      run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)});true;`);\n    const refused = denied(app, m.method, m.key);\n    if (refused) return reply(false, refused);\n    busy.current += 1;\n    setWaiting((n) => n + 1);\n    try {\n      if (m.method === 'storage.get') reply(true, await getData(app.id, m.key));\n      else if (m.method === 'ui.render') {\n        if (run === current.current) {\n          const tree = parseUi(m.value);\n          setUi(tree);\n          for (const w of warnings(tree)) if (!warned.current.has(w)) { warned.current.add(w); log(w, 'warn'); }\n        }\n        reply(true, null);\n      }\n      else if (m.method === 'storage.set') { await setData(app.id, m.key, m.value); reply(true, null); }\n      else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));\n      else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));\n      else if (m.method === 'net.fetch') {\n        const abort = new AbortController();\n        requests.current.add(abort);\n        try { reply(true, await netFetch(m.key, m.value, app.hosts ?? [], fetch, abort)); }\n        finally { requests.current.delete(abort); }\n      }\n      else if (m.method.startsWith('launcher.')) {\n        let result: unknown = null;\n        await update((l) => { const r = launcherCall(l, m.method, m.key, m.value); result = r.result; return r.lib; });\n        reply(true, result);\n      }\n      else if (m.method.startsWith('notify.')) reply(true, await notifyCall(notifier, app.id, m.method, m.key, m.value));\n      else if (m.method.startsWith('events.')) {\n        events.current ??= createEvents(sources(app.id), (name, data) => {\n          if (run === current.current) web.current?.injectJavaScript(`window.__emit(${JSON.stringify(name)},${JSON.stringify(data)});true;`);\n        });\n        reply(true, m.method === 'events.on' ? await events.current.on(m.key) : events.current.off(m.key));\n      }\n      else reply(true, await deviceCall(native, m.method, m.key, m.value));\n    } catch (e) { reply(false, e instanceof Error ? e.message : String(e)); }\n    finally {\n      if (run === current.current) {\n        busy.current -= 1;\n        if (beat.current) beat.current = Date.now();\n        setWaiting((n) => n - 1);\n      }\n    }\n  };\n\n  const broken = status === 'Failed' || status === 'Stopped';\n  const chrome = app === undefined ? { header: false, tools: false, exit: false }\n    : runChrome({ dev: dev || app === null, topBar: app?.topBar, revealed, broken, navigation: ui?.type === 'navigation' && status !== 'Stopped' });\n  // Native touches arrive even while the guest is frozen.\n  const touch = (e: GestureResponderEvent) => { tap.current = trackTap(tap.current, e.nativeEvent); };\n  const lift = (e: GestureResponderEvent) => {\n    if (e.nativeEvent.touches.length) return;\n    if (!dev && isRevealTap(tap.current, e.nativeEvent.timestamp)) setRevealed((v) => !v);\n    tap.current = null;\n  };\n  const stopOrRestart = broken\n    ? <Action title=\"Restart\" icon=\"arrow.clockwise\" onPress={restart} />\n    : <Action title=\"Stop\" icon=\"stop.fill\" danger onPress={() => stop()} />;\n\n  return (\n    <View ref={keyboard.ref} onTouchStart={touch} onTouchMove={touch} onTouchEnd={lift} onTouchCancel={lift}\n      style={{ flex: 1, backgroundColor: color.bg, paddingBottom: keyboard.inset, paddingTop: chrome.header ? 0 : top }}>\n      <Stack.Screen options={{ headerShown: chrome.header, title: (status !== 'Stopped' && nav.title) || app?.name || '', headerTransparent: false,\n        // While a mini-app screen is pushed, back and swipe belong to it, not to the app list.\n        gestureEnabled: !nested, headerBackVisible: !nested && (chrome.tools || !!app?.topBar),\n        headerLeft: nested ? () => <View style={{ flexDirection: 'row' }}>\n          {chrome.exit ? <Action title=\"Exit app\" icon=\"xmark\" onPress={() => router.back()} /> : null}\n          <Action title=\"Back\" icon=\"chevron.left\" onPress={nav.back} />\n        </View> : chrome.exit && !app?.topBar ? () => <Action title=\"Exit app\" icon=\"xmark\" onPress={() => router.back()} /> : undefined,\n        headerRight: chrome.tools ? () => <View style={{ flexDirection: 'row' }}>\n          {ui && status !== 'Stopped' ? <Action title=\"Inspect UI\" icon=\"list.bullet.indent\" onPress={() => log(outline(ui))} /> : null}\n          {app ? <Action title=\"Edit app\" icon=\"gearshape\" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}\n          {stopOrRestart}\n        </View> : chrome.exit ? () => stopOrRestart : undefined }} />\n      {app === null && <State message={loadError || (off ? 'Deactivated. Hold it in the launcher and choose Activate.' : 'Mini-app not found')} />}\n      {built?.html && status !== 'Stopped' && (\n        <View style={{ flex: 1 }}>\n          {/* Stays mounted under a native screen: it is what runs the guest. */}\n          <View style={{ flex: 1 }} accessibilityElementsHidden={!!ui}>\n            <WebView<object> key={run} ref={web} source={{ html: built.html }}\n              originWhitelist={['*']} onShouldStartLoadWithRequest={(r) => r.url === 'about:blank'}\n              incognito setSupportMultipleWindows={false} javaScriptCanOpenWindowsAutomatically={false}\n              sharedCookiesEnabled={false} allowFileAccess={false} mediaCapturePermissionGrantType=\"deny\" allowsLinkPreview={false}\n              hideKeyboardAccessoryView\n              onMessage={(e) => onMessage(e.nativeEvent.data)}\n              onContentProcessDidTerminate={() => stop('Guest process ended')}\n              style={{ flex: 1, backgroundColor: 'transparent' }} />\n          </View>\n          {ui?.type === 'navigation' ? <Screens nav={nav} press={press} bottom={broken || (dev && logs.length) ? 0 : bottom} onError={(m) => log(m, 'error')} /> : ui ? (\n            <Scroll overlay bottom={broken || (dev && logs.length) ? 0 : bottom}><Boundary node={ui} onError={(m) => log(m, 'error')}><Rendered node={ui} press={press} /></Boundary></Scroll>\n          ) : null}\n        </View>\n      )}\n      {keyboard.inset === 0 && (broken || (dev && logs.length > 0)) && <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }}\n        contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}>\n        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch }}>\n          <Icon size={16} tint={status === 'Failed' ? color.danger : color.dim}\n            name={status === 'Done' ? 'checkmark.circle' : status === 'Failed' ? 'exclamationmark.triangle' : status === 'Stopped' ? 'stop.circle' : 'circle.dotted'} />\n          <Text accessibilityLiveRegion=\"polite\" style={{ flex: 1, color: status === 'Failed' ? color.danger : color.dim }}>{status}</Text>\n          {logs.length > 0 && <>\n            <Action title={filter === 'all' && !query ? 'Filter' : 'Filtered'} onPress={chooseFilter} />\n            <Action title=\"Copy console\" icon=\"doc.on.doc\" onPress={() => Clipboard.setStringAsync(shown.map((e) => e.text).join('\\n')).catch((e) => log(String(e), 'error'))} />\n            <Action title=\"Clear console\" icon=\"trash\" onPress={() => setLogs([])} />\n          </>}\n        </View>\n        {shown.map((e, i) => {\n          const line = <Text selectable={!e.at} style={[font.log, { color: e.level === 'error' ? color.danger : e.level === 'warn' ? color.warn : color.text, textDecorationLine: e.at ? 'underline' : 'none' }]}>{e.text}</Text>;\n          return e.at\n            ? <Pressable key={i} accessibilityRole=\"link\" accessibilityHint=\"Opens the editor at this line\" hitSlop={space.xs} onPress={() => openError(e.at!)}>{line}</Pressable>\n            : <View key={i}>{line}</View>;\n        })}\n      </ScrollView>}\n    </View>\n  );\n}\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/app/settings.tsx",
+    "messages": [
+      {
+        "ruleId": "@typescript-eslint/no-unused-vars",
+        "severity": 1,
+        "message": "'Stack' is defined but never used.",
+        "line": 2,
+        "column": 18,
+        "nodeType": "Identifier",
+        "messageId": "unusedVar",
+        "endLine": 2,
+        "endColumn": 23,
+        "suggestions": [{ "messageId": "removeUnusedVar", "data": { "varName": "Stack" }, "fix": { "range": [55, 62], "text": "" }, "desc": "Remove unused variable \"Stack\"." }]
+      }
+    ],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 1,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "source": "import Constants from 'expo-constants';\nimport { router, Stack } from 'expo-router';\nimport { useEffect, useState } from 'react';\nimport { ActionSheetIOS, Pressable, ScrollView, Switch } from 'react-native';\nimport { API_VERSION } from '../src/core';\nimport { editorPrefs, FONT_SIZES, INDENTS, type EditorPrefs } from '../src/editor';\nimport { load, update } from '../src/store';\nimport { CHECKS } from '../src/testing';\nimport { applyTheme, Row, Section, space, State } from '../src/ui';\n\nexport default function Settings() {\n  const [prefs, setPrefs] = useState<EditorPrefs>();\n  const [theme, setTheme] = useState<'light' | 'dark'>();\n  const [error, setError] = useState('');\n  const fail = (e: unknown) => setError(String(e));\n  useEffect(() => { load().then((l) => { setPrefs(editorPrefs(l.editor)); setTheme(l.theme); }, fail); }, []);\n  const edit = (patch: Partial<EditorPrefs>) => {\n    const next = { ...prefs!, ...patch };\n    setPrefs(next);\n    update((l) => ({ ...l, editor: next })).catch(fail);\n  };\n  const pick = <K extends string>(title: string, options: [K, string][], choose: (key: K) => void) =>\n    ActionSheetIOS.showActionSheetWithOptions({ title, options: ['Cancel', ...options.map(([, name]) => name)], cancelButtonIndex: 0 }, (i) => { if (i) choose(options[i - 1]![0]); });\n  const sizes = (Object.keys(FONT_SIZES) as EditorPrefs['size'][]).map((k) => [k, k[0]!.toUpperCase() + k.slice(1)] as [EditorPrefs['size'], string]);\n  const pickTheme = () =>\n    ActionSheetIOS.showActionSheetWithOptions({ title: 'Appearance', options: ['Cancel', 'System', 'Light', 'Dark'], cancelButtonIndex: 0 }, (i) => {\n      if (!i) return;\n      const next = ([undefined, 'light', 'dark'] as const)[i - 1];\n      setTheme(next);\n      applyTheme(next);\n      update((l) => ({ ...l, theme: next })).catch(fail);\n    });\n  const themeName = theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System';\n\n  return (\n    <ScrollView contentInsetAdjustmentBehavior=\"automatic\" contentContainerStyle={{ padding: space.m, gap: space.l }}>\n      {error ? <State error={error} /> : null}\n      {!prefs ? (error ? null : <State loading />) : <>\n        <Section title=\"Appearance\">\n          <Pressable accessibilityRole=\"button\" accessibilityLabel={`Theme, ${themeName}`} onPress={pickTheme}>\n            <Row label=\"Theme\" value={themeName} />\n          </Pressable>\n        </Section>\n        <Section title=\"Editor\">\n          <Pressable accessibilityRole=\"button\" onPress={() => pick('Text size', sizes, (size) => edit({ size }))}>\n            <Row label=\"Text size\" value={sizes.find(([k]) => k === prefs.size)![1]} />\n          </Pressable>\n          <Pressable accessibilityRole=\"button\" onPress={() => pick('Indent', Object.entries(INDENTS) as [EditorPrefs['indent'], string][], (indent) => edit({ indent }))}>\n            <Row label=\"Indent\" value={INDENTS[prefs.indent]} />\n          </Pressable>\n          <Row label=\"Line numbers\"><Switch accessibilityLabel=\"Line numbers\" value={prefs.lineNumbers} onValueChange={(lineNumbers) => edit({ lineNumbers })} /></Row>\n          <Row label=\"Auto indent\"><Switch accessibilityLabel=\"Auto indent\" value={prefs.autoIndent} onValueChange={(autoIndent) => edit({ autoIndent })} /></Row>\n        </Section>\n      </>}\n      <Section title=\"Privacy\">\n        <Pressable accessibilityRole=\"button\" onPress={() => router.push('/permissions')}>\n          <Row label=\"Permissions\" />\n        </Pressable>\n      </Section>\n      <Section title=\"Testing\">\n        <Pressable accessibilityRole=\"button\" onPress={() => router.push('/testing')}>\n          <Row label=\"What to test\" value={`${CHECKS.length} checks`} />\n        </Pressable>\n        <Pressable accessibilityRole=\"button\" onPress={() => router.push('/reference')}>\n          <Row label=\"SDK reference\" />\n        </Pressable>\n      </Section>\n      <Section title=\"About\">\n        <Row label=\"Version\" value={Constants.expoConfig?.version ?? ''} />\n        <Row label=\"Host API\" value={String(API_VERSION)} />\n      </Section>\n    </ScrollView>\n  );\n}\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/app/testing.tsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/app/workspace.tsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/eslint.config.js",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/sdk/host.d.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/sdk/modules.d.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/code-editor.tsx",
+    "messages": [
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/src/code-editor.tsx:36:19\n  34 |   const jumpTimer = useRef<ReturnType<typeof setTimeout>>(undefined);\n  35 |   useEffect(() => () => clearTimeout(jumpTimer.current), []);\n> 36 |   const history = histories.current.get(path) ?? newHistory();\n     |                   ^^^^^^^^^^^^^^^^^ Passing a ref to a function may read its value during render\n  37 |   const matches = useMemo(() => (finding ? findAll(code, query) : []), [finding, code, query]);\n  38 |   const current = matches.length ? ((index % matches.length) + matches.length) % matches.length : 0;\n  39 |   const spans = useMemo(() => mark(highlight(code, path), finding ? matches : flash ? [flash] : [], current), [code, path, finding, matches, current, flash]);",
+        "line": 36,
+        "column": 19,
+        "nodeType": null,
+        "endLine": 36,
+        "endColumn": 36
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/src/code-editor.tsx:36:19\n  34 |   const jumpTimer = useRef<ReturnType<typeof setTimeout>>(undefined);\n  35 |   useEffect(() => () => clearTimeout(jumpTimer.current), []);\n> 36 |   const history = histories.current.get(path) ?? newHistory();\n     |                   ^^^^^^^^^^^^^^^^^^^^^ Passing a ref to a function may read its value during render\n  37 |   const matches = useMemo(() => (finding ? findAll(code, query) : []), [finding, code, query]);\n  38 |   const current = matches.length ? ((index % matches.length) + matches.length) % matches.length : 0;\n  39 |   const spans = useMemo(() => mark(highlight(code, path), finding ? matches : flash ? [flash] : [], current), [code, path, finding, matches, current, flash]);",
+        "line": 36,
+        "column": 19,
+        "nodeType": null,
+        "endLine": 36,
+        "endColumn": 40
+      },
+      {
+        "ruleId": "react-hooks/set-state-in-effect",
+        "severity": 2,
+        "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n/home/bool/dexxx/adhdmaxx/src/code-editor.tsx:51:114\n  49 |     if (x < v.x + space.m || x > v.x + v.width - space.l) inner.current?.scrollTo({ x: Math.max(0, x - v.width / 2), animated: false });\n  50 |   };\n> 51 |   useEffect(() => { clearTimeout(jumpTimer.current); sel.current = { start: 0, end: 0 }; pending.current = null; setIndex(0); setFlash(null); }, [path]);\n     |                                                                                                                  ^^^^^^^^ Avoid calling setState() directly within an effect\n  52 |   // Shows the line an error came from. The delay lets a freshly opened file lay out.\n  53 |   useEffect(() => {\n  54 |     if (!jump || jump.path !== path || jumped.current === jump.at) return;",
+        "line": 51,
+        "column": 114,
+        "nodeType": null,
+        "endLine": 51,
+        "endColumn": 122
+      },
+      {
+        "ruleId": "react-hooks/exhaustive-deps",
+        "severity": 1,
+        "message": "React Hook useEffect has missing dependencies: 'jump' and 'reveal'. Either include them or remove the dependency array.",
+        "line": 61,
+        "column": 6,
+        "nodeType": "ArrayExpression",
+        "endLine": 61,
+        "endColumn": 28,
+        "suggestions": [{ "desc": "Update the dependencies array to be: [jump.at, path, code, jump, reveal]", "fix": { "range": [4037, 4059], "text": "[jump.at, path, code, jump, reveal]" } }]
+      },
+      {
+        "ruleId": "react-hooks/exhaustive-deps",
+        "severity": 1,
+        "message": "React Hook useEffect has missing dependencies: 'matches' and 'reveal'. Either include them or remove the dependency array.",
+        "line": 70,
+        "column": 78,
+        "nodeType": "ArrayExpression",
+        "endLine": 70,
+        "endColumn": 103,
+        "suggestions": [
+          { "desc": "Update the dependencies array to be: [current, query, finding, matches, reveal]", "fix": { "range": [4399, 4424], "text": "[current, query, finding, matches, reveal]" } }
+        ]
+      }
+    ],
+    "suppressedMessages": [],
+    "errorCount": 3,
+    "fatalErrorCount": 0,
+    "warningCount": 2,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "source": "import { useEffect, useMemo, useRef, useState } from 'react';\nimport { PlatformColor, ScrollView, Text, TextInput, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputInstance } from 'react-native';\nimport { autoIndent, changeEnd, FONT_SIZES, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest, type EditorPrefs, type History, type Sel } from './editor';\nimport { highlight, mark, type Kind } from './highlight';\nimport { Action, color, Field, font, size, space } from './ui';\n\nconst TINT: Record<Kind, ReturnType<typeof PlatformColor>> = {\n  comment: color.dim, string: PlatformColor('systemRed'), keyword: PlatformColor('systemPink'),\n  number: PlatformColor('systemOrange'), function: PlatformColor('systemIndigo'), property: color.tint,\n};\nconst MARK = { match: PlatformColor('systemGray4'), current: PlatformColor('systemYellow') };\n// Wider lines wrap: a larger native text view may not draw.\nconst MAX_WIDTH = 4000;\n\n/** The code editor: `field` goes in the screen's scroll view (spread `scroll` on it), `bar` below it. */\nexport type Jump = { path: string; line: number; at: string };\nexport function useCodeEditor(path: string, code: string, onChange: (text: string) => void, jump?: Jump, saved?: Partial<EditorPrefs>) {\n  const prefs = editorPrefs(saved);\n  const scale = Math.min(useWindowDimensions().fontScale, 1.6);\n  const fontSize = FONT_SIZES[prefs.size] * scale, lineHeight = Math.round(fontSize * 1.43), cell = fontSize * 0.6021;\n  const input = useRef<TextInputInstance>(null);\n  const outer = useRef<ScrollViewInstance>(null);\n  const inner = useRef<ScrollViewInstance>(null);\n  const view = useRef({ x: 0, y: 0, width: 0, height: 0, top: 0 });\n  const sel = useRef<Sel>({ start: 0, end: 0 });\n  const histories = useRef(new Map<string, History>());\n  const pending = useRef<Sel>(null);\n  const [finding, setFinding] = useState(false);\n  const [query, setQuery] = useState('');\n  const [replacement, setReplacement] = useState('');\n  const [index, setIndex] = useState(0);\n  const [flash, setFlash] = useState<Sel | null>(null);\n  const jumped = useRef('');\n  const jumpTimer = useRef<ReturnType<typeof setTimeout>>(undefined);\n  useEffect(() => () => clearTimeout(jumpTimer.current), []);\n  const history = histories.current.get(path) ?? newHistory();\n  const matches = useMemo(() => (finding ? findAll(code, query) : []), [finding, code, query]);\n  const current = matches.length ? ((index % matches.length) + matches.length) % matches.length : 0;\n  const spans = useMemo(() => mark(highlight(code, path), finding ? matches : flash ? [flash] : [], current), [code, path, finding, matches, current, flash]);\n  const lines = useMemo(() => code.split('\\n').length, [code]);\n  const width = useMemo(() => Math.min(MAX_WIDTH, (widest(code) + 2) * cell + space.m * 2), [code, cell]);\n\n  const reveal = (pos: number) => {\n    const { line, column } = place(code, pos);\n    const v = view.current;\n    const y = v.top + space.m + line * lineHeight;\n    if (y < v.y || y + lineHeight > v.y + v.height) outer.current?.scrollTo({ y: Math.max(0, y - v.height / 2) });\n    const x = space.m + column * cell;\n    if (x < v.x + space.m || x > v.x + v.width - space.l) inner.current?.scrollTo({ x: Math.max(0, x - v.width / 2), animated: false });\n  };\n  useEffect(() => { clearTimeout(jumpTimer.current); sel.current = { start: 0, end: 0 }; pending.current = null; setIndex(0); setFlash(null); }, [path]);\n  // Shows the line an error came from. The delay lets a freshly opened file lay out.\n  useEffect(() => {\n    if (!jump || jump.path !== path || jumped.current === jump.at) return;\n    jumped.current = jump.at;\n    const range = lineRange(code, jump.line);\n    sel.current = { start: range.start, end: range.start };\n    setFlash(range);\n    clearTimeout(jumpTimer.current);\n    jumpTimer.current = setTimeout(() => { input.current?.setSelection(range.start, range.start); reveal(range.start); }, 300);\n  }, [jump?.at, path, code]);\n  // The cursor can only move once the new text is on screen.\n  useEffect(() => {\n    const next = pending.current;\n    if (!next) return;\n    pending.current = null;\n    sel.current = next;\n    input.current?.setSelection(next.start, next.end);\n  }, [code]);\n  useEffect(() => { if (matches[current]) reveal(matches[current].start); }, [current, query, finding]);\n\n  /** Every change goes through here so it can be undone. */\n  const write = (file: string, before: string, after: string) => {\n    histories.current.set(file, record(histories.current.get(file) ?? newHistory(), before, after, Date.now()));\n  };\n  const apply = (text: string, cursor?: Sel) => { clearTimeout(jumpTimer.current); setFlash(null); write(path, code, text); pending.current = cursor ?? null; onChange(text); };\n  const step = (move: typeof undo) => {\n    const [next, text] = move(history, code);\n    if (text === code) return;\n    clearTimeout(jumpTimer.current);\n    setFlash(null);\n    histories.current.set(path, next);\n    const at = changeEnd(code, text);\n    pending.current = { start: at, end: at };\n    onChange(text);\n  };\n  const type = (text: string) => {\n    setFlash(null);\n    const indented = prefs.autoIndent ? autoIndent(code, text, sel.current.start, prefs.indent) : null;\n    if (indented) apply(indented.text, indented.sel);\n    else apply(text);\n  };\n  const indent = (direction: 1 | -1) => { const next = shift(code, sel.current, direction, prefs.indent); apply(next.text, next.sel); };\n  const follow = (e: NativeSyntheticEvent<NativeScrollEvent>) => { view.current.y = e.nativeEvent.contentOffset.y; };\n\n  const text = { fontFamily: font.code.fontFamily, fontSize, lineHeight };\n  const field = (\n    <View onLayout={(e) => { view.current.top = e.nativeEvent.layout.y; }}\n      style={{ flexDirection: 'row', backgroundColor: color.fill, borderRadius: size.radius, overflow: 'hidden', minHeight: size.editor }}>\n      {prefs.lineNumbers && <Text allowFontScaling={false} accessibilityElementsHidden style={[text, { color: color.dim, textAlign: 'right', paddingVertical: space.m, paddingLeft: space.s }]}>\n          {Array.from({ length: lines }, (_, i) => i + 1).join('\\n')}\n        </Text>}\n      <ScrollView ref={inner} horizontal keyboardShouldPersistTaps=\"handled\" scrollEventThrottle={32}\n        onScroll={(e) => { view.current.x = e.nativeEvent.contentOffset.x; }} onLayout={(e) => { view.current.width = e.nativeEvent.layout.width; }}\n        contentContainerStyle={{ minWidth: '100%' }}>\n        <TextInput key={path} ref={input} accessibilityLabel={path} multiline scrollEnabled={false} allowFontScaling={false}\n          autoCapitalize=\"none\" autoCorrect={false} spellCheck={false} smartInsertDelete={false} keyboardType=\"ascii-capable\"\n          onChangeText={type} onSelectionChange={(e) => { sel.current = e.nativeEvent.selection; if (input.current?.isFocused()) reveal(sel.current.end); }}\n          style={[text, { color: color.text, padding: space.m, textAlignVertical: 'top', width, minWidth: '100%' }]}>\n          {spans.map((s, i) => <Text key={i} style={{ color: s.kind ? TINT[s.kind] : color.text, backgroundColor: s.mark ? MARK[s.mark] : undefined }}>{s.text}</Text>)}\n        </TextInput>\n      </ScrollView>\n    </View>\n  );\n\n  const row = { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s } as const;\n  const box = { flex: 1, backgroundColor: color.fill, padding: space.s } as const;\n  const bar = (\n    <View style={{ borderTopWidth: 0.5, borderColor: color.line, paddingHorizontal: space.s, backgroundColor: color.bg }}>\n      {finding && <>\n        <View style={row}>\n          <Field accessibilityLabel=\"Find\" placeholder=\"Find\" autoFocus autoCapitalize=\"none\" autoCorrect={false} value={query}\n            onChangeText={(q) => { setQuery(q); setIndex(0); }} onSubmitEditing={() => setIndex(current + 1)} submitBehavior=\"submit\" style={box} />\n          <Text accessibilityLiveRegion=\"polite\" style={[font.caption, { color: color.dim }]}>{matches.length ? `${current + 1}/${matches.length}` : '0'}</Text>\n          <Action title=\"Previous match\" icon=\"chevron.up\" onPress={() => setIndex(current - 1)} />\n          <Action title=\"Next match\" icon=\"chevron.down\" onPress={() => setIndex(current + 1)} />\n        </View>\n        <View style={row}>\n          <Field accessibilityLabel=\"Replace with\" placeholder=\"Replace with\" autoCapitalize=\"none\" autoCorrect={false}\n            value={replacement} onChangeText={setReplacement} style={box} />\n          <Action title=\"Replace\" onPress={() => { if (matches[current]) apply(replaceRanges(code, [matches[current]], replacement)); }} />\n          <Action title=\"All\" onPress={() => { if (matches.length) apply(replaceRanges(code, matches, replacement)); }} />\n        </View>\n      </>}\n      <View style={row}>\n        <Action title=\"Undo\" icon=\"arrow.uturn.backward\" onPress={() => step(undo)} />\n        <Action title=\"Redo\" icon=\"arrow.uturn.forward\" onPress={() => step(redo)} />\n        <Action title=\"Outdent\" icon=\"decrease.indent\" onPress={() => indent(-1)} />\n        <Action title=\"Indent\" icon=\"increase.indent\" onPress={() => indent(1)} />\n        <Action title={finding ? 'Close search' : 'Find and replace'} icon={finding ? 'xmark' : 'magnifyingglass'} onPress={() => setFinding((v) => !v)} />\n      </View>\n    </View>\n  );\n\n  return {\n    field, bar, write,\n    forget: (file: string) => { histories.current.delete(file); },\n    move: (from: string, to: string) => {\n      const past = histories.current.get(from);\n      histories.current.delete(from);\n      if (past) histories.current.set(to, past); else histories.current.delete(to);\n    },\n    scroll: { ref: outer, onScroll: follow, scrollEventThrottle: 32, onLayout: (e: { nativeEvent: { layout: { height: number } } }) => { view.current.height = e.nativeEvent.layout.height; } },\n  };\n}\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/compile.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/core.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/device.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/editor.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/events.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/file-explorer.tsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/folder.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/fs.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/highlight.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/install-flow.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/install.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/integrity.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/keyboard.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/launcher-sdk.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/launcher.tsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/layout.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/logs.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/net.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/notify.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/npm.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/pack.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/permissions.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/pick-image.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/read-capped.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/reference.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/render.tsx",
+    "messages": [
+      {
+        "ruleId": "react-hooks/set-state-in-effect",
+        "severity": 2,
+        "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n/home/bool/dexxx/adhdmaxx/src/render.tsx:43:37\n  41 |   // Swiping down closes it even if the guest's handler leaves `open` true.\n  42 |   const [dismissed, setDismissed] = useState(false);\n> 43 |   useEffect(() => { if (!node.open) setDismissed(false); }, [node.open]);\n     |                                     ^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  44 |   const close = () => { setDismissed(true); press(node.onClose); };\n  45 |   return (\n  46 |     <Modal visible={node.open && !dismissed} animationType=\"slide\" presentationStyle=\"pageSheet\" allowSwipeDismissal onRequestClose={close}>",
+        "line": 43,
+        "column": 37,
+        "nodeType": null,
+        "endLine": 43,
+        "endColumn": 49
+      },
+      {
+        "ruleId": "react-hooks/refs",
+        "severity": 2,
+        "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).\n\n/home/bool/dexxx/adhdmaxx/src/render.tsx:147:3\n  145 |   if (pop.count && pop.total !== total) setPop({ total, count: 0 });\n  146 |   const latest = useRef(count);\n> 147 |   latest.current = count;\n      |   ^^^^^^^^^^^^^^ Cannot update ref during render\n  148 |   const screens = all.slice(0, total - count) as Of<'screen'>[];\n  149 |   const dismiss = (index: number, dismissCount = 1) => {\n  150 |     const next = popped(total, latest.current, index, dismissCount);",
+        "line": 147,
+        "column": 3,
+        "nodeType": null,
+        "endLine": 147,
+        "endColumn": 17
+      }
+    ],
+    "suppressedMessages": [],
+    "errorCount": 2,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "source": "/** Native component registry. A schema type without an entry here fails the typecheck. */\nimport { Component, type ReactNode, useEffect, useRef, useState } from 'react';\nimport { ActionSheetIOS, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';\nimport { CONTROL_LABEL } from './layout';\nimport { ScreenStack, ScreenStackItem } from 'react-native-screens';\nimport { Action, color, font, Icon, Section, size, space, type IconName } from './ui';\nimport type { Align, NodeType, UiNode } from './ui-schema';\nimport { echoed, popped } from './ui-state';\n\nconst ALIGN: Record<Align, ViewStyle['alignItems']> = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };\nconst TEXT = {\n  title: { fontSize: 28, fontWeight: '700' },\n  headline: { fontSize: 17, fontWeight: '600' },\n  body: font.body,\n  caption: font.caption,\n  code: font.code,\n} as const;\n\ntype Of<K extends NodeType> = UiNode & { type: K };\n/** Reports a handler id, and a control's new value, back to the guest. */\ntype Press = (id: string, value?: string | number | boolean) => void;\ntype Registry = { [K in NodeType]: (node: Of<K>, children: ReactNode, press: Press) => ReactNode };\n\nconst flex = (node: Of<'column'> | Of<'row'>) =>\n  ({ gap: node.gap ?? space.s, padding: node.padding, ...(node.align && { alignItems: ALIGN[node.align] }) });\n\nfunction Button({ title, icon, style = 'filled', disabled, onPress }: { title: string; icon?: string; style?: 'filled' | 'plain' | 'danger'; disabled?: boolean; onPress: () => void }) {\n  const filled = style === 'filled';\n  const tint = filled ? 'white' : style === 'danger' ? color.danger : color.tint;\n  return (\n    <Pressable accessibilityRole=\"button\" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}\n      style={({ pressed }) => ({ opacity: disabled ? 0.4 : pressed ? 0.6 : 1, flexDirection: 'row', gap: space.s, alignItems: 'center', justifyContent: 'center',\n        minHeight: size.touch, paddingHorizontal: space.m, borderRadius: size.radius, backgroundColor: filled ? color.tint : undefined })}>\n      {icon ? <Icon name={icon as IconName} size={18} tint={tint} /> : null}\n      <Text style={[font.body, { fontWeight: '600', color: tint, flexShrink: 1 }]}>{title}</Text>\n    </Pressable>\n  );\n}\n\nfunction Sheet({ node, children, press }: { node: Of<'sheet'>; children: ReactNode; press: Press }) {\n  // Swiping down closes it even if the guest's handler leaves `open` true.\n  const [dismissed, setDismissed] = useState(false);\n  useEffect(() => { if (!node.open) setDismissed(false); }, [node.open]);\n  const close = () => { setDismissed(true); press(node.onClose); };\n  return (\n    <Modal visible={node.open && !dismissed} animationType=\"slide\" presentationStyle=\"pageSheet\" allowSwipeDismissal onRequestClose={close}>\n      <View style={{ flex: 1, backgroundColor: color.bg }}>\n        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.m, paddingTop: space.s }}>\n          <Text accessibilityRole=\"header\" style={[TEXT.headline, { color: color.text, flex: 1 }]}>{node.title}</Text>\n          <Action title=\"Done\" onPress={close} />\n        </View>\n        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps=\"handled\" keyboardDismissMode=\"on-drag\"\n          contentContainerStyle={{ padding: space.m, paddingBottom: space.l * 2, gap: space.s }}>{children}</ScrollView>\n      </View>\n    </Modal>\n  );\n}\n\n/** Shows the user's value at once; the guest's copy wins when it differs from what was entered. */\nfunction useSynced<T>(remote: T | undefined, initial: T) {\n  const [local, setLocal] = useState(remote ?? initial);\n  const sent = useRef<T[]>([]);\n  useEffect(() => { if (remote !== undefined && !echoed(sent.current, remote)) setLocal(remote); }, [remote]);\n  return [local, (next: T) => { sent.current = [...sent.current.slice(-49), next]; setLocal(next); }] as const;\n}\n\nconst line = { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, alignSelf: 'stretch', flexShrink: 1 } as const;\nconst grow = [font.body, { color: color.text }, CONTROL_LABEL];\nconst KEYBOARD = { default: 'default', number: 'number-pad', decimal: 'decimal-pad', email: 'email-address', url: 'url' } as const;\n\nfunction Input({ node, press }: { node: Of<'input'>; press: Press }) {\n  const [text, setText] = useSynced(node.value, '');\n  const plain = node.secure || node.keyboard === 'email' || node.keyboard === 'url';\n  return (\n    <View style={{ gap: space.xs, alignSelf: 'stretch', minWidth: 160 }}>\n      {node.label ? <Text style={[font.caption, { color: color.dim }]}>{node.label}</Text> : null}\n      <TextInput value={text} placeholder={node.placeholder} accessibilityLabel={node.label ?? node.placeholder}\n        keyboardType={KEYBOARD[node.keyboard ?? 'default']} secureTextEntry={node.secure} multiline={node.multiline}\n        autoCapitalize={plain ? 'none' : undefined} autoCorrect={plain ? false : undefined} maxLength={10_000}\n        returnKeyType={node.onSubmit ? 'done' : undefined} placeholderTextColor={color.dim}\n        onChangeText={(next) => { setText(next); if (node.onChange) press(node.onChange, next); }}\n        onSubmitEditing={(e) => { if (node.onSubmit) press(node.onSubmit, e.nativeEvent.text); }}\n        style={[font.body, { color: color.text, backgroundColor: color.bg, borderColor: color.line, borderWidth: 0.5, borderRadius: size.radius, padding: space.s,\n          minHeight: node.multiline ? size.touch * 2 : size.touch, textAlignVertical: 'top' }]} />\n    </View>\n  );\n}\n\nfunction Toggle({ node, press }: { node: Of<'toggle'>; press: Press }) {\n  const [on, setOn] = useSynced(node.value, false);\n  return (\n    <View style={line}>\n      <Text style={grow}>{node.title}</Text>\n      <Switch accessibilityLabel={node.title} value={on} onValueChange={(next) => { setOn(next); press(node.onChange, next); }} />\n    </View>\n  );\n}\n\nfunction Stepper({ node, press }: { node: Of<'stepper'>; press: Press }) {\n  const [value, setValue] = useSynced(node.value, 0);\n  const { min = -1e9, max = 1e9, step = 1 } = node;\n  const control = (label: string, sign: number) => {\n    const next = Math.min(max, Math.max(min, Math.round((value + sign * step) * 1e6) / 1e6));\n    const off = next === value;\n    return (\n      <Pressable accessibilityRole=\"button\" accessibilityLabel={`${label} ${node.title}`} accessibilityState={{ disabled: off }} disabled={off}\n        onPress={() => { setValue(next); press(node.onChange, next); }}\n        style={({ pressed }) => ({ width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.3 : pressed ? 0.6 : 1 })}>\n        <Icon name={(sign < 0 ? 'minus.circle' : 'plus.circle') as IconName} size={24} />\n      </Pressable>\n    );\n  };\n  return (\n    <View style={line}>\n      <Text style={grow}>{node.title}</Text>\n      {control('Decrease', -1)}\n      <Text accessibilityLiveRegion=\"polite\" style={[font.body, { color: color.text, minWidth: 32, textAlign: 'center' }]}>{value}</Text>\n      {control('Increase', 1)}\n    </View>\n  );\n}\n\nfunction Picker({ node, press }: { node: Of<'picker'>; press: Press }) {\n  const [value, setValue] = useSynced(node.value, '');\n  const choose = () => ActionSheetIOS.showActionSheetWithOptions({ title: node.title, options: ['Cancel', ...node.options], cancelButtonIndex: 0 }, (i) => {\n    const next = node.options[i - 1];\n    if (next !== undefined) { setValue(next); press(node.onChange, next); }\n  });\n  return (\n    <Pressable accessibilityRole=\"button\" accessibilityLabel={`${node.title}, ${value || 'not set'}`} onPress={choose}\n      style={({ pressed }) => [line, { opacity: pressed ? 0.6 : 1 }]}>\n      <Text style={grow}>{node.title}</Text>\n      <Text style={[font.body, { color: color.dim, flexShrink: 1 }]}>{value || 'Choose'}</Text>\n      <Icon name={'chevron.up.chevron.down' as IconName} size={14} tint={color.dim} />\n    </Pressable>\n  );\n}\n\n/** The screens on show. The guest owns the list; a native swipe hides the top one at once. */\nexport function useScreens(root: UiNode | null, press: Press) {\n  const all = root?.type === 'navigation' ? root.children ?? [] : [];\n  const total = all.length;\n  const [pop, setPop] = useState({ total: 0, count: 0 });\n  const count = pop.total === total ? pop.count : 0;\n  if (pop.count && pop.total !== total) setPop({ total, count: 0 });\n  const latest = useRef(count);\n  latest.current = count;\n  const screens = all.slice(0, total - count) as Of<'screen'>[];\n  const dismiss = (index: number, dismissCount = 1) => {\n    const next = popped(total, latest.current, index, dismissCount);\n    if (next === latest.current || root?.type !== 'navigation') return;\n    latest.current = next;\n    setPop({ total, count: next });\n    press(root.onBack);\n  };\n  return { screens, title: screens.at(-1)?.title, canBack: screens.length > 1, back: () => dismiss(screens.length - 1), dismiss };\n}\n\n/** Native push, pop and swipe back. The run screen's header stays in charge of the title. */\nexport function Screens({ nav, press, bottom, onError }: { nav: ReturnType<typeof useScreens>; press: Press; bottom: number; onError: (message: string) => void }) {\n  return (\n    <ScreenStack style={StyleSheet.absoluteFill}>\n      {nav.screens.map((screen, i) => (\n        <ScreenStackItem key={i} screenId={`screen-${i}`} activityState={2} stackPresentation=\"push\" headerConfig={{ hidden: true }}\n          style={StyleSheet.absoluteFill} onDismissed={(e) => nav.dismiss(i, e.nativeEvent.dismissCount)}>\n          <Scroll bottom={bottom}><Boundary node={screen} onError={onError}><Rendered node={screen} press={press} /></Boundary></Scroll>\n        </ScreenStackItem>\n      ))}\n    </ScreenStack>\n  );\n}\n\nexport function Scroll({ children, bottom, overlay }: { children: ReactNode; bottom: number; overlay?: boolean }) {\n  return (\n    <ScrollView style={[overlay ? StyleSheet.absoluteFill : { flex: 1 }, { backgroundColor: color.bg }]}\n      keyboardShouldPersistTaps=\"handled\" keyboardDismissMode=\"on-drag\"\n      contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}>\n      {children}\n    </ScrollView>\n  );\n}\n\n/** A component that fails to draw shows a message instead of closing the app. The next render retries. */\nexport class Boundary extends Component<{ node: UiNode; onError: (message: string) => void; children: ReactNode }, { failed: boolean }> {\n  state = { failed: false };\n  static getDerivedStateFromError = () => ({ failed: true });\n  componentDidCatch(error: Error) { this.props.onError(`Could not draw the screen: ${error.message}`); }\n  componentDidUpdate(before: { node: UiNode }) { if (this.state.failed && before.node !== this.props.node) this.setState({ failed: false }); }\n  render() {\n    return this.state.failed ? <Text style={[font.body, { color: color.danger }]}>This screen could not be drawn. See the console.</Text> : this.props.children;\n  }\n}\n\nconst REGISTRY: Registry = {\n  input: (node, _, press) => <Input node={node} press={press} />,\n  toggle: (node, _, press) => <Toggle node={node} press={press} />,\n  stepper: (node, _, press) => <Stepper node={node} press={press} />,\n  picker: (node, _, press) => <Picker node={node} press={press} />,\n  // The run screen draws navigation with Screens; only its screens reach here.\n  navigation: () => null,\n  screen: (_, children) => <View style={{ gap: space.s }}>{children}</View>,\n  button: (node, _, press) => <Button title={node.title} icon={node.icon} style={node.style} disabled={node.disabled} onPress={() => press(node.onPress)} />,\n  menu: (node, _, press) => (\n    <Button title={node.title} icon=\"ellipsis.circle\" style=\"plain\" onPress={() => ActionSheetIOS.showActionSheetWithOptions({\n      options: ['Cancel', ...node.items.map((i) => i.title)], cancelButtonIndex: 0,\n      destructiveButtonIndex: node.items.flatMap((item, i) => (item.destructive ? [i + 1] : [])),\n    }, (i) => { const item = node.items[i - 1]; if (item) press(item.onPress); })} />\n  ),\n  sheet: (node, children, press) => <Sheet node={node} press={press}>{children}</Sheet>,\n  column: (node, children) => <View style={flex(node)}>{children}</View>,\n  row: (node, children) => <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, flex(node)]}>{children}</View>,\n  section: (node, children) => <Section title={node.title}><View style={{ paddingVertical: space.m, gap: space.s }}>{children}</View></Section>,\n  spacer: (node) => <View style={{ height: node.size ?? space.m, width: node.size ?? space.m }} />,\n  divider: () => <View style={{ height: 0.5, alignSelf: 'stretch', backgroundColor: color.line }} />,\n  text: (node) => (\n    <Text selectable accessibilityRole={node.style === 'title' || node.style === 'headline' ? 'header' : undefined}\n      style={[TEXT[node.style ?? 'body'], { color: color[node.color ?? (node.style === 'caption' ? 'dim' : 'text')], textAlign: node.align, flexShrink: 1 }]}>\n      {node.value}\n    </Text>\n  ),\n  icon: (node) => (\n    <View accessible={!!node.label} accessibilityLabel={node.label} accessibilityRole={node.label ? 'image' : undefined}>\n      <Icon name={node.name as IconName} size={node.size} tint={color[node.color ?? 'tint']} />\n    </View>\n  ),\n  image: (node) => (\n    <Image source={{ uri: node.src }} resizeMode=\"contain\" accessible={!!node.label} accessibilityLabel={node.label}\n      style={{ height: node.height ?? 200, alignSelf: 'stretch', minWidth: Math.min(node.height ?? 200, 200) }} />\n  ),\n};\n\nexport function Rendered({ node, press }: { node: UiNode; press: Press }): ReactNode {\n  const draw = REGISTRY[node.type] as (node: UiNode, children: ReactNode, press: Press) => ReactNode;\n  return draw(node, 'children' in node ? node.children?.map((child, i) => <Rendered key={i} node={child} press={press} />) : null, press);\n}\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/sdk-modules.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/secrets.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/store.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/system.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/testing.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/ui-diagnostics.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/ui-schema.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/ui-state.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/ui.tsx",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/src/workspaces.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/tests/core.test.ts",
+    "messages": [
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/core.ts' imported multiple times.",
+        "line": 1,
+        "column": 24,
+        "nodeType": "Literal",
+        "endLine": 1,
+        "endColumn": 40,
+        "fix": {
+          "range": [16, 583],
+          "text": ", patchApp , CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE } from '../src/core.ts';\nimport { MODULE } from '../src/compile.ts';\nimport { readCapped } from '../src/read-capped.ts';\nimport { wasmName } from '../src/pack.ts';\nimport { setMember } from '../src/workspaces.ts';\nimport assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nimport vm from 'node:vm';\n"
+        }
+      },
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/compile.ts' imported multiple times.",
+        "line": 2,
+        "column": 24,
+        "nodeType": "Literal",
+        "endLine": 2,
+        "endColumn": 43,
+        "fix": {
+          "range": [57, 847],
+          "text": ", compile } from '../src/compile.ts';\nimport { readCapped } from '../src/read-capped.ts';\nimport { patchApp } from '../src/core.ts';\nimport { wasmName } from '../src/pack.ts';\nimport { setMember } from '../src/workspaces.ts';\nimport assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nimport vm from 'node:vm';\nimport { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE } from '../src/core.ts';\nimport { inspect, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';\nimport { strToU8, unzipSync, zipSync } from 'fflate';\nimport { fsApply, type Files } from '../src/fs.ts';\n"
+        }
+      },
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/core.ts' imported multiple times.",
+        "line": 4,
+        "column": 26,
+        "nodeType": "Literal",
+        "endLine": 4,
+        "endColumn": 42
+      },
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/pack.ts' imported multiple times.",
+        "line": 5,
+        "column": 26,
+        "nodeType": "Literal",
+        "endLine": 5,
+        "endColumn": 42,
+        "fix": {
+          "range": [198, 2348],
+          "text": ", copyFile, copyFolder, fileTree, renameFile , checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';\nimport { setMember } from '../src/workspaces.ts';\nimport assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nimport vm from 'node:vm';\nimport { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE } from '../src/core.ts';\nimport { inspect, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';\nimport { strToU8, unzipSync, zipSync } from 'fflate';\nimport { fsApply, type Files } from '../src/fs.ts';\nimport { compile } from '../src/compile.ts';\nimport { REFERENCE } from '../src/reference.ts';\nimport { createEvents, type Sources } from '../src/events.ts';\nimport { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';\nimport { CONTROL_LABEL, isRevealTap, keyboardOverlap, runChrome, trackTap } from '../src/layout.ts';\nimport { parseUi } from '../src/ui-schema.ts';\nimport { outline, warnings } from '../src/ui-diagnostics.ts';\nimport { CDN, collect, urlFor } from '../src/npm.ts';\nimport { launcherCall } from '../src/launcher-sdk.ts';\nimport { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';\nimport { compilePlace, filterLogs } from '../src/logs.ts';\nimport { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';\nimport { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';\nimport { echoed, popped } from '../src/ui-state.ts';\nimport { granted, revoke } from '../src/permissions.ts';\nimport { deviceCall, type Native } from '../src/device.ts';\nimport { netFetch, parseHosts } from '../src/net.ts';\nimport { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';\nimport { CHECKS, type Check } from '../src/testing.ts';\n"
+        }
+      },
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/workspaces.ts' imported multiple times.",
+        "line": 6,
+        "column": 27,
+        "nodeType": "Literal",
+        "endLine": 6,
+        "endColumn": 49,
+        "fix": {
+          "range": [242, 1617],
+          "text": ", activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';\nimport assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nimport vm from 'node:vm';\nimport { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE } from '../src/core.ts';\nimport { inspect, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';\nimport { strToU8, unzipSync, zipSync } from 'fflate';\nimport { fsApply, type Files } from '../src/fs.ts';\nimport { compile } from '../src/compile.ts';\nimport { REFERENCE } from '../src/reference.ts';\nimport { createEvents, type Sources } from '../src/events.ts';\nimport { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';\nimport { CONTROL_LABEL, isRevealTap, keyboardOverlap, runChrome, trackTap } from '../src/layout.ts';\nimport { parseUi } from '../src/ui-schema.ts';\nimport { outline, warnings } from '../src/ui-diagnostics.ts';\nimport { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';\nimport { CDN, collect, urlFor } from '../src/npm.ts';\nimport { launcherCall } from '../src/launcher-sdk.ts';\n"
+        }
+      },
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/core.ts' imported multiple times.",
+        "line": 11,
+        "column": 152,
+        "nodeType": "Literal",
+        "endLine": 11,
+        "endColumn": 168
+      },
+      {
+        "ruleId": "@typescript-eslint/no-unused-vars",
+        "severity": 1,
+        "message": "'Files' is defined but never used.",
+        "line": 14,
+        "column": 24,
+        "nodeType": "Identifier",
+        "messageId": "unusedVar",
+        "endLine": 14,
+        "endColumn": 29,
+        "suggestions": [{ "messageId": "removeUnusedVar", "data": { "varName": "Files" }, "fix": { "range": [766, 778], "text": "" }, "desc": "Remove unused variable \"Files\"." }]
+      },
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/compile.ts' imported multiple times.",
+        "line": 15,
+        "column": 25,
+        "nodeType": "Literal",
+        "endLine": 15,
+        "endColumn": 44
+      },
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/pack.ts' imported multiple times.",
+        "line": 22,
+        "column": 60,
+        "nodeType": "Literal",
+        "endLine": 22,
+        "endColumn": 76
+      },
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/workspaces.ts' imported multiple times.",
+        "line": 25,
+        "column": 157,
+        "nodeType": "Literal",
+        "endLine": 25,
+        "endColumn": 179
+      },
+      {
+        "ruleId": "import/no-duplicates",
+        "severity": 1,
+        "message": "'/home/bool/dexxx/adhdmaxx/src/pack.ts' imported multiple times.",
+        "line": 35,
+        "column": 82,
+        "nodeType": "Literal",
+        "endLine": 35,
+        "endColumn": 98
+      },
+      {
+        "ruleId": "no-unused-expressions",
+        "severity": 1,
+        "message": "Expected an assignment or function call and instead saw an expression.",
+        "line": 710,
+        "column": 50,
+        "nodeType": "ExpressionStatement",
+        "messageId": "unusedExpression",
+        "endLine": 710,
+        "endColumn": 85
+      }
+    ],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 12,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 4,
+    "source": "import { groups } from '../src/core.ts';\nimport { MODULE } from '../src/compile.ts';\nimport { readCapped } from '../src/read-capped.ts';\nimport { patchApp } from '../src/core.ts';\nimport { wasmName } from '../src/pack.ts';\nimport { setMember } from '../src/workspaces.ts';\nimport assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\nimport vm from 'node:vm';\nimport { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE } from '../src/core.ts';\nimport { inspect, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';\nimport { strToU8, unzipSync, zipSync } from 'fflate';\nimport { fsApply, type Files } from '../src/fs.ts';\nimport { compile } from '../src/compile.ts';\nimport { REFERENCE } from '../src/reference.ts';\nimport { createEvents, type Sources } from '../src/events.ts';\nimport { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';\nimport { CONTROL_LABEL, isRevealTap, keyboardOverlap, runChrome, trackTap } from '../src/layout.ts';\nimport { parseUi } from '../src/ui-schema.ts';\nimport { outline, warnings } from '../src/ui-diagnostics.ts';\nimport { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';\nimport { CDN, collect, urlFor } from '../src/npm.ts';\nimport { launcherCall } from '../src/launcher-sdk.ts';\nimport { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';\nimport { compilePlace, filterLogs } from '../src/logs.ts';\nimport { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';\nimport { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';\nimport { echoed, popped } from '../src/ui-state.ts';\nimport { granted, revoke } from '../src/permissions.ts';\nimport { deviceCall, type Native } from '../src/device.ts';\nimport { netFetch, parseHosts } from '../src/net.ts';\nimport { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';\nimport { CHECKS, type Check } from '../src/testing.ts';\nimport { checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';\n\ntest('bridge drops off-contract messages', () => {\n  for (const bad of ['x', 'null', '{\"method\":\"eval\"}', '{\"method\":\"storage.get\",\"id\":\"1;alert()\",\"key\":\"a\"}', 'a'.repeat(100_001)])\n    assert.equal(parseEvent(bad), null);\n  assert.equal(parseEvent('{\"method\":\"storage.get\",\"id\":1,\"key\":\"a\"}')?.method, 'storage.get');\n});\n\ntest('guest code cannot break out and the script parses', () => {\n  const html = guestHtml('</script><b>');\n  assert.equal(html.split('</script>').length, 2);\n  new Function(html.split('<script>')[1]!.split('</script>')[0]!);\n});\n\ntest('limiter caps a burst and resets', () => {\n  const allow = limiter(2);\n  assert.deepEqual([1000, 1001, 1002, 2000].map(allow), [true, true, false, true]);\n});\n\ntest('a copy gets a new id and no storage permission', () => {\n  const [, copy] = copyApp([{ id: 'a', name: 'A', code: '1', storage: true }], 'a', 'b');\n  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false, launcher: false });\n});\n\ntest('search filters and sort leaves the stored order alone', () => {\n  const apps = ['beta', 'Alpha'].map((name) => ({ id: name, name, code: '', storage: false }));\n  assert.deepEqual(visibleApps(apps, '', true).map((a) => a.name), ['Alpha', 'beta']);\n  assert.deepEqual(visibleApps(apps, ' ALP', false).map((a) => a.name), ['Alpha']);\n  assert.equal(apps[0]!.name, 'beta');\n});\n\ntest('import accepts scripts and v1 packages only', () => {\n  assert.deepEqual(parseImport('a.js', '1'), { name: 'a', code: '1' });\n  assert.deepEqual(parseImport('p.json', '{\"manifest\":1,\"name\":\"P\",\"code\":\"2\",\"storage\":true}'), { name: 'P', code: '2' });\n  assert.throws(() => parseImport('p.json', '{\"manifest\":2,\"name\":\"P\",\"code\":\"\"}'));\n  assert.throws(() => parseImport('a.py', ''));\n});\n\ntest('pinned apps come first and ids do not repeat', () => {\n  const apps = [{ id: 'a', name: 'A', code: '', storage: false }, { id: 'b', name: 'B', code: '', storage: false, pinned: true }];\n  assert.deepEqual(visibleApps(apps, '', true).map((a) => a.id), ['b', 'a']);\n  assert.equal(new Set(Array.from({ length: 100 }, newId)).size, 100);\n});\n\ntest('runtime errors report the line in the mini-app source', async () => {\n  const sent: any[] = [];\n  const window = { ReactNativeWebView: { postMessage: (m: string) => sent.push(JSON.parse(m)) } };\n  new Function('window', 'setInterval', guestHtml('console.warn(1);\\nnull.x;').split('<script>')[1]!.split('</script>')[0]!)(window, () => 0);\n  await new Promise((r) => setTimeout(r, 20));\n  assert.equal(sent[0].level, 'warn');\n  assert.equal(sent[1].line, 2);\n});\n\ntest('zip packages round trip and reject unsafe paths', () => {\n  const app = { name: 'A', code: 'console.log(1)', files: { 'ui/a.css': 'b{}' }, folder: 'F', tags: ['t'] };\n  assert.deepEqual(parseZip(zipApp(app)), app);\n  assert.throws(() => parseZip(zipApp({ ...app, files: { '../x.js': '' } })), /not allowed/);\n  assert.throws(() => parseZip(zipApp({ ...app, files: { 'big.json': ' '.repeat(600_000) } })), /too large/);\n});\n\ntest('groups filter and guest assets are escaped', () => {\n  const apps = [{ id: '1', name: 'A', code: '', storage: false, folder: 'F', tags: ['t'] }, { id: '2', name: 'B', code: '', storage: false }];\n  for (const g of ['F', '#t']) assert.deepEqual(visibleApps(apps, '', false, g).map((a) => a.id), ['1']);\n  assert.ok(!guestHtml('', { 'a.html': '</script><b>' }).includes('</script><b>'));\n});\n\nconst runGuest = async (code: string, files: Record<string, string> = {}) => {\n  const out: any[] = [];\n  const js = /<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(code, files))![1]!;\n  const window = { ReactNativeWebView: { postMessage: (s: string) => out.push(JSON.parse(s)) } };\n  vm.runInNewContext(js, { window, setInterval: () => 0, WebAssembly, atob });\n  await new Promise((r) => setTimeout(r, 20));\n  return out.at(-1);\n};\n\ntest('guest returns results and loads modules', async () => {\n  const files = { 'lib/a.js': \"module.exports = require('./b') + require('../c.json').n\", 'lib/b.js': 'exports.x = 0; module.exports = 1', 'c.json': '{\"n\":2}' };\n  assert.deepEqual(await runGuest(\"return require('./lib/a')\", files), { method: 'done', result: '3' });\n  assert.match((await runGuest(\"require('nope')\")).text, /Module not found/);\n  const bad = await runGuest(\"require('x')\", { 'x.js': 'null.y' });\n  assert.deepEqual([bad.name, bad.file, bad.line], ['TypeError', 'x.js', undefined]);\n});\n\ntest('TypeScript compiles, imports modules and keeps lines; WASM runs in the sample', async () => {\n  const ts = compile(\"import { two } from './a'\\nconst n: number = two\\nreturn n + 1\", { 'a.ts': 'export const two: number = 2' }, true);\n  assert.equal(ts.code.split('\\n').length, 3);\n  assert.deepEqual(await runGuest(ts.code, ts.files), { method: 'done', result: '3' });\n  assert.throws(() => compile('const = 1', {}, true), /main\\.ts/);\n  assert.deepEqual(await runGuest(WASM_SAMPLE), { method: 'done', result: '5' });\n  assert.equal(parseZip(zipApp({ name: 'T', code: '', ts: true })).ts, true);\n});\n\nconst fixture = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));\n\ntest('regression: editor import reads a ZIP as binary and restores the TS project', async () => {\n  for (const name of ['project-stored.zip', 'project-deflated.zip']) {\n    const asset = readAsset(name, fixture(name));\n    assert.ok(asset.kind === 'app');\n    const { code, files, ts } = asset.pack;\n    assert.equal(ts, true);\n    assert.deepEqual(Object.keys(files!).sort(), ['bin/add.wasm', 'data/config.json', 'lib/math.ts', 'style.css']);\n    const built = compile(code, files, ts);\n    // The guest has no DOM here, so the stylesheet is left out of the run.\n    const { 'style.css': _, ...run } = built.files;\n    assert.deepEqual(await runGuest(built.code, run), { method: 'done', result: '15' });\n    assert.deepEqual(parseZip(zipApp(asset.pack)).files, files);\n  }\n});\n\ntest('regression: main.ts imports as the main source', () => {\n  const asset = readAsset('main.ts', fixture('main.ts'));\n  assert.ok(asset.kind === 'main' && asset.ts && asset.code.includes('answer'));\n  assert.throws(() => checkFiles({ 'main.ts': '' }), /reserved/);\n});\n\ntest('assets: .ts and .js stay text, .wasm stays binary, bad input is refused', () => {\n  assert.equal(readAsset('util.ts', fixture('main.ts')).kind, 'file');\n  assert.equal(readAsset('hello.js', fixture('hello.js')).kind, 'file');\n  const wasm = readAsset('add.wasm', fixture('add.wasm'));\n  assert.ok(wasm.kind === 'file' && atob(wasm.text).length === fixture('add.wasm').length);\n  assert.throws(() => readAsset('fake.wasm', fixture('hello.js')), /WebAssembly/);\n  assert.throws(() => decodeText('x.js', new Uint8Array([0xff, 0xfe, 0x41])), /UTF-8/);\n  assert.throws(() => parseZip(fixture('broken.zip')), /valid ZIP/);\n  assert.throws(() => parseZip(fixture('hello.js')), /valid ZIP/);\n});\n\nconst vaultOf = (map = new Map<string, any>()): Vault => ({\n  get: async (k) => map.get(k) ?? null,\n  set: async (k, v) => void map.set(k, v),\n  remove: async (k) => void map.delete(k),\n  names: async (app) => map.get(app) ?? [],\n  saveNames: async (app, names) => void map.set(app, names),\n});\nconst reply = (url: string) => ({ status: 200, ok: true, url, headers: new Map(), text: async () => 'Example Domain' });\n\nconst notifierOf = (ids = new Set<string>(), granted = true): Notifier => ({\n  permit: async () => granted,\n  schedule: async (id) => void ids.add(id),\n  cancel: async (id) => void ids.delete(id),\n  pending: async () => [...ids],\n});\n\nconst runHost = async (app: NonNullable<Check['app']>) => {\n  const out: any[] = [];\n  const window: any = {};\n  const vault = vaultOf();\n  let copied = '';\n  const notifier = notifierOf();\n  const none = () => () => {};\n  const events = createEvents({ appstate: none, theme: none, location: none, notification: none }, () => {});\n  const native: Native = {\n    location: async () => ({ latitude: 1, longitude: 2, accuracy: 3 }),\n    readClipboard: async () => copied, writeClipboard: async (s) => void (copied = s), share: async () => false,\n    info: () => ({ os: 'ios', version: '1.0' }), haptic: async () => {}, photo: async () => ({ uri: 'data:,', width: 10, height: 10 }),\n  };\n  window.ReactNativeWebView = { postMessage: (s: string) => {\n    const m = parseEvent(s) as any;\n    if (!m?.id) return out.push(JSON.parse(s));\n    queueMicrotask(async () => {\n      try {\n        const refused = denied(app, m.method, m.key);\n        if (refused) throw new Error(refused);\n        const result = m.method === 'net.fetch'\n          ? await netFetch(m.key, m.value, app.hosts ?? [], async (url) => reply(url), new AbortController())\n          : m.method.startsWith('secrets.') ? await secretCall(vault, app.id, m.method, m.key, m.value)\n          : m.method.startsWith('notify.') ? await notifyCall(notifier, app.id, m.method, m.key, m.value)\n          : m.method === 'ui.render' ? (parseUi(m.value), null)\n          : m.method === 'events.on' ? await events.on(m.key)\n          : await deviceCall(native, m.method, m.key, m.value);\n        window.__reply(m.id, true, result);\n      } catch (e) { window.__reply(m.id, false, (e as Error).message); }\n    });\n  } };\n  vm.runInNewContext(/<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(app.code, app.files))![1]!, { window, document: { createElement: () => ({ style: {} }), body: { append: () => {} } }, setInterval: () => 0, setTimeout: (f: () => void) => queueMicrotask(f) });\n  await new Promise((r) => setTimeout(r, 20));\n  return out.at(-1);\n};\n\ntest('device checks give the result they promise', async () => {\n  for (const { app, expect } of CHECKS) {\n    if (!app || expect === undefined) continue;\n    // Revoke checks describe the run after revoking.\n    const run = revoke(app, ['location', 'clipboard']);\n    const last = await runHost(run);\n    assert.equal(last.result ?? last.text, expect);\n  }\n});\n\ntest('network stays on listed https hosts, including after redirects', async () => {\n  const run = (url: string, finalUrl = url) => netFetch(url, {}, ['a.com'], async () => reply(finalUrl), new AbortController());\n  assert.equal((await run('https://A.com/x?y')).status, 200);\n  for (const bad of ['http://a.com', 'https://a.com@evil.com', 'https://a.com\\\\@evil.com', 'https://a.com.evil.com/', 'https://evil.com/'])\n    await assert.rejects(run(bad));\n  await assert.rejects(run('https://a.com/', 'https://evil.com/'), /not allowed/);\n  assert.deepEqual(parseHosts(' A.com, https://x, a.com'), ['a.com']);\n  assert.equal(denied({ storage: true }, 'net.fetch'), 'Network permission not granted');\n});\n\ntest('secrets are scoped to one app and cleared with it', async () => {\n  const map = new Map<string, any>();\n  const vault = vaultOf(map);\n  await secretCall(vault, 'a', 'secrets.set', 'k', 'v');\n  assert.equal(await secretCall(vault, 'b', 'secrets.get', 'k'), null);\n  await assert.rejects(secretCall(vault, 'a', 'secrets.get', '../k'), /names/);\n  await clearSecrets(vault, 'a');\n  assert.equal(await secretCall(vault, 'a', 'secrets.get', 'k'), null);\n});\n\ntest('host.fs stays inside the app and within quota', () => {\n  assert.throws(() => fsApply({}, 'fs.write', '../x', ''), /Bad file path/);\n  assert.throws(() => fsApply({}, 'fs.write', 'a', 1), /string/);\n  assert.throws(() => fsApply({}, 'fs.write', 'a', 'x'.repeat(1_000_001)), /quota/);\n  assert.equal(fsApply({}, 'fs.read', 'constructor').result, null);\n});\n\ntest('host.wasm names a missing file; unknown methods are dropped', async () => {\n  assert.match((await runGuest(\"await host.wasm('x.wasm')\")).text, /No \\.wasm file: x\\.wasm/);\n  assert.equal(parseEvent('{\"method\":\"fs.format\",\"id\":1,\"key\":\"\"}'), null);\n});\n\ntest('device calls validate input', async () => {\n  const native = { haptic: async () => {} } as unknown as Native;\n  await assert.rejects(deviceCall(native, 'haptics.play', 'boom'), /Haptic types/);\n  await assert.rejects(deviceCall(native, 'clipboard.write', '', 1), /text/);\n  await assert.rejects(deviceCall(native, 'share.text', '', ''), /text/);\n});\n\ntest('every capability is typed and in the reference', () => {\n  const types = readFileSync(new URL('../sdk/host.d.ts', import.meta.url), 'utf8');\n  const calls = REFERENCE.flatMap((r) => r.calls.map(([call]) => call)).join(' ');\n  for (const name of Object.keys(CAPABILITIES)) {\n    const member = name === 'net' ? 'fetch' : name === 'events' ? 'on' : name;\n    assert.match(types, new RegExp(`\\\\b${member}\\\\b`));\n    assert.match(calls, new RegExp(`host\\\\.${member}\\\\b`));\n  }\n});\n\ntest('notifications are scoped, validated and capped per app', async () => {\n  const ids = new Set(['b:x']);\n  const n = notifierOf(ids);\n  const ok = { title: 't', seconds: 5 };\n  for (let i = 0; i < 20; i++) await notifyCall(n, 'a', 'notify.schedule', `n${i}`, ok);\n  await assert.rejects(notifyCall(n, 'a', 'notify.schedule', 'more', ok), /Too many/);\n  await notifyCall(n, 'a', 'notify.schedule', 'n0', ok);\n  assert.deepEqual(await notifyCall(n, 'b', 'notify.list', ''), ['x']);\n  await assert.rejects(notifyCall(n, 'a', 'notify.cancel', 'b:x'), /names/);\n  await assert.rejects(notifyCall(n, 'a', 'notify.schedule', 'z', { title: 't', seconds: NaN }), /Seconds/);\n  await assert.rejects(notifyCall(notifierOf(new Set(), false), 'a', 'notify.schedule', 'z', ok), /off/);\n  await clearNotifications(n, 'a');\n  assert.deepEqual([...ids], ['b:x']);\n});\n\ntest('subscriptions open once, stop on clear, even mid-start', async () => {\n  let started = 0, stopped = 0;\n  const got: unknown[] = [];\n  let send = (_: unknown) => {};\n  const source = (emit: (d: unknown) => void) => { started++; send = emit; return () => void stopped++; };\n  const sources: Sources = { appstate: source, theme: source, location: async () => { throw new Error('off'); }, notification: source };\n  const events = createEvents(sources, (_, d) => got.push(d));\n  await Promise.all([events.on('theme'), events.on('theme')]);\n  send(1);\n  events.clear();\n  send(2);\n  assert.deepEqual([started, stopped, got], [1, 1, [1]]);\n  const late = events.on('appstate');\n  events.clear();\n  await late;\n  assert.equal(stopped, 2);\n  await assert.rejects(events.on('location'), /off/);\n  await assert.rejects(events.on('constructor'), /Events:/);\n  assert.equal(denied({ storage: false }, 'events.on', 'notification'), 'Notifications permission not granted');\n});\n\ntest('guest handlers receive events until unsubscribed', async () => {\n  const out: any[] = [];\n  const window: any = {};\n  window.ReactNativeWebView = { postMessage: (s: string) => {\n    const m = JSON.parse(s);\n    if (!m.id) return out.push(m);\n    queueMicrotask(() => window.__reply(m.id, true, null));\n  } };\n  const code = \"const off = await host.on('theme', (t) => { console.log(t); off(); });\";\n  vm.runInNewContext(/<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });\n  await new Promise((r) => setTimeout(r, 20));\n  window.__emit('theme', 'dark');\n  window.__emit('theme', 'light');\n  assert.deepEqual(out.filter((m) => m.method === 'log').map((m) => m.text), ['dark']);\n});\n\ntest('revoking removes only what was asked and keeps the app', () => {\n  const app = { id: 'a', name: 'A', code: '1', storage: true, location: true, hosts: ['a.com'] };\n  assert.deepEqual(granted(app).map((p) => p.key), ['storage', 'location', 'hosts']);\n  const less = revoke(app, ['hosts', 'location']);\n  assert.deepEqual([less.storage, less.id, less.code], [true, 'a', '1']);\n  assert.equal(denied(less, 'location.get'), 'Location permission not granted');\n  assert.equal(denied(less, 'net.fetch'), 'Network permission not granted');\n  assert.deepEqual(granted(revoke(app, granted(app).map((p) => p.key))), []);\n});\n\n// Just enough DOM: a template yields the link and script tags of its HTML.\nconst runPage = async (files: Record<string, string>, code = '') => {\n  const out: any[] = [], styles: string[] = [];\n  const make = () => ({ textContent: '', content: { querySelectorAll: () => [] as object[] }, set innerHTML(html: string) {\n    const tags = [...html.matchAll(/<(link)\\b([^>]*)>|<(script)\\b([^>]*)>([\\s\\S]*?)<\\/script>/g)].map(([, link, linkAttrs, script, attrs = linkAttrs, text = '']) => ({\n      localName: link ?? script, textContent: text,\n      getAttribute: (n: string) => new RegExp(`\\\\b${n}=\"([^\"]*)\"`).exec(attrs!)?.[1] ?? null,\n      replaceWith: (s: { textContent: string }) => void styles.push(s.textContent), remove: () => {},\n    }));\n    this.content = { querySelectorAll: () => tags };\n  } });\n  const document = { createElement: make, head: { appendChild: (e: object) => e }, body: { appendChild: () => {} } };\n  const window: any = { ReactNativeWebView: { postMessage: (s: string) => out.push(JSON.parse(s)) } };\n  // In a browser window is the global object.\n  const context: any = { window, document, setInterval: () => 0 };\n  window.setInterval = context.setInterval;\n  vm.runInNewContext(/<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(code, files))![1]!, context);\n  await new Promise((r) => setTimeout(r, 20));\n  return { out, styles, context };\n};\n\ntest('pages load their own css and scripts, in order, and nothing else', async () => {\n  const good = await runPage({\n    'web/index.html': '<link rel=\"stylesheet\" href=\"a.css\"><script src=\"../lib.js\"></script><script>window.n += 1;</script>',\n    'web/a.css': 'b{}', 'lib.js': 'window.n = 1;',\n  }, 'return window.n');\n  assert.deepEqual(good.styles, ['b{}']);\n  assert.equal(good.out.at(-1).result, '2');\n  for (const url of ['nope.js', 'https://evil.com/x.js', '//evil.com/x.js', 'constructor']) {\n    const bad = await runPage({ 'index.html': `<script src=\"${url}\"></script>` });\n    assert.equal(bad.out.find((m) => m.method === 'error').text, `index.html: File not found: ${url}`);\n  }\n  const thrown = await runPage({ 'index.html': '<script src=\"x.js\"></script>', 'x.js': 'null.y' });\n  assert.equal(thrown.out.find((m) => m.method === 'error').file, 'x.js');\n});\n\ntest('pages get theme colors and safe areas; keyboard overlap is bounded', () => {\n  const html = guestHtml('');\n  for (const part of ['viewport-fit=cover', 'prefers-color-scheme:dark', '--host-tint', 'safe-area-inset-bottom']) assert.ok(html.includes(part), part);\n  assert.equal(keyboardOverlap(100, 700, 500), 300);\n  assert.equal(keyboardOverlap(100, 700, 844), 0);\n  assert.equal(keyboardOverlap(600, 100, 500), 100);\n  for (const { app } of CHECKS) if (app) new Function(/<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(app.code, app.files))![1]!);\n});\n\ntest('UI trees: known components and props only, within limits', () => {\n  const ui = (root: unknown) => parseUi({ version: 1, root });\n  const tree = { type: 'column', gap: 8, children: [{ type: 'text', value: 'a' }] };\n  assert.deepEqual(ui(tree), tree);\n  const bad: [unknown, RegExp][] = [\n    [null, /Expected a component/], [{ type: 'constructor' }, /Unknown component/], [{ type: 'text' }, /needs 'value'/],\n    [{ type: 'text', value: 'a', onPress: 'x' }, /has no 'onPress'/], [{ type: 'column', gap: null }, /gap must be/],\n    [{ type: 'divider', children: [] }, /children/], [{ type: 'image', src: 'https://evil.com/a.png' }, /data: URL/],\n    [{ type: 'row', children: [tree, { type: 'icon', name: 'A B' }] }, /root\\.children\\[1\\]/],\n    [{ type: 'column', children: Array(500).fill({ type: 'divider' }) }, /More than 500/],\n  ];\n  for (const [root, why] of bad) assert.throws(() => ui(root), why);\n  let deep: object = { type: 'divider' };\n  for (let i = 0; i < 10; i++) deep = { type: 'column', children: [deep] };\n  assert.throws(() => ui(deep), /Deeper/);\n  assert.throws(() => parseUi({ version: 2, root: tree }), /version/);\n});\n\ntest('only UI messages may be large', () => {\n  const big = (method: string) => JSON.stringify({ id: 1, method, key: '', value: 'x'.repeat(200_000) });\n  assert.equal(parseEvent(big('ui.render'))?.method, 'ui.render');\n  assert.equal(parseEvent(big('clipboard.write')), null);\n});\n\ntest('handlers stay in the guest, state redraws once, stale ids are dropped', async () => {\n  const sent: any[] = [], logs: string[] = [];\n  const window: any = {};\n  window.ReactNativeWebView = { postMessage: (s: string) => {\n    const m = JSON.parse(s);\n    if (m.method === 'log') logs.push(m.text);\n    if (!m.id) return;\n    sent.push(parseUi(m.value));\n    queueMicrotask(() => window.__reply(m.id, true, null));\n  } };\n  const code = \"await host.ui.mount({ n: 0 }, (s, set) => ({ type: 'button', title: String(s.n), onPress: () => { set({ n: s.n + 1 }); set({}); } }));\";\n  vm.runInNewContext(/<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });\n  const tick = () => new Promise((r) => setTimeout(r, 10));\n  await tick();\n  const first = sent[0].onPress;\n  window.__ui(first); await tick();\n  window.__ui(first); await tick(); // previous render's id still works\n  window.__ui('nope'); await tick();\n  assert.deepEqual(sent.map((n) => n.title), ['0', '1', '2']);\n  for (let i = 0; i < 6; i++) { window.__ui(first); await tick(); } // 8th render drops the first ids\n  const count = sent.length;\n  window.__ui(first); await tick();\n  assert.equal(sent.length, count);\n});\n\ntest('menus and sheets are validated', () => {\n  const ui = (root: unknown) => parseUi({ version: 1, root });\n  assert.throws(() => ui({ type: 'button', title: 'a', onPress: 'alert(1)' }), /onPress must be a function/);\n  assert.throws(() => ui({ type: 'menu', title: 'a', items: [{ title: 'b', onPress: 'h1', run: 1 }] }), /items must be/);\n  assert.throws(() => ui({ type: 'sheet', open: true }), /needs 'onClose'/);\n});\n\ntest('a tap outside a field closes the keyboard; a scroll does not', () => {\n  const on: Record<string, (e: unknown) => void> = {};\n  let blurred = 0;\n  const window: any = { ReactNativeWebView: { postMessage: () => {} } };\n  vm.runInNewContext(/<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(''))![1]!, {\n    window, setInterval: () => 0, document: { activeElement: { blur: () => blurred++ } },\n    addEventListener: (n: string, f: (e: unknown) => void) => { on[n] = f; },\n  });\n  const touch = (y: number, field: boolean) => {\n    on.touchstart!({ touches: [{ clientX: 0, clientY: 0 }] });\n    on.touchend!({ changedTouches: [{ clientX: 0, clientY: y }], target: { closest: () => (field ? {} : null) } });\n  };\n  touch(0, false); touch(80, false); touch(0, true);\n  assert.equal(blurred, 1);\n});\n\nconst FORM_APP = `await host.ui.mount({ name: '', news: false, count: 1, color: '', saved: '' }, (s, set) => ({ type: 'column', gap: 12, children: [\n  { type: 'input', label: 'Name', placeholder: 'Your name', value: s.name, onChange: (name) => set({ name }) },\n  { type: 'toggle', title: 'News', value: s.news, onChange: (news) => set({ news }) },\n  { type: 'stepper', title: 'Count', value: s.count, min: 0, max: 5, onChange: (count) => set({ count }) },\n  { type: 'picker', title: 'Color', value: s.color, options: ['Red', 'Blue'], onChange: (color) => set({ color }) },\n  { type: 'button', title: 'Save', onPress: () => set({ saved: [s.name, s.news ? 'on' : 'off', s.count, s.color].join(', ') }) },\n  { type: 'text', value: s.saved },\n] }));\nreturn 'ready';`;\nconst NAV_APP = `const names = ['Home', 'Detail', 'Deeper'];\nawait host.ui.mount({ depth: 1 }, (s, set) => ({ type: 'navigation', onBack: () => set((now) => ({ depth: Math.max(1, now.depth - 1) })),\n  children: names.slice(0, s.depth).map((title, i) => ({ type: 'screen', title, children: [\n    { type: 'text', value: title, style: 'title' },\n    ...(i < 2 ? [{ type: 'button', title: i ? 'Deeper' : 'Open', onPress: () => set({ depth: i + 2 }) }] : []),\n  ] })) }));\nreturn 'ready';`;\n\nconst guest = async (code: string) => {\n  const sent: any[] = [];\n  const window: any = {};\n  window.ReactNativeWebView = { postMessage: (s: string) => {\n    const m = JSON.parse(s);\n    if (!m.id) return;\n    sent.push(parseUi(m.value));\n    queueMicrotask(() => window.__reply(m.id, true, null));\n  } };\n  vm.runInNewContext(/<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });\n  const tick = () => new Promise((r) => setTimeout(r, 10));\n  await tick();\n  return { last: () => sent.at(-1), fire: async (id: string, value?: unknown) => { window.__ui(id, value); await tick(); } };\n};\n\ntest('the form test app collects every control value', async () => {\n  const g = await guest(FORM_APP);\n  const at = (i: number) => g.last().children[i];\n  await g.fire(at(0).onChange, 'Ann');\n  await g.fire(at(1).onChange, true);\n  await g.fire(at(2).onChange, 3);\n  await g.fire(at(3).onChange, 'Blue');\n  await g.fire(at(4).onPress);\n  assert.equal(at(5).value, 'Ann, on, 3, Blue');\n});\n\ntest('the screens test app pushes and pops', async () => {\n  const g = await guest(NAV_APP);\n  await g.fire(g.last().children[0].children[1].onPress);\n  assert.deepEqual(g.last().children.map((s: any) => s.title), ['Home', 'Detail']);\n  await g.fire(g.last().onBack);\n  await g.fire(g.last().onBack);\n  assert.equal(g.last().children.length, 1);\n});\n\ntest('controls and navigation reject bad trees', () => {\n  const ui = (root: unknown) => parseUi({ version: 1, root });\n  const screen = { type: 'screen' };\n  const nav = (children: unknown[]) => ({ type: 'navigation', onBack: 'h1', children });\n  assert.ok(ui(nav([screen])));\n  assert.throws(() => ui(screen), /only in navigation/);\n  assert.throws(() => ui(nav([{ type: 'divider' }])), /holds screens/);\n  assert.throws(() => ui(nav([])), /1 to 10/);\n  assert.throws(() => ui(nav(Array(11).fill(screen))), /1 to 10/);\n  assert.throws(() => ui({ type: 'column', children: [nav([screen])] }), /must be the root/);\n  assert.throws(() => ui({ type: 'picker', title: 'a', options: [], onChange: 'h1' }), /options must be/);\n  assert.throws(() => ui({ type: 'stepper', title: 'a', value: NaN, onChange: 'h1' }), /value must be/);\n  assert.throws(() => ui({ type: 'toggle', title: 'a', value: 'yes', onChange: 'h1' }), /value must be/);\n});\n\ntest('echoes keep newer input, guest changes win, a pop counts once', () => {\n  const sent = ['a', 'ab', 'abc'];\n  assert.equal(echoed(sent, 'ab'), true);\n  assert.deepEqual(sent, ['abc']);\n  assert.equal(echoed(sent, ''), false);\n  assert.deepEqual(sent, []);\n  assert.equal(popped(3, 0, 2), 1);\n  assert.equal(popped(3, 1, 2), 1); // already gone\n  assert.equal(popped(3, 0, 2, 5), 2); // the first screen stays\n});\n\ntest('diagnostics suggest names, warn and outline', () => {\n  const ui = (root: unknown) => parseUi({ version: 1, root });\n  assert.throws(() => ui({ type: 'buton' }), /did you mean 'button'/);\n  assert.throws(() => ui({ type: 'button', title: 'a', onpress: 'h1' }), /did you mean 'onPress'/);\n  assert.throws(() => ui({ type: 'zzzzzzzz' }), /Unknown component 'zzzzzzzz' at root/);\n  const tree = ui({ type: 'column', children: [\n    { type: 'input', value: 'a' },\n    { type: 'picker', title: 'p', value: 'c', options: ['a'], onChange: 'h1' },\n    { type: 'stepper', title: 's', value: 9, max: 5, onChange: 'h2' },\n  ] });\n  assert.equal(warnings(tree).length, 3);\n  assert.match(warnings(tree)[0]!, /onChange.*root\\.children\\[0\\]/);\n  assert.match(outline(tree), /4\\/500 components, depth 2\\/10\\ncolumn\\n  input/);\n});\n\ntest('an oversized tree rejects instead of hanging', async () => {\n  const logs: string[] = [];\n  const window: any = { ReactNativeWebView: { postMessage: (s: string) => { const m = JSON.parse(s); if (m.method === 'log') logs.push(m.text); } } };\n  const code = \"await host.ui.render({ type: 'text', value: 'x'.repeat(3000000) }).catch((e) => console.log(e.message));\";\n  vm.runInNewContext(/<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });\n  await new Promise((r) => setTimeout(r, 30));\n  assert.match(logs.join(), /too large/);\n});\n\ntest('highlighting keeps every character and colors by language', () => {\n  const code = 'const a: number = `x${1 + 2}y`; // note\\n';\n  const spans = highlight(code, 'main.ts');\n  assert.equal(spans.map((s) => s.text).join(''), code);\n  for (const kind of ['keyword', 'string', 'number', 'comment']) assert.ok(spans.some((s) => s.kind === kind), kind);\n  for (const path of ['a.js', 'a.json', 'a.html', 'a.css']) {\n    const text = '<p class=\"a\">{\"b\": 1} /* c */</p>';\n    assert.equal(highlight(text, path).map((s) => s.text).join(''), text);\n  }\n  assert.deepEqual(highlight('const', 'a.txt'), [{ text: 'const' }]);\n  assert.equal(highlight(' '.repeat(HIGHLIGHT_MAX + 1), 'a.js').length, 1);\n});\n\ntest('Return keeps and adds indent, buttons shift lines', () => {\n  assert.equal(autoIndent('if (a) {', 'if (a) {\\n', 8)!.text, 'if (a) {\\n  ');\n  assert.equal(autoIndent('  x\\n\\ny', '  x\\n\\n\\ny', 3)!.text, '  x\\n  \\n\\ny');\n  assert.equal(autoIndent('  x', '  x\\n', 4)!.sel.start, 6); // cursor already reported as moved\n  assert.equal(autoIndent('a', 'ab', 1), null);\n  assert.deepEqual(shift('a\\nb', { start: 0, end: 3 }, 1), { text: '  a\\n  b', sel: { start: 2, end: 7 } });\n  assert.equal(shift('  a\\n  b', { start: 0, end: 4 }, -1).text, 'a\\n  b');\n  assert.deepEqual(shift('a', { start: 0, end: 0 }, -1), { text: 'a', sel: { start: 0, end: 0 } });\n});\n\ntest('undo groups quick typing and redo restores', () => {\n  let h = newHistory();\n  h = record(h, '', 'a', 1000);\n  h = record(h, 'a', 'ab', 1100);\n  h = record(h, 'ab', 'ab ', 1200);\n  h = record(h, 'ab ', 'ab c', 5000);\n  let text = 'ab c';\n  [h, text] = undo(h, text); assert.equal(text, 'ab ');\n  [h, text] = undo(h, text); assert.equal(text, 'ab');\n  [h, text] = undo(h, text); assert.equal(text, '');\n  [h, text] = undo(h, text); assert.equal(text, '');\n  [h, text] = redo(h, text); assert.equal(text, 'ab');\n  assert.equal(record(h, text, 'z', 9000).future.length, 0);\n});\n\ntest('search is literal, replace keeps the rest, marks keep the text', () => {\n  const code = 'A.a a*a a.A';\n  assert.equal(findAll(code, 'a.a').length, 2);\n  assert.equal(findAll(code, '').length, 0);\n  assert.equal(replaceRanges(code, findAll(code, 'a.a'), '$&'), '$& a*a $&');\n  const marked = mark(highlight('const cat = 1;', 'a.js'), findAll('const cat = 1;', 'st ca'), 0);\n  assert.equal(marked.map((s) => s.text).join(''), 'const cat = 1;');\n  assert.equal(marked.filter((s) => s.mark === 'current').map((s) => s.text).join(''), 'st ca');\n  assert.deepEqual(place('ab\\ncd', 4), { line: 1, column: 1 });\n  assert.equal(widest('a\\n\\tb'), 5);\n});\n\ntest('the file tree nests folders, rename and copy stay inside the rules', () => {\n  assert.deepEqual(fileTree(['b.js', 'a/c/d.js', 'a/e.js']).map((e) => `${e.depth}:${e.path}`), ['0:a/', '1:a/c/', '2:a/c/d.js', '1:a/e.js', '0:b.js']);\n  const files = { 'a.js': '1', 'b.js': '2' };\n  assert.deepEqual(Object.keys(renameFile(files, 'a.js', 'lib/a.js')), ['lib/a.js', 'b.js']);\n  assert.throws(() => renameFile(files, 'a.js', 'b.js'), /exists/);\n  assert.throws(() => renameFile(files, 'a.js', '../a.js'), /not allowed/);\n  assert.throws(() => renameFile(files, 'a.js', 'main.js'), /reserved/);\n  assert.throws(() => renameFile(files, 'a.js', 'a.wasm'), /wasm/);\n  const once = copyFile(files, 'a.js');\n  assert.equal(once.path, 'a copy.js');\n  assert.equal(copyFile(once.files, 'a.js').path, 'a copy 2.js');\n});\n\ntest('console filters, error places and line ranges', () => {\n  const logs = [{ level: 'log', text: 'Hi' }, { level: 'warn', text: 'slow' }, { level: 'error', text: 'Boom hi' }] as const;\n  assert.equal(filterLogs([...logs], 'warn', '').length, 2);\n  assert.equal(filterLogs([...logs], 'error', '').length, 1);\n  assert.equal(filterLogs([...logs], 'all', 'HI').length, 2);\n  assert.deepEqual(compilePlace('lib/a.ts: Unexpected token (3:5)'), { file: 'lib/a.ts', line: 3 });\n  assert.deepEqual(compilePlace('main.ts: bad (1:1)'), { file: undefined, line: 1 });\n  assert.equal(compilePlace('nothing'), undefined);\n  assert.deepEqual(lineRange('ab\\ncde\\n', 2), { start: 3, end: 6 });\n  assert.deepEqual(lineRange('ab', 99), { start: 0, end: 2 });\n});\n\ntest('an error inside a required file reports that file and its line', async () => {\n  const sent: any[] = [];\n  const window = { ReactNativeWebView: { postMessage: (m: string) => sent.push(JSON.parse(m)) } };\n  // WebKit puts sourceURL and line on the error; the wrapper adds two lines.\n  const lib = \"// a\\n// b\\nthrow Object.assign(new Error('x'), { sourceURL: 'lib.js', line: 5 });\";\n  new Function('window', 'setInterval', guestHtml(\"require('./lib');\", { 'lib.js': lib }).split('<script>')[1]!.split('</script>')[0]!)(window, () => 0);\n  await new Promise((r) => setTimeout(r, 20));\n  const error = sent.find((m) => m.method === 'error');\n  assert.equal(error.file, 'lib.js');\n  assert.equal(error.line, 3);\n});\n\ntest('folders copy whole, and editor preferences fall back safely', () => {\n  const files = { 'a/x.js': '1', 'a/b/y.js': '2', 'ab.js': '3' };\n  const once = copyFolder(files, 'a/');\n  assert.deepEqual(Object.keys(once).filter((p) => p.startsWith('a copy/')), ['a copy/x.js', 'a copy/b/y.js']);\n  assert.ok(Object.hasOwn(copyFolder(once, 'a/'), 'a copy 2/x.js'));\n  assert.equal(Object.keys(once).length, 5);\n  assert.deepEqual(editorPrefs({ size: 'huge' as never, lineNumbers: false }), { size: 'medium', indent: '  ', lineNumbers: false, autoIndent: true });\n  assert.equal(shift('a', { start: 0, end: 0 }, 1, '\\t').text, '\\ta');\n  assert.equal(shift('      a', { start: 0, end: 0 }, -1, '    ').text, '  a');\n  assert.equal(autoIndent('{', '{\\n', 1, '    ')!.text, '{\\n    ');\n});\n\ntest('workspaces keep old settings, collections, order and Home', () => {\n  const app = (id: string, pinned = false) => ({ id, name: id, code: '', storage: false, pinned });\n  const apps = [app('a'), app('b'), app('c', true)];\n  const old: { grid: boolean; byName: boolean; workspaces?: any[]; active?: string } = { grid: true, byName: false };\n  assert.equal(activeWorkspace(old).layout, 'grid');\n  const added = { ...saveWorkspace(old, { id: 'w', name: 'Work', apps: ['a', 'b'] }), active: 'w' };\n  assert.deepEqual(workspaces(added).map((w) => w.id), ['home', 'w']);\n  assert.deepEqual(members(apps, activeWorkspace(added)).map((a) => a.id), ['a', 'b']);\n  const shown = arrange(apps, { id: 'w', name: 'w', order: ['b', 'a'] });\n  assert.deepEqual(shown.map((a) => a.id), ['c', 'b', 'a']);\n  assert.deepEqual(moved(shown, 'a', -1), ['c', 'a', 'b']);\n  assert.deepEqual(moved(shown, 'b', -1), ['c', 'b', 'a']); // cannot pass a pinned app\n  assert.equal(removeWorkspace(added, 'w').active, 'home');\n  assert.equal(removeWorkspace(added, 'home'), added);\n  assert.throws(() => saveWorkspace(old, { id: 'x', name: ' ' }), /name/);\n  let full = old;\n  for (let i = 0; i < 11; i++) full = saveWorkspace(full, { id: `${i}`, name: 'n' });\n  assert.throws(() => saveWorkspace(full, { id: 'more', name: 'n' }), /limit 12/);\n  assert.deepEqual(rows(apps, 2, ['b']).map((r) => r.map((a) => a.id)), [['a'], ['b'], ['c']]);\n  assert.deepEqual(rows(apps, 3).map((r) => r.length), [3]);\n});\n\ntest('stored workspaces drop deleted apps and bad values', () => {\n  const lib: any = { apps: [{ id: 'a' }], active: 'gone', workspaces: [null, { id: 'w', name: 'W', apps: ['a', 'a', 'x'], wide: ['x'], layout: 'nope' }, { id: 'w', name: 'dup' }] };\n  const out: any = repair(lib);\n  assert.equal(out.active, 'home');\n  assert.equal(out.workspaces.length, 1);\n  assert.deepEqual([out.workspaces[0].apps, out.workspaces[0].wide, out.workspaces[0].layout], [['a'], [], undefined]);\n});\n\ntest('a workspace exports and imports by id or name, never overwriting', () => {\n  const app = (id: string, name = id) => ({ id, name, code: '', storage: false });\n  const w = { id: 'w', name: 'Work', apps: ['a', 'b'], order: ['b', 'a'], wide: ['a'], layout: 'dashboard' as const };\n  const text = exportWorkspace(w, [app('a'), app('b'), app('c')]);\n  const lib = { apps: [app('a'), app('z', 'other')], grid: false, workspaces: [w] };\n  const { lib: next, missing } = importWorkspace(lib, text, 'new');\n  const made = workspaces(next).find((x) => x.id === 'new')!;\n  assert.deepEqual([made.name, made.apps, made.wide, made.layout], ['Work 2', ['a'], ['a'], 'dashboard']);\n  assert.deepEqual(missing, ['b']);\n  assert.throws(() => importWorkspace(lib, '{', 'n'), /invalid JSON/);\n  assert.throws(() => importWorkspace(lib, '{\"apps\":[]}', 'n'), /Not a workspace/);\n});\n\ntest('packages declare a version and a host API that this build has', () => {\n  assert.deepEqual(packageMeta({ version: '1.2.3', sdk: 1 }), { version: '1.2.3', sdk: 1 });\n  assert.throws(() => packageMeta({ sdk: 99 }), /Needs host API 99/);\n  assert.throws(() => packageMeta({ version: 'v1' }), /1\\.0\\.0/);\n  const zip = zipApp({ name: 'n', code: '1', version: '2.0.0', sdk: 1 });\n  assert.equal(parseZip(zip).version, '2.0.0');\n  assert.throws(() => parseZip(zipApp({ name: 'n', code: '1', sdk: 2 })), /Needs host API 2/);\n});\n\ntest('checksums catch changed, extra and missing files', () => {\n  const zip = zipApp({ name: 'n', code: 'return 1', files: { 'a.js': 'exports.a = 1' } });\n  assert.equal(readPackage(zip).verified, true);\n  const open = unzipSync(zip);\n  const rezip = (change: Record<string, Uint8Array | undefined>) => {\n    const next: Record<string, Uint8Array> = { ...open };\n    for (const [p, b] of Object.entries(change)) b ? (next[p] = b) : delete next[p];\n    return zipSync(next);\n  };\n  assert.throws(() => readPackage(rezip({ 'a.js': strToU8('exports.a = 2') })), /a\\.js changed/);\n  assert.throws(() => readPackage(rezip({ 'b.js': strToU8('1') })), /unlisted file b\\.js/);\n  assert.throws(() => readPackage(rezip({ 'a.js': undefined })), /a\\.js is missing/);\n  const bare = rezip({ 'manifest.json': strToU8('{\"manifest\":1,\"name\":\"n\",\"entry\":\"main.js\"}') });\n  assert.equal(readPackage(bare).verified, false);\n});\n\ntest('install validates scripts and JSON before anything is added', () => {\n  validateSources('main.ts', \"import {\\\\n  a,\\\\n} from './a';\\nconst n: number = await a();\\nreturn n;\", { 'd.json': '{}' });\n  assert.throws(() => validateSources('main.js', 'const x = ('), /main\\.js has an error/);\n  assert.throws(() => validateSources('main.js', '1', { 'd.json': '{' }), /d\\.json/);\n  assert.equal(inspect('a.js', strToU8('const x = (')).summary, undefined);\n});\n\ntest('a package updates its own app, keeps data and permissions, and rolls back', () => {\n  const v1 = inspect('a.json', strToU8('{\"manifest\":1,\"id\":\"p\",\"name\":\"P\",\"version\":\"1.0.0\",\"code\":\"1\"}'));\n  const v2 = inspect('a.json', strToU8('{\"manifest\":1,\"id\":\"p\",\"name\":\"P\",\"version\":\"2.0.0\",\"code\":\"2\"}'));\n  const app = { ...v1.pack, id: 'i', name: 'Mine', storage: true, hosts: ['a.com'], tags: ['t'] };\n  assert.equal(findInstalled([app], v2.pack), app);\n  assert.equal(findInstalled([app], { packageId: 'other' }), undefined);\n  assert.equal(findInstalled([app], {}), undefined);\n  assert.equal(findInstalled(copyApp([app], 'i', 'c').slice(1), v2.pack), undefined);\n  const next = updateApp(app, v2.pack);\n  assert.deepEqual([next.id, next.name, next.storage, next.tags, next.version], ['i', 'Mine', true, ['t'], '2.0.0']);\n  const back = rollback(next);\n  assert.deepEqual([back.version, back.code, back.previous!.version], ['1.0.0', app.code, '2.0.0']);\n  assert.throws(() => rollback(app), /No earlier version/);\n  assert.match(updateSummary(next, v1.pack, v1.summary!), /2\\.0\\.0 → 1\\.0\\.0 \\(older\\)[^]*storage, network \\(a\\.com\\)/);\n});\n\ntest('exports carry the package id, and bad ids are refused', () => {\n  assert.equal(parseZip(zipApp({ name: 'n', code: '1', packageId: 'abc-1' })).packageId, 'abc-1');\n  assert.throws(() => packageMeta({ id: '../x' }), /manifest \"id\"/);\n});\n\n/** Runs mini-app code with working storage; returns the drawn tree and a way to press things. */\nconst withStore = async (code: string, store = new Map<string, unknown>(), files: Record<string, string> = {}) => {\n  const sent: any[] = [], errors: string[] = [], logs: string[] = [];\n  const window: any = {};\n  window.ReactNativeWebView = { postMessage: (raw: string) => {\n    const m = JSON.parse(raw);\n    if (m.method === 'error') errors.push(m.text);\n    if (m.method === 'log') logs.push(m.text);\n    if (!m.id) return;\n    let out: unknown = null;\n    if (m.method === 'storage.get') out = store.get(m.key) ?? null;\n    if (m.method === 'storage.set') store.set(m.key, m.value);\n    if (m.method === 'ui.render') sent.push(parseUi(m.value));\n    queueMicrotask(() => window.__reply(m.id, true, out));\n  } };\n  vm.runInNewContext(/<script>([\\s\\S]*)<\\/script>/.exec(guestHtml(code, files))![1]!, { window, setInterval: () => 0 });\n  const tick = () => new Promise((r) => setTimeout(r, 15));\n  await tick();\n  const find = (node: any, match: (n: any) => boolean): any => (match(node) ? node : (node.children ?? []).map((c: any) => find(c, match)).find(Boolean));\n  return {\n    errors, logs, store,\n    node: (match: (n: any) => boolean) => find(sent.at(-1), match),\n    fire: async (id: string, value?: unknown) => { window.__ui(id, value); await tick(); },\n  };\n};\nconst example = (slug: string) => readFileSync(new URL(`../examples/${slug}.json`, import.meta.url), 'utf8');\nconst template = (slug: string) => parseImport(`${slug}.json`, example(slug)).code;\n\ntest('every example package installs and draws a valid screen', async () => {\n  for (const slug of ['counter', 'to-do-list', 'notes', 'converter']) {\n    assert.ok(inspect(`${slug}.json`, strToU8(example(slug))).summary, slug);\n    const g = await withStore(template(slug));\n    assert.deepEqual(g.errors, [], slug);\n    assert.ok(g.node(() => true), slug);\n  }\n});\n\ntest('the to-do, notes and converter templates work', async () => {\n  const g = await withStore(template('to-do-list'));\n  await g.fire(g.node((n) => n.type === 'input').onChange, 'Milk');\n  await g.fire(g.node((n) => n.title === 'Add').onPress);\n  await g.fire(g.node((n) => n.type === 'toggle').onChange, true);\n  assert.deepEqual(g.store.get('todos'), [{ title: 'Milk', done: true, id: 1 }]);\n  await g.fire(g.node((n) => n.type === 'menu').items[0].onPress);\n  assert.deepEqual(g.store.get('todos'), []);\n  const n = await withStore(template('notes'));\n  await n.fire(n.node((x) => x.title === 'New note').onPress);\n  await n.fire(n.node((x) => x.type === 'input').onChange, 'Hi\\nthere');\n  await n.fire(n.node((x) => x.type === 'navigation').onBack);\n  assert.ok(n.node((x) => x.title === 'Hi'));\n  const c = await withStore(template('converter'));\n  assert.ok(c.node((x) => x.value === '6.21'));\n});\n\ntest('sdk modules queue writes, format values and yield to packaged files', async () => {\n  const code = `const c = require('sdk/store').collection('k'); const f = require('sdk/format');\nawait Promise.all([c.add({}), c.add({}), c.add({})]);\nawait c.remove(2); await c.add({});\nconsole.log((await c.all()).map(x => x.id).join(), f.plural(1, 'tap'), f.bytes(1500), f.ago(0, 7200000));`;\n  const g = await withStore(code);\n  assert.deepEqual([g.logs, g.errors], [['1,3,4 1 tap 1.5 KB 2 hours ago'], []]);\n  const own = await withStore(\"console.log(require('sdk/format').x)\", new Map(), { 'sdk/format.js': \"exports.x = 'mine'\" });\n  assert.deepEqual(own.logs, ['mine']);\n});\n\ntest('control labels keep their width inside a row', () => {\n  assert.deepEqual(CONTROL_LABEL, { flexGrow: 1, flexShrink: 1 }); // no flexBasis 0\n});\n\ntest('a template makes a clean copy under the same name', () => {\n  const apps = [{ id: 't', name: 'Base', code: '1', storage: true, template: true, pinned: true, packageId: 'p' }];\n  const made = fromTemplate(apps, 't', 'n')[1]!;\n  assert.deepEqual([made.id, made.name, made.code, made.storage, made.pinned, made.template, made.packageId], ['n', 'Base', '1', false, false, undefined, undefined]);\n});\n\ntest('a running app has no chrome unless chosen, revealed or broken', () => {\n  assert.deepEqual(runChrome({}), { header: false, tools: false, exit: false });\n  assert.deepEqual(runChrome({ topBar: true }), { header: true, tools: false, exit: false });\n  assert.deepEqual(runChrome({ dev: true, broken: true }), { header: true, tools: true, exit: false });\n  assert.equal(runChrome({ revealed: true }).exit, true);\n  assert.equal(runChrome({ broken: true }).exit, true);\n});\n\ntest('only a short two-finger tap reveals the bar', () => {\n  const at = (timestamp: number, ...points: number[]) => ({ timestamp, touches: points.map((pageX) => ({ pageX, pageY: 0 })) });\n  const two = trackTap(trackTap(null, at(0, 10)), at(20, 10, 200));\n  assert.equal(isRevealTap(two, 150), true);\n  assert.equal(isRevealTap(two, 900), false);\n  assert.equal(isRevealTap(trackTap(null, at(0, 10)), 100), false);\n  assert.equal(isRevealTap(trackTap(trackTap(trackTap(null, at(0, 10)), at(50, 90)), at(60, 90, 200)), 100), false); // a scroll first\n});\n\ntest('launcher tiles gather folders where their first app sits', () => {\n  const list = [{ id: 'a' }, { id: 'b', folder: 'F' }, { id: 'c' }, { id: 'd', folder: 'F' }];\n  assert.deepEqual(tiles(list, true).map((e) => [e.id, e.apps.length]), [['a', 1], ['folder:F', 2], ['c', 1]]);\n  assert.equal(tiles(list, false).length, 4);\n});\n\ntest('npm packages are fetched once each and linked by URL', async () => {\n  const pages: Record<string, string> = { [urlFor('x')]: \"export * from '/x.mjs';\", [`${CDN}/x.mjs`]: 'export const a = 1;' };\n  const out = await collect(\"require('x'); require('x'); require('sdk/ui')\", {}, async (u) => pages[u]!);\n  assert.deepEqual([Object.keys(out.mods).length, Object.keys(out.alias)], [2, ['x']]);\n});\n\ntest('host.launcher changes the workspace and icons, refusing bad values', () => {\n  const lib = { apps: [{ id: 'a', name: 'A', code: '', storage: false }] };\n  const set = launcherCall(lib, 'launcher.set', '', { color: 'pink', background: 'teal' }).lib;\n  assert.equal((launcherCall(set, 'launcher.get', '', null).result as any).workspace.background, 'teal');\n  assert.equal(launcherCall(lib, 'launcher.app', 'A', { icon: '🎨' }).lib.apps[0]!.icon, '🎨');\n  assert.throws(() => launcherCall(lib, 'launcher.set', '', { color: 'nope' }), /color/);\n});\n\ntest('redirects are checked before they are sent, and lose credentials across hosts', async () => {\n  const seen: any[] = [];\n  const go = (to: string, hosts: string[]) => netFetch('https://a.com/', { method: 'POST', body: 'x', headers: { Authorization: 's' } }, hosts, async (url, init) => {\n    seen.push([url, init.method, init.body, init.headers.Authorization]);\n    return url === 'https://a.com/' ? { ...reply(url), status: 302, headers: new Map([['v', to]]).set('location', to) } as any : reply(url);\n  }, new AbortController());\n  await assert.rejects(go('https://evil.com/', ['a.com']), /not allowed/);\n  assert.equal(seen.length, 1);\n  seen.length = 0;\n  await go('https://b.com/', ['a.com', 'b.com']);\n  assert.deepEqual(seen[1], ['https://b.com/', 'GET', undefined, undefined]);\n});\n\ntest('a streamed response stops at the limit', async () => {\n  let reads = 0, stopped = false;\n  const body = { getReader: () => ({ read: async () => ({ done: ++reads > 100, value: new Uint8Array(100_000) }), cancel: async () => { stopped = true; } }) };\n  await assert.rejects(netFetch('https://a.com/', {}, ['a.com'], async (url) => ({ ...reply(url), body }) as any, new AbortController()), /too large/);\n  assert.deepEqual([reads, stopped], [3, true]);\n});\n\ntest('export refuses what import would, and the root manifest wins', () => {\n  assert.throws(() => zipApp({ name: 'n', code: '1', files: { 'a.js': '€'.repeat(200_000) } }), /too large/);\n  assert.throws(() => zipApp({ name: 'n', code: 'x'.repeat(500_001) }), /too large to export/);\n  assert.equal(parseZip(zipApp({ name: 'n', code: '1', files: { 'd/manifest.json': '{}' } })).name, 'n');\n});\n\ntest('a capped read refuses before loading, and after when the size is unknown', async () => {\n  let reads = 0;\n  const file = (size: number | null) => ({ size, bytes: async () => { reads++; return new Uint8Array(5); } });\n  await assert.rejects(readCapped(file(9), 4, 'big'), /big/);\n  assert.equal(reads, 0);\n  await assert.rejects(readCapped(file(null), 4, 'big'), /big/);\n  assert.equal((await readCapped(file(null), 5, 'big')).length, 5);\n});\n\ntest('saves patch the stored app, wasm names are valid, members do not overwrite', () => {\n  const stored = [{ id: 'a', name: 'n', code: '1', storage: false, launcher: false }];\n  assert.deepEqual(patchApp(stored, 'a', { code: '2' }), [{ ...stored[0], code: '2' }]);\n  assert.equal(wasmName('add.wasm', ''), 'add_wasm');\n  assert.equal(wasmName('2024.wasm', ''), 'wasm_2024_wasm');\n  assert.equal(wasmName('a-b.wasm', 'const a_b_wasm = 1;'), 'a_b_wasm_2');\n  assert.deepEqual(setMember(setMember([], 'a', true), 'b', true), ['a', 'b']);\n});\n\ntest('module syntax is found after code on one line, not in ordinary text', () => {\n  for (const yes of ['export default 1', 'function f() {} export { f };', 'const a = 1; import x from \"y\";']) assert.equal(MODULE.test(yes), true, yes);\n  for (const no of ['const exported = 1;', 'say(\"a; import this\");', 'a(); importer();']) assert.equal(MODULE.test(no), false, no);\n});\n\ntest('stored workspaces drop icons and backgrounds that are not text', () => {\n  const [w] = repair({ apps: [], workspaces: [{ id: 'w', name: 'W', icon: 5, background: {} } as any] }).workspaces!;\n  assert.deepEqual([w!.icon, w!.background], [undefined, undefined]);\n});\n\ntest('workspace limit counts Home, and a color background survives export', () => {\n  const many = Array.from({ length: 12 }, (_, i) => ({ id: `w${i}`, name: `W${i}` }));\n  assert.equal(workspaces(repair({ apps: [], workspaces: many })).length, 12);\n  const text = exportWorkspace({ id: 'x', name: 'X', background: 'pink' }, []);\n  assert.equal(importWorkspace({ apps: [] as any[] }, text, 'y').lib.workspaces!.at(-1)!.background, 'pink');\n});\n\ntest('jsx errors keep their place, and member-named packages are fetched', async () => {\n  assert.deepEqual(compilePlace('ui/a.tsx: bad (2:1)'), { file: 'ui/a.tsx', line: 2 });\n  assert.deepEqual(compilePlace('main.js: bad (2:1)'), { file: undefined, line: 2 });\n  const { alias } = await collect(\"require('constructor')\", {}, async () => '');\n  assert.equal(Object.hasOwn(alias, 'constructor'), true);\n});\n\ntest('a package that throws while loading is not left in the cache', async () => {\n  const sent: any[] = [];\n  const window: any = { ReactNativeWebView: { postMessage: (s: string) => sent.push(JSON.parse(s)) } };\n  const code = \"let n = 0; for (let i = 0; i < 2; i++) { try { require('p'); } catch { n++; } } return n;\";\n  const html = guestHtml(code, {}, { alias: { p: 'u' }, mods: { u: \"exports.a = 1; throw new Error('no');\" } });\n  vm.runInNewContext(/<script>([\\s\\S]*)<\\/script>/.exec(html)![1]!, { window, setInterval: () => 0 });\n  await new Promise((r) => setTimeout(r, 20));\n  assert.equal(sent.at(-1).result, '2');\n});\n\ntest('an unedited Home is not stored, a #folder is selectable, and wasm needs version 1', () => {\n  const lib = saveWorkspace({ grid: false } as any, { id: 'w', name: 'W' }) as any;\n  assert.deepEqual(lib.workspaces.map((w: any) => w.id), ['w']);\n  assert.equal((removeWorkspace(lib, 'w') as any).workspaces.length, 0);\n  const apps = [{ id: 'a', name: 'a', code: '', storage: false, folder: '#x' }, { id: 'b', name: 'b', code: '', storage: false, tags: ['x'] }];\n  assert.deepEqual(groups(apps), ['#x']);\n  assert.equal(visibleApps(apps, '', false, '#x').length, 2);\n  assert.throws(() => readAsset('a.wasm', new Uint8Array([0, 97, 115, 109])), /WebAssembly/);\n});\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/tests/fixtures/hello.js",
+    "messages": [{ "ruleId": null, "nodeType": null, "fatal": true, "severity": 2, "message": "Parsing error: 'return' outside of function", "line": 2, "column": 1 }],
+    "suppressedMessages": [],
+    "errorCount": 1,
+    "fatalErrorCount": 1,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "source": "console.log('JS import ok');\nreturn 1 + 1;\n",
+    "usedDeprecatedRules": []
+  },
+  {
+    "filePath": "/home/bool/dexxx/adhdmaxx/tests/fixtures/main.ts",
+    "messages": [],
+    "suppressedMessages": [],
+    "errorCount": 0,
+    "fatalErrorCount": 0,
+    "warningCount": 0,
+    "fixableErrorCount": 0,
+    "fixableWarningCount": 0,
+    "usedDeprecatedRules": []
+  }
+]

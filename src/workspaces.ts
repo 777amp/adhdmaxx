@@ -2,11 +2,49 @@ import type { MiniApp } from './core';
 
 export const LAYOUTS = { list: 'List', grid: 'Icons', compact: 'Small icons', dashboard: 'Widgets' } as const;
 export const ACCENTS = { blue: 'Blue', purple: 'Purple', pink: 'Pink', orange: 'Orange', green: 'Green', red: 'Red', teal: 'Teal', indigo: 'Indigo', gray: 'Gray' } as const;
-export const SYMBOLS = ['curlybraces', 'house.fill', 'star.fill', 'heart.fill', 'bolt.fill', 'flame.fill', 'leaf.fill', 'gamecontroller.fill', 'music.note', 'camera.fill', 'book.fill', 'briefcase.fill', 'cart.fill', 'dollarsign', 'checklist', 'calendar', 'clock.fill', 'bell.fill', 'wrench.and.screwdriver.fill', 'paintbrush.fill', 'globe', 'brain.head.profile', 'dumbbell.fill', 'fork.knife'];
+export const SYMBOLS = [
+  'curlybraces',
+  'house.fill',
+  'star.fill',
+  'heart.fill',
+  'bolt.fill',
+  'flame.fill',
+  'leaf.fill',
+  'gamecontroller.fill',
+  'music.note',
+  'camera.fill',
+  'book.fill',
+  'briefcase.fill',
+  'cart.fill',
+  'dollarsign',
+  'checklist',
+  'calendar',
+  'clock.fill',
+  'bell.fill',
+  'wrench.and.screwdriver.fill',
+  'paintbrush.fill',
+  'globe',
+  'brain.head.profile',
+  'dumbbell.fill',
+  'fork.knife',
+];
 export type Layout = keyof typeof LAYOUTS;
 export type Accent = keyof typeof ACCENTS;
 /** `apps` is the collection; Home has none and shows everything. `wide` marks full-width dashboard tiles. */
-export type Workspace = { id: string; name: string; apps?: string[]; order?: string[]; wide?: string[]; layout?: Layout; byName?: boolean; accent?: Accent; icon?: string; shape?: 'circle'; hideNames?: boolean; background?: string };
+export type Workspace = {
+  id: string;
+  name: string;
+  apps?: string[];
+  order?: string[];
+  wide?: string[];
+  layout?: Layout;
+  byName?: boolean;
+  accent?: Accent;
+  icon?: string;
+  shape?: 'circle';
+  hideNames?: boolean;
+  background?: string;
+};
 type Stored = { workspaces?: Workspace[]; active?: string; grid?: boolean; byName?: boolean };
 
 export const HOME = 'home';
@@ -42,19 +80,22 @@ export function removeWorkspace<T extends Stored>(lib: T, id: string): T {
 
 export const members = (apps: MiniApp[], w: Workspace) => (w.apps ? apps.filter((a) => w.apps!.includes(a.id)) : apps);
 
-export const setMember = (list: string[], id: string, on: boolean) =>
-  on ? [...new Set([...list, id])] : list.filter((x) => x !== id);
+export const setMember = (list: string[], id: string, on: boolean) => (on ? [...new Set([...list, id])] : list.filter((x) => x !== id));
 
 /** Pinned first, then by name or by the chosen order; apps without a place go last. */
 export function arrange(apps: MiniApp[], w: Workspace): MiniApp[] {
-  const at = (a: MiniApp) => { const i = w.order?.indexOf(a.id) ?? -1; return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
+  const at = (a: MiniApp) => {
+    const i = w.order?.indexOf(a.id) ?? -1;
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+  };
   return [...apps].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (w.byName ? a.name.localeCompare(b.name) : at(a) - at(b)));
 }
 
 /** The order after moving one app a step. It cannot cross between pinned and unpinned. */
 export function moved(shown: MiniApp[], id: string, step: 1 | -1): string[] {
   const ids = shown.map((a) => a.id);
-  const i = ids.indexOf(id), j = i + step;
+  const i = ids.indexOf(id),
+    j = i + step;
   if (i >= 0 && shown[j] && !!shown[j]!.pinned === !!shown[i]!.pinned) [ids[i], ids[j]] = [ids[j]!, ids[i]!];
   return ids;
 }
@@ -64,9 +105,14 @@ export function rows<T extends { id: string }>(apps: T[], columns: number, wide:
   const out: T[][] = [];
   let open: T[] | undefined;
   for (const a of apps) {
-    if (wide.includes(a.id)) { out.push([a]); open = undefined; }
-    else if (open && open.length < columns) open.push(a);
-    else out.push((open = [a]));
+    if (wide.includes(a.id)) {
+      out.push([a]);
+      open = undefined;
+    } else if (open && open.length < columns) open.push(a);
+    else {
+      open = [a];
+      out.push(open);
+    }
   }
   return out;
 }
@@ -74,17 +120,25 @@ export function rows<T extends { id: string }>(apps: T[], columns: number, wide:
 /** Stored workspaces outlive app deletions and older releases: drop what no longer fits. */
 export function repair<T extends Stored & { apps: { id: string }[] }>(lib: T): T {
   if (!lib.workspaces) return lib;
-  const real = new Set(lib.apps.map((a) => a.id)), seen = new Set<string>();
+  const real = new Set(lib.apps.map((a) => a.id)),
+    seen = new Set<string>();
   const ids = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter((x): x is string => real.has(x)))] : undefined);
   const saved = (Array.isArray(lib.workspaces) ? lib.workspaces : []).flatMap((w) => {
     if (!w || typeof w.id !== 'string' || typeof w.name !== 'string' || !w.name.trim() || seen.has(w.id)) return [];
     seen.add(w.id);
-    return [{ ...w, apps: w.id === HOME ? undefined : (ids(w.apps) ?? []), order: ids(w.order), wide: ids(w.wide),
-      layout: w.layout && Object.hasOwn(LAYOUTS, w.layout) ? w.layout : undefined,
-      accent: w.accent && Object.hasOwn(ACCENTS, w.accent) ? w.accent : undefined,
-      // Screens call string methods on these two.
-      icon: typeof w.icon === 'string' ? w.icon : undefined,
-      background: typeof w.background === 'string' ? w.background : undefined }];
+    return [
+      {
+        ...w,
+        apps: w.id === HOME ? undefined : (ids(w.apps) ?? []),
+        order: ids(w.order),
+        wide: ids(w.wide),
+        layout: w.layout && Object.hasOwn(LAYOUTS, w.layout) ? w.layout : undefined,
+        accent: w.accent && Object.hasOwn(ACCENTS, w.accent) ? w.accent : undefined,
+        // Screens call string methods on these two.
+        icon: typeof w.icon === 'string' ? w.icon : undefined,
+        background: typeof w.background === 'string' ? w.background : undefined,
+      },
+    ];
   });
   // Home counts toward the limit even while it is only synthesized.
   const kept = [...saved.filter((w) => w.id === HOME), ...saved.filter((w) => w.id !== HOME).slice(0, LIMIT - 1)];
@@ -97,28 +151,63 @@ type Ref = { id: string; name: string; wide?: boolean };
 /** Settings and app references in launcher order. App code is not included. */
 export function exportWorkspace(w: Workspace, apps: MiniApp[]): string {
   const refs: Ref[] = arrange(members(apps, w), w).map((a) => ({ id: a.id, name: a.name, ...(w.wide?.includes(a.id) && { wide: true }) }));
-  return JSON.stringify({ adhdmaxxWorkspace: 1, name: w.name, layout: w.layout, accent: w.accent, background: w.background && Object.hasOwn(ACCENTS, w.background) ? w.background : undefined, byName: w.byName, icon: w.icon?.startsWith('data:') ? undefined : w.icon, shape: w.shape, hideNames: w.hideNames, apps: refs }, null, 2);
+  return JSON.stringify(
+    {
+      adhdmaxxWorkspace: 1,
+      name: w.name,
+      layout: w.layout,
+      accent: w.accent,
+      background: w.background && Object.hasOwn(ACCENTS, w.background) ? w.background : undefined,
+      byName: w.byName,
+      icon: w.icon?.startsWith('data:') ? undefined : w.icon,
+      shape: w.shape,
+      hideNames: w.hideNames,
+      apps: refs,
+    },
+    null,
+    2,
+  );
 }
 
 /** Adds a new workspace and opens it. Apps match by id, then by name. */
 export function importWorkspace<T extends Stored & { apps: MiniApp[] }>(lib: T, text: string, id: string): { lib: T; missing: string[] } {
   if (text.length > FILE_MAX) throw new Error('Workspace file is too large');
-  let m;
-  try { m = JSON.parse(text); } catch { throw new Error('Not a workspace file: invalid JSON'); }
+  let m: any;
+  try {
+    m = JSON.parse(text);
+  } catch {
+    throw new Error('Not a workspace file: invalid JSON');
+  }
   if (m?.adhdmaxxWorkspace !== 1 || typeof m.name !== 'string' || !m.name.trim() || !Array.isArray(m.apps)) throw new Error('Not a workspace file');
-  const found: string[] = [], wide: string[] = [], missing: string[] = [];
+  const found: string[] = [],
+    wide: string[] = [],
+    missing: string[] = [];
   for (const ref of m.apps as Partial<Ref>[]) {
     const app = lib.apps.find((a) => a.id === ref?.id) ?? lib.apps.find((a) => a.name === ref?.name);
     if (!app) missing.push(String(ref?.name ?? 'Unnamed').slice(0, 80));
-    else if (!found.includes(app.id)) { found.push(app.id); if (ref.wide) wide.push(app.id); }
+    else if (!found.includes(app.id)) {
+      found.push(app.id);
+      if (ref.wide) wide.push(app.id);
+    }
   }
   const taken = new Set(workspaces(lib).map((w) => w.name));
   const base = m.name.trim().slice(0, 30);
   let name = base;
   for (let n = 2; taken.has(name); n++) name = `${base.slice(0, 27)} ${n}`;
-  const next: Workspace = { id, name, apps: found, order: found, wide, byName: !!m.byName,
-    layout: Object.hasOwn(LAYOUTS, m.layout) ? m.layout : 'list', accent: Object.hasOwn(ACCENTS, m.accent) ? m.accent : undefined,
-    icon: SYMBOLS.includes(m.icon) ? m.icon : undefined, background: Object.hasOwn(ACCENTS, m.background) ? m.background : undefined, shape: m.shape === 'circle' ? 'circle' : undefined, hideNames: !!m.hideNames };
+  const next: Workspace = {
+    id,
+    name,
+    apps: found,
+    order: found,
+    wide,
+    byName: !!m.byName,
+    layout: Object.hasOwn(LAYOUTS, m.layout) ? m.layout : 'list',
+    accent: Object.hasOwn(ACCENTS, m.accent) ? m.accent : undefined,
+    icon: SYMBOLS.includes(m.icon) ? m.icon : undefined,
+    background: Object.hasOwn(ACCENTS, m.background) ? m.background : undefined,
+    shape: m.shape === 'circle' ? 'circle' : undefined,
+    hideNames: !!m.hideNames,
+  };
   return { lib: { ...saveWorkspace(lib, next), active: id }, missing };
 }
 

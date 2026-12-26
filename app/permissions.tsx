@@ -11,8 +11,15 @@ import { Action, Row, Section, space, State } from '../src/ui';
 export default function Permissions() {
   const [apps, setApps] = useState<MiniApp[]>();
   const [error, setError] = useState('');
-  const fail = (e: unknown) => setError(String(e));
-  useFocusEffect(useCallback(() => { load().then((l) => { setApps(l.apps); setError(''); }, fail); }, []));
+  const fail = useCallback((e: unknown) => setError(String(e)), []);
+  useFocusEffect(
+    useCallback(() => {
+      load().then((l) => {
+        setApps(l.apps);
+        setError('');
+      }, fail);
+    }, [fail]),
+  );
   const take = async (id: string, keys: Permission[]) => {
     const next = await update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? revoke(a, keys) : a)) }));
     setApps(next.apps);
@@ -21,10 +28,12 @@ export default function Permissions() {
   };
   // The permission is already gone, so the retry has to be offered here.
   const cancelPending = (id: string) => {
-    clearNotifications(notifier, id).catch(() => Alert.alert('Permission revoked', 'Its scheduled notifications could not be cancelled.', [
-      { text: 'Close', style: 'cancel' },
-      { text: 'Retry', onPress: () => cancelPending(id) },
-    ]));
+    clearNotifications(notifier, id).catch(() =>
+      Alert.alert('Permission revoked', 'Its scheduled notifications could not be cancelled.', [
+        { text: 'Close', style: 'cancel' },
+        { text: 'Retry', onPress: () => cancelPending(id) },
+      ]),
+    );
   };
   const holders = apps?.filter((a) => granted(a).length);
 
@@ -39,7 +48,16 @@ export default function Permissions() {
               <Action title="Revoke" danger onPress={() => take(app.id, [key]).catch(fail)} />
             </Row>
           ))}
-          <Action title="Revoke all" danger onPress={() => take(app.id, granted(app).map((p) => p.key)).catch(fail)} />
+          <Action
+            title="Revoke all"
+            danger
+            onPress={() =>
+              take(
+                app.id,
+                granted(app).map((p) => p.key),
+              ).catch(fail)
+            }
+          />
         </Section>
       ))}
     </ScrollView>

@@ -12,10 +12,12 @@ Notifications.setNotificationHandler({
 
 export const notifier: Notifier = {
   permit: async () => (await Notifications.requestPermissionsAsync()).granted,
-  schedule: (identifier, { title, body, seconds }) => Notifications.scheduleNotificationAsync({
-    identifier, content: { title, body },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds },
-  }),
+  schedule: (identifier, { title, body, seconds }) =>
+    Notifications.scheduleNotificationAsync({
+      identifier,
+      content: { title, body },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds },
+    }),
   cancel: (id) => Notifications.cancelScheduledNotificationAsync(id),
   pending: async () => (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier),
 };
@@ -34,7 +36,9 @@ export const currentLocation = async () => {
 
 export const sources = (app: string): Sources => ({
   appstate: (emit) => {
-    const sub = AppState.addEventListener('change', (state) => { if (state !== 'background') emit(state); });
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'background') emit(state);
+    });
     return () => sub.remove();
   },
   theme: (emit) => {

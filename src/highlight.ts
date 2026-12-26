@@ -8,9 +8,24 @@ export type Span = { text: string; kind?: Kind };
 export const HIGHLIGHT_MAX = 20_000;
 
 const KINDS: Record<string, Kind> = {
-  comment: 'comment', string: 'string', 'template-string': 'string', 'attr-value': 'string', regex: 'string', char: 'string',
-  keyword: 'keyword', boolean: 'keyword', atrule: 'keyword', important: 'keyword', number: 'number', constant: 'number',
-  function: 'function', 'class-name': 'function', tag: 'property', selector: 'property', property: 'property', 'attr-name': 'property',
+  comment: 'comment',
+  string: 'string',
+  'template-string': 'string',
+  'attr-value': 'string',
+  regex: 'string',
+  char: 'string',
+  keyword: 'keyword',
+  boolean: 'keyword',
+  atrule: 'keyword',
+  important: 'keyword',
+  number: 'number',
+  constant: 'number',
+  function: 'function',
+  'class-name': 'function',
+  tag: 'property',
+  selector: 'property',
+  property: 'property',
+  'attr-name': 'property',
 };
 const LANGUAGES: Record<string, string> = { js: 'javascript', ts: 'typescript', json: 'json', html: 'markup', css: 'css' };
 
@@ -20,8 +35,13 @@ export function highlight(code: string, path: string): Span[] {
   if (!grammar || code.length > HIGHLIGHT_MAX) return [{ text: code }];
   const spans: Span[] = [];
   const add = (token: string | Prism.Token | (string | Prism.Token)[], kind?: Kind) => {
-    if (Array.isArray(token)) return token.forEach((t) => add(t, kind));
-    if (typeof token !== 'string') return add(token.content, token.type === 'interpolation' ? undefined : KINDS[token.type] ?? kind);
+    if (Array.isArray(token)) {
+      token.forEach((t) => {
+        add(t, kind);
+      });
+      return;
+    }
+    if (typeof token !== 'string') return add(token.content, token.type === 'interpolation' ? undefined : (KINDS[token.type] ?? kind));
     const last = spans.at(-1);
     if (last && last.kind === kind) last.text += token;
     else spans.push({ text: token, kind });
@@ -34,7 +54,8 @@ export type Marked = Span & { mark?: 'match' | 'current' };
 /** Splits spans at the search matches. The text is unchanged. */
 export function mark(spans: Span[], ranges: { start: number; end: number }[], current: number): Marked[] {
   const out: Marked[] = [];
-  let at = 0, i = 0;
+  let at = 0,
+    i = 0;
   for (const span of spans) {
     const end = at + span.text.length;
     let from = at;

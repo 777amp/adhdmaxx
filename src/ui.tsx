@@ -31,9 +31,20 @@ export function Icon({ name, size: s = 22, tint = color.tint }: { name: IconName
 export function Action({ title, onPress, danger, icon }: { title: string; onPress: () => void; danger?: boolean; icon?: IconName }) {
   const tint = danger ? color.danger : color.tint;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} hitSlop={space.s}
-      style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1, minHeight: size.touch, minWidth: size.touch, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s })}>
-      {icon ? <Icon name={icon} tint={tint} /> : <Text maxFontSizeMultiplier={1.6} style={[font.body, { color: tint }]}>{title}</Text>}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      hitSlop={space.s}
+      style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1, minHeight: size.touch, minWidth: size.touch, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s })}
+    >
+      {icon ? (
+        <Icon name={icon} tint={tint} />
+      ) : (
+        <Text maxFontSizeMultiplier={1.6} style={[font.body, { color: tint }]}>
+          {title}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -46,7 +57,11 @@ export function useGrid(grid?: boolean) {
 export function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <View style={{ gap: space.xs }}>
-      {title ? <Text accessibilityRole="header" style={[font.caption, { color: color.dim, paddingHorizontal: space.m }]}>{title}</Text> : null}
+      {title ? (
+        <Text accessibilityRole="header" style={[font.caption, { color: color.dim, paddingHorizontal: space.m }]}>
+          {title}
+        </Text>
+      ) : null}
       <View style={{ backgroundColor: color.fill, borderRadius: size.radius, paddingHorizontal: space.m }}>{children}</View>
     </View>
   );
@@ -54,7 +69,10 @@ export function Section({ title, children }: { title?: string; children: ReactNo
 
 export function Row({ label, value, children }: { label: string; value?: string; children?: ReactNode }) {
   return (
-    <View accessible={!children} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', gap: space.s, minHeight: size.row, paddingVertical: space.s }}>
+    <View
+      accessible={!children}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', gap: space.s, minHeight: size.row, paddingVertical: space.s }}
+    >
       <Text style={[font.body, { color: color.text, flexShrink: 1 }]}>{label}</Text>
       {value === undefined ? children : <Text style={[font.body, { color: color.dim }]}>{value}</Text>}
     </View>
@@ -62,10 +80,7 @@ export function Row({ label, value, children }: { label: string; value?: string;
 }
 
 export function Field({ code, style, ...props }: TextInputProps & { code?: boolean }) {
-  return (
-    <TextInput {...props}
-      style={[code ? font.code : font.body, { color: color.text, backgroundColor: color.fill, padding: space.m, borderRadius: size.radius }, style]} />
-  );
+  return <TextInput {...props} style={[code ? font.code : font.body, { color: color.text, backgroundColor: color.fill, padding: space.m, borderRadius: size.radius }, style]} />;
 }
 
 export function State({ loading, message, error, retry, icon }: { loading?: boolean; message?: string; error?: string; retry?: () => void; icon?: IconName }) {
@@ -80,14 +95,18 @@ export function State({ loading, message, error, retry, icon }: { loading?: bool
 }
 
 export const confirmInstall = (name: string, summary: string) =>
-  new Promise<boolean>((done) => Alert.alert(`Install ${name}?`, summary, [
-    { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
-    { text: 'Install', onPress: () => done(true) },
-  ]));
+  new Promise<boolean>((done) =>
+    Alert.alert(`Install ${name}?`, summary, [
+      { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
+      { text: 'Install', onPress: () => done(true) },
+    ]),
+  );
 
 export const chooseUpdate = (name: string, summary: string) =>
-  new Promise<'update' | 'new' | null>((done) => Alert.alert(`Update ${name}?`, summary, [
-    { text: 'Update', onPress: () => done('update') },
-    { text: 'Install separate copy', onPress: () => done('new') },
-    { text: 'Cancel', style: 'cancel', onPress: () => done(null) },
-  ]));
+  new Promise<'update' | 'new' | null>((done) =>
+    Alert.alert(`Update ${name}?`, summary, [
+      { text: 'Update', onPress: () => done('update') },
+      { text: 'Install separate copy', onPress: () => done('new') },
+      { text: 'Cancel', style: 'cancel', onPress: () => done(null) },
+    ]),
+  );

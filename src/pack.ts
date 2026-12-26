@@ -62,11 +62,12 @@ export function zipApp({ name, code, files = {}, folder, tags, ts, version, sdk,
 }
 
 /** By content as well as name: a ZIP must never be read as text. */
-export const isZip = (name: string, bytes: Uint8Array) =>
-  /\.zip$/i.test(name) || (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4);
+export const isZip = (name: string, bytes: Uint8Array) => /\.zip$/i.test(name) || (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4);
 
 function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
-  let count = 0, total = 0, limit = '';
+  let count = 0,
+    total = 0,
+    limit = '';
   const sizes = new Map<string, number>();
   try {
     const raw = unzipSync(bytes, {
@@ -108,8 +109,12 @@ export function readPackage(bytes: Uint8Array): { pack: Pack; verified: boolean 
     const name = path.slice(root.length);
     files[name] = encodeAsset(name, data);
   }
-  let m;
-  try { m = JSON.parse(files['manifest.json']!); } catch { throw new Error('manifest.json is not valid JSON'); }
+  let m: any;
+  try {
+    m = JSON.parse(files['manifest.json']!);
+  } catch {
+    throw new Error('manifest.json is not valid JSON');
+  }
   const entry: string = typeof m?.entry === 'string' ? m.entry : Object.hasOwn(files, ENTRY) ? ENTRY : 'main.ts';
   if (m?.manifest !== 1 || typeof m.name !== 'string' || !m.name.trim()) {
     throw new Error('Not a manifest v1 package: manifest.json needs "manifest": 1 and a "name"');
@@ -122,17 +127,21 @@ export function readPackage(bytes: Uint8Array): { pack: Pack; verified: boolean 
   delete files['manifest.json'];
   delete files[entry];
   checkFiles(files);
-  return { verified, pack: {
-    name: m.name.trim().slice(0, 80), code, files, ...packageMeta(m), ...(/\.tsx?$/i.test(entry) && { ts: true }),
-    folder: typeof m.folder === 'string' ? m.folder.slice(0, 40) : undefined,
-    tags: Array.isArray(m.tags) ? m.tags.filter((t: unknown) => typeof t === 'string').slice(0, 10) : undefined,
-  } };
+  return {
+    verified,
+    pack: {
+      name: m.name.trim().slice(0, 80),
+      code,
+      files,
+      ...packageMeta(m),
+      ...(/\.tsx?$/i.test(entry) && { ts: true }),
+      folder: typeof m.folder === 'string' ? m.folder.slice(0, 40) : undefined,
+      tags: Array.isArray(m.tags) ? m.tags.filter((t: unknown) => typeof t === 'string').slice(0, 10) : undefined,
+    },
+  };
 }
 
-export type Asset =
-  | { kind: 'app'; pack: Pack }
-  | { kind: 'main'; code: string; ts: boolean }
-  | { kind: 'file'; path: string; text: string };
+export type Asset = { kind: 'app'; pack: Pack } | { kind: 'main'; code: string; ts: boolean } | { kind: 'file'; path: string; text: string };
 
 /** What the editor's "Import file" does with a picked file. */
 export function readAsset(name: string, bytes: Uint8Array): Asset {
@@ -161,10 +170,10 @@ export function fileTree(paths: string[]): Entry[] {
     const inside = paths.filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length));
     const folders = [...new Set(inside.filter((p) => p.includes('/')).map((p) => p.split('/')[0]!))].sort();
     for (const name of folders) {
-      rows.push({ path: prefix + name + '/', name, depth, folder: true });
-      walk(prefix + name + '/', depth + 1);
+      rows.push({ path: `${prefix}${name}/`, name, depth, folder: true });
+      walk(`${prefix}${name}/`, depth + 1);
     }
-    for (const name of inside.filter((p) => !p.includes('/')).sort()) rows.push({ path: prefix + name, name, depth, folder: false });
+    for (const name of inside.filter((p) => !p.includes('/')).sort()) rows.push({ path: `${prefix}${name}`, name, depth, folder: false });
   };
   walk('', 0);
   return rows;

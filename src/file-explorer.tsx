@@ -1,12 +1,17 @@
 import { ActionSheetIOS, Alert, Pressable, View } from 'react-native';
-import { ENTRY } from './pack';
-import { fileTree } from './pack';
+import { ENTRY, fileTree } from './pack';
 import { Action, Icon, Row, Section, space } from './ui';
 
 type Props = {
-  paths: string[]; current: string; entryName: string;
-  onOpen: (path: string) => void; onAdd: () => void;
-  onRename: (from: string, to: string) => void; onCopy: (path: string) => void; onCopyFolder: (folder: string) => void; onDelete: (path: string) => void;
+  paths: string[];
+  current: string;
+  entryName: string;
+  onOpen: (path: string) => void;
+  onAdd: () => void;
+  onRename: (from: string, to: string) => void;
+  onCopy: (path: string) => void;
+  onCopyFolder: (folder: string) => void;
+  onDelete: (path: string) => void;
 };
 
 /** The app's folder tree. Hold a file for its options. */
@@ -18,11 +23,19 @@ export function FileExplorer({ paths, current, entryName, onOpen, onAdd, onRenam
       if (i === 3) onDelete(path);
     });
   const folderOptions = (folder: string) =>
-    ActionSheetIOS.showActionSheetWithOptions({ title: folder, options: ['Cancel', 'Duplicate folder'], cancelButtonIndex: 0 }, (i) => { if (i) onCopyFolder(folder); });
+    ActionSheetIOS.showActionSheetWithOptions({ title: folder, options: ['Cancel', 'Duplicate folder'], cancelButtonIndex: 0 }, (i) => {
+      if (i) onCopyFolder(folder);
+    });
   const file = (path: string, name: string, depth: number) => (
-    <Pressable key={path} accessibilityRole="button" accessibilityState={{ selected: path === current }}
-      accessibilityActions={path === ENTRY ? undefined : [{ name: 'options', label: 'Options' }]} onAccessibilityAction={() => options(path)}
-      onPress={() => onOpen(path)} onLongPress={path === ENTRY ? undefined : () => options(path)}>
+    <Pressable
+      key={path}
+      accessibilityRole="button"
+      accessibilityState={{ selected: path === current }}
+      accessibilityActions={path === ENTRY ? undefined : [{ name: 'options', label: 'Options' }]}
+      onAccessibilityAction={() => options(path)}
+      onPress={() => onOpen(path)}
+      onLongPress={path === ENTRY ? undefined : () => options(path)}
+    >
       <View style={{ paddingLeft: depth * space.m }}>
         <Row label={name}>{path === current ? <Icon name="checkmark" size={16} /> : null}</Row>
       </View>
@@ -30,14 +43,28 @@ export function FileExplorer({ paths, current, entryName, onOpen, onAdd, onRenam
   );
   return (
     <Section>
-        {file(ENTRY, entryName, 0)}
-        {fileTree(paths).map((e) => e.folder
-          ? <Pressable key={e.path} accessibilityRole="button" accessibilityHint="Hold to duplicate" onLongPress={() => folderOptions(e.path)}
-              accessibilityActions={[{ name: 'options', label: 'Options' }]} onAccessibilityAction={() => folderOptions(e.path)}>
-              <View style={{ paddingLeft: e.depth * space.m }}><Row label={`${e.name}/`}><Icon name="folder" size={16} /></Row></View>
-            </Pressable>
-          : file(e.path, e.name, e.depth))}
-        <Action title="Add file" onPress={onAdd} />
+      {file(ENTRY, entryName, 0)}
+      {fileTree(paths).map((e) =>
+        e.folder ? (
+          <Pressable
+            key={e.path}
+            accessibilityRole="button"
+            accessibilityHint="Hold to duplicate"
+            onLongPress={() => folderOptions(e.path)}
+            accessibilityActions={[{ name: 'options', label: 'Options' }]}
+            onAccessibilityAction={() => folderOptions(e.path)}
+          >
+            <View style={{ paddingLeft: e.depth * space.m }}>
+              <Row label={`${e.name}/`}>
+                <Icon name="folder" size={16} />
+              </Row>
+            </View>
+          </Pressable>
+        ) : (
+          file(e.path, e.name, e.depth)
+        ),
+      )}
+      <Action title="Add file" onPress={onAdd} />
     </Section>
   );
 }

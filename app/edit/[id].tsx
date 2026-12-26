@@ -18,49 +18,69 @@ import { useCodeEditor } from '../../src/code-editor';
 import { useKeyboardInset } from '../../src/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips } from '../../src/launcher';
-import { Action, Field, Row, Section, size, space, State } from '../../src/ui';
+import { Action, Field, Row, Section, space, State } from '../../src/ui';
 
 export default function Edit() {
   const { id, from, file, line, at } = useLocalSearchParams<{ id: string; from?: string; file?: string; line?: string; at?: string }>();
   const [app, setApp] = useState<MiniApp | null>();
   const [error, setError] = useState('');
   const [typing, setTyping] = useState(false);
-  const [open, setOpen] = useState(ENTRY);
+  // Opened from a console error: start on its file and the code tab.
+  const [open, setOpen] = useState(() => (at && file ? file : ENTRY));
   const [tags, setTags] = useState<string>();
   const [tab, setTab] = useState<'settings' | 'files' | 'code'>(at ? 'code' : 'settings');
   const options = tab === 'settings';
-  const show = (path: string) => { setOpen(path); setTab('code'); };
+  const show = (path: string) => {
+    setOpen(path);
+    setTab('code');
+  };
   const [hosts, setHosts] = useState<string>();
   const [version, setVersion] = useState<string>();
-  const fail = (e: unknown) => setError(String(e));
+  const fail = useCallback((e: unknown) => setError(String(e)), []);
   const [prefs, setPrefs] = useState<Partial<EditorPrefs>>();
-  useFocusEffect(useCallback(() => { load().then((l) => setPrefs(l.editor), fail); }, []));
-  const keyboard = useKeyboardInset();
+  useFocusEffect(
+    useCallback(() => {
+      load().then((l) => setPrefs(l.editor), fail);
+    }, [fail]),
+  );
+  const { ref: keyboardRef, inset: keyboardInset } = useKeyboardInset();
   const { bottom } = useSafeAreaInsets();
   const current = app?.files && Object.hasOwn(app.files, open) && !isBinary(open) ? open : ENTRY;
   const source = !app ? '' : current === ENTRY ? app.code : app.files![current]!;
   const language = current === ENTRY ? (app?.ts ? 'main.ts' : 'main.js') : current;
   const jumpTo = file || (app?.ts ? 'main.ts' : 'main.js');
-  const editor = useCodeEditor(language, source, (text) => save(current === ENTRY ? { code: text } : { files: { ...app?.files, [current]: text } }),
-    at && line && app ? { path: jumpTo, line: Number(line), at } : undefined, prefs);
-  // Opened from a console error: show its file.
-  useEffect(() => { if (at && app) { show(file || ENTRY); } }, [at, !!app]);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));
-    const hide = Keyboard.addListener('keyboardWillHide', () => setTyping(false));
-    return () => { show.remove(); hide.remove(); };
-  }, []);
-  // Reloaded on every return: permissions or a rollback may have changed the app meanwhile.
-  useFocusEffect(useCallback(() => { load().then((l) => setApp(l.apps.find((a) => a.id === id) ?? null), fail); }, [id]));
-
   const save = (patch: Partial<MiniApp>) => {
     if (!app) return;
     setApp((a) => a && { ...a, ...patch });
     // Only the edited fields are written, over the latest stored app.
     update((l) => ({ ...l, apps: patchApp(l.apps, id, patch) })).catch(fail);
   };
+  const editor = useCodeEditor(
+    language,
+    source,
+    (text) => save(current === ENTRY ? { code: text } : { files: { ...app?.files, [current]: text } }),
+    at && line && app ? { path: jumpTo, line: Number(line), at } : undefined,
+    prefs,
+  );
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setTyping(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  // Reloaded on every return: permissions or a rollback may have changed the app meanwhile.
+  useFocusEffect(
+    useCallback(() => {
+      load().then((l) => setApp(l.apps.find((a) => a.id === id) ?? null), fail);
+    }, [id, fail]),
+  );
+
   // Undo history is kept per file name, so it follows the entry code when its name changes.
-  const keepHistory = (ts: boolean) => { if (ts !== !!app?.ts) editor.move(ts ? 'main.js' : 'main.ts', ts ? 'main.ts' : 'main.js'); };
+  const keepHistory = (ts: boolean) => {
+    if (ts !== !!app?.ts) editor.move(ts ? 'main.js' : 'main.ts', ts ? 'main.ts' : 'main.js');
+  };
   const rejected = (e: unknown) => Alert.alert('File not added', e instanceof Error ? e.message : String(e));
   const addFile = (path: string, text: string) => {
     if (app?.files && Object.hasOwn(app.files, path)) throw new Error('That file already exists');
@@ -74,14 +94,17 @@ export default function Edit() {
     const call = `host.wasm('${path}')`;
     Alert.alert(path, `${binarySize(app!.files![path]!)} bytes. Load it with: await ${call}`, [
       { text: 'Close', style: 'cancel' },
-      { text: 'Add to main', onPress: () => {
-        if (!app!.code.includes(call)) {
-          const code = `const ${wasmName(path, app!.code)} = await ${call};\n${app!.code}`;
-          editor.write(app!.ts ? 'main.ts' : 'main.js', app!.code, code);
-          save({ code });
-        }
-        show(ENTRY);
-      } },
+      {
+        text: 'Add to main',
+        onPress: () => {
+          if (!app!.code.includes(call)) {
+            const code = `const ${wasmName(path, app!.code)} = await ${call};\n${app!.code}`;
+            editor.write(app!.ts ? 'main.ts' : 'main.js', app!.code, code);
+            save({ code });
+          }
+          show(ENTRY);
+        },
+      },
     ]);
   };
   const importAsset = async () => {
@@ -96,35 +119,54 @@ export default function Edit() {
       if (done.app.id !== id) return router.replace(`/edit/${done.app.id}`);
       // This app was updated: drop stale editor state.
       for (const path of ['main.js', 'main.ts', ...Object.keys(app!.files ?? {})]) editor.forget(path);
-      setApp(done.app); setVersion(undefined); setTags(undefined); setHosts(undefined); setOpen(ENTRY);
+      setApp(done.app);
+      setVersion(undefined);
+      setTags(undefined);
+      setHosts(undefined);
+      setOpen(ENTRY);
       return;
     }
     if (asset.code.length > IMPORT_MAX) throw new Error('File is too large (limit 100 KB)');
     Alert.alert('Replace main source?', `${file.name} replaces the current code.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Replace', style: 'destructive', onPress: () => {
-        keepHistory(asset.ts);
-        editor.write(asset.ts ? 'main.ts' : 'main.js', app!.code, asset.code);
-        save({ code: asset.code, ts: asset.ts }); show(ENTRY);
-      } },
+      {
+        text: 'Replace',
+        style: 'destructive',
+        onPress: () => {
+          keepHistory(asset.ts);
+          editor.write(asset.ts ? 'main.ts' : 'main.js', app!.code, asset.code);
+          save({ code: asset.code, ts: asset.ts });
+          show(ENTRY);
+        },
+      },
     ]);
   };
   const newFile = () =>
     ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'New file', 'Import file'], cancelButtonIndex: 0 }, (i) => {
-      if (i === 1) Alert.prompt('New file', 'Name ending in .ts, .js, .json, .html or .css', (name) => {
-        try { if (isBinary(name.trim())) throw new Error('Use Import file for .wasm'); addFile(name.trim(), ''); } catch (e) { rejected(e); }
-      });
+      if (i === 1)
+        Alert.prompt('New file', 'Name ending in .ts, .js, .json, .html or .css', (name) => {
+          try {
+            if (isBinary(name.trim())) throw new Error('Use Import file for .wasm');
+            addFile(name.trim(), '');
+          } catch (e) {
+            rejected(e);
+          }
+        });
       if (i === 2) importAsset().catch(rejected);
     });
   const removeFile = (path: string) =>
     Alert.alert(`Delete ${path}?`, undefined, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => {
-        const { [path]: _, ...files } = app?.files ?? {};
-        editor.forget(path);
-        save({ files });
-        if (open === path) setOpen(ENTRY);
-      } },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          const { [path]: _, ...files } = app?.files ?? {};
+          editor.forget(path);
+          save({ files });
+          if (open === path) setOpen(ENTRY);
+        },
+      },
     ]);
   const rename = (from: string, to: string) => {
     try {
@@ -132,18 +174,25 @@ export default function Edit() {
       editor.move(from, to);
       save({ files });
       if (current === from && !isBinary(to)) setOpen(to);
-    } catch (e) { Alert.alert('Not renamed', e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      Alert.alert('Not renamed', e instanceof Error ? e.message : String(e));
+    }
   };
   const duplicate = (path: string) => {
     try {
       const copy = copyFile(app!.files!, path);
       save({ files: copy.files });
       if (!isBinary(copy.path)) setOpen(copy.path);
-    } catch (e) { Alert.alert('Not copied', e instanceof Error ? e.message : String(e)); }
+    } catch (e) {
+      Alert.alert('Not copied', e instanceof Error ? e.message : String(e));
+    }
   };
   const duplicateFolder = (folder: string) => {
-    try { save({ files: copyFolder(app!.files!, folder) }); }
-    catch (e) { Alert.alert('Not copied', e instanceof Error ? e.message : String(e)); }
+    try {
+      save({ files: copyFolder(app!.files!, folder) });
+    } catch (e) {
+      Alert.alert('Not copied', e instanceof Error ? e.message : String(e));
+    }
   };
   const confirmDelete = () =>
     Alert.alert('Delete mini-app?', 'Its stored data is deleted too.', [
@@ -152,61 +201,183 @@ export default function Edit() {
     ]);
 
   return (
-    <View ref={keyboard.ref} style={{ flex: 1, paddingBottom: keyboard.inset }}>
-      <Stack.Screen options={{ title: app?.name ?? 'Edit', headerRight: () => typing
-        ? <Action title="Done" onPress={Keyboard.dismiss} />
-        : <View style={{ flexDirection: 'row' }}>
-          <Action title="Run" icon="play.fill" onPress={() => { Keyboard.dismiss(); if (from === 'run') router.back(); else router.push(`/run/${id}?from=edit`); }} />
-        </View> }} />
-      <ScrollView {...editor.scroll} style={{ flex: 1 }} contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets={options}
-        keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.m }}>
+    <View ref={keyboardRef} style={{ flex: 1, paddingBottom: keyboardInset }}>
+      <Stack.Screen
+        options={{
+          title: app?.name ?? 'Edit',
+          headerRight: () =>
+            typing ? (
+              <Action title="Done" onPress={Keyboard.dismiss} />
+            ) : (
+              <View style={{ flexDirection: 'row' }}>
+                <Action
+                  title="Run"
+                  icon="play.fill"
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    if (from === 'run') router.back();
+                    else router.push(`/run/${id}?from=edit`);
+                  }}
+                />
+              </View>
+            ),
+        }}
+      />
+      <ScrollView
+        {...editor.scroll}
+        style={{ flex: 1 }}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets={options}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: space.m, gap: space.m }}
+      >
         {error ? <State error={error} /> : app === undefined ? <State loading /> : app === null ? <State message="Mini-app not found" /> : null}
-        {app ? <Chips options={{ settings: 'Settings', files: 'Files', code: 'Code' }} value={tab} onPick={(next) => { Keyboard.dismiss(); setTab(next); }} /> : null}
-        {app && options && <>
-          <Field accessibilityLabel="Name" value={app.name} onChangeText={(name) => save({ name })} />
-          <Section title="Organize">
-            <Field accessibilityLabel="Folder" placeholder="Folder" value={app.folder ?? ''} onChangeText={(folder) => save({ folder })}
-              onEndEditing={() => save({ folder: app.folder?.trim() })} style={{ paddingHorizontal: 0 }} />
-            <Field accessibilityLabel="Tags, comma separated" placeholder="Tags, comma separated" autoCapitalize="none"
-              value={tags ?? app.tags?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}
-              onChangeText={(text) => { setTags(text); save({ tags: [...new Set(text.split(',').map((t) => t.trim()).filter(Boolean))].slice(0, 10) }); }} />
-          </Section>
-          <Section title="Display">
-            <Row label="Development mode"><Switch accessibilityLabel="Development mode" value={!!app.devMode} onValueChange={(devMode) => save({ devMode })} /></Row>
-            <Row label="Top bar"><Switch accessibilityLabel="Top bar" value={!!app.topBar} onValueChange={(topBar) => save({ topBar })} /></Row>
-          </Section>
-          <Section title="Permissions">
-            <Row label="Allow storage"><Switch accessibilityLabel="Allow storage" value={app.storage} onValueChange={(storage) => save({ storage })} /></Row>
-            <Row label="Allow secrets"><Switch accessibilityLabel="Allow secrets" value={!!app.secrets} onValueChange={(secrets) => save({ secrets })} /></Row>
-            <Row label="Allow clipboard"><Switch accessibilityLabel="Allow clipboard" value={!!app.clipboard} onValueChange={(clipboard) => save({ clipboard })} /></Row>
-            <Row label="Allow camera and photos"><Switch accessibilityLabel="Allow camera and photos" value={!!app.photos} onValueChange={(photos) => save({ photos })} /></Row>
-            <Row label="Allow notifications"><Switch accessibilityLabel="Allow notifications" value={!!app.notify} onValueChange={(notify) => { save({ notify }); if (!notify) clearNotifications(notifier, app.id).catch(fail); }} /></Row>
-            <Row label="Allow location"><Switch accessibilityLabel="Allow location" value={!!app.location} onValueChange={(location) => save({ location })} /></Row>
-            <Row label="Allow launcher changes"><Switch accessibilityLabel="Allow launcher changes" value={!!app.launcher} onValueChange={(launcher) => save({ launcher })} /></Row>
-            <Row label="Allowed hosts" />
-            <Field accessibilityLabel="Allowed hosts, comma separated" placeholder="e.g. api.github.com, example.com" autoCapitalize="none" autoCorrect={false}
-              keyboardType="url" value={hosts ?? app.hosts?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}
-              onChangeText={(text) => { setHosts(text); save({ hosts: parseHosts(text) }); }} />
-          </Section>
-          <Section title="Package">
-            <Field accessibilityLabel="Version" placeholder="Version, e.g. 1.0.0" keyboardType="numbers-and-punctuation" value={version ?? app.version ?? ''} style={{ paddingHorizontal: 0 }}
-              onChangeText={(text) => { setVersion(text); if (!text || /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(text)) save({ version: text || undefined }); }} />
-            <Row label="Needs host API" value={String(app.sdk ?? API_VERSION)} />
-          </Section>
-          <Section title="Language">
-            <Row label="TypeScript"><Switch accessibilityLabel="TypeScript" value={!!app.ts} onValueChange={(ts) => { keepHistory(ts); save({ ts }); }} /></Row>
-          </Section>
-          <Action title="Delete" danger onPress={confirmDelete} />
-        </>}
-        {app && tab === 'files' && <FileExplorer paths={Object.keys(app.files ?? {})} current={current} entryName={app.ts ? 'main.ts' : ENTRY}
-          onOpen={(path) => (isBinary(path) ? showBinary(path) : show(path))} onAdd={newFile}
-          onRename={rename} onCopy={duplicate} onCopyFolder={duplicateFolder} onDelete={removeFile} />}
-        {app && tab === 'code' && <>
-          <Row label={current === ENTRY ? (app.ts ? 'main.ts' : ENTRY) : current} />
-          {editor.field}
-        </>}
+        {app ? (
+          <Chips
+            options={{ settings: 'Settings', files: 'Files', code: 'Code' }}
+            value={tab}
+            onPick={(next) => {
+              Keyboard.dismiss();
+              setTab(next);
+            }}
+          />
+        ) : null}
+        {app && options && (
+          <>
+            <Field accessibilityLabel="Name" value={app.name} onChangeText={(name) => save({ name })} />
+            <Section title="Organize">
+              <Field
+                accessibilityLabel="Folder"
+                placeholder="Folder"
+                value={app.folder ?? ''}
+                onChangeText={(folder) => save({ folder })}
+                onEndEditing={() => save({ folder: app.folder?.trim() })}
+                style={{ paddingHorizontal: 0 }}
+              />
+              <Field
+                accessibilityLabel="Tags, comma separated"
+                placeholder="Tags, comma separated"
+                autoCapitalize="none"
+                value={tags ?? app.tags?.join(', ') ?? ''}
+                style={{ paddingHorizontal: 0 }}
+                onChangeText={(text) => {
+                  setTags(text);
+                  save({
+                    tags: [
+                      ...new Set(
+                        text
+                          .split(',')
+                          .map((t) => t.trim())
+                          .filter(Boolean),
+                      ),
+                    ].slice(0, 10),
+                  });
+                }}
+              />
+            </Section>
+            <Section title="Display">
+              <Row label="Development mode">
+                <Switch accessibilityLabel="Development mode" value={!!app.devMode} onValueChange={(devMode) => save({ devMode })} />
+              </Row>
+              <Row label="Top bar">
+                <Switch accessibilityLabel="Top bar" value={!!app.topBar} onValueChange={(topBar) => save({ topBar })} />
+              </Row>
+            </Section>
+            <Section title="Permissions">
+              <Row label="Allow storage">
+                <Switch accessibilityLabel="Allow storage" value={app.storage} onValueChange={(storage) => save({ storage })} />
+              </Row>
+              <Row label="Allow secrets">
+                <Switch accessibilityLabel="Allow secrets" value={!!app.secrets} onValueChange={(secrets) => save({ secrets })} />
+              </Row>
+              <Row label="Allow clipboard">
+                <Switch accessibilityLabel="Allow clipboard" value={!!app.clipboard} onValueChange={(clipboard) => save({ clipboard })} />
+              </Row>
+              <Row label="Allow camera and photos">
+                <Switch accessibilityLabel="Allow camera and photos" value={!!app.photos} onValueChange={(photos) => save({ photos })} />
+              </Row>
+              <Row label="Allow notifications">
+                <Switch
+                  accessibilityLabel="Allow notifications"
+                  value={!!app.notify}
+                  onValueChange={(notify) => {
+                    save({ notify });
+                    if (!notify) clearNotifications(notifier, app.id).catch(fail);
+                  }}
+                />
+              </Row>
+              <Row label="Allow location">
+                <Switch accessibilityLabel="Allow location" value={!!app.location} onValueChange={(location) => save({ location })} />
+              </Row>
+              <Row label="Allow launcher changes">
+                <Switch accessibilityLabel="Allow launcher changes" value={!!app.launcher} onValueChange={(launcher) => save({ launcher })} />
+              </Row>
+              <Row label="Allowed hosts" />
+              <Field
+                accessibilityLabel="Allowed hosts, comma separated"
+                placeholder="e.g. api.github.com, example.com"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                value={hosts ?? app.hosts?.join(', ') ?? ''}
+                style={{ paddingHorizontal: 0 }}
+                onChangeText={(text) => {
+                  setHosts(text);
+                  save({ hosts: parseHosts(text) });
+                }}
+              />
+            </Section>
+            <Section title="Package">
+              <Field
+                accessibilityLabel="Version"
+                placeholder="Version, e.g. 1.0.0"
+                keyboardType="numbers-and-punctuation"
+                value={version ?? app.version ?? ''}
+                style={{ paddingHorizontal: 0 }}
+                onChangeText={(text) => {
+                  setVersion(text);
+                  if (!text || /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(text)) save({ version: text || undefined });
+                }}
+              />
+              <Row label="Needs host API" value={String(app.sdk ?? API_VERSION)} />
+            </Section>
+            <Section title="Language">
+              <Row label="TypeScript">
+                <Switch
+                  accessibilityLabel="TypeScript"
+                  value={!!app.ts}
+                  onValueChange={(ts) => {
+                    keepHistory(ts);
+                    save({ ts });
+                  }}
+                />
+              </Row>
+            </Section>
+            <Action title="Delete" danger onPress={confirmDelete} />
+          </>
+        )}
+        {app && tab === 'files' && (
+          <FileExplorer
+            paths={Object.keys(app.files ?? {})}
+            current={current}
+            entryName={app.ts ? 'main.ts' : ENTRY}
+            onOpen={(path) => (isBinary(path) ? showBinary(path) : show(path))}
+            onAdd={newFile}
+            onRename={rename}
+            onCopy={duplicate}
+            onCopyFolder={duplicateFolder}
+            onDelete={removeFile}
+          />
+        )}
+        {app && tab === 'code' && (
+          <>
+            <Row label={current === ENTRY ? (app.ts ? 'main.ts' : ENTRY) : current} />
+            {editor.field}
+          </>
+        )}
       </ScrollView>
-      {app && tab === 'code' && <View style={{ paddingBottom: keyboard.inset ? 0 : bottom }}>{editor.bar}</View>}
+      {app && tab === 'code' && <View style={{ paddingBottom: keyboardInset ? 0 : bottom }}>{editor.bar}</View>}
     </View>
   );
 }

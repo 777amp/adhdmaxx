@@ -9,7 +9,9 @@ export default function Reference() {
         <Section key={entry.group} title={entry.permission ? `${entry.group} · needs ${entry.permission}` : entry.group}>
           {entry.calls.map(([call, what]) => (
             <View key={call} style={{ paddingVertical: space.s, gap: space.xs }}>
-              <Text selectable style={[font.code, { color: color.text }]}>{call}</Text>
+              <Text selectable style={[font.code, { color: color.text }]}>
+                {call}
+              </Text>
               <Text style={[font.caption, { color: color.dim }]}>{what}</Text>
             </View>
           ))}

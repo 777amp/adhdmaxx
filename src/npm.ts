@@ -14,10 +14,10 @@ export function urlFor(spec: string) {
 
 /** Downloads every npm package the compiled app requires, as CommonJS. */
 export async function collect(code: string, files: Record<string, string>, get: (url: string) => Promise<string>): Promise<Packages> {
-  const mods: Packages['mods'] = {}, alias: Packages['alias'] = {};
+  const mods: Packages['mods'] = {},
+    alias: Packages['alias'] = {};
   let total = 0;
-  const local = (s: string) => /^(\.|\/|[a-z]+:)/i.test(s) || Object.hasOwn(SDK_MODULES, s)
-    || ['', '.js', '.ts', '.jsx', '.tsx', '.json'].some((x) => Object.hasOwn(files, s + x));
+  const local = (s: string) => /^(\.|\/|[a-z]+:)/i.test(s) || Object.hasOwn(SDK_MODULES, s) || ['', '.js', '.ts', '.jsx', '.tsx', '.json'].some((x) => Object.hasOwn(files, s + x));
   const bare = async (source: string) => {
     for (const [, , spec = ''] of source.matchAll(REQUIRE)) {
       if (local(spec) || Object.hasOwn(alias, spec)) continue;
@@ -31,18 +31,24 @@ export async function collect(code: string, files: Record<string, string>, get: 
     if (Object.keys(mods).length >= 80) throw new Error('Too many package files');
     mods[url] = '';
     const source = await get(url);
-    if ((total += source.length) > 6_000_000) throw new Error('Packages are too large (limit 6 MB)');
+    total += source.length;
+    if (total > 6_000_000) throw new Error('Packages are too large (limit 6 MB)');
     const next: string[] = [];
-    mods[url] = transform(source, { transforms: ['imports'], disableESTransforms: true, production: true }).code
-      .replace(REQUIRE, (all, _q, spec: string) => {
-        if (!/^(\.|\/|https:)/.test(spec)) return all;
-        const to = new URL(spec, url).href;
-        next.push(to);
-        return `require(${JSON.stringify(to)})`;
-      });
+    mods[url] = transform(source, { transforms: ['imports'], disableESTransforms: true, production: true }).code.replace(REQUIRE, (all, _q, spec: string) => {
+      if (!/^(\.|\/|https:)/.test(spec)) return all;
+      const to = new URL(spec, url).href;
+      next.push(to);
+      return `require(${JSON.stringify(to)})`;
+    });
     for (const to of next) await add(to);
     await bare(mods[url]!);
   };
-  for (const source of [code, ...Object.entries(files).filter(([p]) => /\.[jt]sx?$/i.test(p)).map(([, t]) => t)]) await bare(source);
+  for (const source of [
+    code,
+    ...Object.entries(files)
+      .filter(([p]) => /\.[jt]sx?$/i.test(p))
+      .map(([, t]) => t),
+  ])
+    await bare(source);
   return { mods, alias };
 }

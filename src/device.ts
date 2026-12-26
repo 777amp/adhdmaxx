@@ -21,7 +21,10 @@ const text = (value: unknown) => {
 
 export async function deviceCall(native: Native, method: string, key: string, value?: unknown) {
   if (method === 'clipboard.read') return (await native.readClipboard()).slice(0, MAX);
-  if (method === 'clipboard.write') { await native.writeClipboard(text(value)); return null; }
+  if (method === 'clipboard.write') {
+    await native.writeClipboard(text(value));
+    return null;
+  }
   if (method === 'share.text') return native.share(text(value));
   if (method === 'location.get') return native.location();
   if (method === 'device.info') return native.info();

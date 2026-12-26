@@ -11,7 +11,9 @@ import { clearSecrets, secretCall, type Vault } from './secrets';
 export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark'; seenTests?: string; editor?: Partial<EditorPrefs>; workspaces?: Workspace[]; active?: string };
 
 const sample: MiniApp = {
-  id: 'sample', name: 'Counter', storage: true,
+  id: 'sample',
+  name: 'Counter',
+  storage: true,
   code: `let n = (await host.storage.get('n')) ?? 0;
 const b = document.createElement('button');
 const draw = () => (b.textContent = 'Count: ' + n);
@@ -48,7 +50,10 @@ const downloads = new Map<string, Promise<string>>();
 /** Package files are downloaded once, then work offline. Runs that ask together share one download. */
 export const packageSource = (url: string) => {
   let job = downloads.get(url);
-  if (!job) downloads.set(url, (job = fetchSource(url).finally(() => downloads.delete(url))));
+  if (!job) {
+    job = fetchSource(url).finally(() => downloads.delete(url));
+    downloads.set(url, job);
+  }
   return job;
 };
 const fetchSource = async (url: string) => {
@@ -86,8 +91,7 @@ const vault: Vault = {
   names: (app) => read<string[]>(`secrets:${app}`, []),
   saveNames: (app, names) => write(`secrets:${app}`, names),
 };
-export const secrets = (app: string, method: string, name: string, value?: unknown) =>
-  serial(() => secretCall(vault, app, method, name, value));
+export const secrets = (app: string, method: string, name: string, value?: unknown) => serial(() => secretCall(vault, app, method, name, value));
 export const remove = async (id: string) => {
   // Everything is tried, and the app stays listed until all of it worked, so it can be retried.
   const done = await Promise.allSettled([

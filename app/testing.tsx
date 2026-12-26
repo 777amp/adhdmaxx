@@ -32,19 +32,27 @@ export default function Testing() {
     const apps = (await load()).apps.filter((a) => a.id.startsWith('test-') || a.name.startsWith('Test 0.'));
     // Imported test workspaces have new ids, so match by name too.
     for (const a of apps) await remove(a.id);
-    await update((l) => workspaces(l).filter((w) => w.id.startsWith('test-') || w.name.startsWith('Test 0.')).reduce((next, w) => removeWorkspace(next, w.id), l));
+    await update((l) =>
+      workspaces(l)
+        .filter((w) => w.id.startsWith('test-') || w.name.startsWith('Test 0.'))
+        .reduce((next, w) => removeWorkspace(next, w.id), l),
+    );
     Alert.alert(`Removed ${apps.length} test apps`);
   };
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.m, gap: space.m }}>
       <View style={{ gap: space.xs }}>
-        <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '700', color: color.text }}>New in {RELEASE}</Text>
+        <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '700', color: color.text }}>
+          New in {RELEASE}
+        </Text>
         <Text style={[font.body, { color: color.dim }]}>{CHECKS.length} quick checks. Find this later in Settings.</Text>
       </View>
       {CHECKS.map((check, i) => (
         <View key={check.title} style={{ backgroundColor: color.fill, borderRadius: size.radius, padding: space.m, gap: space.s }}>
-          <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text }]}>{i + 1}. {check.title}</Text>
+          <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text }]}>
+            {i + 1}. {check.title}
+          </Text>
           {check.steps.map((step) => (
             <View key={step} style={row}>
               <Icon name="circle.fill" size={6} tint={color.dim} />
@@ -55,11 +63,18 @@ export default function Testing() {
             <Icon name="checkmark.circle.fill" size={18} />
             <Text style={[font.body, { color: color.dim, flex: 1 }]}>{check.pass}</Text>
           </View>
-          {check.saves?.map((f) => <Action key={f.file} title={`Save ${f.file}`} onPress={() => saveFile(f).catch(failed)} />)}
+          {check.saves?.map((f) => (
+            <Action key={f.file} title={`Save ${f.file}`} onPress={() => saveFile(f).catch(failed)} />
+          ))}
           {check.open ? (
-            <Pressable accessibilityRole="button" onPress={() => open(check).catch(failed)}
-              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, backgroundColor: color.tint, borderRadius: size.radius, minHeight: size.touch, alignItems: 'center', justifyContent: 'center' })}>
-              <Text style={[font.body, { fontWeight: '600', color: 'white' }]}>{check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : `Open ${check.open}`}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => open(check).catch(failed)}
+              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, backgroundColor: color.tint, borderRadius: size.radius, minHeight: size.touch, alignItems: 'center', justifyContent: 'center' })}
+            >
+              <Text style={[font.body, { fontWeight: '600', color: 'white' }]}>
+                {check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : `Open ${check.open}`}
+              </Text>
             </Pressable>
           ) : null}
         </View>
