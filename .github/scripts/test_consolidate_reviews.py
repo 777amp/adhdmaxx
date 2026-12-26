@@ -46,6 +46,40 @@ class ConsolidationTests(unittest.TestCase):
                 else:
                     os.environ["REVIEW_AI"] = old
 
+    def test_extract_wrapped_json(self):
+        self.assertEqual(mod.extract_clusters('Here is JSON:\n' + chr(96)*3 + 'json\n{"clusters":[["1"]]}\n' + chr(96)*3), [["1"]])
+        with self.assertRaises(ValueError):
+            mod.extract_clusters("not JSON")
+
+    def test_validate_duplicate_and_missing(self):
+        rows = [{"id": str(i), "file": "src/a", "priority": "P2", "line": ""} for i in range(3)]
+        with self.assertRaises(ValueError):
+            mod.validate_clusters([["0", "0"]], rows, 4)
+        with self.assertRaises(ValueError):
+            mod.validate_clusters([["unknown"]], rows, 4)
+        groups, missing = mod.validate_clusters([["0"]], rows, 4)
+        self.assertEqual(missing, 2)
+        self.assertEqual(sorted(x for g in groups for x in g), ["0", "1", "2"])
+
+    def test_schema_retry(self):
+        import json
+        from unittest.mock import patch, MagicMock
+        rows = [{"id": "G-a", "file": "src/a", "priority": "P2", "line": "", "title": "A", "description": "A"}]
+        responses = []
+        for content in ("invalid", '{"clusters":[["1"]]}'):
+            response = MagicMock()
+            response.__enter__.return_value.read.return_value = json.dumps(
+                {"choices": [{"finish_reason": "stop", "message": {"content": content}}]}).encode()
+            responses.append(response)
+        with patch.object(mod.urllib.request, "build_opener") as factory:
+            opener = factory.return_value
+            opener.open.side_effect = responses
+            self.assertEqual(mod.model_groups(rows, "vercel", "test", "fake", 4), ([["G-a"]], 0))
+            self.assertEqual(opener.open.call_count, 2)
+            first, second = [json.loads(c.args[0].data) for c in opener.open.call_args_list]
+            self.assertEqual(first["response_format"]["type"], "json_schema")
+            self.assertNotIn("response_format", second)
+
     def test_empty_reports_fail(self):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(ValueError):
