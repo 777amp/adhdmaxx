@@ -246,7 +246,7 @@ export default function Edit() {
         {app && options && (
           <>
             <Field accessibilityLabel="Name" value={app.name} onChangeText={(name) => save({ name })} />
-            <Section title="Organize">
+            <Section title="Organize" footer="Folder and tags apply in every workspace.">
               <Field
                 accessibilityLabel="Folder"
                 placeholder="Folder"
@@ -276,7 +276,7 @@ export default function Edit() {
                 }}
               />
             </Section>
-            <Section title="Display">
+            <Section title="Display" footer="This mini-app only.">
               <Row label="Development mode">
                 <Switch accessibilityLabel="Development mode" value={!!app.devMode} onValueChange={(devMode) => save({ devMode })} />
               </Row>
@@ -284,7 +284,7 @@ export default function Edit() {
                 <Switch accessibilityLabel="Top bar" value={!!app.topBar} onValueChange={(topBar) => save({ topBar })} />
               </Row>
             </Section>
-            <Section title="Permissions">
+            <Section title="Permissions" footer="Granted to this mini-app only. Revoke any time in Settings.">
               <Row label="Allow storage">
                 <Switch accessibilityLabel="Allow storage" value={app.storage} onValueChange={(storage) => save({ storage })} />
               </Row>

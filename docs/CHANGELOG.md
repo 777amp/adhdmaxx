@@ -1,3 +1,13 @@
+## 0.44.0
+- R20: global settings with large title, icon rows, chevrons, inset separators and footers.
+- R21: workspace and mini-app settings state their scope; all options kept.
+- R22: revoking permissions and removing test apps now ask first.
+
+## 0.43.0
+- R11: pin badge, folder rename/remove, app counts in the switcher, icons in the app menu, actions on empty workspaces. Layout choice now lives only in Edit workspace.
+- R12: live preview in workspace settings; small/medium/large grid icons, kept in export/import.
+- R13 deferred until R10 layouts are accepted on a device.
+
 ## 0.42.0
 - R00: roadmap v1 archived verbatim; AGENTS.md records the replacement.
 - R01/R02: docs/DESIGN.md with screen inventory and reference map.

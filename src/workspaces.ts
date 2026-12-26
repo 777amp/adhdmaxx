@@ -28,6 +28,7 @@ export const SYMBOLS = [
   'dumbbell.fill',
   'fork.knife',
 ];
+export const ICON_SIZES = { small: 'Small', medium: 'Medium', large: 'Large' } as const;
 export type Layout = keyof typeof LAYOUTS;
 export type Accent = keyof typeof ACCENTS;
 /** `apps` is the collection; Home has none and shows everything. `wide` marks full-width dashboard tiles. */
@@ -43,6 +44,8 @@ export type Workspace = {
   icon?: string;
   shape?: 'circle';
   hideNames?: boolean;
+  /** Grid tiles only. Medium is stored as absent. */
+  iconSize?: 'small' | 'large';
   background?: string;
 };
 type Stored = { workspaces?: Workspace[]; active?: string; grid?: boolean; byName?: boolean };
@@ -134,6 +137,7 @@ export function repair<T extends Stored & { apps: { id: string }[] }>(lib: T): T
         wide: ids(w.wide),
         layout: w.layout && Object.hasOwn(LAYOUTS, w.layout) ? w.layout : undefined,
         accent: w.accent && Object.hasOwn(ACCENTS, w.accent) ? w.accent : undefined,
+        iconSize: w.iconSize === 'small' || w.iconSize === 'large' ? w.iconSize : undefined,
         // Screens call string methods on these two.
         icon: typeof w.icon === 'string' ? w.icon : undefined,
         background: typeof w.background === 'string' ? w.background : undefined,
@@ -162,6 +166,7 @@ export function exportWorkspace(w: Workspace, apps: MiniApp[]): string {
       icon: w.icon?.startsWith('data:') ? undefined : w.icon,
       shape: w.shape,
       hideNames: w.hideNames,
+      iconSize: w.iconSize,
       apps: refs,
     },
     null,
@@ -207,6 +212,7 @@ export function importWorkspace<T extends Stored & { apps: MiniApp[] }>(lib: T, 
     background: Object.hasOwn(ACCENTS, m.background) ? m.background : undefined,
     shape: m.shape === 'circle' ? 'circle' : undefined,
     hideNames: !!m.hideNames,
+    iconSize: m.iconSize === 'small' || m.iconSize === 'large' ? m.iconSize : undefined,
   };
   return { lib: { ...saveWorkspace(lib, next), active: id }, missing };
 }
@@ -234,3 +240,6 @@ export function listGroups<T extends { pinned?: boolean }>(entries: Entry<T>[]) 
     { title: 'All apps', entries: other },
   ].filter((g) => g.entries.length > 0);
 }
+
+/** Renames a folder, or dissolves it when `to` is blank. Apps are never removed. */
+export const renameFolder = <T extends { folder?: string }>(apps: T[], from: string, to = ''): T[] => apps.map((a) => (a.folder === from ? { ...a, folder: to.trim().slice(0, 30) || undefined } : a));

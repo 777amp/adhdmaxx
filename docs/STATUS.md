@@ -1,1 +1,1 @@
-0.42.0: R00–R02 done (roadmap v1 archived, docs/DESIGN.md, Claude dark / system light colours). R10 still awaits iPhone validation. Automated: npm test 83/83; npm run check passes with Expo dependency check offline only (api.expo.dev blocked in the build sandbox). Not run on a device.
+0.44.0: R20–R22 implemented; device validation pending for R10–R12 and R20–R22; R13 deferred. Automated: npm test 87/87; npm run check passes (Expo dependency check offline). Not run on a device. Next: R30–R32.
