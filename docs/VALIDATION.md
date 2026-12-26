@@ -1,3 +1,6 @@
+## 0.9.0 (pending)
+- Code on two lines: `console.warn("hi")` then `null.x`. Run: orange "hi", red "Line 2: ...". Errors only hides "hi".
+
 ## 0.8.0 (pending)
 - Hold the last app, Pin: it moves to the top with a star; force-quit, reopen: still there. Unpin: it moves back.
 

@@ -8,6 +8,7 @@ export const color = {
   line: PlatformColor('separator'),
   tint: PlatformColor('systemBlue'),
   danger: PlatformColor('systemRed'),
+  warn: PlatformColor('systemOrange'),
 };
 export const space = { xs: 4, s: 8, m: 16, l: 24 };
 export const size = { touch: 44, row: 52, tile: 96, editor: 240, console: 160, radius: 12 };

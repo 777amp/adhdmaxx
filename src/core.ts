@@ -1,7 +1,8 @@
 export const API_VERSION = 1;
 export type MiniApp = { id: string; name: string; code: string; storage: boolean; pinned?: boolean };
 export type Request = { id: number; method: 'storage.get' | 'storage.set'; key: string; value?: unknown };
-export type Event = Request | { method: 'log'; text: string } | { method: 'done' } | { method: 'error'; text: string };
+export type Level = 'log' | 'warn' | 'error';
+export type Event = Request | { method: 'log'; level: Level; text: string } | { method: 'done' } | { method: 'error'; text: string; line?: number };
 
 const MAX = 100_000;
 
@@ -53,8 +54,11 @@ export function parseEvent(raw: string): Event | null {
   try {
     const m = JSON.parse(raw);
     if (m?.method === 'done') return { method: 'done' };
-    if ((m?.method === 'log' || m?.method === 'error') && typeof m.text === 'string') {
-      return { method: m.method, text: m.text.slice(0, 2000) };
+    if (m?.method === 'log' && typeof m.text === 'string') {
+      return { method: 'log', level: m.level === 'warn' || m.level === 'error' ? m.level : 'log', text: m.text.slice(0, 2000) };
+    }
+    if (m?.method === 'error' && typeof m.text === 'string') {
+      return { method: 'error', text: m.text.slice(0, 2000), line: Number.isInteger(m.line) && m.line > 0 ? m.line : undefined };
     }
     if ((m?.method === 'storage.get' || m?.method === 'storage.set') &&
       Number.isInteger(m.id) && typeof m.key === 'string' && m.key.length <= 200) {
@@ -76,15 +80,24 @@ const pending = new Map(); let next = 0;
 const call = (method, key, value) => new Promise((ok, no) => {
   pending.set(++next, { ok, no }); post({ id: next, method, key, value });
 });
-window.__reply = (id, good, v) => { const p = pending.get(id); pending.delete(id); p && (good ? p.ok(v) : p.no(new Error(v))); };
+window.__reply = (id, good, v) => { const p = pending.get(id); pending.delete(id); p && (good ? p.ok(v) : p.no(Object.assign(new Error(v), { host: true }))); };
 const host = Object.freeze({ version: ${API_VERSION}, storage: Object.freeze({
   get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }) });
-const log = (...a) => post({ method: 'log', text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
-const fail = e => post({ method: 'error', text: String(e && e.message || e) });
-onerror = m => fail(m); onunhandledrejection = e => fail(e.reason);
-try {
-  const run = Object.getPrototypeOf(async () => {}).constructor;
-  new run('host', 'console', ${source})(host, { log, warn: log, error: log }).then(() => post({ method: 'done' }), fail);
-} catch (e) { fail(e); }
+const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
+const run = Object.getPrototypeOf(async () => {}).constructor;
+const at = e => e && !e.host ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;
+let base = -1;
+const fail = e => {
+  const line = base < 0 ? 0 : at(e) - base;
+  post({ method: 'error', text: String(e && e.message || e), line: line > 0 && line <= ${code.split('\n').length} ? line : undefined });
+};
+onerror = (m, u, l, c, e) => fail(e || m); onunhandledrejection = e => fail(e.reason);
+new run('host', 'console', 'throw new Error()')().catch(probe => {
+  base = at(probe) - 1;
+  try {
+    new run('host', 'console', ${source})(host, { log: say('log'), warn: say('warn'), error: say('error') })
+      .then(() => post({ method: 'done' }), fail);
+  } catch (e) { post({ method: 'error', text: String(e && e.message || e) }); }
+});
 })()</script>`;
 }
