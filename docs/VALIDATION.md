@@ -1,3 +1,9 @@
+## 0.19.0
+Device (pending): Settings > Testing, checks 1-5.
+
+## 0.18.0 device results (user, iPhone)
+User reports all working.
+
 ## 0.18.0
 Device (pending): Settings > Testing, checks 1-4.
 

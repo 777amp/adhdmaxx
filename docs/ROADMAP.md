@@ -59,8 +59,8 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] E-03 Storage permission enforcement
 - [x] E-04 Versioned capability registry
 - [x] E-05 Application-scoped filesystem
-- [ ] E-06 Secure credential storage
-- [ ] E-07 Permission-controlled networking
+- [x] E-06 Secure credential storage
+- [x] E-07 Permission-controlled networking
 - [ ] E-08 Clipboard and sharing
 - [ ] E-09 Device information and haptics
 - [ ] E-10 Camera and photo access

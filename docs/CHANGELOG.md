@@ -1,3 +1,7 @@
+## 0.19.0
+- E-06: `host.secrets.get/set/remove` (iOS keychain via expo-secure-store), "Allow secrets".
+- E-07: `host.fetch` over HTTPS to "Allowed hosts" only; 8 s, 80 KB response.
+
 ## 0.18.0
 - Gear on the run screen opens the editor.
 - E-04: capability registry, `host.capabilities`. E-05: `host.fs.read/write/list/remove` (text, 1 MB, 100 files).

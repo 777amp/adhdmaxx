@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import { QUOTA, type MiniApp } from './core';
 import { fsApply, type Files } from './fs';
+import { clearSecrets, secretCall, type Vault } from './secrets';
 
 export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark' };
 
@@ -55,8 +57,18 @@ export const fsCall = (app: string, method: string, path: string, value?: unknow
     if (next) await write(`fs:${app}`, next);
     return result;
   });
+const vault: Vault = {
+  get: (k) => SecureStore.getItemAsync(k),
+  set: (k, v) => SecureStore.setItemAsync(k, v),
+  remove: (k) => SecureStore.deleteItemAsync(k),
+  names: (app) => read<string[]>(`secrets:${app}`, []),
+  saveNames: (app, names) => write(`secrets:${app}`, names),
+};
+export const secrets = (app: string, method: string, name: string, value?: unknown) =>
+  serial(() => secretCall(vault, app, method, name, value));
 export const remove = async (id: string) => {
   await update((l) => ({ ...l, apps: l.apps.filter((a) => a.id !== id) }));
   await serial(() => AsyncStorage.removeItem(`data:${id}`));
   await serial(() => AsyncStorage.removeItem(`fs:${id}`));
+  await serial(() => clearSecrets(vault, id));
 };
