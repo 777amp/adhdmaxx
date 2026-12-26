@@ -16,6 +16,7 @@ import { FileExplorer } from '../../src/file-explorer';
 import { useCodeEditor } from '../../src/code-editor';
 import { useKeyboardInset } from '../../src/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Chips } from '../../src/launcher';
 import { Action, Field, Row, Section, size, space, State } from '../../src/ui';
 
 export default function Edit() {
@@ -25,7 +26,9 @@ export default function Edit() {
   const [typing, setTyping] = useState(false);
   const [open, setOpen] = useState(ENTRY);
   const [tags, setTags] = useState<string>();
-  const [options, setOptions] = useState(false);
+  const [tab, setTab] = useState<'settings' | 'files' | 'code'>(at ? 'code' : 'settings');
+  const options = tab === 'settings';
+  const show = (path: string) => { setOpen(path); setTab('code'); };
   const [hosts, setHosts] = useState<string>();
   const [version, setVersion] = useState<string>();
   const fail = (e: unknown) => setError(String(e));
@@ -40,7 +43,7 @@ export default function Edit() {
   const editor = useCodeEditor(language, source, (text) => save(current === ENTRY ? { code: text } : { files: { ...app?.files, [current]: text } }),
     at && line && app ? { path: jumpTo, line: Number(line), at } : undefined, prefs);
   // Opened from a console error: show its file.
-  useEffect(() => { if (at && app) { setOpen(file || ENTRY); setOptions(false); } }, [at, !!app]);
+  useEffect(() => { if (at && app) { show(file || ENTRY); } }, [at, !!app]);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));
     const hide = Keyboard.addListener('keyboardWillHide', () => setTyping(false));
@@ -60,7 +63,7 @@ export default function Edit() {
     const files = { ...app?.files, [path]: text };
     checkFiles(files);
     save({ files });
-    if (!isBinary(path)) setOpen(path);
+    if (!isBinary(path)) show(path);
   };
   // A .wasm file has no text to edit: offer the line that loads it and leave the code on screen.
   const showBinary = (path: string) => {
@@ -73,7 +76,7 @@ export default function Edit() {
           editor.write(app!.ts ? 'main.ts' : 'main.js', app!.code, code);
           save({ code });
         }
-        setOpen(ENTRY);
+        show(ENTRY);
       } },
     ]);
   };
@@ -98,7 +101,7 @@ export default function Edit() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Replace', style: 'destructive', onPress: () => {
         editor.write(asset.ts ? 'main.ts' : 'main.js', app!.code, asset.code);
-        save({ code: asset.code, ts: asset.ts }); setOpen(ENTRY);
+        save({ code: asset.code, ts: asset.ts }); show(ENTRY);
       } },
     ]);
   };
@@ -146,15 +149,15 @@ export default function Edit() {
 
   return (
     <View ref={keyboard.ref} style={{ flex: 1, paddingBottom: keyboard.inset }}>
-      <Stack.Screen options={{ title: options ? 'App settings' : 'Edit', headerRight: () => typing
+      <Stack.Screen options={{ title: app?.name ?? 'Edit', headerRight: () => typing
         ? <Action title="Done" onPress={Keyboard.dismiss} />
         : <View style={{ flexDirection: 'row' }}>
-          <Action title={options ? 'Back to code' : 'App settings'} icon={options ? 'checkmark' : 'gearshape'} onPress={() => setOptions((v) => !v)} />
           <Action title="Run" icon="play.fill" onPress={() => { Keyboard.dismiss(); if (from === 'run') router.back(); else router.push(`/run/${id}?from=edit`); }} />
         </View> }} />
       <ScrollView {...editor.scroll} style={{ flex: 1 }} contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets={options}
         keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.m }}>
         {error ? <State error={error} /> : app === undefined ? <State loading /> : app === null ? <State message="Mini-app not found" /> : null}
+        {app ? <Chips options={{ settings: 'Settings', files: 'Files', code: 'Code' }} value={tab} onPick={(next) => { Keyboard.dismiss(); setTab(next); }} /> : null}
         {app && options && <>
           <Field accessibilityLabel="Name" value={app.name} onChangeText={(name) => save({ name })} />
           <Section title="Organize">
@@ -191,14 +194,15 @@ export default function Edit() {
           </Section>
           <Action title="Delete" danger onPress={confirmDelete} />
         </>}
-        {app && !options && <>
-          <FileExplorer paths={Object.keys(app.files ?? {})} current={current} entryName={app.ts ? 'main.ts' : ENTRY}
-            onOpen={(path) => (isBinary(path) ? showBinary(path) : setOpen(path))} onAdd={newFile}
-            onRename={rename} onCopy={duplicate} onCopyFolder={duplicateFolder} onDelete={removeFile} />
+        {app && tab === 'files' && <FileExplorer paths={Object.keys(app.files ?? {})} current={current} entryName={app.ts ? 'main.ts' : ENTRY}
+          onOpen={(path) => (isBinary(path) ? showBinary(path) : show(path))} onAdd={newFile}
+          onRename={rename} onCopy={duplicate} onCopyFolder={duplicateFolder} onDelete={removeFile} />}
+        {app && tab === 'code' && <>
+          <Row label={current === ENTRY ? (app.ts ? 'main.ts' : ENTRY) : current} />
           {editor.field}
         </>}
       </ScrollView>
-      {app && !options && <View style={{ paddingBottom: keyboard.inset ? 0 : bottom }}>{editor.bar}</View>}
+      {app && tab === 'code' && <View style={{ paddingBottom: keyboard.inset ? 0 : bottom }}>{editor.bar}</View>}
     </View>
   );
 }

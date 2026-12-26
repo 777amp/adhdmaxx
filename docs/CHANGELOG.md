@@ -1,3 +1,6 @@
+## 0.41.0
+- Editor opens on Settings, with Files and Code tabs.
+
 ## 0.40.1
 - Test fix: copies now expect launcher permission off.
 
