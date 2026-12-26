@@ -1,3 +1,19 @@
+## 0.16.1
+Failures found on iPhone (0.16.0), both in editor > Add file > Import file:
+- A valid ZIP: "text encoding of its contents can't be determined". Cause: read as text.
+- main.ts: "File not allowed". Cause: reserved name treated as an asset.
+
+Automated: 15 tests run with stand-ins for fflate and sucrase (not installed): 14 pass; the line-count test fails only under the stand-in (same on 0.16.0). Full typecheck, real `npm test` and iOS bundle: not run.
+Device (pending), after saving the fixtures to Files:
+1. Open an app, Add file, Import file, project-deflated.zip: new app "TS project", TypeScript on; Run: "Result: 15", teal. Repeat with project-stored.zip.
+2. Same via Home, Add, Import file: same result.
+3. Open an app, Add file, Import file, main.ts, Replace: TypeScript on; Run: "Result: 42".
+4. Home, Add, Import file, main.ts: new app "main"; Run: "Result: 42".
+5. Home, Add, Import file, hello.js: Run logs "JS import ok", "Result: 2".
+6. In an app: Add file, Import file, add.wasm: listed, shows "Binary file, 41 bytes". Set main to `const { instance } = await WebAssembly.instantiate(host.files['add.wasm']); return instance.exports.add(2, 3);` (TypeScript off): "Result: 5".
+7. Import broken.zip: alert "Not a valid ZIP archive".
+8. Hold "TS project", Export .zip, import it: same files; Run: "Result: 15".
+
 ## 0.16.0
 Automated: typecheck passed; tests 12/12 (WASM in Node, not WebKit); iOS bundle exported.
 Device (pending):

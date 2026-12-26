@@ -3,8 +3,8 @@ import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActionSheetIOS, Alert, FlatList, Share, View } from 'react-native';
-import { copyApp, groups, IMPORT_MAX, newId, parseImport, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
-import { parseZip, ZIP_MAX, zipApp, type Pack } from '../src/pack';
+import { copyApp, groups, newId, parseImport, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
+import { decodeText, isZip, parseZip, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
 import { Action, Item, space, State, useGrid } from '../src/ui';
 
@@ -29,10 +29,12 @@ export default function Home() {
     const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
     const file = picked.assets?.[0];
     if (!file) return;
-    const zip = /\.zip$/i.test(file.name);
-    if ((file.size ?? 0) > (zip ? ZIP_MAX : IMPORT_MAX)) throw new Error('File is too large');
-    const source = new File(file.uri);
-    await add(zip ? parseZip(await source.bytes()) : parseImport(file.name, await source.text()));
+    if ((file.size ?? 0) > ZIP_MAX) throw new Error('File is too large (limit 1 MB)');
+    const bytes = await new File(file.uri).bytes();
+    if (isZip(file.name, bytes)) return add(parseZip(bytes));
+    // Checked before decoding, so other binaries get the file type message.
+    if (!/\.(js|ts|json)$/i.test(file.name)) parseImport(file.name, '');
+    await add(parseImport(file.name, decodeText(file.name, bytes)));
   };
   const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
   const create = () =>

@@ -1,3 +1,7 @@
+## 0.16.1
+- Fixed: editor import reads files as bytes; ZIP imports as a new app; main.ts/main.js replace the main source.
+- Added .wasm assets, UTF-8 and ZIP checks, clearer import errors, test fixtures.
+
 ## 0.16.0
 TypeScript (types stripped), WASM test sample.
 

@@ -36,7 +36,7 @@ export const IMPORT_MAX = 100_000;
 export function parseImport(file: string, text: string): { name: string; code: string; ts?: boolean } {
   if (text.length > IMPORT_MAX) throw new Error('File is too large');
   const [, base = '', ext = ''] = /^(.*)\.(js|ts|json)$/i.exec(file) ?? [];
-  if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file');
+  if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file. For .wasm, open a mini-app and use Add file.');
   if (ext.toLowerCase() === 'js') return { name: base || 'Untitled', code: text };
   if (ext.toLowerCase() === 'ts') return { name: base || 'Untitled', code: text, ts: true };
   const m = JSON.parse(text);
@@ -96,7 +96,9 @@ const call = (method, key, value) => new Promise((ok, no) => {
   pending.set(++next, { ok, no }); post({ id: next, method, key, value });
 });
 window.__reply = (id, good, v) => { const p = pending.get(id); pending.delete(id); p && (good ? p.ok(v) : p.no(Object.assign(new Error(v), { host: true }))); };
-const files = Object.freeze(${assets});
+const files = ${assets};
+for (const p of Object.keys(files)) if (/\\.wasm$/i.test(p)) files[p] = Uint8Array.from(atob(files[p]), c => c.charCodeAt(0));
+Object.freeze(files);
 for (const path of Object.keys(files).sort()) {
   if (/\\.css$/i.test(path)) document.head.appendChild(document.createElement('style')).textContent = files[path];
   if (/\\.html$/i.test(path)) document.body.insertAdjacentHTML('beforeend', files[path]);

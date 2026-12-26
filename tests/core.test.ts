@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { copyApp, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
 import { compile } from '../src/compile.ts';
-import { parseZip, zipApp } from '../src/pack.ts';
+import { checkFiles, decodeText, parseZip, readAsset, zipApp } from '../src/pack.ts';
 
 test('bridge drops off-contract messages', () => {
   for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)])
@@ -73,7 +74,7 @@ const runGuest = async (code: string, files: Record<string, string> = {}) => {
   const out: any[] = [];
   const js = /<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!;
   const window = { ReactNativeWebView: { postMessage: (s: string) => out.push(JSON.parse(s)) } };
-  vm.runInNewContext(js, { window, setInterval: () => 0, WebAssembly });
+  vm.runInNewContext(js, { window, setInterval: () => 0, WebAssembly, atob });
   await new Promise((r) => setTimeout(r, 20));
   return out.at(-1);
 };
@@ -93,4 +94,38 @@ test('TypeScript compiles, imports modules and keeps lines; WASM runs in the sam
   assert.throws(() => compile('const = 1', {}, true), /main\.ts/);
   assert.deepEqual(await runGuest(WASM_SAMPLE), { method: 'done', result: '5' });
   assert.equal(parseZip(zipApp({ name: 'T', code: '', ts: true })).ts, true);
+});
+
+const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
+
+test('regression: editor import reads a ZIP as binary and restores the TS project', async () => {
+  for (const name of ['project-stored.zip', 'project-deflated.zip']) {
+    const asset = readAsset(name, fixture(name));
+    assert.ok(asset.kind === 'app');
+    const { code, files, ts } = asset.pack;
+    assert.equal(ts, true);
+    assert.deepEqual(Object.keys(files!).sort(), ['bin/add.wasm', 'data/config.json', 'lib/math.ts', 'style.css']);
+    const built = compile(code, files, ts);
+    // The guest has no DOM here, so the stylesheet is left out of the run.
+    const { 'style.css': _, ...run } = built.files;
+    assert.deepEqual(await runGuest(built.code, run), { method: 'done', result: '15' });
+    assert.deepEqual(parseZip(zipApp(asset.pack)).files, files);
+  }
+});
+
+test('regression: main.ts imports as the main source', () => {
+  const asset = readAsset('main.ts', fixture('main.ts'));
+  assert.ok(asset.kind === 'main' && asset.ts && asset.code.includes('answer'));
+  assert.throws(() => checkFiles({ 'main.ts': '' }), /reserved/);
+});
+
+test('assets: .ts and .js stay text, .wasm stays binary, bad input is refused', () => {
+  assert.equal(readAsset('util.ts', fixture('main.ts')).kind, 'file');
+  assert.equal(readAsset('hello.js', fixture('hello.js')).kind, 'file');
+  const wasm = readAsset('add.wasm', fixture('add.wasm'));
+  assert.ok(wasm.kind === 'file' && atob(wasm.text).length === fixture('add.wasm').length);
+  assert.throws(() => readAsset('fake.wasm', fixture('hello.js')), /WebAssembly/);
+  assert.throws(() => decodeText('x.js', new Uint8Array([0xff, 0xfe, 0x41])), /UTF-8/);
+  assert.throws(() => parseZip(fixture('broken.zip')), /valid ZIP/);
+  assert.throws(() => parseZip(fixture('hello.js')), /valid ZIP/);
 });
