@@ -1,16 +1,24 @@
 import { transform } from 'sucrase';
 
-/** Strips types and turns import/export into require. No type checking; line numbers are preserved. */
+const JSX = /<\/[A-Za-z][\w.]*>|<\/>|\/>/;
+const MODULE = /^\s*(import|export)\b/m;
+
+/** One file to plain CommonJS. Types and JSX are removed; line numbers are preserved. */
+export function strip(source: string, path: string, ts = /\.tsx?$/i.test(path)) {
+  const jsx = /\.[jt]sx$/i.test(path) || (/(^|\/)main\.[jt]s$/i.test(path) && JSX.test(source));
+  if (!ts && !jsx && !MODULE.test(source)) return source;
+  const run = (withJsx: boolean) => transform(source, {
+    transforms: ['imports', ...(ts ? ['typescript' as const] : []), ...(withJsx ? ['jsx' as const] : [])],
+    jsxRuntime: 'automatic', disableESTransforms: true, production: true,
+  }).code;
+  try {
+    try { return run(jsx); } catch (e) { if (!jsx || !ts) throw e; return run(false); }
+  } catch (e) { throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`); }
+}
+
 export function compile(code: string, files: Record<string, string> = {}, ts = false) {
-  const strip = (source: string, path: string) => {
-    try {
-      return transform(source, { transforms: ['typescript', 'imports'], disableESTransforms: true, production: true }).code;
-    } catch (e) {
-      throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  };
   return {
-    code: ts ? strip(code, 'main.ts') : code,
-    files: Object.fromEntries(Object.entries(files).map(([p, t]) => [p, /\.ts$/i.test(p) ? strip(t, p) : t])),
+    code: strip(code, ts ? 'main.ts' : 'main.js', ts),
+    files: Object.fromEntries(Object.entries(files).map(([p, t]) => [p, /\.([jt]sx|ts|js)$/i.test(p) ? strip(t, p) : t])),
   };
 }

@@ -14,6 +14,7 @@ import { CONTROL_LABEL, isRevealTap, keyboardOverlap, runChrome, trackTap } from
 import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
 import { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';
+import { CDN, collect, urlFor } from '../src/npm.ts';
 import { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';
 import { compilePlace, filterLogs } from '../src/logs.ts';
 import { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
@@ -833,4 +834,10 @@ test('launcher tiles gather folders where their first app sits', () => {
   const list = [{ id: 'a' }, { id: 'b', folder: 'F' }, { id: 'c' }, { id: 'd', folder: 'F' }];
   assert.deepEqual(tiles(list, true).map((e) => [e.id, e.apps.length]), [['a', 1], ['folder:F', 2], ['c', 1]]);
   assert.equal(tiles(list, false).length, 4);
+});
+
+test('npm packages are fetched once each and linked by URL', async () => {
+  const pages: Record<string, string> = { [urlFor('x')]: "export * from '/x.mjs';", [`${CDN}/x.mjs`]: 'export const a = 1;' };
+  const out = await collect("require('x'); require('x'); require('sdk/ui')", {}, async (u) => pages[u]!);
+  assert.deepEqual([Object.keys(out.mods).length, Object.keys(out.alias)], [2, ['x']]);
 });

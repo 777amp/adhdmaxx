@@ -4,7 +4,8 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { copyApp, fromTemplate, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
-import { inspect, rollback, versionName } from '../src/install';
+import { loadFromFolder, saveToFolder } from '../src/folder';
+import { inspect, rollback, updateApp, versionName } from '../src/install';
 import { installPicked } from '../src/install-flow';
 import { clearNotifications } from '../src/notify';
 import { notifier } from '../src/system';
@@ -129,6 +130,9 @@ export default function Home() {
       [app.pinned ? 'Unpin' : 'Pin', () => { pin(app.id); }],
       ['Export .zip', () => { exportZip(app).catch((e) => Alert.alert('Export failed', String(e))); }],
     ];
+    const failed = (e: unknown) => Alert.alert('Folder sync failed', e instanceof Error ? e.message : String(e));
+    choices.push(['Save to folder', () => { saveToFolder(app).catch(failed); }]);
+    choices.push(['Reload from folder', () => { loadFromFolder().then((pack) => replace(app.id, (a) => updateApp(a, pack))).catch(failed); }]);
     if (layout === 'dashboard') choices.push([ws?.wide?.includes(app.id) ? 'Small tile' : 'Wide tile', () => { change((w) => ({ wide: toggle(w.wide, app.id) })); }]);
     if (ws?.apps) choices.push(['Remove from workspace', () => { change((w) => ({ apps: w.apps!.filter((x) => x !== app.id) })); }]);
     if (app.previous) choices.push([`Roll back to ${versionName(app.previous.version)}`, () => { replace(app.id, rollback); }]);
