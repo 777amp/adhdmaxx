@@ -23,6 +23,7 @@ on:
     paths:
       - '.github/workflows/code-review-guru.yml'
       - '.github/scripts/codebase-review.py'
+      - '.github/scripts/publish-codebase-review.py'
 permissions:
   contents: read
 concurrency:
@@ -77,3 +78,47 @@ jobs:
           if [[ -f .github/scripts/codebase-review.py ]]; then
             python3 .github/scripts/codebase-review.py final || echo 'Notification unavailable.'
           fi
+
+  publish:
+    name: Save review to .reviews
+    needs: review
+    if: ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' && !inputs.preview && startsWith(github.ref, 'refs/heads/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+      - name: Download finished review
+        uses: actions/download-artifact@v4
+        with:
+          name: guru-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review-publish
+      - name: Commit report to scanned branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp .github/scripts/publish-codebase-review.py "$RUNNER_TEMP/publish-codebase-review.py"
+          stem="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          destination=".reviews/code-review"
+          for retry in 1 2 3; do
+            git fetch --no-tags origin "$GITHUB_REF"
+            git reset --hard FETCH_HEAD
+            python3 "$RUNNER_TEMP/publish-codebase-review.py" "$RUNNER_TEMP/review-publish" "$GITHUB_WORKSPACE" code-review "$stem"
+            git add --force -- "$destination/$stem" "$destination/latest.md"
+            if git diff --cached --quiet; then
+              break
+            fi
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Save code-review review $stem"
+            if git push origin "HEAD:$GITHUB_REF"; then
+              break
+            fi
+            if [[ "$retry" == 3 ]]; then
+              echo "::error::Could not save report; it remains available as an artifact."
+              exit 1
+            fi
+            sleep "$retry"
+          done
+          printf '## Saved review\n\n[Browse report files](%s/%s/tree/%s/%s/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)" "$destination" "$stem" >> "$GITHUB_STEP_SUMMARY"

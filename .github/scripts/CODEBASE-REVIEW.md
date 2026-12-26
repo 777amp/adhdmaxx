@@ -12,3 +12,5 @@ Run **RepoLens full codebase review** or **Code Review full codebase audit** fro
 - The snapshot excludes dependencies, generated output, binary/large files, previous reviews, fixture directories, lockfiles, environment files, and GitHub automation files. Native reviewer filtering may further narrow coverage. Review Actions workflows separately.
 - Public repository artifacts and logs can be accessed by people with repository read access. Never commit secrets to source; review tools send selected source to the chosen model provider.
 - Changes to workflow/runner files trigger offline smoke tests only; manual runs can opt into paid scans. Existing Open Code Review remains separate.
+
+- Live manual runs also commit review files, status, inventory and progress into `.reviews/repolens/<run>-<attempt>/` or `.reviews/code-review/<run>-<attempt>/` on the scanned branch. Each reviewer has a `latest.md` index. Raw logs remain in the artifact; preview-only runs never publish to the repository. Publishing is a separate job that runs even after ordinary scan failures, with bounded push retries.
