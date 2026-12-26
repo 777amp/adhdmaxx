@@ -1,3 +1,10 @@
+## 0.41.7
+- Workspace-specific light and charcoal palettes, native system fonts and symbol icons.
+- Adaptive classic/compact grids; grouped and compact list modes; existing wide tiles retained.
+- Separate workspace editing sheet with layout selection, order controls and existing customization access.
+- List options are now explicitly reachable; all existing app management and launch paths are retained.
+- Four targeted workspace regression tests and a versioned device fixture.
+
 ## 0.41.6
 - ESLint clean: fixed all react-hooks, unused-import and duplicate-import findings.
 - Biome added for lint and formatting; `npm run check` now runs the whole suite.
@@ -208,3 +215,4 @@ Fix 5 type errors (FlatList slots, WebView generic).
 
 ## 0.2.0
 Launcher, editor, WebView runtime (host API v1), storage permission. `npm test` 2/2.
+

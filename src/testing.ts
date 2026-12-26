@@ -1,7 +1,8 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
+import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.41.6';
+export const RELEASE = '0.41.7';
 
 type Extra = { files?: Record<string, string>; devMode?: boolean; topBar?: boolean; hosts?: string[] };
 const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id: `test-${id}`, name, code, storage: false, ...extra });
@@ -11,14 +12,42 @@ export type Check = {
   steps: string[];
   pass: string;
   open?: 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home';
-  app?: ReturnType<typeof app>;
-  apps?: ReturnType<typeof app>[];
+  app?: MiniApp;
+  apps?: MiniApp[];
   workspace?: Workspace;
   saves?: { file: string; text: string }[];
   expect?: string;
 };
 
 export const CHECKS: Check[] = [
+  {
+    title: 'Workspace redesign',
+    open: 'home',
+    steps: [
+      'Tap Open launcher. Confirm the classic grid has four columns on a normal iPhone width.',
+      'Tap the sliders button beside the workspace name. Select Compact grid, then Grouped list, and close the sheet.',
+      'Check that the pinned item appears under Pinned and the Tools folder appears once. Tap the folder and run one app; return to the launcher.',
+      'Open Edit workspace again. Move Notes down one position. Select Compact list, tap Done, and check that the new order is visible.',
+      'Use the ellipsis beside an app to open its management menu. Close it, then search for Notes using the native search field.',
+      'Clear search. Close and reopen ADHDMaxx. Verify the workspace, layout and order remain.',
+      'In global Settings, switch light/dark and return to the launcher. Both appearances remain legible.',
+    ],
+    pass: 'Grid and list share the same apps; folders, launch, pinning, search and options work; layout and manual order persist in both appearances.',
+    apps: [
+      { ...app('ws0417-terminal', 'Test 0.41.7 Terminal', "document.body.textContent = 'Terminal ready';"), pinned: true, icon: 'curlybraces' },
+      { ...app('ws0417-notes', 'Test 0.41.7 Notes', "document.body.textContent = 'Notes ready';"), icon: 'book.fill' },
+      { ...app('ws0417-tools-a', 'Test 0.41.7 Calculator', "document.body.textContent = 'Calculator ready';"), folder: 'Tools', icon: 'plus' },
+      { ...app('ws0417-tools-b', 'Test 0.41.7 Timer', "document.body.textContent = 'Timer ready';"), folder: 'Tools', icon: 'clock.fill' },
+      { ...app('ws0417-image', 'Test 0.41.7 Studio', "document.body.textContent = 'Studio ready';"), icon: 'camera.fill' },
+    ],
+    workspace: {
+      id: 'test-ws0417',
+      name: 'Test 0.41.7 Workspace',
+      apps: ['test-ws0417-terminal', 'test-ws0417-notes', 'test-ws0417-tools-a', 'test-ws0417-tools-b', 'test-ws0417-image'],
+      layout: 'grid',
+    },
+  },
+
   {
     title: 'Folder and tag with one name',
     steps: ['Tap Open app list.', 'Choose the group #x0415.'],

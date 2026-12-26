@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, Share, Text, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { copyApp, fromTemplate, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
 import { loadFromFolder, saveToFolder } from '../src/folder';
 import { inspect, rollback, updateApp, versionName } from '../src/install';
@@ -14,11 +14,13 @@ import { readCapped } from '../src/read-capped';
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
-import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile } from '../src/launcher';
-import { Action, color, Icon, size, space, State, useGrid } from '../src/ui';
-import { activeWorkspace, arrange, FILE_MAX, importWorkspace, LAYOUTS, members, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
+import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile, workspaceColor } from '../src/launcher';
+import { Icon, size, space, State, type IconName } from '../src/ui';
+import { activeWorkspace, arrange, FILE_MAX, importWorkspace, LAYOUTS, listGroups, members, moved, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
 
-type Panel = { type: 'spaces' | 'add' | 'templates' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };
+import { launcherMetrics, palettes } from '../src/workspace-style';
+
+type Panel = { type: 'spaces' | 'add' | 'templates' | 'order' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };
 
 export default function Home() {
   const [lib, setLib] = useState<Library>();
@@ -33,15 +35,18 @@ export default function Home() {
   const all = groups(inside);
   const active = all.includes(group) ? group : '';
   const layout = ws?.layout ?? 'list';
-  // Very large text falls back to the list.
-  const grid = useGrid(layout !== 'list');
+  const { width, fontScale } = useWindowDimensions();
+  const palette = palettes[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const { columns, side, grid: icons } = launcherMetrics(width, layout, fontScale);
   const shown = ws ? arrange(visibleApps(inside, query, false, active), ws) : [];
-  const icons = grid;
-  const columns = !icons ? 1 : layout === 'compact' ? 5 : 4;
-  const side = layout === 'compact' ? 50 : 62;
   const circle = ws?.shape === 'circle';
   const wide = layout === 'dashboard' && icons ? (ws?.wide ?? []) : [];
-  const lines = rows(tiles(shown, !query && !active), columns, wide);
+  const entries = tiles(shown, !query && !active);
+  const lines =
+    layout === 'grouped'
+      ? listGroups(entries).flatMap((g) => g.entries.map((entry, i) => ({ row: [entry], heading: i === 0 ? g.title : undefined, last: i === g.entries.length - 1 })))
+      : rows(entries, columns, wide).map((row) => ({ row, heading: undefined, last: false }));
+  const ordered = ws ? arrange(inside, ws) : [];
   const flush = () => {
     clearTimeout(closing.current);
     const job = pending.current;
@@ -244,6 +249,11 @@ export default function Home() {
   const tags = all.filter((g) => g.startsWith('#'));
   const inFolder = panel?.type === 'folder' ? shown.filter((a) => a.folder === panel.name) : [];
   const run = (id: string) => router.push(`/run/${id}`);
+  const reorder = (id: string, step: 1 | -1) =>
+    update((l) => {
+      const w = activeWorkspace(l);
+      return saveWorkspace(l, { ...w, byName: false, order: moved(arrange(members(l.apps, w), w), id, step) });
+    }).then(setLib, fail);
 
   return (
     <>
@@ -256,16 +266,19 @@ export default function Home() {
             onChangeText: (e) => setQuery(e.nativeEvent.text),
             onCancelButtonPress: () => setQuery(''),
           },
-          headerLeft: () => <Action title="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
-          headerRight: () => <Action title="Add" icon="plus" onPress={() => setPanel({ type: 'add' })} />,
+          headerStyle: { backgroundColor: palette.bg },
+          headerTintColor: palette.text,
+          contentStyle: { backgroundColor: workspaceColor.bg },
+          headerLeft: () => <WorkspaceButton label="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
+          headerRight: () => <WorkspaceButton label="Add" icon="plus" onPress={() => setPanel({ type: 'add' })} />,
         }}
       />
       <Backdrop value={ws?.background}>
         <FlatList
-          contentContainerStyle={{ paddingHorizontal: space.m, paddingBottom: space.l, gap: space.s }}
+          contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: space.l, gap: icons ? space.s : 0 }}
           keyboardDismissMode="on-drag"
           data={lines}
-          keyExtractor={(row) => `${columns}:${row[0]!.id}`}
+          keyExtractor={({ row }) => `${columns}:${row[0]!.id}`}
           contentInsetAdjustmentBehavior="automatic"
           ListHeaderComponent={
             lib ? (
@@ -279,12 +292,13 @@ export default function Home() {
                     onPress={() => setPanel({ type: 'spaces' })}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, flexShrink: 1 }}
                   >
-                    <Squircle icon={ws!.icon ?? 'house.fill'} tint={ws!.accent ?? 'blue'} side={34} circle={circle} />
-                    <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 30, fontWeight: '700', color: color.text, flexShrink: 1 }}>
+                    <Squircle icon={ws!.icon ?? 'house.fill'} tint={ws!.accent ?? 'blue'} side={28} circle={circle} />
+                    <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 23, fontWeight: '600', color: workspaceColor.text, flexShrink: 1 }}>
                       {ws!.name}
                     </Text>
-                    <Icon name="chevron.down" size={16} tint={color.dim} />
+                    <Icon name="chevron.down" size={16} tint={workspaceColor.dim} />
                   </Pressable>
+                  <WorkspaceButton label="Edit workspace" icon="slider.horizontal.3" onPress={() => setPanel({ type: 'order' })} />
                 </View>
                 {tags.length ? (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -305,13 +319,33 @@ export default function Home() {
               />
             )
           }
-          renderItem={({ item: row }) =>
+          renderItem={({ item: { row, heading, last } }) =>
             !icons ? (
-              row[0]!.app ? (
-                <MenuList app={row[0]!.app} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
-              ) : (
-                <MenuRow label={row[0]!.folder!} lead={<FolderIcon apps={row[0]!.apps} side={36} />} onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })} />
-              )
+              <View>
+                {heading ? (
+                  <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '600', color: workspaceColor.dim, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 6 }}>
+                    {heading}
+                  </Text>
+                ) : null}
+                <View
+                  style={{
+                    paddingHorizontal: 8,
+                    ...(layout === 'grouped' && {
+                      backgroundColor: workspaceColor.fill,
+                      borderTopLeftRadius: heading ? 12 : 0,
+                      borderTopRightRadius: heading ? 12 : 0,
+                      borderBottomLeftRadius: last ? 12 : 0,
+                      borderBottomRightRadius: last ? 12 : 0,
+                    }),
+                  }}
+                >
+                  {row[0]!.app ? (
+                    <MenuList app={row[0]!.app} last={last} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
+                  ) : (
+                    <MenuRow label={row[0]!.folder!} lead={<FolderIcon apps={row[0]!.apps} side={36} />} onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })} />
+                  )}
+                </View>
+              </View>
             ) : (
               <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
                 {row.map((e) =>
@@ -343,7 +377,21 @@ export default function Home() {
       <Sheet
         open={!!panel}
         at={panel?.type === 'spaces' ? 'top' : panel?.type === 'folder' ? 'center' : 'bottom'}
-        title={panel?.type === 'folder' ? panel.name : panel?.type === 'add' ? 'Add' : panel?.type === 'templates' ? 'Templates' : panel?.type === 'move' ? 'Move to folder' : picked?.name}
+        title={
+          panel?.type === 'order'
+            ? 'Edit workspace'
+            : panel?.type === 'spaces'
+              ? 'Workspaces'
+              : panel?.type === 'folder'
+                ? panel.name
+                : panel?.type === 'add'
+                  ? 'Add'
+                  : panel?.type === 'templates'
+                    ? 'Templates'
+                    : panel?.type === 'move'
+                      ? 'Move to folder'
+                      : picked?.name
+        }
         onClose={() => close()}
         onDismiss={flush}
       >
@@ -379,6 +427,31 @@ export default function Home() {
                 })
               }
             />
+          </>
+        )}
+        {panel?.type === 'order' && ws && (
+          <>
+            <Chips
+              options={LAYOUTS}
+              value={layout}
+              onPick={(next) => {
+                change(() => ({ layout: next }));
+              }}
+            />
+            <MenuRow label="Appearance and apps" icon="paintbrush" onPress={() => close(() => router.push(`/workspace?id=${ws.id}`))} />
+            <Text accessibilityRole="header" style={{ color: workspaceColor.dim, fontSize: 13, marginTop: space.s }}>
+              Order
+            </Text>
+            {ordered.map((a, i) => (
+              <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.row }}>
+                <AppIcon app={a} side={34} />
+                <Text style={{ flex: 1, color: workspaceColor.text, fontSize: 16 }}>{a.name}</Text>
+                {a.pinned ? <Icon name="pin.fill" size={14} tint={workspaceColor.dim} /> : null}
+                <WorkspaceButton label={`Move ${a.name} up`} icon="chevron.up" disabled={i === 0 || !!ordered[i - 1]?.pinned !== !!a.pinned} onPress={() => reorder(a.id, -1)} />
+                <WorkspaceButton label={`Move ${a.name} down`} icon="chevron.down" disabled={i === ordered.length - 1 || !!ordered[i + 1]?.pinned !== !!a.pinned} onPress={() => reorder(a.id, 1)} />
+              </View>
+            ))}
+            <MenuRow label="Done" icon="checkmark" onPress={() => close()} />
           </>
         )}
         {panel?.type === 'add' && (
@@ -423,7 +496,7 @@ export default function Home() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {inFolder.map((a) => (
               <View key={a.id} style={{ width: '33.3%' }}>
-                <AppTile app={a} hideName={ws!.hideNames} side={side} circle={circle} onPress={() => close(() => run(a.id))} onOptions={() => setPanel({ type: 'app', id: a.id })} />
+                <AppTile app={a} hideName={ws!.hideNames} side={56} circle={circle} onPress={() => close(() => run(a.id))} onOptions={() => setPanel({ type: 'app', id: a.id })} />
               </View>
             ))}
           </View>
@@ -496,20 +569,39 @@ function AppTile({
   );
 }
 
-function MenuList({ app, onPress, onOptions }: { app: MiniApp; onPress: () => void; onOptions: () => void }) {
+function WorkspaceButton({ label, icon, onPress, disabled }: { label: string; icon: IconName; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[app.name, app.pinned && 'pinned', app.disabled && 'deactivated'].filter(Boolean).join(', ')}
-      accessibilityActions={[{ name: 'options', label: 'Options' }]}
-      onAccessibilityAction={onOptions}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
-      onLongPress={onOptions}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: size.row, opacity: pressed ? 0.5 : 1 })}
+      style={({ pressed }) => ({ minWidth: size.touch, minHeight: size.touch, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.25 : pressed ? 0.55 : 1 })}
     >
-      <AppIcon app={app} side={36} />
-      <Text style={{ flex: 1, fontSize: 17, color: color.text }}>{app.name}</Text>
-      {app.pinned ? <Icon name="pin.fill" size={14} tint={color.dim} /> : null}
+      <Icon name={icon} size={19} tint={workspaceColor.text} />
     </Pressable>
+  );
+}
+
+function MenuList({ app, last, onPress, onOptions }: { app: MiniApp; last: boolean; onPress: () => void; onOptions: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: last ? 0 : 0.5, borderBottomColor: workspaceColor.line }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[app.name, app.pinned && 'pinned', app.disabled && 'deactivated'].filter(Boolean).join(', ')}
+        onPress={onPress}
+        onLongPress={onOptions}
+        style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 5, opacity: pressed ? 0.5 : 1 })}
+      >
+        <AppIcon app={app} side={34} />
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text style={{ fontSize: 16, color: workspaceColor.text }}>{app.name}</Text>
+          <Text style={{ fontSize: 12, color: workspaceColor.dim }}>{app.disabled ? 'Deactivated' : app.ts ? 'TypeScript' : 'JavaScript'}</Text>
+        </View>
+        {app.pinned ? <Icon name="pin.fill" size={13} tint={workspaceColor.dim} /> : null}
+      </Pressable>
+      <WorkspaceButton label={`Options for ${app.name}`} icon="ellipsis" onPress={onOptions} />
+    </View>
   );
 }
