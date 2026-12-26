@@ -62,11 +62,19 @@ runs:
       shell: bash
       env:
         OCR_VERSION: ${{ inputs.version }}
+        OCR_HOME: ${{ steps.init.outputs.ocr-home }}
+        OCR_NO_UPDATE: '1'
       run: |
         set -euo pipefail
         [[ "$OCR_VERSION" =~ ^(latest|[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?)$ ]] || { echo "Invalid OCR version"; exit 1; }
-        npm install --global --no-audit --no-fund "@alibaba-group/open-code-review@$OCR_VERSION"
-        ocr version
+        # Never let the npm launcher update itself in the middle of CI.
+        # Install to a private per-run prefix rather than the global Node bin directory.
+        prefix="$OCR_HOME/cli"
+        mkdir -p "$prefix"
+        npm install --prefix "$prefix" --no-save --no-audit --no-fund "@alibaba-group/open-code-review@$OCR_VERSION"
+        bin_dir="$prefix/node_modules/.bin"
+        "$bin_dir/ocr" version
+        echo "$bin_dir" >> "$GITHUB_PATH"
     - name: Scan codebase
       id: scan
       shell: bash
@@ -229,6 +237,7 @@ runs:
         ACTION_DIR: ${{ github.action_path }}
         PREVIEW: ${{ inputs.preview }}
         FOLDER: ${{ inputs.folder }}
+        OCR_NO_UPDATE: '1'
         SCAN_OUTCOME: ${{ steps.scan.outcome }}
         SCAN_EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
         FALLBACK_ATTEMPTED: ${{ steps.scan.outputs.fallback-attempted }}
