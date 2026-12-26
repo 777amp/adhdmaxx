@@ -2,20 +2,21 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, Keyboard, Pressable, ScrollView, Switch, View } from 'react-native';
+import { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View } from 'react-native';
 import { IMPORT_MAX, newId, type MiniApp } from '../../src/core';
-import { binarySize, checkFiles, ENTRY, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
+import { binarySize, checkFiles, copyFile, ENTRY, renameFile, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
 import { parseHosts } from '../../src/net';
 import { clearNotifications } from '../../src/notify';
 import { load, remove, update } from '../../src/store';
 import { notifier } from '../../src/system';
+import { FileExplorer } from '../../src/file-explorer';
 import { useCodeEditor } from '../../src/code-editor';
 import { useKeyboardInset } from '../../src/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Action, Field, Icon, Row, Section, size, space, State } from '../../src/ui';
+import { Action, Field, Row, Section, size, space, State } from '../../src/ui';
 
 export default function Edit() {
-  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const { id, from, file, line, at } = useLocalSearchParams<{ id: string; from?: string; file?: string; line?: string; at?: string }>();
   const [app, setApp] = useState<MiniApp | null>();
   const [error, setError] = useState('');
   const [typing, setTyping] = useState(false);
@@ -29,7 +30,11 @@ export default function Edit() {
   const current = app?.files && Object.hasOwn(app.files, open) && !isBinary(open) ? open : ENTRY;
   const source = !app ? '' : current === ENTRY ? app.code : app.files![current]!;
   const language = current === ENTRY ? (app?.ts ? 'main.ts' : 'main.js') : current;
-  const editor = useCodeEditor(language, source, (text) => save(current === ENTRY ? { code: text } : { files: { ...app?.files, [current]: text } }));
+  const jumpTo = file || (app?.ts ? 'main.ts' : 'main.js');
+  const editor = useCodeEditor(language, source, (text) => save(current === ENTRY ? { code: text } : { files: { ...app?.files, [current]: text } }),
+    at && line && app ? { path: jumpTo, line: Number(line), at } : undefined);
+  // Opened from a console error: show its file.
+  useEffect(() => { if (at && app) { setOpen(file || ENTRY); setOptions(false); } }, [at, !!app]);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));
     const hide = Keyboard.addListener('keyboardWillHide', () => setTyping(false));
@@ -104,6 +109,21 @@ export default function Edit() {
         setOpen(ENTRY);
       } },
     ]);
+  const rename = (from: string, to: string) => {
+    try {
+      const files = renameFile(app!.files!, from, to);
+      editor.move(from, to);
+      save({ files });
+      if (current === from && !isBinary(to)) setOpen(to);
+    } catch (e) { Alert.alert('Not renamed', e instanceof Error ? e.message : String(e)); }
+  };
+  const duplicate = (path: string) => {
+    try {
+      const copy = copyFile(app!.files!, path);
+      save({ files: copy.files });
+      if (!isBinary(copy.path)) setOpen(copy.path);
+    } catch (e) { Alert.alert('Not copied', e instanceof Error ? e.message : String(e)); }
+  };
   const confirmDelete = () =>
     Alert.alert('Delete mini-app?', 'Its stored data is deleted too.', [
       { text: 'Cancel', style: 'cancel' },
@@ -116,7 +136,7 @@ export default function Edit() {
         ? <Action title="Done" onPress={Keyboard.dismiss} />
         : <View style={{ flexDirection: 'row' }}>
           <Action title={options ? 'Back to code' : 'App settings'} icon={options ? 'checkmark' : 'gearshape'} onPress={() => setOptions((v) => !v)} />
-          <Action title="Run" icon="play.fill" onPress={() => { Keyboard.dismiss(); if (from === 'run') router.back(); else router.push(`/run/${id}`); }} />
+          <Action title="Run" icon="play.fill" onPress={() => { Keyboard.dismiss(); if (from === 'run') router.back(); else router.push(`/run/${id}?from=edit`); }} />
         </View> }} />
       <ScrollView {...editor.scroll} style={{ flex: 1 }} contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets={options}
         keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.m }}>
@@ -148,16 +168,9 @@ export default function Edit() {
           <Action title="Delete" danger onPress={confirmDelete} />
         </>}
         {app && !options && <>
-          <Section title="Files">
-            {[ENTRY, ...Object.keys(app.files ?? {}).sort()].map((path) => (
-              <Pressable key={path} accessibilityRole="button" accessibilityState={{ selected: path === current }}
-                accessibilityActions={path === ENTRY ? undefined : [{ name: 'delete', label: 'Delete' }]} onAccessibilityAction={() => removeFile(path)}
-                onPress={() => (isBinary(path) ? showBinary(path) : setOpen(path))} onLongPress={path === ENTRY ? undefined : () => removeFile(path)}>
-                <Row label={path === ENTRY && app.ts ? 'main.ts' : path}>{path === current ? <Icon name="checkmark" size={16} /> : null}</Row>
-              </Pressable>
-            ))}
-            <Action title="Add file" onPress={newFile} />
-          </Section>
+          <FileExplorer paths={Object.keys(app.files ?? {})} current={current} entryName={app.ts ? 'main.ts' : ENTRY}
+            onOpen={(path) => (isBinary(path) ? showBinary(path) : setOpen(path))} onAdd={newFile}
+            onRename={rename} onCopy={duplicate} onDelete={removeFile} />
           {editor.field}
         </>}
       </ScrollView>

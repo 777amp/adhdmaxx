@@ -77,6 +77,14 @@ export function place(text: string, pos: number) {
   return { line: before.split('\n').length - 1, column: pos - before.lastIndexOf('\n') - 1 };
 }
 
+/** The span of a 1-based line, kept inside the text. */
+export function lineRange(text: string, line: number): Sel {
+  const lines = text.split('\n');
+  const i = Math.min(Math.max(line, 1), lines.length) - 1;
+  const start = lines.slice(0, i).reduce((n, l) => n + l.length + 1, 0);
+  return { start, end: start + lines[i]!.length };
+}
+
 /** Longest line in character cells; tabs and non-ASCII are counted wide so lines never wrap. */
 export const widest = (text: string) =>
   text.split('\n').reduce((max, l) => Math.max(max, l.replace(/\t/g, '    ').replace(/[^\x00-\x7f]/g, 'xx').length), 0);

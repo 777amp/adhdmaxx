@@ -5,9 +5,10 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Appearance, AppState, Dimensions, Platform, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
+import { ActionSheetIOS, Alert, Appearance, AppState, Dimensions, Platform, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
+import { compilePlace, filterLogs, type Entry, type Filter, type Place } from '../../src/logs';
 import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
 import { deviceCall, type Native } from '../../src/device';
@@ -60,7 +61,7 @@ const native: Native = {
 };
 
 export default function Run() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const { bottom } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const web = useRef<WebView<object>>(null);
@@ -77,9 +78,21 @@ export default function Run() {
   const events = useRef<ReturnType<typeof createEvents>>(null);
   const cancel = () => { events.current?.clear(); events.current = null; requests.current.forEach((c) => c.abort()); requests.current.clear(); };
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
-  const [logs, setLogs] = useState<{ level: Level; text: string }[]>([]);
-  const [errorsOnly, setErrorsOnly] = useState(false);
-  const log = (text: string, level: Level = 'log') => setLogs((l) => [...l.slice(-99), { level, text }]);
+  const [logs, setLogs] = useState<Entry[]>([]);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
+  const log = (text: string, level: Level = 'log', at?: Place) => setLogs((l) => [...l.slice(-99), { level, text, at }]);
+  const openError = ({ file, line }: Place) => {
+    const target = `line=${line ?? ''}&file=${encodeURIComponent(file ?? '')}&at=${Date.now()}`;
+    if (from === 'edit') router.dismissTo(`/edit/${id}?${target}`);
+    else router.push(`/edit/${id}?from=run&${target}`);
+  };
+  const chooseFilter = () =>
+    ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'All messages', 'Warnings and errors', 'Errors only', 'Search text'], cancelButtonIndex: 0 }, (i) => {
+      if (i >= 1 && i <= 3) { setFilter((['all', 'warn', 'error'] as const)[i - 1]!); setQuery(''); }
+      if (i === 4) Alert.prompt('Search console', undefined, setQuery, 'plain-text', query);
+    });
+  const shown = filterLogs(logs, filter, query);
 
   const press = (handler: string, value?: string | number | boolean) =>
     web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)},${JSON.stringify(value)});true;`);
@@ -95,7 +108,7 @@ export default function Run() {
       return { html: guestHtml(out.code, out.files) };
     } catch (e) { return { error: e instanceof Error ? e.message : String(e) }; }
   }, [app]);
-  useEffect(() => { if (built?.error) { setStatus('Failed'); log(built.error, 'error'); } }, [built, run]);
+  useEffect(() => { if (built?.error) { setStatus('Failed'); log(built.error, 'error', compilePlace(built.error)); } }, [built, run]);
   useFocusEffect(useCallback(() => {
     let left = false;
     load().then((l) => { if (!left) { setApp(l.apps.find((a) => a.id === id) ?? null); restart(); } }, (e) => log(String(e), 'error'));
@@ -131,8 +144,8 @@ export default function Run() {
       return setStatus((s) => (s === 'Running' ? 'Done' : s));
     }
     if (m.method === 'error') {
-      setStatus('Failed'); const at = m.file ? `${m.file}: ` : m.line ? `Line ${m.line}: ` : '';
-      return log(`${at}${m.name && m.name !== 'Error' ? `${m.name}: ` : ''}${m.text}`, 'error');
+      setStatus('Failed'); const at = m.file ? `${m.file}${m.line ? `:${m.line}` : ''}: ` : m.line ? `Line ${m.line}: ` : '';
+      return log(`${at}${m.name && m.name !== 'Error' ? `${m.name}: ` : ''}${m.text}`, 'error', m.file || m.line ? { file: m.file, line: m.line } : undefined);
     }
     const target = web.current;
     const reply = (ok: boolean, v: unknown) =>
@@ -216,11 +229,18 @@ export default function Run() {
           <Icon size={16} tint={status === 'Failed' ? color.danger : color.dim}
             name={status === 'Done' ? 'checkmark.circle' : status === 'Failed' ? 'exclamationmark.triangle' : status === 'Stopped' ? 'stop.circle' : 'circle.dotted'} />
           <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: status === 'Failed' ? color.danger : color.dim }}>{status}</Text>
-          {logs.length > 0 && <Action title={errorsOnly ? 'Show all' : 'Errors only'} onPress={() => setErrorsOnly((v) => !v)} />}
+          {logs.length > 0 && <>
+            <Action title={filter === 'all' && !query ? 'Filter' : 'Filtered'} onPress={chooseFilter} />
+            <Action title="Copy console" icon="doc.on.doc" onPress={() => Clipboard.setStringAsync(shown.map((e) => e.text).join('\n')).catch((e) => log(String(e), 'error'))} />
+            <Action title="Clear console" icon="trash" onPress={() => setLogs([])} />
+          </>}
         </View>
-        {logs.filter((e) => !errorsOnly || e.level === 'error').map((e, i) => (
-          <Text key={i} selectable style={[font.log, { color: e.level === 'error' ? color.danger : e.level === 'warn' ? color.warn : color.text }]}>{e.text}</Text>
-        ))}
+        {shown.map((e, i) => {
+          const line = <Text selectable={!e.at} style={[font.log, { color: e.level === 'error' ? color.danger : e.level === 'warn' ? color.warn : color.text, textDecorationLine: e.at ? 'underline' : 'none' }]}>{e.text}</Text>;
+          return e.at
+            ? <Pressable key={i} accessibilityRole="link" accessibilityHint="Opens the editor at this line" hitSlop={space.xs} onPress={() => openError(e.at!)}>{line}</Pressable>
+            : <View key={i}>{line}</View>;
+        })}
       </ScrollView>}
     </View>
   );

@@ -1,3 +1,10 @@
+## 0.30.0
+Automated: typecheck passed; npm test passed; iOS bundle exported.
+Device (pending): Settings > Testing, checks 1-2.
+
+## 0.29.0 device results (user, iPhone)
+User reports it works.
+
 ## 0.29.0
 Automated: typecheck passed; npm test passed; iOS bundle exported.
 Device (pending): Settings > Testing, checks 1-3.

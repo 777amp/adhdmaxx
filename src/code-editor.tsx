@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PlatformColor, ScrollView, Text, TextInput, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputInstance } from 'react-native';
-import { autoIndent, changeEnd, findAll, newHistory, place, record, redo, replaceRanges, shift, undo, widest, type History, type Sel } from './editor';
+import { autoIndent, changeEnd, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest, type History, type Sel } from './editor';
 import { highlight, mark, type Kind } from './highlight';
 import { Action, color, Field, font, size, space } from './ui';
 
@@ -13,7 +13,8 @@ const MARK = { match: PlatformColor('systemGray4'), current: PlatformColor('syst
 const MAX_WIDTH = 4000;
 
 /** The code editor: `field` goes in the screen's scroll view (spread `scroll` on it), `bar` below it. */
-export function useCodeEditor(path: string, code: string, onChange: (text: string) => void) {
+export type Jump = { path: string; line: number; at: string };
+export function useCodeEditor(path: string, code: string, onChange: (text: string) => void, jump?: Jump) {
   const scale = Math.min(useWindowDimensions().fontScale, 1.6);
   const fontSize = 14 * scale, lineHeight = Math.round(20 * scale), cell = fontSize * 0.6021;
   const input = useRef<TextInputInstance>(null);
@@ -27,10 +28,12 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
   const [query, setQuery] = useState('');
   const [replacement, setReplacement] = useState('');
   const [index, setIndex] = useState(0);
+  const [flash, setFlash] = useState<Sel | null>(null);
+  const jumped = useRef('');
   const history = histories.current.get(path) ?? newHistory();
   const matches = useMemo(() => (finding ? findAll(code, query) : []), [finding, code, query]);
   const current = matches.length ? ((index % matches.length) + matches.length) % matches.length : 0;
-  const spans = useMemo(() => mark(highlight(code, path), matches, current), [code, path, matches, current]);
+  const spans = useMemo(() => mark(highlight(code, path), finding ? matches : flash ? [flash] : [], current), [code, path, finding, matches, current, flash]);
   const lines = useMemo(() => code.split('\n').length, [code]);
   const width = useMemo(() => Math.min(MAX_WIDTH, (widest(code) + 2) * cell + space.m * 2), [code, cell]);
 
@@ -42,7 +45,16 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
     const x = space.m + column * cell;
     if (x < v.x + space.m || x > v.x + v.width - space.l) inner.current?.scrollTo({ x: Math.max(0, x - v.width / 2), animated: false });
   };
-  useEffect(() => { sel.current = { start: 0, end: 0 }; pending.current = null; setIndex(0); }, [path]);
+  useEffect(() => { sel.current = { start: 0, end: 0 }; pending.current = null; setIndex(0); setFlash(null); }, [path]);
+  // Shows the line an error came from. The delay lets a freshly opened file lay out.
+  useEffect(() => {
+    if (!jump || jump.path !== path || jumped.current === jump.at) return;
+    jumped.current = jump.at;
+    const range = lineRange(code, jump.line);
+    sel.current = { start: range.start, end: range.start };
+    setFlash(range);
+    setTimeout(() => { input.current?.setSelection(range.start, range.start); reveal(range.start); }, 300);
+  }, [jump?.at, path, code]);
   // The cursor can only move once the new text is on screen.
   useEffect(() => {
     const next = pending.current;
@@ -67,6 +79,7 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
     onChange(text);
   };
   const type = (text: string) => {
+    setFlash(null);
     const indented = autoIndent(code, text, sel.current.start);
     if (indented) apply(indented.text, indented.sel);
     else apply(text);
@@ -126,6 +139,11 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
   return {
     field, bar, write,
     forget: (file: string) => { histories.current.delete(file); },
+    move: (from: string, to: string) => {
+      const past = histories.current.get(from);
+      histories.current.delete(from);
+      if (past) histories.current.set(to, past); else histories.current.delete(to);
+    },
     scroll: { ref: outer, onScroll: follow, scrollEventThrottle: 32, onLayout: (e: { nativeEvent: { layout: { height: number } } }) => { view.current.height = e.nativeEvent.layout.height; } },
   };
 }

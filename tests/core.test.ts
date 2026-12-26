@@ -11,7 +11,9 @@ import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts'
 import { keyboardOverlap } from '../src/layout.ts';
 import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
-import { autoIndent, findAll, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
+import { copyFile, fileTree, renameFile } from '../src/pack.ts';
+import { compilePlace, filterLogs } from '../src/logs.ts';
+import { autoIndent, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
 import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
 import { echoed, popped } from '../src/ui-state.ts';
 import { granted, revoke } from '../src/permissions.ts';
@@ -192,7 +194,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
       } catch (e) { window.__reply(m.id, false, (e as Error).message); }
     });
   } };
-  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code))![1]!, { window, document: { createElement: () => ({ style: {} }), body: { append: () => {} } }, setInterval: () => 0, setTimeout: (f: () => void) => queueMicrotask(f) });
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code, app.files))![1]!, { window, document: { createElement: () => ({ style: {} }), body: { append: () => {} } }, setInterval: () => 0, setTimeout: (f: () => void) => queueMicrotask(f) });
   await new Promise((r) => setTimeout(r, 20));
   return out.at(-1);
 };
@@ -585,4 +587,41 @@ test('search is literal, replace keeps the rest, marks keep the text', () => {
   assert.equal(marked.filter((s) => s.mark === 'current').map((s) => s.text).join(''), 'st ca');
   assert.deepEqual(place('ab\ncd', 4), { line: 1, column: 1 });
   assert.equal(widest('a\n\tb'), 5);
+});
+
+test('the file tree nests folders, rename and copy stay inside the rules', () => {
+  assert.deepEqual(fileTree(['b.js', 'a/c/d.js', 'a/e.js']).map((e) => `${e.depth}:${e.path}`), ['0:a/', '1:a/c/', '2:a/c/d.js', '1:a/e.js', '0:b.js']);
+  const files = { 'a.js': '1', 'b.js': '2' };
+  assert.deepEqual(Object.keys(renameFile(files, 'a.js', 'lib/a.js')), ['lib/a.js', 'b.js']);
+  assert.throws(() => renameFile(files, 'a.js', 'b.js'), /exists/);
+  assert.throws(() => renameFile(files, 'a.js', '../a.js'), /not allowed/);
+  assert.throws(() => renameFile(files, 'a.js', 'main.js'), /reserved/);
+  assert.throws(() => renameFile(files, 'a.js', 'a.wasm'), /wasm/);
+  const once = copyFile(files, 'a.js');
+  assert.equal(once.path, 'a copy.js');
+  assert.equal(copyFile(once.files, 'a.js').path, 'a copy 2.js');
+});
+
+test('console filters, error places and line ranges', () => {
+  const logs = [{ level: 'log', text: 'Hi' }, { level: 'warn', text: 'slow' }, { level: 'error', text: 'Boom hi' }] as const;
+  assert.equal(filterLogs([...logs], 'warn', '').length, 2);
+  assert.equal(filterLogs([...logs], 'error', '').length, 1);
+  assert.equal(filterLogs([...logs], 'all', 'HI').length, 2);
+  assert.deepEqual(compilePlace('lib/a.ts: Unexpected token (3:5)'), { file: 'lib/a.ts', line: 3 });
+  assert.deepEqual(compilePlace('main.ts: bad (1:1)'), { file: undefined, line: 1 });
+  assert.equal(compilePlace('nothing'), undefined);
+  assert.deepEqual(lineRange('ab\ncde\n', 2), { start: 3, end: 6 });
+  assert.deepEqual(lineRange('ab', 99), { start: 0, end: 2 });
+});
+
+test('an error inside a required file reports that file and its line', async () => {
+  const sent: any[] = [];
+  const window = { ReactNativeWebView: { postMessage: (m: string) => sent.push(JSON.parse(m)) } };
+  // WebKit puts sourceURL and line on the error; the wrapper adds two lines.
+  const lib = "// a\n// b\nthrow Object.assign(new Error('x'), { sourceURL: 'lib.js', line: 5 });";
+  new Function('window', 'setInterval', guestHtml("require('./lib');", { 'lib.js': lib }).split('<script>')[1]!.split('</script>')[0]!)(window, () => 0);
+  await new Promise((r) => setTimeout(r, 20));
+  const error = sent.find((m) => m.method === 'error');
+  assert.equal(error.file, 'lib.js');
+  assert.equal(error.line, 3);
 });

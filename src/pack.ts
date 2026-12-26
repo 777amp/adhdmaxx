@@ -128,3 +128,41 @@ export function readAsset(name: string, bytes: Uint8Array): Asset {
   if (main) return { kind: 'main', code: decodeText(name, bytes), ts: main[1]!.toLowerCase() === 'ts' };
   return { kind: 'file', path: name, text: encodeAsset(name, bytes) };
 }
+
+export type Entry = { path: string; name: string; depth: number; folder: boolean };
+
+/** Paths as rows: folders first, each above its contents. */
+export function fileTree(paths: string[]): Entry[] {
+  const rows: Entry[] = [];
+  const walk = (prefix: string, depth: number) => {
+    const inside = paths.filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length));
+    const folders = [...new Set(inside.filter((p) => p.includes('/')).map((p) => p.split('/')[0]!))].sort();
+    for (const name of folders) {
+      rows.push({ path: prefix + name + '/', name, depth, folder: true });
+      walk(prefix + name + '/', depth + 1);
+    }
+    for (const name of inside.filter((p) => !p.includes('/')).sort()) rows.push({ path: prefix + name, name, depth, folder: false });
+  };
+  walk('', 0);
+  return rows;
+}
+
+export function renameFile(files: Record<string, string>, from: string, to: string): Record<string, string> {
+  if (to === from) return files;
+  if (Object.hasOwn(files, to)) throw new Error('That file already exists');
+  if (isBinary(from) !== isBinary(to)) throw new Error('A .wasm file must stay .wasm, and text cannot become .wasm');
+  const next = Object.fromEntries(Object.entries(files).map(([p, t]) => [p === from ? to : p, t]));
+  checkFiles(next);
+  return next;
+}
+
+/** "a/b.js" becomes "a/b copy.js", then "a/b copy 2.js". */
+export function copyFile(files: Record<string, string>, path: string): { files: Record<string, string>; path: string } {
+  const dot = path.lastIndexOf('.');
+  const name = (n: number) => `${path.slice(0, dot)} copy${n > 1 ? ` ${n}` : ''}${path.slice(dot)}`;
+  let n = 1;
+  while (Object.hasOwn(files, name(n))) n++;
+  const next = { ...files, [name(n)]: files[path]! };
+  checkFiles(next);
+  return { files: next, path: name(n) };
+}

@@ -1,3 +1,7 @@
+## 0.30.0
+- G-08: folder tree, rename, move and duplicate files.
+- G-10: tap an error to open its line, lines for required files, console filter, search, copy and clear.
+
 ## 0.29.0
 - G-05: line numbers, sideways scrolling, auto indent, indent and outdent.
 - G-06: undo and redo per file.
