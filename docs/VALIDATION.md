@@ -1,3 +1,10 @@
+## 0.19.1
+Automated: typecheck passed; tests 20/20; iOS bundle exported.
+Device (pending): Settings > Testing, check 1.
+
+## 0.19.0 device results (user, iPhone)
+User reports everything worked.
+
 ## 0.19.0
 Device (pending): Settings > Testing, checks 1-5.
 
