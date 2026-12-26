@@ -158,7 +158,8 @@ def consolidate(root):
     secret = os.getenv("REVIEW_API_KEY", "")
     fingerprint = hashlib.sha256(json.dumps([sources, size, provider, model], sort_keys=True).encode()).hexdigest()
     previous = read(output / "meta.json")
-    if (previous.get("fingerprint") == fingerprint and (not ai_requested or previous.get("ai_used") or not secret)
+    if (previous.get("fingerprint") == fingerprint
+            and (not ai_requested or previous.get("ai_used") or not secret or os.getenv("REVIEW_FORCE_AI") != "true")
             and (output / "BACKLOG.md").is_file() and os.getenv("REVIEW_REFRESH") != "true"):
         print("Existing backlog is current. No API call needed.")
         return
