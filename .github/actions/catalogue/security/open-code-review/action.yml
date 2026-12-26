@@ -34,6 +34,9 @@ inputs:
   fallback-api-key:
     description: Secret for the optional fallback provider
     required: false
+  bark-device-key:
+    description: Optional Bark device key for start, progress and result notifications
+    required: false
   version:
     description: OCR npm package version or latest
     default: '1.14.13'
@@ -82,6 +85,7 @@ runs:
         PROVIDER: ${{ inputs.provider }}
         MODEL: ${{ inputs.model }}
         API_KEY: ${{ inputs.api-key }}
+        BARK_KEY: ${{ inputs.bark-device-key }}
         FALLBACK: ${{ inputs.fallback }}
         FALLBACK_KEY: ${{ inputs.fallback-api-key }}
         REPORT_DIR: ${{ steps.init.outputs.report-dir }}
@@ -95,6 +99,9 @@ runs:
         PREVIEW: ${{ inputs.preview }}
       run: |
         set -euo pipefail
+        # Keep the Bark device key out of the model CLI environment.
+        bark_key=$BARK_KEY
+        unset BARK_KEY
         cd "$GITHUB_WORKSPACE"
         root=$(git rev-parse --show-toplevel)
         cd "$root"
@@ -119,6 +126,8 @@ runs:
           args+=(--rule "$rule_path")
         fi
         args+=(--exclude ".reviews/**${EXCLUDE:+,$EXCLUDE}")
+        selection_args=("${args[@]}")
+        selection_args[4]="$OCR_HOME/selection.json"
         if [[ -n "$BUDGET" ]]; then
           [[ "$BUDGET" =~ ^[0-9]+$ ]] || { echo "Invalid token budget"; exit 1; }
           budget=${BUDGET#"${BUDGET%%[!0]*}"}
@@ -172,6 +181,12 @@ runs:
         unset API_KEY
         backup_key=$FALLBACK_KEY
         unset FALLBACK_KEY
+        if [[ "$PREVIEW" != true ]]; then
+          # Free selection-only pass for an accurate progress denominator; never block a live scan on it.
+          if ! timeout 30s env -u BARK_KEY ocr "${selection_args[@]}" --preview >/dev/null 2>&1; then
+            echo 'OCR progress: selection count unavailable; using checkpoint counts only.'
+          fi
+        fi
         deadline=$((SECONDS + 50 * 60))
         run_scan() {
           local log=$1
@@ -188,7 +203,11 @@ runs:
             echo "::$marker::"
             return 0
           fi
-          timeout --signal=INT --kill-after=15s "${remaining}s" ocr "$@" 2>&1 | tee "$log"
+          local stage=Scan
+          if [[ "$PREVIEW" == true ]]; then stage=Preview; fi
+          if [[ "$log" == */fallback.log ]]; then stage=Fallback; fi
+          BARK_KEY="$bark_key" python3 "$ACTION_DIR/progress.py" watch "$OCR_HOME" "$report_dir" "$stage" \
+            timeout --signal=INT --kill-after=15s "${remaining}s" ocr "$@" 2>&1 | tee "$log"
           result=${PIPESTATUS[0]}
           set -e
           echo "::$marker::"
@@ -248,9 +267,21 @@ runs:
         python3 "$ACTION_DIR/render-report.py" "$REPORT_DIR" "$PREVIEW" "${FOLDER:-.}"
         echo "report-artifact=open-code-review-$GITHUB_JOB-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
     - name: Upload OCR report
+      id: upload
       if: always() && steps.init.outputs.report-dir != ''
       uses: actions/upload-artifact@v7
       with:
         name: open-code-review-${{ github.job }}-${{ github.run_attempt }}
         path: ${{ steps.init.outputs.report-dir }}
         if-no-files-found: error
+    - name: Notify review result
+      if: always()
+      shell: bash
+      env:
+        BARK_KEY: ${{ inputs.bark-device-key }}
+        ACTION_DIR: ${{ github.action_path }}
+        REPORT_DIR: ${{ steps.init.outputs.report-dir }}
+        UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+        SCAN_OUTCOME: ${{ steps.scan.outcome }}
+      run: |
+        python3 "$ACTION_DIR/progress.py" final "$REPORT_DIR" "$UPLOAD_OUTCOME" "$SCAN_OUTCOME" || echo 'OCR result notification unavailable.'

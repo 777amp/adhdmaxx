@@ -67,6 +67,7 @@ jobs:
           fallback: ${{ inputs.fallback }}
           fallback-api-key: ${{ startsWith(inputs.fallback, 'openrouter/') && secrets.OPENROUTER_API_KEY || startsWith(inputs.fallback, 'openai/') && secrets.OPENAI_API_KEY || startsWith(inputs.fallback, 'vercel/') && secrets.VERCEL_AI_API_KEY || startsWith(inputs.fallback, 'kilo/') && secrets.KILO_API_KEY || '' }}
           preview: ${{ inputs.preview }}
+          bark-device-key: ${{ secrets.BARK_DEVICE_KEY }}
   publish:
     needs: review
     if: ${{ !cancelled() && needs.review.outputs.report-artifact != '' }}
