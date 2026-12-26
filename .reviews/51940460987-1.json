@@ -1,0 +1,20 @@
+{
+  "summary": {},
+  "llm": {},
+  "comments": [],
+  "warnings": [
+    {
+      "message": "Scan did not establish complete coverage. Saved findings may be incomplete; see the workflow logs."
+    }
+  ],
+  "status": "failed",
+  "workflow": {
+    "status": "failed",
+    "scan_outcome": "failure",
+    "exit_code": null,
+    "native_status": "unknown",
+    "fallback_attempted": false,
+    "recovered_findings": 0,
+    "final_json_available": false
+  }
+}
