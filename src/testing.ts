@@ -1,5 +1,5 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
-export const RELEASE = '0.32.0';
+export const RELEASE = '0.33.0';
 
 import type { Workspace } from './workspaces';
 
@@ -8,28 +8,34 @@ const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id
 
 export type Check = { title: string; steps: string[]; pass: string; open?: 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home'; app?: ReturnType<typeof app>; apps?: ReturnType<typeof app>[]; workspace?: Workspace; save?: { file: string; text: string }; expect?: string };
 
-const tiles = ['Alpha', 'Bravo'].map((name) => app(`tile-${name.toLowerCase()}`, `Test 0.32.0 ${name}`, `console.log('${name}');`));
-const pack = (name: string, extra: object) => JSON.stringify({ manifest: 1, name, code: `console.log('ok');`, ...extra });
+const HASH = '16ba942cc0730b9c1416eb532c015b5d26bf8419618e315abe2544b87ae63a16';
+const pack = (name: string, code: string) => JSON.stringify({ manifest: 1, name, version: '1.0.0', code, integrity: { 'main.js': HASH } });
+const install = (file: string) => ['Tap Save test file, then Save to Files.', `Go to the launcher, tap +, Import file, pick ${file}.`];
 
 export const CHECKS: Check[] = [
   {
-    title: 'Workspace export and import',
-    steps: ['Tap Open launcher.', 'Hold Bravo and choose Wide tile.', 'Tap Workspace, Workspace settings, Export workspace, Save to Files.', 'Force-quit Expo Go, reopen the project.', 'Tap Workspace, Import workspace, pick the saved file.'],
-    pass: 'The workspace and wide tile survive the restart. Import opens "Test 0.32.0 2" with the same two apps and wide tile.',
-    open: 'home',
-    apps: tiles,
-    workspace: { id: 'test-workspace', name: 'Test 0.32.0', apps: tiles.map((t) => t.id), layout: 'dashboard' },
+    title: 'Install a verified package',
+    steps: [...install('good-0.33.0.json'), 'Read the prompt, tap Cancel. Import it again and tap Install.'],
+    pass: 'The prompt shows Version 1.0.0 and "Checksums verified". Cancel adds nothing; Install adds the app.',
+    save: { file: 'good-0.33.0.json', text: pack('Test 0.33.0 good', `console.log('ok');`) },
   },
   {
-    title: 'Package too new',
-    steps: ['Tap Save test file, then Save to Files.', 'Go to the launcher, tap +, Import file, pick future-0.32.0.json.'],
-    pass: '"Import failed: Needs host API 99". No app is added.',
-    save: { file: 'future-0.32.0.json', text: pack('Test 0.32.0 future', { sdk: 99 }) },
+    title: 'Damaged package',
+    steps: install('damaged-0.33.0.json'),
+    pass: '"Integrity check failed: main.js changed". No app is added.',
+    save: { file: 'damaged-0.33.0.json', text: pack('Test 0.33.0 damaged', `console.log('changed');`) },
   },
   {
-    title: 'Package version',
-    steps: ['Tap Save test file, then Save to Files.', 'Go to the launcher, tap +, Import file, pick version-0.32.0.json.', 'Tap the gear.'],
-    pass: 'Package shows version 2.1.0 and Needs host API 1.',
-    save: { file: 'version-0.32.0.json', text: pack('Test 0.32.0 version', { version: '2.1.0', sdk: 1 }) },
+    title: 'Broken code',
+    steps: install('broken-0.33.0.json'),
+    pass: '"Cannot install: main.js has an error". No app is added.',
+    save: { file: 'broken-0.33.0.json', text: JSON.stringify({ manifest: 1, name: 'Test 0.33.0 broken', code: 'const x = (' }) },
+  },
+  {
+    title: 'Export and reinstall',
+    steps: ['Tap Open editor, then go back.', 'In the launcher, hold "Test 0.33.0 export", Export .zip, Save to Files.', 'Tap +, Import file, pick the zip, tap Install.'],
+    pass: '"Checksums verified", 2 files, and a second copy is installed.',
+    open: 'edit',
+    app: app('export', 'Test 0.33.0 export', `return require('./lib/math').add(2, 3);`, { files: { 'lib/math.js': 'exports.add = (a, b) => a + b;' } }),
   },
 ];

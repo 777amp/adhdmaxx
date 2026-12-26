@@ -1,6 +1,6 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Appearance, useWindowDimensions, PlatformColor, Pressable, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
+import { Alert, ActivityIndicator, Appearance, useWindowDimensions, PlatformColor, Pressable, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 
 export const color = {
   bg: PlatformColor('systemBackground'),
@@ -98,3 +98,9 @@ export function State({ loading, message, error, retry, icon }: { loading?: bool
     </View>
   );
 }
+
+export const confirmInstall = (name: string, summary: string) =>
+  new Promise<boolean>((done) => Alert.alert(`Install ${name}?`, summary, [
+    { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
+    { text: 'Install', onPress: () => done(true) },
+  ]));

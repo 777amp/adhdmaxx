@@ -4,6 +4,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View } from 'react-native';
 import { API_VERSION, IMPORT_MAX, newId, type MiniApp } from '../../src/core';
+import { inspect } from '../../src/install';
 import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
 import { parseHosts } from '../../src/net';
 import { clearNotifications } from '../../src/notify';
@@ -14,7 +15,7 @@ import { FileExplorer } from '../../src/file-explorer';
 import { useCodeEditor } from '../../src/code-editor';
 import { useKeyboardInset } from '../../src/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Action, Field, Row, Section, size, space, State } from '../../src/ui';
+import { Action, confirmInstall, Field, Row, Section, size, space, State } from '../../src/ui';
 
 export default function Edit() {
   const { id, from, file, line, at } = useLocalSearchParams<{ id: string; from?: string; file?: string; line?: string; at?: string }>();
@@ -79,9 +80,12 @@ export default function Edit() {
     const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];
     if (!file) return;
     if ((file.size ?? 0) > ZIP_MAX) throw new Error('File is too large (limit 1 MB)');
-    const asset = readAsset(file.name, await new File(file.uri).bytes());
+    const bytes = await new File(file.uri).bytes();
+    const asset = readAsset(file.name, bytes);
     if (asset.kind === 'file') return addFile(asset.path, asset.text);
     if (asset.kind === 'app') {
+      const { summary } = inspect(file.name, bytes);
+      if (!(await confirmInstall(asset.pack.name, summary!))) return;
       const created = newId();
       await update((l) => ({ ...l, apps: [...l.apps, { ...asset.pack, id: created, storage: false }] }));
       Alert.alert('Imported as a new mini-app', asset.pack.name);

@@ -1,3 +1,5 @@
+import { verify } from './integrity.ts';
+
 export const API_VERSION = 1;
 export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
@@ -87,6 +89,7 @@ export function parseImport(file: string, text: string): { name: string; code: s
   if (m?.manifest !== 1 || typeof m.name !== 'string' || !m.name.trim() || typeof m.code !== 'string') {
     throw new Error('Not a manifest v1 package');
   }
+  verify(m.integrity, { 'main.js': new TextEncoder().encode(m.code) });
   return { name: m.name.trim().slice(0, 80), code: m.code, ...packageMeta(m) };
 }
 

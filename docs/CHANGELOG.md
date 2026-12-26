@@ -1,3 +1,8 @@
+## 0.33.0
+- I-04: packages are validated and confirmed before installing; broken scripts or JSON are refused.
+- I-11: exports carry SHA-256 checksums that import verifies.
+- New dependency: @noble/hashes.
+
 ## 0.32.0
 - H-09: stored workspaces drop deleted apps and invalid values on load.
 - H-10: export and import a workspace as .json (app references, not app code).

@@ -3,11 +3,12 @@ import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, FlatList, PlatformColor, Share, View } from 'react-native';
-import { copyApp, groups, newId, parseImport, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
-import { decodeText, isZip, parseZip, ZIP_MAX, zipApp, type Pack } from '../src/pack';
+import { copyApp, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
+import { inspect } from '../src/install';
+import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
-import { Action, Item, Row, size, space, State, useGrid } from '../src/ui';
+import { Action, confirmInstall, Item, Row, size, space, State, useGrid } from '../src/ui';
 import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, members, moved, rows, saveWorkspace, workspaces, type Accent, type Workspace } from '../src/workspaces';
 
 const ACCENT: Record<Accent, ReturnType<typeof PlatformColor>> = {
@@ -88,11 +89,9 @@ export default function Home() {
     const file = picked.assets?.[0];
     if (!file) return;
     if ((file.size ?? 0) > ZIP_MAX) throw new Error('File is too large (limit 1 MB)');
-    const bytes = await new File(file.uri).bytes();
-    if (isZip(file.name, bytes)) return add(parseZip(bytes));
-    // Checked before decoding, so other binaries get the file type message.
-    if (!/\.(js|ts|json)$/i.test(file.name)) parseImport(file.name, '');
-    await add(parseImport(file.name, decodeText(file.name, bytes)));
+    const { pack, summary } = inspect(file.name, await new File(file.uri).bytes());
+    if (summary && !(await confirmInstall(pack.name, summary))) return;
+    await add(pack);
   };
   const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
   const create = () =>

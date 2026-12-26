@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
+import { inspect, validateSources } from '../src/install.ts';
+import { strToU8, unzipSync, zipSync } from 'fflate';
 import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
 import { REFERENCE } from '../src/reference.ts';
@@ -22,7 +24,7 @@ import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
-import { checkFiles, decodeText, parseZip, readAsset, zipApp } from '../src/pack.ts';
+import { checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';
 
 test('bridge drops off-contract messages', () => {
   for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)])
@@ -689,4 +691,34 @@ test('packages declare a version and a host API that this build has', () => {
   const zip = zipApp({ name: 'n', code: '1', version: '2.0.0', sdk: 1 });
   assert.equal(parseZip(zip).version, '2.0.0');
   assert.throws(() => parseZip(zipApp({ name: 'n', code: '1', sdk: 2 })), /Needs host API 2/);
+});
+
+test('checksums catch changed, extra and missing files', () => {
+  const zip = zipApp({ name: 'n', code: 'return 1', files: { 'a.js': 'exports.a = 1' } });
+  assert.equal(readPackage(zip).verified, true);
+  const open = unzipSync(zip);
+  const rezip = (change: Record<string, Uint8Array | undefined>) => {
+    const next: Record<string, Uint8Array> = { ...open };
+    for (const [p, b] of Object.entries(change)) b ? (next[p] = b) : delete next[p];
+    return zipSync(next);
+  };
+  assert.throws(() => readPackage(rezip({ 'a.js': strToU8('exports.a = 2') })), /a\.js changed/);
+  assert.throws(() => readPackage(rezip({ 'b.js': strToU8('1') })), /unlisted file b\.js/);
+  assert.throws(() => readPackage(rezip({ 'a.js': undefined })), /a\.js is missing/);
+  const bare = rezip({ 'manifest.json': strToU8('{"manifest":1,"name":"n","entry":"main.js"}') });
+  assert.equal(readPackage(bare).verified, false);
+});
+
+test('install validates scripts and JSON before anything is added', () => {
+  validateSources('main.ts', "import {\\n  a,\\n} from './a';\nconst n: number = await a();\nreturn n;", { 'd.json': '{}' });
+  assert.throws(() => validateSources('main.js', 'const x = ('), /main\.js has an error/);
+  assert.throws(() => validateSources('main.js', '1', { 'd.json': '{' }), /d\.json/);
+  assert.equal(inspect('a.js', strToU8('const x = (')).summary, undefined);
+});
+
+test('the testing page packages pass or fail as their steps say', () => {
+  const [good, damaged, broken] = CHECKS.map((c) => () => inspect(c.save!.file, strToU8(c.save!.text)));
+  assert.match(good!().summary!, /Checksums verified/);
+  assert.throws(damaged!, /main\.js changed/);
+  assert.throws(broken!, /main\.js has an error/);
 });

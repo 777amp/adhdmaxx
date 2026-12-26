@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { packageMeta } from './core.ts';
+import { checksums, verify } from './integrity.ts';
 
 export const ZIP_MAX = 1_000_000;
 const TOTAL = 500_000;
@@ -51,7 +52,10 @@ export function checkFiles(files: Record<string, string>) {
 export function zipApp({ name, code, files = {}, folder, tags, ts, version, sdk }: Omit<Pack, 'files'> & { files?: Pack['files'] }): Uint8Array {
   const entry = ts ? 'main.ts' : ENTRY;
   const all = { ...files, 'manifest.json': JSON.stringify({ manifest: 1, name, entry, folder, tags, version, sdk }), [entry]: code };
-  return zipSync(Object.fromEntries(Object.entries(all).map(([p, t]) => [p, isBinary(p) ? fromBase64(t) : strToU8(t)])));
+  const bytes = Object.fromEntries(Object.entries(all).map(([p, t]) => [p, isBinary(p) ? fromBase64(t) : strToU8(t)]));
+  const { 'manifest.json': manifest, ...content } = bytes;
+  bytes['manifest.json'] = strToU8(JSON.stringify({ ...JSON.parse(strFromU8(manifest!)), integrity: checksums(content) }));
+  return zipSync(bytes);
 }
 
 /** By content as well as name: a ZIP must never be read as text. */
@@ -84,7 +88,9 @@ function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
   }
 }
 
-export function parseZip(bytes: Uint8Array): Pack {
+export const parseZip = (bytes: Uint8Array): Pack => readPackage(bytes).pack;
+
+export function readPackage(bytes: Uint8Array): { pack: Pack; verified: boolean } {
   if (bytes.length > ZIP_MAX) throw new Error('File is too large (ZIP limit 1 MB)');
   const raw = unzip(bytes);
   const manifestPath = Object.keys(raw).find((p) => /^([^/]+\/)?manifest\.json$/.test(p));
@@ -106,14 +112,17 @@ export function parseZip(bytes: Uint8Array): Pack {
   }
   const code = Object.hasOwn(files, entry) ? files[entry] : undefined;
   if (code === undefined || !/\.(js|ts)$/i.test(entry)) throw new Error(`Entry file not found or not .js/.ts: ${entry}`);
+  const content = Object.fromEntries(Object.entries(raw).map(([p, data]) => [p.slice(root.length), data]));
+  delete content['manifest.json'];
+  const verified = verify(m.integrity, content);
   delete files['manifest.json'];
   delete files[entry];
   checkFiles(files);
-  return {
+  return { verified, pack: {
     name: m.name.trim().slice(0, 80), code, files, ...packageMeta(m), ...(/\.ts$/i.test(entry) && { ts: true }),
     folder: typeof m.folder === 'string' ? m.folder.slice(0, 40) : undefined,
     tags: Array.isArray(m.tags) ? m.tags.filter((t: unknown) => typeof t === 'string').slice(0, 10) : undefined,
-  };
+  } };
 }
 
 export type Asset =
