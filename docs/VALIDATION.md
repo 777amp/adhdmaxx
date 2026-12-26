@@ -1,3 +1,12 @@
+## 0.12.0
+Automated: typecheck passed; tests 10/10; iOS bundle exported.
+Device (pending):
+1. Edit an app: Add file, New file, style.css with body{background:teal}; Run: teal.
+2. Add file, Import file, a .json; code console.log(host.files['<name>']) logs its text.
+3. Set folder "Work", tag "x": Home, Show picks Work or #x and filters.
+4. Hold the app, Export .zip, Save to Files; Add, Import file, pick it: same files, folder, tags; storage off.
+5. Import a zip without manifest.json: "Import failed".
+
 ## 0.10.0
 Automated: `tsc --noEmit` passed; tests 8/8; `expo export --platform ios` bundled; `expo install --check` offline only (unreliable). UI reviewed from code, no screenshots.
 Device (pending):

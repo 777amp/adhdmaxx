@@ -33,11 +33,11 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] C-05 JavaScript file import
 - [x] C-06 Manifest v1 support
 - [x] C-07 Basic export and sharing
-- [ ] C-08 ZIP package import and validation
-- [ ] C-09 Multi-file application organization
-- [ ] C-10 Folders, tags and collections
-- [ ] C-11 Import HTML, CSS and JSON assets
-- [ ] C-12 Package import/export round trips
+- [x] C-08 ZIP package import and validation
+- [x] C-09 Multi-file application organization
+- [x] C-10 Folders, tags and collections
+- [x] C-11 Import HTML, CSS and JSON assets
+- [x] C-12 Package import/export round trips
 
 ## D. Execution engine
 - [x] D-01 WebView JavaScript runtime
@@ -91,7 +91,7 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [ ] G-05 Line numbers and indentation
 - [ ] G-06 Undo and redo
 - [ ] G-07 Search and replace
-- [ ] G-08 File explorer and multi-file editing
+- [~] G-08 File explorer and multi-file editing
 - [ ] G-09 Editor preferences
 - [~] G-10 Error locations and log filtering
 - [ ] G-11 SDK reference access

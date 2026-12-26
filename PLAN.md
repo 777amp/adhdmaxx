@@ -1,17 +1,10 @@
-# Plan: batch 10 (0.10.0)
-Goal: finish section B. Spec: SF Symbols; System/Light/Dark setting; titled native stack; keyboard and safe areas; VoiceOver and large text; grouped layouts.
-- [x] 1 B-05 B-06 B-07
-- [x] 2 B-08 B-09 B-10
+# Plan: batches 11-12 (0.12.0)
+Goal: finish section C. Applies on 0.10.0.
+Spec: package = zip of manifest.json {manifest:1,name,entry,folder?,tags?} + main.js + .js/.json/.html/.css files; 50 files, 500 KB unpacked.
+- [x] 1 C-08, C-09: src/pack.ts, src/core.ts, edit/[id].tsx (ZIP validation, file list)
+- [x] 2 C-10, C-11, C-12: index.tsx, core.ts, tests (folders, tags, filter, assets, export)
 Decisions:
-- expo-symbols (in Expo Go); rejected: vector-icons.
-- Appearance.setColorScheme; rejected: own palettes.
-- RN views with PlatformColor; rejected: rewriting screens in @expo/ui.
-- Applies on top of 0.9.0 as a diff (ui.patch).
-- Roadmap: docs/ROADMAP.md (A-J).
-
-Done:
-- src/ui.tsx: icons, rows, sections, theme helper (B-05, B-06, B-09, B-10)
-- app/_layout.tsx: titled stack, minimal back button, saved theme (B-06, B-07)
-- app/index.tsx, settings.tsx, edit/[id].tsx, run/[id].tsx: layouts, keyboard Done, safe areas, VoiceOver options action (B-07..B-10)
-- src/store.ts: theme field
-Next: batch 11, C-08 ZIP import and validation, C-09 multi-file apps.
+- fflate; rejected: own ZIP code.
+- CSS/HTML injected before main.js, all assets in host.files; extra .js not executed (D-09); rejected: ad hoc require.
+- One folder per app plus tags as collections; rejected: nested folders.
+Next: batch 13, D-05 lifecycle, D-06 structured results.

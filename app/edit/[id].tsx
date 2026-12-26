@@ -1,15 +1,20 @@
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Keyboard, ScrollView, Switch } from 'react-native';
+import { ActionSheetIOS, Alert, Keyboard, Pressable, ScrollView, Switch } from 'react-native';
 import type { MiniApp } from '../../src/core';
+import { checkFiles, ENTRY } from '../../src/pack';
 import { load, remove, update } from '../../src/store';
-import { Action, Field, Row, Section, size, space, State } from '../../src/ui';
+import { Action, Field, Icon, Row, Section, size, space, State } from '../../src/ui';
 
 export default function Edit() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [app, setApp] = useState<MiniApp | null>();
   const [error, setError] = useState('');
   const [typing, setTyping] = useState(false);
+  const [open, setOpen] = useState(ENTRY);
+  const [tags, setTags] = useState<string>();
   const fail = (e: unknown) => setError(String(e));
   useEffect(() => {
     const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));
@@ -24,6 +29,37 @@ export default function Edit() {
     setApp(next);
     update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? next : a)) })).catch(fail);
   };
+  const rejected = (e: unknown) => Alert.alert('File not added', e instanceof Error ? e.message : String(e));
+  const addFile = (path: string, text: string) => {
+    if (app?.files && Object.hasOwn(app.files, path)) throw new Error('That file already exists');
+    const files = { ...app?.files, [path]: text };
+    checkFiles(files);
+    save({ files });
+    setOpen(path);
+  };
+  const importAsset = async () => {
+    const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];
+    if (!file) return;
+    if ((file.size ?? 0) > 500_000) throw new Error('File is too large');
+    addFile(file.name, await new File(file.uri).text());
+  };
+  const newFile = () =>
+    ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'New file', 'Import file'], cancelButtonIndex: 0 }, (i) => {
+      if (i === 1) Alert.prompt('New file', 'Name ending in .js, .json, .html or .css', (name) => {
+        try { addFile(name.trim(), ''); } catch (e) { rejected(e); }
+      });
+      if (i === 2) importAsset().catch(rejected);
+    });
+  const removeFile = (path: string) =>
+    Alert.alert(`Delete ${path}?`, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => {
+        const { [path]: _, ...files } = app?.files ?? {};
+        save({ files });
+        setOpen(ENTRY);
+      } },
+    ]);
+  const current = app?.files && Object.hasOwn(app.files, open) ? open : ENTRY;
   const confirmDelete = () =>
     Alert.alert('Delete mini-app?', 'Its stored data is deleted too.', [
       { text: 'Cancel', style: 'cancel' },
@@ -40,10 +76,28 @@ export default function Edit() {
         {error ? <State error={error} /> : app === undefined ? <State loading /> : app === null ? <State message="Mini-app not found" /> : null}
         {app && <>
           <Field accessibilityLabel="Name" value={app.name} onChangeText={(name) => save({ name })} />
+          <Section title="Organize">
+            <Field accessibilityLabel="Folder" placeholder="Folder" value={app.folder ?? ''} onChangeText={(folder) => save({ folder })}
+              onEndEditing={() => save({ folder: app.folder?.trim() })} style={{ paddingHorizontal: 0 }} />
+            <Field accessibilityLabel="Tags, comma separated" placeholder="Tags, comma separated" autoCapitalize="none"
+              value={tags ?? app.tags?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}
+              onChangeText={(text) => { setTags(text); save({ tags: [...new Set(text.split(',').map((t) => t.trim()).filter(Boolean))].slice(0, 10) }); }} />
+          </Section>
           <Section title="Permissions">
             <Row label="Allow storage"><Switch accessibilityLabel="Allow storage" value={app.storage} onValueChange={(storage) => save({ storage })} /></Row>
           </Section>
-          <Field code accessibilityLabel="Code" value={app.code} onChangeText={(code) => save({ code })} multiline
+          <Section title="Files">
+            {[ENTRY, ...Object.keys(app.files ?? {}).sort()].map((path) => (
+              <Pressable key={path} accessibilityRole="button" accessibilityState={{ selected: path === current }}
+                accessibilityActions={path === ENTRY ? undefined : [{ name: 'delete', label: 'Delete' }]} onAccessibilityAction={() => removeFile(path)}
+                onPress={() => setOpen(path)} onLongPress={path === ENTRY ? undefined : () => removeFile(path)}>
+                <Row label={path}>{path === current ? <Icon name="checkmark" size={16} /> : null}</Row>
+              </Pressable>
+            ))}
+            <Action title="Add file" onPress={newFile} />
+          </Section>
+          <Field key={current} code accessibilityLabel={current} value={current === ENTRY ? app.code : app.files![current]} multiline
+            onChangeText={(text) => save(current === ENTRY ? { code: text } : { files: { ...app.files, [current]: text } })}
             autoCapitalize="none" autoCorrect={false} spellCheck={false} smartInsertDelete={false}
             keyboardType="ascii-capable" scrollEnabled={false}
             style={{ minHeight: size.editor, textAlignVertical: 'top' }} />

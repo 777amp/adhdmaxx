@@ -55,7 +55,7 @@ export default function Run() {
         : <Action title="Stop" icon="stop.fill" danger onPress={() => setStatus('Stopped')} /> }} />
       {app === null && <State message="Mini-app not found" />}
       {app && status !== 'Stopped' && (
-        <WebView<object> key={run} ref={web} source={{ html: guestHtml(app.code) }}
+        <WebView<object> key={run} ref={web} source={{ html: guestHtml(app.code, app.files) }}
           originWhitelist={['*']} onShouldStartLoadWithRequest={(r) => r.url === 'about:blank'}
           incognito setSupportMultipleWindows={false} allowsLinkPreview={false}
           onMessage={(e) => onMessage(e.nativeEvent.data)}

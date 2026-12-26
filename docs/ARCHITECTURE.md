@@ -6,3 +6,4 @@ Boundary: WebView guest, CSP blocks fetch, navigation denied, host validates mes
 Limits: not a hardened sandbox (WebRTC not covered by CSP); 1 MB storage quota per app; 50 guest messages/s; 10 s limit covers startup only.
 Not built: workspaces, import, packages, WASM.
 Theme: `Library.theme` applied with `Appearance.setColorScheme`; icons via `expo-symbols`.
+`src/pack.ts`: ZIP packages (fflate), path and size validation. Assets reach the guest as `host.files`.
