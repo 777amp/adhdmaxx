@@ -1,1 +1,1 @@
-0.16.0: TypeScript execution written; WASM probe awaits iPhone result. Typecheck, tests, iOS bundle pass. Next: D-12 or E-04, E-05.
+0.16.1: import regressions fixed; partly automated (see VALIDATION), iPhone retest pending. Roadmap on hold until it passes. 0.16.0 WASM probe also awaits iPhone result.

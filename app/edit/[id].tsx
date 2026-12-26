@@ -3,8 +3,8 @@ import { File } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, Keyboard, Pressable, ScrollView, Switch } from 'react-native';
-import type { MiniApp } from '../../src/core';
-import { checkFiles, ENTRY } from '../../src/pack';
+import { IMPORT_MAX, newId, type MiniApp } from '../../src/core';
+import { binarySize, checkFiles, ENTRY, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
 import { load, remove, update } from '../../src/store';
 import { Action, Field, Icon, Row, Section, size, space, State } from '../../src/ui';
 
@@ -40,13 +40,25 @@ export default function Edit() {
   const importAsset = async () => {
     const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];
     if (!file) return;
-    if ((file.size ?? 0) > 500_000) throw new Error('File is too large');
-    addFile(file.name, await new File(file.uri).text());
+    if ((file.size ?? 0) > ZIP_MAX) throw new Error('File is too large (limit 1 MB)');
+    const asset = readAsset(file.name, await new File(file.uri).bytes());
+    if (asset.kind === 'file') return addFile(asset.path, asset.text);
+    if (asset.kind === 'app') {
+      const created = newId();
+      await update((l) => ({ ...l, apps: [...l.apps, { ...asset.pack, id: created, storage: false }] }));
+      Alert.alert('Imported as a new mini-app', asset.pack.name);
+      return router.replace(`/edit/${created}`);
+    }
+    if (asset.code.length > IMPORT_MAX) throw new Error('File is too large (limit 100 KB)');
+    Alert.alert('Replace main source?', `${file.name} replaces the current code.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Replace', style: 'destructive', onPress: () => { save({ code: asset.code, ts: asset.ts }); setOpen(ENTRY); } },
+    ]);
   };
   const newFile = () =>
     ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'New file', 'Import file'], cancelButtonIndex: 0 }, (i) => {
       if (i === 1) Alert.prompt('New file', 'Name ending in .ts, .js, .json, .html or .css', (name) => {
-        try { addFile(name.trim(), ''); } catch (e) { rejected(e); }
+        try { if (isBinary(name.trim())) throw new Error('Use Import file for .wasm'); addFile(name.trim(), ''); } catch (e) { rejected(e); }
       });
       if (i === 2) importAsset().catch(rejected);
     });
@@ -97,11 +109,12 @@ export default function Edit() {
             <Row label="TypeScript"><Switch accessibilityLabel="TypeScript" value={!!app.ts} onValueChange={(ts) => save({ ts })} /></Row>
             <Action title="Add file" onPress={newFile} />
           </Section>
-          <Field key={current} code accessibilityLabel={current} value={current === ENTRY ? app.code : app.files![current]} multiline
-            onChangeText={(text) => save(current === ENTRY ? { code: text } : { files: { ...app.files, [current]: text } })}
-            autoCapitalize="none" autoCorrect={false} spellCheck={false} smartInsertDelete={false}
-            keyboardType="ascii-capable" scrollEnabled={false}
-            style={{ minHeight: size.editor, textAlignVertical: 'top' }} />
+          {isBinary(current) ? <State message={`Binary file, ${binarySize(app.files![current]!)} bytes`} /> :
+            <Field key={current} code accessibilityLabel={current} value={current === ENTRY ? app.code : app.files![current]} multiline
+              onChangeText={(text) => save(current === ENTRY ? { code: text } : { files: { ...app.files, [current]: text } })}
+              autoCapitalize="none" autoCorrect={false} spellCheck={false} smartInsertDelete={false}
+              keyboardType="ascii-capable" scrollEnabled={false}
+              style={{ minHeight: size.editor, textAlignVertical: 'top' }} />}
           <Action title="Delete" danger onPress={confirmDelete} />
         </>}
       </ScrollView>

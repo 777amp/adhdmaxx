@@ -4,15 +4,45 @@ export const ZIP_MAX = 1_000_000;
 const TOTAL = 500_000;
 const COUNT = 50;
 export const ENTRY = 'main.js';
+export const ASSET_MAX = 500_000;
+export const isBinary = (path: string) => /\.wasm$/i.test(path);
 export type Pack = { name: string; code: string; files: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean };
 
-/** Relative .js/.json/.html/.css paths only: no traversal, no reserved names. */
+export function toBase64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+export const binarySize = (text: string) => (text.length / 4) * 3 - (text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0);
+
+/** UTF-8 only: a lossy decode would silently change the file. */
+export function decodeText(path: string, bytes: Uint8Array): string {
+  const body = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? bytes.subarray(3) : bytes;
+  const text = strFromU8(body);
+  const back = strToU8(text);
+  if (text.includes('\0') || back.length !== body.length || back.some((b, i) => b !== body[i])) {
+    throw new Error(`Not a UTF-8 text file: ${path}. Save it as UTF-8 and import again.`);
+  }
+  return text;
+}
+
+function encodeAsset(path: string, bytes: Uint8Array): string {
+  if (!isBinary(path)) return decodeText(path, bytes);
+  if (String.fromCharCode(...bytes.subarray(0, 4)) !== '\0asm') throw new Error(`Not a WebAssembly module: ${path}`);
+  return toBase64(bytes);
+}
+
+/** Relative .js/.ts/.json/.html/.css/.wasm paths only: no traversal, no reserved names. */
 export function checkFiles(files: Record<string, string>) {
   const all = Object.entries(files);
-  if (all.length > COUNT || all.reduce((n, [, t]) => n + t.length, 0) > TOTAL) throw new Error('Too many or too large files');
+  if (all.length > COUNT) throw new Error(`Too many files (limit ${COUNT})`);
+  if (all.reduce((n, [p, t]) => n + (isBinary(p) ? binarySize(t) : t.length), 0) > TOTAL) throw new Error('Files are too large (limit 500 KB in total)');
   for (const [path, text] of all) {
-    if (!/^[\w .-]+(\/[\w .-]+)*\.(js|ts|json|html|css)$/i.test(path) || path.split('/').some((s) => /^\.+$/.test(s))
-      || path === ENTRY || path === 'main.ts' || path === 'manifest.json') throw new Error(`File not allowed: ${path}`);
+    if (path === ENTRY || path === 'main.ts' || path === 'manifest.json') throw new Error(`File not allowed: ${path} is a reserved name`);
+    if (!/^[\w .-]+(\/[\w .-]+)*\.(js|ts|json|html|css|wasm)$/i.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) {
+      throw new Error(`File not allowed: ${path}. Use .js, .ts, .json, .html, .css or .wasm, with only letters, digits, spaces, _ . - in names.`);
+    }
     if (text.includes('\0')) throw new Error(`Not a text file: ${path}`);
   }
 }
@@ -20,41 +50,81 @@ export function checkFiles(files: Record<string, string>) {
 export function zipApp({ name, code, files = {}, folder, tags, ts }: Omit<Pack, 'files'> & { files?: Pack['files'] }): Uint8Array {
   const entry = ts ? 'main.ts' : ENTRY;
   const all = { ...files, 'manifest.json': JSON.stringify({ manifest: 1, name, entry, folder, tags }), [entry]: code };
-  return zipSync(Object.fromEntries(Object.entries(all).map(([p, t]) => [p, strToU8(t)])));
+  return zipSync(Object.fromEntries(Object.entries(all).map(([p, t]) => [p, isBinary(p) ? fromBase64(t) : strToU8(t)])));
+}
+
+/** By content as well as name: a ZIP must never be read as text. */
+export const isZip = (name: string, bytes: Uint8Array) =>
+  /\.zip$/i.test(name) || (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4);
+
+function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
+  let count = 0, total = 0, limit = '';
+  const sizes = new Map<string, number>();
+  try {
+    const raw = unzipSync(bytes, {
+      // Sizes are checked before inflating. Methods other than stored and deflate throw.
+      filter: (f) => {
+        if (f.name.endsWith('/') || /(^|\/)(__MACOSX\/|\.DS_Store$)/.test(f.name)) return false;
+        total += f.originalSize;
+        if (++count > COUNT + 2 || total > TOTAL) {
+          limit = `Archive is too large (limit ${COUNT} files, 500 KB unpacked)`;
+          throw new Error(limit);
+        }
+        sizes.set(f.name, f.originalSize);
+        return true;
+      },
+    });
+    // fflate has no CRC check; a size mismatch still catches truncated or encrypted entries.
+    if ([...sizes].some(([p, n]) => raw[p]?.length !== n)) throw new Error('entry size mismatch');
+    return raw;
+  } catch (e) {
+    if (limit) throw new Error(limit);
+    throw new Error(`Not a valid ZIP archive (${e instanceof Error ? e.message : String(e)}). Compress the folder again without a password.`);
+  }
 }
 
 export function parseZip(bytes: Uint8Array): Pack {
-  if (bytes.length > ZIP_MAX) throw new Error('File is too large');
-  let count = 0, total = 0;
-  const raw = unzipSync(bytes, {
-    // Sizes are checked before inflating.
-    filter: (f) => {
-      if (f.name.endsWith('/') || /(^|\/)(__MACOSX\/|\.DS_Store$)/.test(f.name)) return false;
-      total += f.originalSize;
-      if (++count > COUNT + 2 || total > TOTAL) throw new Error('Archive is too large');
-      return true;
-    },
-  });
+  if (bytes.length > ZIP_MAX) throw new Error('File is too large (ZIP limit 1 MB)');
+  const raw = unzip(bytes);
   const manifestPath = Object.keys(raw).find((p) => /^([^/]+\/)?manifest\.json$/.test(p));
-  if (manifestPath === undefined) throw new Error('manifest.json is missing');
+  if (manifestPath === undefined) {
+    throw new Error('manifest.json is missing. Add {"manifest":1,"name":"My app","entry":"main.ts"} at the top of the project.');
+  }
   const root = manifestPath.slice(0, -'manifest.json'.length);
   const files: Record<string, string> = {};
   for (const [path, data] of Object.entries(raw)) {
     if (!path.startsWith(root)) throw new Error(`File outside the package: ${path}`);
-    files[path.slice(root.length)] = strFromU8(data);
+    const name = path.slice(root.length);
+    files[name] = encodeAsset(name, data);
   }
-  const m = JSON.parse(files['manifest.json']!);
-  const entry = typeof m?.entry === 'string' ? m.entry : ENTRY;
+  let m;
+  try { m = JSON.parse(files['manifest.json']!); } catch { throw new Error('manifest.json is not valid JSON'); }
+  const entry: string = typeof m?.entry === 'string' ? m.entry : Object.hasOwn(files, ENTRY) ? ENTRY : 'main.ts';
+  if (m?.manifest !== 1 || typeof m.name !== 'string' || !m.name.trim()) {
+    throw new Error('Not a manifest v1 package: manifest.json needs "manifest": 1 and a "name"');
+  }
   const code = Object.hasOwn(files, entry) ? files[entry] : undefined;
-  if (m?.manifest !== 1 || typeof m.name !== 'string' || !m.name.trim() || code === undefined || !/\.(js|ts)$/.test(entry)) {
-    throw new Error('Not a manifest v1 package');
-  }
+  if (code === undefined || !/\.(js|ts)$/i.test(entry)) throw new Error(`Entry file not found or not .js/.ts: ${entry}`);
   delete files['manifest.json'];
   delete files[entry];
   checkFiles(files);
   return {
-    name: m.name.trim().slice(0, 80), code, files, ...(entry.endsWith('.ts') && { ts: true }),
+    name: m.name.trim().slice(0, 80), code, files, ...(/\.ts$/i.test(entry) && { ts: true }),
     folder: typeof m.folder === 'string' ? m.folder.slice(0, 40) : undefined,
     tags: Array.isArray(m.tags) ? m.tags.filter((t: unknown) => typeof t === 'string').slice(0, 10) : undefined,
   };
+}
+
+export type Asset =
+  | { kind: 'app'; pack: Pack }
+  | { kind: 'main'; code: string; ts: boolean }
+  | { kind: 'file'; path: string; text: string };
+
+/** What the editor's "Import file" does with a picked file. */
+export function readAsset(name: string, bytes: Uint8Array): Asset {
+  if (isZip(name, bytes)) return { kind: 'app', pack: parseZip(bytes) };
+  if (bytes.length > ASSET_MAX) throw new Error('File is too large (limit 500 KB)');
+  const main = /^main\.(js|ts)$/i.exec(name);
+  if (main) return { kind: 'main', code: decodeText(name, bytes), ts: main[1]!.toLowerCase() === 'ts' };
+  return { kind: 'file', path: name, text: encodeAsset(name, bytes) };
 }
