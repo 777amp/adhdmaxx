@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { copyApp, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
 import { compile } from '../src/compile.ts';
+import { CHECKS } from '../src/testing.ts';
 import { checkFiles, decodeText, parseZip, readAsset, zipApp } from '../src/pack.ts';
 
 test('bridge drops off-contract messages', () => {
@@ -128,4 +129,10 @@ test('assets: .ts and .js stay text, .wasm stays binary, bad input is refused', 
   assert.throws(() => decodeText('x.js', new Uint8Array([0xff, 0xfe, 0x41])), /UTF-8/);
   assert.throws(() => parseZip(fixture('broken.zip')), /valid ZIP/);
   assert.throws(() => parseZip(fixture('hello.js')), /valid ZIP/);
+});
+
+test('device checks run, and host.wasm names a missing file', async () => {
+  for (const { app } of CHECKS) assert.deepEqual(await runGuest(app!.code, app!.files), { method: 'done', result: '5' });
+  assert.match((await runGuest("await host.wasm('x.wasm')")).text, /No \.wasm file: x\.wasm/);
+  assert.equal(new Set(CHECKS.map((c) => c.app!.id)).size, CHECKS.length);
 });

@@ -103,7 +103,11 @@ for (const path of Object.keys(files).sort()) {
   if (/\\.css$/i.test(path)) document.head.appendChild(document.createElement('style')).textContent = files[path];
   if (/\\.html$/i.test(path)) document.body.insertAdjacentHTML('beforeend', files[path]);
 }
-const host = Object.freeze({ version: ${API_VERSION}, files, storage: Object.freeze({
+const wasm = async path => {
+  if (!(files[path] instanceof Uint8Array)) throw new Error('No .wasm file: ' + path);
+  return (await WebAssembly.instantiate(files[path])).instance.exports;
+};
+const host = Object.freeze({ version: ${API_VERSION}, files, wasm, storage: Object.freeze({
   get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }) });
 const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;
