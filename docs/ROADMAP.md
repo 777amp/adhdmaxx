@@ -74,9 +74,9 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] F-02 Local HTML, CSS and JS assets
 - [x] F-03 Theme and safe-area integration
 - [x] F-04 Keyboard and layout integration
-- [ ] F-05 Native declarative UI schema
-- [ ] F-06 Native component registry
-- [ ] F-07 Layouts, text, icons and images
+- [x] F-05 Native declarative UI schema
+- [x] F-06 Native component registry
+- [x] F-07 Layouts, text, icons and images
 - [ ] F-08 Buttons, menus and sheets
 - [ ] F-09 Forms and input controls
 - [ ] F-10 Reactive state and events
@@ -351,17 +351,17 @@ Support both existing HTML-based mini-apps and a native declarative renderer.
 * [ ] Implement host navigation requests.
 * [ ] Restrict external navigation and unauthorized resources.
 ### Native declarative renderer
-* [ ] Define versioned JSON UI schema.
-* [ ] Implement schema validation.
-* [ ] Establish native component registry.
-* [ ] Implement layout containers.
-* [ ] Implement text and icons.
+* [x] Define versioned JSON UI schema.
+* [x] Implement schema validation.
+* [x] Establish native component registry.
+* [x] Implement layout containers.
+* [x] Implement text and icons.
 * [ ] Implement buttons and actions.
 * [ ] Implement lists and collections.
 * [ ] Implement text inputs.
 * [ ] Implement switches and selectors.
 * [ ] Implement forms.
-* [ ] Implement images.
+* [x] Implement images.
 * [ ] Implement progress indicators.
 * [ ] Implement menus and sheets.
 * [ ] Implement navigation.
@@ -370,7 +370,7 @@ Support both existing HTML-based mini-apps and a native declarative renderer.
 * [ ] Implement conditional rendering.
 * [ ] Implement theme integration.
 * [ ] Implement renderer diagnostics.
-* [ ] Validate malformed UI definitions.
+* [x] Validate malformed UI definitions.
 * [ ] Establish component compatibility policy.
 Mini-apps must not dynamically import arbitrary native host components.
 ## Phase 8 — Integrated development environment

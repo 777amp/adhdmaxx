@@ -67,3 +67,8 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - `var(--host-bg)`, `--host-fill`, `--host-text`, `--host-dim`, `--host-line`, `--host-tint`, `--host-danger`: iOS colors that follow light and dark.
 - `var(--host-safe-bottom)`: Home indicator space, for fixed bottom bars. The body already allows for it.
 - The screen shrinks above the keyboard; the console hides while typing.
+
+## ui
+- `await host.ui.render(node)`: Native screen. Call again to update it.
+- Components: column, row (gap, padding, align), section (title), text (value, style, color, align), icon (name, size, color, label), image (PNG or JPEG data: URL, height, label), spacer (size), divider.
+- Unknown components or props are rejected with their path. Limits: depth 10, 500 components.

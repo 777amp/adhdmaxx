@@ -14,6 +14,7 @@ export const CAPABILITIES = {
   notify: { version: 1, permission: 'notify', methods: ['notify.schedule', 'notify.cancel', 'notify.list'] },
   location: { version: 1, permission: 'location', methods: ['location.get'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
+  ui: { version: 1, permission: null, methods: ['ui.render'] },
   wasm: { version: 1, permission: null, methods: [] },
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
@@ -38,6 +39,7 @@ export type Level = 'log' | 'warn' | 'error';
 export type Event = Request | { method: 'log'; level: Level; text: string } | { method: 'ping' } | { method: 'done'; result?: string } | { method: 'error'; text: string; name?: string; line?: number; file?: string };
 
 const MAX = 100_000;
+const UI_MAX = 3_000_000;
 
 /** Assigned once; data is keyed by it, so renaming or editing never changes it. */
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -92,9 +94,11 @@ export const QUOTA = 1_000_000;
 
 /** Guest messages are untrusted: anything off-contract is dropped. */
 export function parseEvent(raw: string): Event | null {
-  if (raw.length > MAX) return null;
+  if (raw.length > UI_MAX) return null;
   try {
     const m = JSON.parse(raw);
+    // Only a UI tree may be large: it can carry photos.
+    if (raw.length > MAX && m?.method !== 'ui.render') return null;
     if (m?.method === 'ping') return { method: 'ping' };
     if (m?.method === 'done') return { method: 'done', result: typeof m.result === 'string' ? m.result.slice(0, 2000) : undefined };
     if (m?.method === 'log' && typeof m.text === 'string') {
@@ -205,7 +209,8 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   share: t => call('share.text', '', t), device: () => call('device.info', ''), haptics: type => call('haptics.play', String(type)),
   photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }),
   notify: Object.freeze({ schedule: (n, o) => call('notify.schedule', String(n), o), cancel: n => call('notify.cancel', String(n)), list: () => call('notify.list', '') }),
-  location: () => call('location.get', ''), on });
+  location: () => call('location.get', ''), on,
+  ui: Object.freeze({ render: root => call('ui.render', '', { version: 1, root }) }) });
 const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;
 const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;
