@@ -1,3 +1,8 @@
+## 0.41.1
+- Redirects are checked before they are followed; oversize downloads stop early.
+- Export refuses packages that import would reject; UTF-8 bytes count; the root manifest.json wins.
+- Oversize or invalid host calls fail instead of hanging.
+
 ## 0.41.0
 - Editor opens on Settings, with Files and Code tabs.
 

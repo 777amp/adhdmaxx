@@ -1,6 +1,10 @@
 /** HTTPS requests made by the host for a guest, only to hosts the user listed. */
 export const NET_TIMEOUT = 8000;
 const BODY_MAX = 80_000;
+// Stops a streamed download early; UTF-8 needs at most 3 bytes per counted character.
+const BYTES_MAX = BODY_MAX * 3;
+const REDIRECTS = 5;
+const TOO_LARGE = 'Response is too large (limit 80 KB)';
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'];
 
 /** Lower-case host of an https URL. No user info, backslashes or spaces, so the host cannot be disguised. */
@@ -13,8 +17,33 @@ export function hostOf(url: string): string {
 export const parseHosts = (text: string) =>
   [...new Set(text.split(',').map((h) => h.trim().toLowerCase()).filter((h) => /^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(h)))].slice(0, 10);
 
-type Reply = { status: number; ok: boolean; url: string; headers: { forEach(f: (v: string, k: string) => void): void }; text(): Promise<string> };
-export type Fetcher = (url: string, init: { method: string; headers: Record<string, string>; body?: string; credentials: 'omit'; signal: AbortSignal }) => Promise<Reply>;
+type Reply = { status: number; ok: boolean; url: string; headers: { forEach(f: (v: string, k: string) => void): void }; text(): Promise<string>; body?: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel(): Promise<unknown> } } | null };
+export type Fetcher = (url: string, init: { method: string; headers: Record<string, string>; body?: string; credentials: 'omit'; redirect: 'manual'; signal: AbortSignal }) => Promise<Reply>;
+
+const headersOf = (res: Reply) => {
+  const out: Record<string, string> = {};
+  res.headers.forEach((v, k) => { out[k.toLowerCase()] = v; });
+  return out;
+};
+
+async function bodyOf(res: Reply) {
+  const reader = res.body?.getReader();
+  if (!reader) return res.text();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (let part = await reader.read(); !part.done; part = await reader.read()) {
+    size += part.value!.length;
+    if (size > BYTES_MAX) {
+      reader.cancel().catch(() => {});
+      throw new Error(TOO_LARGE);
+    }
+    chunks.push(part.value!);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) { all.set(c, at); at += c.length; }
+  return new TextDecoder().decode(all);
+}
 
 export async function netFetch(url: string, init: unknown, hosts: string[], fetcher: Fetcher, abort: AbortController) {
   const allow = (target: string) => {
@@ -30,13 +59,32 @@ export async function netFetch(url: string, init: unknown, hosts: string[], fetc
   let late = false;
   const timer = setTimeout(() => { late = true; abort.abort(); }, NET_TIMEOUT);
   try {
-    const res = await fetcher(url, { method: verb, headers: headers as Record<string, string>, body, credentials: 'omit', signal: abort.signal });
-    if (res.url) allow(res.url);
-    const text = await res.text();
-    if (text.length > BODY_MAX) throw new Error('Response is too large (limit 80 KB)');
-    const out: Record<string, string> = {};
-    res.headers.forEach((v, k) => { out[k] = v; });
-    return { status: res.status, ok: res.ok, headers: out, text };
+    let target = url, method = verb, sent = body, head = headers as Record<string, string>;
+    // Redirects are followed here, so a disallowed target never receives the request.
+    for (let hop = 0; ; hop++) {
+      const res = await fetcher(target, { method, headers: head, body: sent, credentials: 'omit', redirect: 'manual', signal: abort.signal });
+      if (res.url) allow(res.url);
+      const out = headersOf(res);
+      if ([301, 302, 303, 307, 308].includes(res.status) || res.status === 0) {
+        if (!out.location || hop >= REDIRECTS) throw new Error('Redirect could not be followed');
+        const next = new URL(out.location, target).href;
+        allow(next);
+        const drop: string[] = hostOf(next) === hostOf(target) ? [] : ['authorization', 'cookie', 'proxy-authorization'];
+        if ((res.status === 303 && method !== 'HEAD') || (res.status < 303 && method === 'POST')) {
+          method = 'GET';
+          sent = undefined;
+          drop.push('content-type', 'content-length');
+        }
+        head = Object.fromEntries(Object.entries(head).filter(([k]) => !drop.includes(k.toLowerCase())));
+        target = next;
+        continue;
+      }
+      // HEAD reports the size of a body it does not send.
+      if (method !== 'HEAD' && Number(out['content-length']) > BYTES_MAX) throw new Error(TOO_LARGE);
+      const text = await bodyOf(res);
+      if (text.length > BODY_MAX) throw new Error(TOO_LARGE);
+      return { status: res.status, ok: res.ok, headers: out, text };
+    }
   } catch (e) {
     throw late ? new Error('Request timed out') : e;
   } finally {

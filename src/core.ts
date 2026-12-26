@@ -169,6 +169,10 @@ for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel
 const post = m => window.ReactNativeWebView.postMessage(JSON.stringify(m));
 const pending = new Map(); let next = 0;
 const call = (method, key, value) => new Promise((ok, no) => {
+  // The host drops off-contract messages without a reply, so refuse them here.
+  if (typeof key !== 'string') return no(new Error('Key or name must be text'));
+  if (key.length > (method === 'net.fetch' ? 2000 : 200)) return no(new Error('Key, name or URL is too long'));
+  if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > ${MAX}) return no(new Error('Message is too large (limit 100 KB)'));
   pending.set(++next, { ok, no }); post({ id: next, method, key, value });
 });
 window.__reply = (id, good, v) => { const p = pending.get(id); pending.delete(id); p && (good ? p.ok(v) : p.no(Object.assign(new Error(v), { host: true }))); };

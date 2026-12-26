@@ -850,3 +850,29 @@ test('host.launcher changes the workspace and icons, refusing bad values', () =>
   assert.equal(launcherCall(lib, 'launcher.app', 'A', { icon: '🎨' }).lib.apps[0]!.icon, '🎨');
   assert.throws(() => launcherCall(lib, 'launcher.set', '', { color: 'nope' }), /color/);
 });
+
+test('redirects are checked before they are sent, and lose credentials across hosts', async () => {
+  const seen: any[] = [];
+  const go = (to: string, hosts: string[]) => netFetch('https://a.com/', { method: 'POST', body: 'x', headers: { Authorization: 's' } }, hosts, async (url, init) => {
+    seen.push([url, init.method, init.body, init.headers.Authorization]);
+    return url === 'https://a.com/' ? { ...reply(url), status: 302, headers: new Map([['v', to]]).set('location', to) } as any : reply(url);
+  }, new AbortController());
+  await assert.rejects(go('https://evil.com/', ['a.com']), /not allowed/);
+  assert.equal(seen.length, 1);
+  seen.length = 0;
+  await go('https://b.com/', ['a.com', 'b.com']);
+  assert.deepEqual(seen[1], ['https://b.com/', 'GET', undefined, undefined]);
+});
+
+test('a streamed response stops at the limit', async () => {
+  let reads = 0, stopped = false;
+  const body = { getReader: () => ({ read: async () => ({ done: ++reads > 100, value: new Uint8Array(100_000) }), cancel: async () => { stopped = true; } }) };
+  await assert.rejects(netFetch('https://a.com/', {}, ['a.com'], async (url) => ({ ...reply(url), body }) as any, new AbortController()), /too large/);
+  assert.deepEqual([reads, stopped], [3, true]);
+});
+
+test('export refuses what import would, and the root manifest wins', () => {
+  assert.throws(() => zipApp({ name: 'n', code: '1', files: { 'a.js': '€'.repeat(200_000) } }), /too large/);
+  assert.throws(() => zipApp({ name: 'n', code: 'x'.repeat(500_001) }), /too large to export/);
+  assert.equal(parseZip(zipApp({ name: 'n', code: '1', files: { 'd/manifest.json': '{}' } })).name, 'n');
+});

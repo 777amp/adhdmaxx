@@ -39,7 +39,7 @@ function encodeAsset(path: string, bytes: Uint8Array): string {
 export function checkFiles(files: Record<string, string>) {
   const all = Object.entries(files);
   if (all.length > COUNT) throw new Error(`Too many files (limit ${COUNT})`);
-  if (all.reduce((n, [p, t]) => n + (isBinary(p) ? binarySize(t) : t.length), 0) > TOTAL) throw new Error('Files are too large (limit 500 KB in total)');
+  if (all.reduce((n, [p, t]) => n + (isBinary(p) ? binarySize(t) : strToU8(t).length), 0) > TOTAL) throw new Error('Files are too large (limit 500 KB in total)');
   for (const [path, text] of all) {
     if (path === ENTRY || path === 'main.ts' || path === 'manifest.json') throw new Error(`File not allowed: ${path} is a reserved name`);
     if (!/^[\w .-]+(\/[\w .-]+)*\.(js|ts|jsx|tsx|json|html|css|wasm)$/i.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) {
@@ -50,11 +50,14 @@ export function checkFiles(files: Record<string, string>) {
 }
 
 export function zipApp({ name, code, files = {}, folder, tags, ts, version, sdk, packageId, icon, tint }: Omit<Pack, 'files'> & { files?: Pack['files']; icon?: string; tint?: string }): Uint8Array {
+  checkFiles(files);
   const entry = ts ? 'main.ts' : ENTRY;
   const all = { ...files, 'manifest.json': JSON.stringify({ manifest: 1, name, entry, folder, tags, version, sdk, id: packageId, icon, color: tint }), [entry]: code };
   const bytes = Object.fromEntries(Object.entries(all).map(([p, t]) => [p, isBinary(p) ? fromBase64(t) : strToU8(t)]));
   const { 'manifest.json': manifest, ...content } = bytes;
   bytes['manifest.json'] = strToU8(JSON.stringify({ ...JSON.parse(strFromU8(manifest!)), integrity: checksums(content) }));
+  // Never write a package that import would refuse.
+  if (Object.values(bytes).reduce((n, b) => n + b.length, 0) > TOTAL) throw new Error('App is too large to export (limit 500 KB unpacked)');
   return zipSync(bytes);
 }
 
@@ -93,7 +96,8 @@ export const parseZip = (bytes: Uint8Array): Pack => readPackage(bytes).pack;
 export function readPackage(bytes: Uint8Array): { pack: Pack; verified: boolean } {
   if (bytes.length > ZIP_MAX) throw new Error('File is too large (ZIP limit 1 MB)');
   const raw = unzip(bytes);
-  const manifestPath = Object.keys(raw).find((p) => /^([^/]+\/)?manifest\.json$/.test(p));
+  // The root manifest wins over a user file such as data/manifest.json.
+  const manifestPath = Object.hasOwn(raw, 'manifest.json') ? 'manifest.json' : Object.keys(raw).find((p) => /^[^/]+\/manifest\.json$/.test(p));
   if (manifestPath === undefined) {
     throw new Error('manifest.json is missing. Add {"manifest":1,"name":"My app","entry":"main.ts"} at the top of the project.');
   }

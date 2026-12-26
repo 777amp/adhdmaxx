@@ -2,8 +2,8 @@
   "schema_version": 1,
   "records": {
     "G-b1405c100129": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.41.1"
     },
     "G-bc7cb952e71b": {
       "state": "pending",
@@ -50,16 +50,16 @@
       "note": ""
     },
     "G-65c52c9b2e76": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.41.1"
     },
     "G-9dc7882f6595": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.41.1"
     },
     "G-cb61d689ed93": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.41.1"
     },
     "G-8a62e548701c": {
       "state": "pending",
@@ -154,12 +154,12 @@
       "note": ""
     },
     "G-775a63541fbe": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.1"
     },
     "G-e64a28dfb3fd": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.1"
     },
     "G-21cbd4005769": {
       "state": "pending",
@@ -294,16 +294,16 @@
       "note": ""
     },
     "R-0e04a694d301": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "store.secrets already serialises calls"
     },
     "R-aa0dd212d7e4": {
       "state": "pending",
       "note": ""
     },
     "R-bcfb42d24113": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "store.secrets already serialises calls"
     },
     "R-cd91797f87ca": {
       "state": "pending",

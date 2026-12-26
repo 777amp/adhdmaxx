@@ -1,1 +1,1 @@
-0.41.0: launcher SDK, custom icons and backgrounds; typecheck, tests and device checks pending.
+0.41.1: six review fixes (network, packages, host calls); typecheck and device checks pending.
