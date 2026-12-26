@@ -66,12 +66,12 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] E-10 Camera and photo access
 - [x] E-11 Notifications and location where supported
 - [x] E-12 Events and subscriptions
-- [ ] E-13 Permission management and revocation
+- [x] E-13 Permission management and revocation
 - [x] E-14 SDK type definitions and reference
 
 ## F. Mini-app UI rendering
 - [x] F-01 Basic HTML/DOM renderer
-- [ ] F-02 Local HTML, CSS and JS assets
+- [x] F-02 Local HTML, CSS and JS assets
 - [ ] F-03 Theme and safe-area integration
 - [ ] F-04 Keyboard and layout integration
 - [ ] F-05 Native declarative UI schema
@@ -329,9 +329,9 @@ Do not implement a custom interpreter or compiler when a suitable maintained run
 * [ ] Document Expo Go restrictions for each capability.
 ### Permissions
 * [ ] Define capability declarations in manifests.
-* [ ] Implement per-app permission management.
+* [x] Implement per-app permission management.
 * [ ] Implement permission request dialogs.
-* [ ] Implement permission revocation.
+* [x] Implement permission revocation.
 * [ ] Enforce permissions in host-side bridge handlers.
 * [ ] Reject unauthorized requests by default.
 * [ ] Prevent guest-controlled permission escalation.
@@ -341,8 +341,8 @@ Do not implement a custom interpreter or compiler when a suitable maintained run
 Support both existing HTML-based mini-apps and a native declarative renderer.
 ### HTML renderer
 * [ ] Refine WebView-based interactive UI.
-* [ ] Support local HTML, CSS and JavaScript assets.
-* [ ] Establish safe resource loading.
+* [x] Support local HTML, CSS and JavaScript assets.
+* [x] Establish safe resource loading.
 * [ ] Implement host theme integration.
 * [ ] Implement safe-area integration.
 * [ ] Implement keyboard integration.

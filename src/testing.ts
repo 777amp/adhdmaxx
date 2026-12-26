@@ -1,45 +1,36 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
-export const RELEASE = '0.22.0';
+export const RELEASE = '0.23.0';
 
-const app = (id: string, name: string, code: string, grant: { notify?: boolean; location?: boolean } = {}) => ({ id: `test-${id}`, name, code, storage: false, ...grant });
+type Extra = { location?: boolean; clipboard?: boolean; files?: Record<string, string> };
+const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id: `test-${id}`, name, code, storage: false, ...extra });
 
-export type Check = { title: string; steps: string[]; pass: string; open?: 'run' | 'reference'; app?: ReturnType<typeof app>; expect?: string };
+export type Check = { title: string; steps: string[]; pass: string; open?: 'run' | 'reference' | 'permissions'; app?: ReturnType<typeof app>; expect?: string };
 
 export const CHECKS: Check[] = [
   {
-    title: 'Notification',
-    steps: ['Tap Run and allow notifications.', 'Stay on the screen for 5 seconds.'],
-    pass: 'A banner appears, then the log \"got hello\".',
+    title: 'Web page files',
+    steps: ['Tap Run.', 'Tap the button twice.'],
+    pass: 'A teal button reading \'Tapped 2\', and \'Result: page ready\'.',
     open: 'run',
-    expect: 'scheduled',
-    app: app('notify', 'Test 0.22.0 notify', `await host.on('notification', (n) => console.log('got ' + n.name));
-await host.notify.schedule('hello', { title: 'ADHDMaxx test', seconds: 3 });
-return 'scheduled';`, { notify: true }),
+    app: app('page', 'Test 0.23.0 page', "return 'page ' + window.state;", { files: {
+      'index.html': '<link rel="stylesheet" href="web/style.css"><button id="tap">Tap me</button><script src="web/app.js"></script>',
+      'web/style.css': 'button { background: teal; color: white; border: 0; border-radius: 12px; }',
+      'web/app.js': "let taps = 0;\nconst button = document.getElementById('tap');\nbutton.onclick = () => { button.textContent = 'Tapped ' + ++taps; };\nwindow.state = 'ready';",
+    } }),
   },
   {
-    title: 'Location',
-    steps: ['Tap Run and allow location.'],
-    pass: '\"Result: located true\".',
-    open: 'run',
-    expect: 'located true',
-    app: app('location', 'Test 0.22.0 location', `const p = await host.location();
-return 'located ' + Number.isFinite(p.latitude);`, { location: true }),
-  },
-  {
-    title: 'Events',
-    steps: ['Tap Run and wait for \"Result: listening\".', 'Pull down Control Center, then close it.'],
-    pass: 'The log shows \"appstate inactive\" then \"appstate active\".',
-    open: 'run',
-    expect: 'listening',
-    app: app('events', 'Test 0.22.0 events', `await host.on('appstate', (s) => console.log('appstate ' + s));
-return 'listening';`),
-  },
-  {
-    title: 'Permission off',
+    title: 'Missing file',
     steps: ['Tap Run.'],
-    pass: 'Red \"Location permission not granted\". No prompt.',
+    pass: 'Red \'index.html: File not found: nope.js\'.',
     open: 'run',
+    app: app('missing', 'Test 0.23.0 missing', '', { files: { 'index.html': '<script src="nope.js"></script>' } }),
+  },
+  {
+    title: 'Revoke permissions',
+    steps: ['Tap Open permissions.', 'Under Test 0.23.0 revoke, tap Revoke all.', 'Go back to Home and run Test 0.23.0 revoke.'],
+    pass: 'The section disappears, then red \'Location permission not granted\'.',
+    open: 'permissions',
     expect: 'Location permission not granted',
-    app: app('nolocation', 'Test 0.22.0 no location', `return await host.on('location', () => {});`),
+    app: app('revoke', 'Test 0.23.0 revoke', 'return await host.location();', { location: true, clipboard: true }),
   },
 ];

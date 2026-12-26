@@ -41,6 +41,10 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ['await host.notify.list()', 'Pending names (20 at most).'],
   ] },
   { group: 'location', permission: 'Allow location', calls: [['await host.location()', '{ latitude, longitude, accuracy }.']] },
+  { group: 'Pages', calls: [
+    ['<link rel="stylesheet" href="style.css">', 'In a packaged .html file: loads a packaged stylesheet.'],
+    ['<script src="app.js"></script>', 'Runs before main, sharing host and require. Module scripts are not supported.'],
+  ] },
   { group: 'events', calls: [
     ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],
     ['await off()', 'Unsubscribes. Stop and leaving do this for you.'],
