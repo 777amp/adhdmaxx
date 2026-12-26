@@ -14,7 +14,7 @@ on:
         description: OCR provider
         default: openrouter
         type: choice
-        options: [openrouter, openai, anthropic, deepseek, kilo]
+        options: [openrouter, openai, vercel, kilo]
       model:
         description: Exact model ID (OpenRouter default is deepseek/deepseek-v4.1-flash-1214)
         required: false
@@ -55,7 +55,7 @@ jobs:
           folder: ${{ inputs.folder }}
           provider: ${{ inputs.provider }}
           model: ${{ inputs.model }}
-          api-key: ${{ inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || inputs.provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || inputs.provider == 'deepseek' && secrets.DEEPSEEK_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || '' }}
+          api-key: ${{ inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || inputs.provider == 'vercel' && secrets.AI_GATEWAY_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || '' }}
           effort: ${{ inputs.effort }}
           token-budget: ${{ inputs.token-budget }}
           exclude: ${{ inputs.exclude }}

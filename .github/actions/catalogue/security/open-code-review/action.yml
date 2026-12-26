@@ -2,7 +2,7 @@ name: Open Code Review
 description: Audit a repository or folder using Alibaba OCR and your own model API key
 inputs:
   provider:
-    description: Built-in provider (openrouter, openai, anthropic, deepseek, etc.)
+    description: OCR provider (openrouter, openai, vercel, kilo); vercel and kilo use OpenAI-compatible custom endpoints
     default: openrouter
   api-key:
     description: API key for the selected provider (required for live scans)
@@ -115,11 +115,16 @@ runs:
           fi
           # Store credentials only in the isolated temporary OCR home.
           ocr config set provider "$PROVIDER"
-          if [[ "$PROVIDER" == kilo ]]; then
-            ocr config set custom_providers.kilo.url https://ai-gateway.kilo.ai/api/v1
-            ocr config set custom_providers.kilo.protocol openai
-            ocr config set custom_providers.kilo.model "$MODEL"
-            ocr config set custom_providers.kilo.api_key "$API_KEY" >/dev/null
+          if [[ "$PROVIDER" == kilo || "$PROVIDER" == vercel ]]; then
+            if [[ "$PROVIDER" == kilo ]]; then
+              gateway_url=https://ai-gateway.kilo.ai/api/v1
+            else
+              gateway_url=https://ai-gateway.vercel.sh/v1
+            fi
+            ocr config set "custom_providers.$PROVIDER.url" "$gateway_url"
+            ocr config set "custom_providers.$PROVIDER.protocol" openai
+            ocr config set "custom_providers.$PROVIDER.model" "$MODEL"
+            ocr config set "custom_providers.$PROVIDER.api_key" "$API_KEY" >/dev/null
           else
             ocr config set model "$MODEL"
             ocr config set "providers.$PROVIDER.api_key" "$API_KEY" >/dev/null
