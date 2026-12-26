@@ -39,3 +39,6 @@ Develop a small, maintainable Expo / React Native mini-app host for iPhone. Prio
 
 ## Delivery
 Report affected files, actual checks, what remains untested and blockers. No invented successes.
+
+## Delivery Docs
+Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALIDATION,ARCHITECTURE,CHANGELOG,POTENTIAL}.md and give exact device test steps.

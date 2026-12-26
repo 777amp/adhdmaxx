@@ -1,0 +1,52 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { MiniApp } from './core';
+
+export type Library = { apps: MiniApp[]; grid: boolean };
+
+const sample: MiniApp = {
+  id: 'sample', name: 'Counter', storage: true,
+  code: `let n = (await host.storage.get('n')) ?? 0;
+const b = document.createElement('button');
+const draw = () => (b.textContent = 'Count: ' + n);
+b.onclick = async () => { n++; draw(); await host.storage.set('n', n); };
+draw();
+document.body.append(b);
+console.log('Ready');`,
+};
+
+let queue: Promise<unknown> = Promise.resolve();
+function serial<T>(job: () => Promise<T>): Promise<T> {
+  const next = queue.then(job, job);
+  queue = next;
+  return next;
+}
+
+async function read<T>(key: string, fallback: T): Promise<T> {
+  const raw = await AsyncStorage.getItem(key);
+  return raw === null ? fallback : (JSON.parse(raw) as T);
+}
+const write = (key: string, v: unknown) => AsyncStorage.setItem(key, JSON.stringify(v));
+const initial: Library = { apps: [sample], grid: false };
+
+export const load = () => serial(() => read('library', initial));
+export const update = (change: (l: Library) => Library) =>
+  serial(async () => {
+    const next = change(await read('library', initial));
+    await write('library', next);
+    return next;
+  });
+
+export const getData = (app: string, key: string) =>
+  serial(async () => {
+    const data = await read<Record<string, unknown>>(`data:${app}`, {});
+    return Object.hasOwn(data, key) ? data[key] : null;
+  });
+export const setData = (app: string, key: string, value: unknown) =>
+  serial(async () => {
+    const data = await read<Record<string, unknown>>(`data:${app}`, {});
+    await write(`data:${app}`, { ...data, [key]: value });
+  });
+export const remove = async (id: string) => {
+  await update((l) => ({ ...l, apps: l.apps.filter((a) => a.id !== id) }));
+  await serial(() => AsyncStorage.removeItem(`data:${id}`));
+};

@@ -1,11 +1,13 @@
 # Roadmap
-
-- [ ] Run npm install, verify TypeScript and commit package-lock.json.
-- [ ] Verify startup on existing Jericho Metro / Tailscale infrastructure.
-- [ ] Verify native IPA build and SideStore install on device.
-- [ ] Implement minimal configurable mini-app launcher.
-- [ ] Prototype sandboxed JS guest and narrow host bridge.
-- [ ] Add local persistence and explicit permissions.
-- [ ] Add ZIP import and TypeScript/WASM capabilities incrementally.
-
-Avoid building a plugin marketplace, general backend or custom CLI framework before the launcher/runtime works.
+- [x] 1 Lockfile committed
+- [ ] 2 Device: Expo Go startup over Jericho/Tailscale
+- [x] 3 Mini-app launcher (list/grid)
+- [x] 4 Sandboxed JS guest, narrow bridge
+- [x] 5 Persistence, storage permission
+- [ ] 6 Workspaces and collections
+- [ ] 7 Import/export (single script, then ZIP package + manifest)
+- [ ] 8 Code editor, diagnostics
+- [ ] 9 Versioned SDK: network, clipboard, haptics
+- [ ] 10 Headless scripts, visual renderers
+- [ ] 11 TypeScript compile, WASM experiment
+- [ ] 12 IPA build, SideStore install

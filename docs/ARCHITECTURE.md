@@ -1,13 +1,7 @@
 # Architecture
-
-## Implemented
-Expo-managed React Native starter, TypeScript, a single entry screen, Just aliases and two small diagnostic/sync scripts. No backend, runtime, storage or custom native entitlements.
-
-## Intended (not yet implemented)
-- Native host: mini-app launcher, files and projects.
-- Sandboxed guest: JavaScript/WebAssembly in isolated WebView with typed permissioned bridge.
-- Data: app-scoped file storage and SQLite when required.
-- Optional integrations: GitHub, AI providers and MCP, each permission-controlled.
-- Build/runtime infrastructure: existing Jericho/Tailscale service and shared GitHub Actions workflows outside this repository.
-
-Do not pre-create abstract modules until a working feature needs them.
+- `app/`: native screens (launcher, editor, runner). Runner is the only bridge host.
+- `src/core.ts`: host API v1, message validation, guest document. No React Native imports.
+- `src/store.ts`: AsyncStorage library and per-app data. `src/ui.tsx`: tokens.
+Boundary: WebView guest, CSP blocks fetch, navigation denied, host validates messages and checks permission.
+Limits: not a hardened sandbox (WebRTC not covered by CSP); no storage quota; 10 s limit covers startup only.
+Not built: workspaces, import, packages, WASM.
