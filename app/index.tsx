@@ -8,7 +8,7 @@ import { decodeText, isZip, parseZip, ZIP_MAX, zipApp, type Pack } from '../src/
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
 import { Action, Item, Row, size, space, State, useGrid } from '../src/ui';
-import { activeWorkspace, arrange, HOME, members, moved, rows, saveWorkspace, workspaces, type Accent, type Workspace } from '../src/workspaces';
+import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, members, moved, rows, saveWorkspace, workspaces, type Accent, type Workspace } from '../src/workspaces';
 
 const ACCENT: Record<Accent, ReturnType<typeof PlatformColor>> = {
   blue: PlatformColor('systemBlue'), purple: PlatformColor('systemPurple'), pink: PlatformColor('systemPink'),
@@ -60,12 +60,23 @@ export default function Home() {
     });
   const pickWorkspace = () => {
     const list = workspaces(lib!);
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Workspaces', options: ['Cancel', ...list.map((w) => w.name), 'New workspace', 'Workspace settings'], cancelButtonIndex: 0 }, (i) => {
+    ActionSheetIOS.showActionSheetWithOptions({ title: 'Workspaces', options: ['Cancel', ...list.map((w) => w.name), 'New workspace', 'Import workspace', 'Workspace settings'], cancelButtonIndex: 0 }, (i) => {
       if (!i) return;
       if (i <= list.length) open(list[i - 1]!.id);
       else if (i === list.length + 1) createWorkspace();
+      else if (i === list.length + 2) importSpace().catch((e) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e)));
       else router.push(`/workspace?id=${ws!.id}`);
     });
+  };
+  const importSpace = async () => {
+    const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];
+    if (!file) return;
+    if ((file.size ?? 0) > FILE_MAX) throw new Error('Workspace file is too large');
+    const text = decodeText(file.name, await new File(file.uri).bytes());
+    let missing: string[] = [];
+    setLib(await update((l) => { const r = importWorkspace(l, text, newId()); missing = r.missing; return r.lib; }));
+    setGroup(''); setReordering(false);
+    if (missing.length) Alert.alert('Some apps are not installed', missing.join(', '));
   };
   const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack>) => {
     const id = newId();

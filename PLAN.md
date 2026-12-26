@@ -1,11 +1,19 @@
-# Plan: 0.31.0 (G-09; H-03 to H-08; folder copy). Applies on 0.30.0.
-- [x] 1 editor preferences and folder duplicate
-- [x] 2 workspaces: create, switch, collections, order, layouts, settings
-- [x] 3 Testing page, tests, docs, patch
+# Plan: 0.32.0 (H-09, H-10, I-03). Applies on 0.31.0.
+Goal/scope: finish section H; packages declare version and required host API.
+Spec: repair stored workspaces on read; export/import one workspace as .json; manifest `version` (x.y.z) and `sdk` (host API number).
+- [x] 1 H-09 persistence repair
+- [x] 2 H-10 workspace export/import
+- [x] 3 I-03 package version/SDK check
+- [x] 4 Testing page, tests, docs, patch
 Decisions:
-- "h03 and H08" was read as H-03 to H-08.
-- Home holds every app and cannot be deleted; deleting a workspace never deletes apps.
-- reorder with arrow buttons; rejected: drag and drop (new native-module dependencies).
-- dashboard = per-app small or wide tiles; rejected: free placement.
-- grid and sort moved from Settings to each workspace; Home follows the old values until edited.
-Next: section I.
+- workspace files reference apps by id then name; rejected: bundling app code (that is I-04).
+- import always adds a new workspace; rejected: overwriting.
+- newer `sdk` is refused at import; rejected: import then fail at run.
+Next: I-04, I-11.
+
+Files:
+- src/workspaces.ts, src/store.ts — repair on read, export/import.
+- app/workspace.tsx, app/index.tsx — export and import actions.
+- src/core.ts, src/pack.ts, app/edit/[id].tsx — version/sdk.
+- src/testing.ts, app/testing.tsx — checks, save-test-file button.
+- tsconfig.json — allow .ts import (pack.ts imports core.ts for node tests).

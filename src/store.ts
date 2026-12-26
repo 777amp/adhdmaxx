@@ -5,7 +5,7 @@ import { fsApply, type Files } from './fs';
 import { clearNotifications } from './notify';
 import { notifier } from './system';
 import type { EditorPrefs } from './editor';
-import type { Workspace } from './workspaces';
+import { repair, type Workspace } from './workspaces';
 import { clearSecrets, secretCall, type Vault } from './secrets';
 
 export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark'; seenTests?: string; editor?: Partial<EditorPrefs>; workspaces?: Workspace[]; active?: string };
@@ -35,10 +35,11 @@ async function read<T>(key: string, fallback: T): Promise<T> {
 const write = (key: string, v: unknown) => AsyncStorage.setItem(key, JSON.stringify(v));
 const initial: Library = { apps: [sample], grid: false };
 
-export const load = () => serial(() => read('library', initial));
+const library = async () => repair(await read('library', initial));
+export const load = () => serial(library);
 export const update = (change: (l: Library) => Library) =>
   serial(async () => {
-    const next = change(await read('library', initial));
+    const next = change(await library());
     await write('library', next);
     return next;
   });

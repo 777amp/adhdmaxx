@@ -1,4 +1,5 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { packageMeta } from './core.ts';
 
 export const ZIP_MAX = 1_000_000;
 const TOTAL = 500_000;
@@ -6,7 +7,7 @@ const COUNT = 50;
 export const ENTRY = 'main.js';
 export const ASSET_MAX = 500_000;
 export const isBinary = (path: string) => /\.wasm$/i.test(path);
-export type Pack = { name: string; code: string; files: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean };
+export type Pack = { name: string; code: string; files: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number };
 
 export function toBase64(bytes: Uint8Array): string {
   let s = '';
@@ -47,9 +48,9 @@ export function checkFiles(files: Record<string, string>) {
   }
 }
 
-export function zipApp({ name, code, files = {}, folder, tags, ts }: Omit<Pack, 'files'> & { files?: Pack['files'] }): Uint8Array {
+export function zipApp({ name, code, files = {}, folder, tags, ts, version, sdk }: Omit<Pack, 'files'> & { files?: Pack['files'] }): Uint8Array {
   const entry = ts ? 'main.ts' : ENTRY;
-  const all = { ...files, 'manifest.json': JSON.stringify({ manifest: 1, name, entry, folder, tags }), [entry]: code };
+  const all = { ...files, 'manifest.json': JSON.stringify({ manifest: 1, name, entry, folder, tags, version, sdk }), [entry]: code };
   return zipSync(Object.fromEntries(Object.entries(all).map(([p, t]) => [p, isBinary(p) ? fromBase64(t) : strToU8(t)])));
 }
 
@@ -109,7 +110,7 @@ export function parseZip(bytes: Uint8Array): Pack {
   delete files[entry];
   checkFiles(files);
   return {
-    name: m.name.trim().slice(0, 80), code, files, ...(/\.ts$/i.test(entry) && { ts: true }),
+    name: m.name.trim().slice(0, 80), code, files, ...packageMeta(m), ...(/\.ts$/i.test(entry) && { ts: true }),
     folder: typeof m.folder === 'string' ? m.folder.slice(0, 40) : undefined,
     tags: Array.isArray(m.tags) ? m.tags.filter((t: unknown) => typeof t === 'string').slice(0, 10) : undefined,
   };

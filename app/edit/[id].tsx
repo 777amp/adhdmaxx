@@ -3,7 +3,7 @@ import { File } from 'expo-file-system';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View } from 'react-native';
-import { IMPORT_MAX, newId, type MiniApp } from '../../src/core';
+import { API_VERSION, IMPORT_MAX, newId, type MiniApp } from '../../src/core';
 import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
 import { parseHosts } from '../../src/net';
 import { clearNotifications } from '../../src/notify';
@@ -25,6 +25,7 @@ export default function Edit() {
   const [tags, setTags] = useState<string>();
   const [options, setOptions] = useState(false);
   const [hosts, setHosts] = useState<string>();
+  const [version, setVersion] = useState<string>();
   const fail = (e: unknown) => setError(String(e));
   const [prefs, setPrefs] = useState<Partial<EditorPrefs>>();
   useFocusEffect(useCallback(() => { load().then((l) => setPrefs(l.editor), fail); }, []));
@@ -168,6 +169,11 @@ export default function Edit() {
             <Field accessibilityLabel="Allowed hosts, comma separated" placeholder="e.g. api.github.com, example.com" autoCapitalize="none" autoCorrect={false}
               keyboardType="url" value={hosts ?? app.hosts?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}
               onChangeText={(text) => { setHosts(text); save({ hosts: parseHosts(text) }); }} />
+          </Section>
+          <Section title="Package">
+            <Field accessibilityLabel="Version" placeholder="Version, e.g. 1.0.0" keyboardType="numbers-and-punctuation" value={version ?? app.version ?? ''} style={{ paddingHorizontal: 0 }}
+              onChangeText={(text) => { setVersion(text); if (!text || /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(text)) save({ version: text || undefined }); }} />
+            <Row label="Needs host API" value={String(app.sdk ?? API_VERSION)} />
           </Section>
           <Section title="Language">
             <Row label="TypeScript"><Switch accessibilityLabel="TypeScript" value={!!app.ts} onValueChange={(ts) => save({ ts })} /></Row>

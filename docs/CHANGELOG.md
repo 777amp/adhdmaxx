@@ -1,3 +1,8 @@
+## 0.32.0
+- H-09: stored workspaces drop deleted apps and invalid values on load.
+- H-10: export and import a workspace as .json (app references, not app code).
+- I-03: manifest `version` and `sdk`; packages needing a newer host API are refused.
+
 ## 0.31.0
 - G-09: editor text size, indent, line numbers and auto indent in Settings.
 - H-03 to H-08: workspaces with their own apps, order, layout and color.

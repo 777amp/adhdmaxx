@@ -83,3 +83,6 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - `{ type: 'picker', title, value, options, onChange }`: options: up to 50 texts. onChange gets the choice.
 - `{ type: 'navigation', onBack, children }`: Root only. 1 to 10 screens, last one shows. Remove the last in onBack.
 - `{ type: 'screen', title, children }`: One page of a navigation.
+
+## Package manifest
+Optional `"version": "1.0.0"` (the mini-app's own) and `"sdk": 1` (oldest host API it runs on). A higher `sdk` than the app's is refused at import.

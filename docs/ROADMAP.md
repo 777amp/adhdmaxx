@@ -106,13 +106,13 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] H-06 Workspace-specific collections
 - [x] H-07 Custom dashboard layouts
 - [x] H-08 Workspace settings and appearance
-- [ ] H-09 Workspace persistence
-- [ ] H-10 Workspace import and export
+- [x] H-09 Workspace persistence
+- [x] H-10 Workspace import and export
 
 ## I. Package ecosystem
 - [x] I-01 Initial package manifest
 - [x] I-02 Stable package identity
-- [ ] I-03 Version and SDK compatibility
+- [x] I-03 Version and SDK compatibility
 - [ ] I-04 Package installation and validation
 - [ ] I-05 Activation and deactivation
 - [ ] I-06 Package updates preserving data

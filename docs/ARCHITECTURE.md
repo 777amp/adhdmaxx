@@ -23,3 +23,4 @@ UI handlers live in the guest; native controls send back only an id (`window.__u
 - Navigation: the guest owns the screen list; `useScreens` hides a swiped screen and calls `onBack`. `src/ui-state.ts` holds the pure rules.
 - `src/highlight.ts` (prismjs) colors the editor, `src/editor.ts` holds editing rules, `src/code-editor.tsx` the view; `src/ui-diagnostics.ts` holds warnings and the tree outline.
 - `src/workspaces.ts` holds workspace rules; workspaces are stored in the library, and apps are referenced by id.
+- `repair` in `src/workspaces.ts` cleans stored workspaces on every library read. `packageMeta` in `src/core.ts` checks manifest `version` and `sdk` at import.

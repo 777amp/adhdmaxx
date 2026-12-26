@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
+import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
 import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
 import { REFERENCE } from '../src/reference.ts';
@@ -12,7 +12,7 @@ import { keyboardOverlap } from '../src/layout.ts';
 import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
 import { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';
-import { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces } from '../src/workspaces.ts';
+import { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair } from '../src/workspaces.ts';
 import { compilePlace, filterLogs } from '../src/logs.ts';
 import { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
 import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
@@ -659,4 +659,34 @@ test('workspaces keep old settings, collections, order and Home', () => {
   assert.throws(() => saveWorkspace(full, { id: 'more', name: 'n' }), /limit 12/);
   assert.deepEqual(rows(apps, 2, ['b']).map((r) => r.map((a) => a.id)), [['a'], ['b'], ['c']]);
   assert.deepEqual(rows(apps, 3).map((r) => r.length), [3]);
+});
+
+test('stored workspaces drop deleted apps and bad values', () => {
+  const lib: any = { apps: [{ id: 'a' }], active: 'gone', workspaces: [null, { id: 'w', name: 'W', apps: ['a', 'a', 'x'], wide: ['x'], layout: 'nope' }, { id: 'w', name: 'dup' }] };
+  const out: any = repair(lib);
+  assert.equal(out.active, 'home');
+  assert.equal(out.workspaces.length, 1);
+  assert.deepEqual([out.workspaces[0].apps, out.workspaces[0].wide, out.workspaces[0].layout], [['a'], [], undefined]);
+});
+
+test('a workspace exports and imports by id or name, never overwriting', () => {
+  const app = (id: string, name = id) => ({ id, name, code: '', storage: false });
+  const w = { id: 'w', name: 'Work', apps: ['a', 'b'], order: ['b', 'a'], wide: ['a'], layout: 'dashboard' as const };
+  const text = exportWorkspace(w, [app('a'), app('b'), app('c')]);
+  const lib = { apps: [app('a'), app('z', 'other')], grid: false, workspaces: [w] };
+  const { lib: next, missing } = importWorkspace(lib, text, 'new');
+  const made = workspaces(next).find((x) => x.id === 'new')!;
+  assert.deepEqual([made.name, made.apps, made.wide, made.layout], ['Work 2', ['a'], ['a'], 'dashboard']);
+  assert.deepEqual(missing, ['b']);
+  assert.throws(() => importWorkspace(lib, '{', 'n'), /invalid JSON/);
+  assert.throws(() => importWorkspace(lib, '{"apps":[]}', 'n'), /Not a workspace/);
+});
+
+test('packages declare a version and a host API that this build has', () => {
+  assert.deepEqual(packageMeta({ version: '1.2.3', sdk: 1 }), { version: '1.2.3', sdk: 1 });
+  assert.throws(() => packageMeta({ sdk: 99 }), /Needs host API 99/);
+  assert.throws(() => packageMeta({ version: 'v1' }), /1\.0\.0/);
+  const zip = zipApp({ name: 'n', code: '1', version: '2.0.0', sdk: 1 });
+  assert.equal(parseZip(zip).version, '2.0.0');
+  assert.throws(() => parseZip(zipApp({ name: 'n', code: '1', sdk: 2 })), /Needs host API 2/);
 });

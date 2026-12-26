@@ -1,3 +1,7 @@
+## 0.32.0
+Automated: typecheck passed; npm test passed (51/51); iOS bundle exported. `expo install --check`: not run (network blocked).
+Device (pending): Settings > Testing, checks 1-3.
+
 ## 0.31.0
 Automated: typecheck passed; npm test passed; iOS bundle exported.
 Device (pending): Settings > Testing, checks 1-3.

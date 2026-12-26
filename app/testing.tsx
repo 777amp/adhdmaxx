@@ -1,5 +1,6 @@
+import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { load, remove, update } from '../src/store';
 import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
 import { CHECKS, RELEASE, type Check } from '../src/testing';
@@ -21,10 +22,17 @@ export default function Testing() {
     if (check.open === 'settings') return router.push('/settings');
     router.push(check.open === 'permissions' ? '/permissions' : check.open === 'edit' ? `/edit/${check.app!.id}` : `/run/${check.app!.id}`);
   };
+  const saveFile = async ({ file, text }: NonNullable<Check['save']>) => {
+    const out = new File(Paths.cache, file);
+    out.create({ overwrite: true });
+    out.write(text);
+    await Share.share({ url: out.uri });
+  };
   const clean = async () => {
     const apps = (await load()).apps.filter((a) => a.id.startsWith('test-') || a.name.startsWith('Test 0.'));
+    // Imported test workspaces have new ids, so match by name too.
     for (const a of apps) await remove(a.id);
-    await update((l) => workspaces(l).filter((w) => w.id.startsWith('test-')).reduce((next, w) => removeWorkspace(next, w.id), l));
+    await update((l) => workspaces(l).filter((w) => w.id.startsWith('test-') || w.name.startsWith('Test 0.')).reduce((next, w) => removeWorkspace(next, w.id), l));
     Alert.alert(`Removed ${apps.length} test apps`);
   };
 
@@ -47,6 +55,7 @@ export default function Testing() {
             <Icon name="checkmark.circle.fill" size={18} />
             <Text style={[font.body, { color: color.dim, flex: 1 }]}>{check.pass}</Text>
           </View>
+          {check.save ? <Action title="Save test file" onPress={() => saveFile(check.save!).catch(failed)} /> : null}
           {check.open ? (
             <Pressable accessibilityRole="button" onPress={() => open(check).catch(failed)}
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, backgroundColor: color.tint, borderRadius: size.radius, minHeight: size.touch, alignItems: 'center', justifyContent: 'center' })}>

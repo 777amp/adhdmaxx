@@ -1,9 +1,10 @@
+import { File, Paths } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, Pressable, ScrollView, Switch } from 'react-native';
+import { ActionSheetIOS, Alert, Pressable, ScrollView, Share, Switch } from 'react-native';
 import { load, update, type Library } from '../src/store';
 import { Action, Field, Row, Section, space, State } from '../src/ui';
-import { ACCENTS, HOME, LAYOUTS, removeWorkspace, saveWorkspace, workspaces, type Workspace } from '../src/workspaces';
+import { ACCENTS, exportWorkspace, HOME, LAYOUTS, removeWorkspace, saveWorkspace, workspaces, type Workspace } from '../src/workspaces';
 
 export default function WorkspaceSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,6 +23,12 @@ export default function WorkspaceSettings() {
   const pick = <K extends string>(title: string, options: Record<K, string>, choose: (key: K) => void) => {
     const keys = Object.keys(options) as K[];
     ActionSheetIOS.showActionSheetWithOptions({ title, options: ['Cancel', ...keys.map((k) => options[k])], cancelButtonIndex: 0 }, (i) => { if (i) choose(keys[i - 1]!); });
+  };
+  const share = async () => {
+    const out = new File(Paths.cache, `${w!.name.replace(/[^\w .-]/g, '_')}.workspace.json`);
+    out.create({ overwrite: true });
+    out.write(exportWorkspace(w!, lib!.apps));
+    await Share.share({ url: out.uri });
   };
   const confirmDelete = () =>
     Alert.alert(`Delete ${w!.name}?`, 'Its apps stay in Home.', [
@@ -54,6 +61,7 @@ export default function WorkspaceSettings() {
             </Row>
           ))}
         </Section>}
+        <Action title="Export workspace" onPress={() => { share().catch(fail); }} />
         {w.id !== HOME && <Action title="Delete workspace" danger onPress={confirmDelete} />}
       </>}
     </ScrollView>
