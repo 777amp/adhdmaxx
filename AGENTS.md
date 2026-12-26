@@ -63,3 +63,5 @@ Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALI
 - Editor screen is for code; app settings sit behind the gear beside Run.
 - Bump `RELEASE` in `src/testing.ts` every patch; the Testing screen opens once per release.
 - New host calls go into `sdk/host.d.ts` and `src/reference.ts`.
+- Change the tests page with the tests for the new functionality you create.
+- If updating the SDK, add the new SDK information
