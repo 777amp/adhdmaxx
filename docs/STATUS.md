@@ -1,1 +1,1 @@
-0.41.6: ESLint report fixed (0 problems); Biome added for lint+format; typecheck and 76 unit tests pass; device checks pending (includes 0.41.1 to 0.41.5).
+0.41.7: Workspace redesign (native grid/list, grouped view, neutral charcoal palette, dedicated reorder sheet). Four focused workspace tests pass; TS/TSX syntax parsed with TypeScript 6.0.3. Full lint, typecheck, Expo checks and iPhone validation pending. Runtime and SDK unchanged.

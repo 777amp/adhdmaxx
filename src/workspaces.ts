@@ -1,6 +1,6 @@
 import type { MiniApp } from './core';
 
-export const LAYOUTS = { list: 'List', grid: 'Icons', compact: 'Small icons', dashboard: 'Widgets' } as const;
+export const LAYOUTS = { grid: 'Classic grid', compact: 'Compact grid', grouped: 'Grouped list', list: 'Compact list', dashboard: 'Wide tiles' } as const;
 export const ACCENTS = { blue: 'Blue', purple: 'Purple', pink: 'Pink', orange: 'Orange', green: 'Green', red: 'Red', teal: 'Teal', indigo: 'Indigo', gray: 'Gray' } as const;
 export const SYMBOLS = [
   'curlybraces',
@@ -223,4 +223,14 @@ export function tiles<T extends { id: string; folder?: string }>(apps: T[], fold
     else out.push(folder ? { id: `folder:${folder}`, folder, apps: [app] } : { id: app.id, app, apps: [app] });
   }
   return out;
+}
+
+/** Group list entries without duplicating folders containing both pinned and other apps. */
+export function listGroups<T extends { pinned?: boolean }>(entries: Entry<T>[]) {
+  const pinned = entries.filter((e) => e.apps.some((a) => a.pinned));
+  const other = entries.filter((e) => !e.apps.some((a) => a.pinned));
+  return [
+    { title: 'Pinned', entries: pinned },
+    { title: 'All apps', entries: other },
+  ].filter((g) => g.entries.length > 0);
 }

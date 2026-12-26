@@ -559,3 +559,10 @@ Archive completed batch plans when useful.
 Work incrementally. Complete related checkpoints together, preserve existing functionality, and avoid unnecessary repository-wide rewrites.
 Dependencies between phases may justify moving a checkpoint earlier, but document the reason.
 The ultimate acceptance criterion is installing, editing and executing independently developed mini-apps without modifying or recompiling ADHDMaxx.
+
+
+## Workspace redesign batch — 0.41.7 (B-10, H-01, H-05, H-08)
+- [x] Neutral charcoal and light workspace tokens, adaptive grid, compact and grouped lists.
+- [x] Dedicated edit sheet with persisted order and layout selection.
+- [ ] Device review: layout density, long labels, custom icon and wallpaper contrast, sheet and search ergonomics.
+- [ ] Drag-and-drop ordering and optional launcher dock (separate future batch).

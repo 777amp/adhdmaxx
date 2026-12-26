@@ -1,3 +1,7 @@
+## 0.41.7
+Automated: four workspace-view tests pass (adaptive grid, grouping, persistence/reordering, semantic text contrast); TypeScript 6.0.3 parser found no TS/TSX syntax errors in changed files. Full npm check and Expo dependency validation not run: exact project dependencies unavailable in this environment.
+Device (pending): Settings > Testing > Workspace redesign. Check grid sizing, grouped folders, manual order, options, search, persistence and both appearances. No native rebuild required by the patch itself.
+
 ## 0.41.6
 Automated: `npm run check` passed — eslint 0 problems (was 45 in eslint-report.json), `biome check` clean, typecheck passed, npm test 76/76, expo install --check up to date.
 Device (pending): Settings > Testing once after update; run an app, open a console error into the editor, switch editor files, restart a failed build.
@@ -226,3 +230,4 @@ Device (pending):
 4. New, set code to `while (true) {}`, Run: "Stopped" after 10 s, Back still works.
 5. Code `await fetch('https://example.com')`: "Failed".
 6. Grid, force-quit, reopen: grid persists. Check dark mode.
+

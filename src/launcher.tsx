@@ -1,24 +1,45 @@
 import type { ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Modal, PlatformColor, Pressable, ScrollView, Text, View } from 'react-native';
+import { DynamicColorIOS, Image, KeyboardAvoidingView, Modal, PlatformColor, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MiniApp } from './core';
 import { color, Field, font, Icon, size, space, type IconName } from './ui';
+import { palettes } from './workspace-style';
 import { ACCENTS, SYMBOLS, type Accent } from './workspaces';
 
+const tone = (key: keyof typeof palettes.dark) => DynamicColorIOS({ light: palettes.light[key], dark: palettes.dark[key] });
+export const workspaceColor = {
+  ...color,
+  bg: tone('bg'),
+  fill: tone('surface'),
+  elevated: tone('elevated'),
+  text: tone('text'),
+  dim: tone('secondary'),
+  line: tone('line'),
+  tint: tone('accent'),
+  onTint: tone('onAccent'),
+};
 export const ACCENT = Object.fromEntries(Object.keys(ACCENTS).map((k) => [k, PlatformColor(`system${k[0]!.toUpperCase()}${k.slice(1)}`)])) as Record<Accent, ReturnType<typeof PlatformColor>>;
 const KEYS = Object.keys(ACCENTS) as Accent[];
 /** Apps without a chosen color get a stable one from their id. */
 export const appTint = (a: MiniApp) => a.tint ?? KEYS[[...a.id].reduce((n, c) => n + c.charCodeAt(0), 0) % (KEYS.length - 1)]!;
 
-export function Squircle({ icon, tint, side, circle }: { icon: string; tint: Accent; side: number; circle?: boolean }) {
+export function Squircle({ icon, tint, side, circle, neutral }: { icon: string; tint: Accent; side: number; circle?: boolean; neutral?: boolean }) {
   return (
     <View
-      style={{ width: side, height: side, borderRadius: circle ? side / 2 : side * 0.23, borderCurve: 'continuous', backgroundColor: ACCENT[tint], alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        width: side,
+        height: side,
+        borderRadius: circle ? side / 2 : side * 0.23,
+        borderCurve: 'continuous',
+        backgroundColor: neutral ? workspaceColor.elevated : ACCENT[tint],
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
       {icon.startsWith('data:image/') ? (
         <Image source={{ uri: icon }} style={{ width: side, height: side, borderRadius: circle ? side / 2 : side * 0.23 }} />
       ) : /^[a-z0-9.]+$/.test(icon) ? (
-        <Icon name={icon as IconName} size={side * 0.52} tint="white" />
+        <Icon name={icon as IconName} size={side * 0.52} tint={neutral ? workspaceColor.text : 'white'} />
       ) : (
         <Text allowFontScaling={false} style={{ fontSize: side * 0.55 }}>
           {icon}
@@ -30,7 +51,7 @@ export function Squircle({ icon, tint, side, circle }: { icon: string; tint: Acc
 
 export const AppIcon = ({ app, side, circle }: { app: MiniApp; side: number; circle?: boolean }) => (
   <View style={{ opacity: app.disabled ? 0.4 : 1 }}>
-    <Squircle icon={app.disabled ? 'pause.fill' : (app.icon ?? 'curlybraces')} tint={appTint(app)} side={side} circle={circle} />
+    <Squircle icon={app.disabled ? 'pause.fill' : (app.icon ?? 'curlybraces')} tint={appTint(app)} side={side} circle={circle} neutral={!app.tint} />
   </View>
 );
 
@@ -42,7 +63,7 @@ export function FolderIcon({ apps, side }: { apps: MiniApp[]; side: number }) {
         height: side,
         borderRadius: side * 0.23,
         borderCurve: 'continuous',
-        backgroundColor: color.fill,
+        backgroundColor: workspaceColor.fill,
         padding: side * 0.11,
         flexDirection: 'row',
         flexWrap: 'wrap',
@@ -90,12 +111,12 @@ export function Tile({
         paddingVertical: space.s,
         opacity: pressed ? 0.6 : 1,
         transform: [{ scale: pressed ? 0.94 : 1 }],
-        ...(wide && { flexDirection: 'row', gap: space.m, padding: space.m, backgroundColor: color.fill, borderRadius: 22, borderCurve: 'continuous' }),
+        ...(wide && { flexDirection: 'row', gap: space.m, padding: space.m, backgroundColor: workspaceColor.fill, borderRadius: 22, borderCurve: 'continuous' }),
       })}
     >
       {children}
       {hideName && !wide ? null : (
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[wide ? font.body : { fontSize: 12 }, { color: color.text }]}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[wide ? font.body : { fontSize: 12 }, { color: workspaceColor.text }]}>
           {label}
         </Text>
       )}
@@ -135,12 +156,22 @@ export function Sheet({
         }}
       >
         <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.4)' }} />
-        <View style={{ maxHeight: '85%', backgroundColor: color.bg, borderRadius: 26, borderCurve: 'continuous', overflow: 'hidden' }}>
+        <View style={{ maxHeight: '85%', backgroundColor: workspaceColor.fill, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden' }}>
           <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.xs }}>
             {title ? (
-              <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text, textAlign: 'center', paddingBottom: space.s }]}>
-                {title}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: size.touch, gap: space.s }}>
+                <Text accessibilityRole="header" style={[font.body, { flex: 1, fontWeight: '600', color: workspaceColor.text }]}>
+                  {title}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                  onPress={onClose}
+                  style={{ minWidth: size.touch, minHeight: size.touch, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Icon name="xmark" size={16} tint={workspaceColor.dim} />
+                </Pressable>
+              </View>
             ) : null}
             {children}
           </ScrollView>
@@ -163,11 +194,11 @@ export function MenuRow({ label, icon, lead, checked, danger, onPress }: { label
         minHeight: size.row,
         paddingHorizontal: space.s,
         borderRadius: size.radius,
-        backgroundColor: pressed || checked ? color.fill : undefined,
+        backgroundColor: pressed || checked ? workspaceColor.elevated : undefined,
       })}
     >
-      {lead ?? (icon ? <Icon name={icon} tint={danger ? color.danger : color.tint} /> : null)}
-      <Text style={[font.body, { flex: 1, color: danger ? color.danger : color.text }]}>{label}</Text>
+      {lead ?? (icon ? <Icon name={icon} tint={danger ? workspaceColor.danger : workspaceColor.tint} /> : null)}
+      <Text style={[font.body, { flex: 1, color: danger ? workspaceColor.danger : workspaceColor.text }]}>{label}</Text>
       {checked ? <Icon name="checkmark" size={16} /> : null}
     </Pressable>
   );
@@ -182,9 +213,9 @@ export function Chips<K extends string>({ options, value, onPick }: { options: R
           accessibilityRole="button"
           accessibilityState={{ selected: k === value }}
           onPress={() => onPick(k)}
-          style={{ minHeight: size.touch, paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 22, backgroundColor: k === value ? color.tint : color.fill }}
+          style={{ minHeight: size.touch, paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 22, backgroundColor: k === value ? workspaceColor.tint : workspaceColor.elevated }}
         >
-          <Text maxFontSizeMultiplier={1.4} style={[font.body, { color: k === value ? 'white' : color.text }]}>
+          <Text maxFontSizeMultiplier={1.4} style={[font.body, { color: k === value ? workspaceColor.onTint : workspaceColor.text }]}>
             {options[k]}
           </Text>
         </Pressable>
@@ -196,7 +227,15 @@ export function Chips<K extends string>({ options, value, onPick }: { options: R
 export function IconPicker({ icon, tint, onPick, onPhoto }: { icon: string; tint: Accent; onPick: (patch: { icon?: string; tint?: Accent }) => void; onPhoto: () => void }) {
   const wrap = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s, paddingVertical: space.s } as const;
   const cell = (on: boolean) =>
-    ({ width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', borderRadius: size.radius, borderWidth: 2, borderColor: on ? color.tint : 'transparent' }) as const;
+    ({
+      width: size.touch,
+      height: size.touch,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: size.radius,
+      borderWidth: 2,
+      borderColor: on ? workspaceColor.tint : 'transparent',
+    }) as const;
   return (
     <>
       <Field
@@ -228,7 +267,7 @@ export function IconPicker({ icon, tint, onPick, onPhoto }: { icon: string; tint
             onPress={() => onPick({ icon: s })}
             style={cell(s === icon)}
           >
-            <Icon name={s as IconName} tint={color.text} />
+            <Icon name={s as IconName} tint={workspaceColor.text} />
           </Pressable>
         ))}
       </View>
@@ -238,18 +277,17 @@ export function IconPicker({ icon, tint, onPick, onPhoto }: { icon: string; tint
 
 /** The workspace background: a color wash or a dimmed photo behind the launcher. */
 export function Backdrop({ value, children }: { value?: string; children: ReactNode }) {
-  if (!value) return <>{children}</>;
   const fill = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const;
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg }}>
-      {value.startsWith('data:') ? (
+    <View style={{ flex: 1, backgroundColor: workspaceColor.bg }}>
+      {value?.startsWith('data:') ? (
         <>
           <Image source={{ uri: value }} style={[fill, { width: '100%', height: '100%' }]} />
-          <View style={[fill, { backgroundColor: color.bg, opacity: 0.35 }]} />
+          <View style={[fill, { backgroundColor: workspaceColor.bg, opacity: 0.35 }]} />
         </>
-      ) : (
+      ) : value && Object.hasOwn(ACCENT, value) ? (
         <View style={[fill, { backgroundColor: ACCENT[value as Accent], opacity: 0.22 }]} />
-      )}
+      ) : null}
       {children}
     </View>
   );

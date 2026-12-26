@@ -1,7 +1,6 @@
-# Plan: 0.41.5, review batch 5. Applies on 0.41.4.
-- [x] G-a2a popup timer — app/index.tsx; G-8c2, G-81e banners — app/workspace.tsx, app/permissions.tsx
-- [x] G-8f4 jump timer — src/code-editor.tsx; G-4b2 groups — src/core.ts; G-79e wasm header — src/pack.ts
-- [x] G-4cd uninstall, G-3cc download — src/store.ts; G-66b Home — src/workspaces.ts
-- [x] extra: update prompt omitted launcher permission — src/install.ts
-Rejected: G-773 (fflate preallocates the declared size), G-e19 (gray left out of automatic tints), G-8a6 (mismatch throws).
-Unverified: typecheck, device.
+# Plan: 0.41.7 — Workspace redesign (0.41.6 base)
+- [x] B-10/H-01: semantic workspace palette, adaptive classic/compact grids, grouped and compact list.
+- [x] H-05/H-08: dedicated edit workspace sheet, layout selection, order controls, customization access.
+- [x] Focused automated tests and versioned in-app device fixture.
+- [ ] Full project check and physical iPhone review.
+Scope: launcher, workspace appearance and editing only; preserve SDK, runtime, package identity, existing workspace collections and wide-tile layout. No new dependencies.
