@@ -1,0 +1,76 @@
+name: Open Code Review
+concurrency:
+  group: open-code-review-${{ inputs.folder }}
+  cancel-in-progress: false
+run-name: Code review ${{ inputs.folder }} (${{ inputs.provider }}, ${{ inputs.effort }})
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: 'Folder to scan (. = whole repository, e.g. src)'
+        default: '.'
+        type: string
+      provider:
+        description: OCR provider
+        default: openrouter
+        type: choice
+        options: [openrouter, openai, anthropic, deepseek, kilo]
+      model:
+        description: Exact model ID (OpenRouter default is deepseek/deepseek-v4.1-flash-1214)
+        required: false
+        type: string
+      effort:
+        description: Review depth when supported by the scan CLI
+        default: medium
+        type: choice
+        options: [low, medium, high]
+      token-budget:
+        description: 'Soft token cap (e.g. 200000); blank = provider default'
+        type: string
+      exclude:
+        description: Optional comma-separated exclusions
+        type: string
+      rule:
+        description: Optional rule JSON path (blank uses shared defaults)
+        type: string
+      preview:
+        description: Preview file selection without AI calls
+        default: false
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      report-artifact: ${{ steps.ocr.outputs.report-artifact }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/catalogue/security/open-code-review
+        id: ocr
+        with:
+          folder: ${{ inputs.folder }}
+          provider: ${{ inputs.provider }}
+          model: ${{ inputs.model }}
+          api-key: ${{ inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || inputs.provider == 'anthropic' && secrets.ANTHROPIC_API_KEY || inputs.provider == 'deepseek' && secrets.DEEPSEEK_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || '' }}
+          effort: ${{ inputs.effort }}
+          token-budget: ${{ inputs.token-budget }}
+          exclude: ${{ inputs.exclude }}
+          rule: ${{ inputs.rule }}
+          preview: ${{ inputs.preview }}
+  publish:
+    needs: review
+    if: ${{ !cancelled() && needs.review.outputs.report-artifact != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/catalogue/security/open-code-review/publish
+        with:
+          artifact-name: ${{ needs.review.outputs.report-artifact }}
+
