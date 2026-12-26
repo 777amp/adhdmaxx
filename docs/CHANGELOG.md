@@ -1,3 +1,8 @@
+## 0.27.0
+- F-09: `input`, `toggle`, `stepper`, `picker`.
+- F-11: `navigation` and `screen` with native push, back button and swipe back.
+- Handler ids from the last 8 redraws keep working, so fast typing is not lost.
+
 ## 0.26.0
 - F-08: native button, menu and sheet.
 - F-10: `onPress`/`onClose` handlers and `host.ui.mount(state, view)`.

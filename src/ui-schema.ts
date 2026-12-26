@@ -12,6 +12,8 @@ const matching = (expects: string, re: RegExp, max: number): Spec => ({ expects,
 const flag: Spec = { expects: 'true or false', ok: (v) => typeof v === 'boolean' };
 const action = matching('a function', /^h\d+$/, 20);
 const symbol = matching('an SF Symbol name', /^[a-z0-9.]+$/, 64);
+const amount = num(-1e9, 1e9);
+const options: Spec = { expects: '1 to 50 texts', ok: (v) => Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(str(100).ok) };
 const items: Spec = {
   expects: '1 to 20 items of { title, onPress, destructive? }',
   ok: (v) => Array.isArray(v) && v.length > 0 && v.length <= 20 && v.every((item) => {
@@ -36,6 +38,12 @@ export const SCHEMA = {
   button: { props: { title: str(100), onPress: action, style: oneOf('filled', 'plain', 'danger'), icon: symbol, disabled: flag }, required: ['title', 'onPress'], children: false },
   menu: { props: { title: str(100), items }, required: ['title', 'items'], children: false },
   sheet: { props: { title: str(100), open: flag, onClose: action }, required: ['open', 'onClose'], children: true },
+  input: { props: { value: str(UI_LIMITS.text), label: str(100), placeholder: str(200), keyboard: oneOf('default', 'number', 'decimal', 'email', 'url'), secure: flag, multiline: flag, onChange: action, onSubmit: action }, required: [], children: false },
+  toggle: { props: { title: str(100), value: flag, onChange: action }, required: ['title', 'value', 'onChange'], children: false },
+  stepper: { props: { title: str(100), value: amount, min: amount, max: amount, step: num(0.000001, 1e6), onChange: action }, required: ['title', 'value', 'onChange'], children: false },
+  picker: { props: { title: str(100), value: str(100), options, onChange: action }, required: ['title', 'options', 'onChange'], children: false },
+  navigation: { props: { onBack: action }, required: ['onBack'], children: true },
+  screen: { props: { title: str(100) }, required: [], children: true },
 } satisfies Record<string, { props: Record<string, Spec>; required: string[]; children: boolean }>;
 
 export type NodeType = keyof typeof SCHEMA;
@@ -51,20 +59,29 @@ export type UiNode =
   | { type: 'image'; src: string; height?: number; label?: string }
   | { type: 'button'; title: string; onPress: string; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean }
   | { type: 'menu'; title: string; items: { title: string; onPress: string; destructive?: boolean }[] }
-  | { type: 'sheet'; title?: string; open: boolean; onClose: string; children?: UiNode[] };
+  | { type: 'sheet'; title?: string; open: boolean; onClose: string; children?: UiNode[] }
+  | { type: 'input'; value?: string; label?: string; placeholder?: string; keyboard?: 'default' | 'number' | 'decimal' | 'email' | 'url'; secure?: boolean; multiline?: boolean; onChange?: string; onSubmit?: string }
+  | { type: 'toggle'; title: string; value: boolean; onChange: string }
+  | { type: 'stepper'; title: string; value: number; min?: number; max?: number; step?: number; onChange: string }
+  | { type: 'picker'; title: string; value?: string; options: string[]; onChange: string }
+  | { type: 'navigation'; onBack: string; children?: UiNode[] }
+  | { type: 'screen'; title?: string; children?: UiNode[] };
 
 /** Returns a clean copy of the tree, or throws naming the bad node. */
 export function parseUi(message: unknown): UiNode {
   const { version, root } = (message ?? {}) as { version?: unknown; root?: unknown };
   if (version !== UI_VERSION) throw new Error(`Unsupported UI version: ${String(version)}`);
   let count = 0;
-  const visit = (node: unknown, path: string, depth: number): UiNode => {
+  const visit = (node: unknown, path: string, depth: number, parent = ''): UiNode => {
     const fail = (why: string) => new Error(`${why} at ${path}`);
     if (!node || typeof node !== 'object' || Array.isArray(node)) throw fail('Expected a component');
     if (depth > UI_LIMITS.depth) throw fail(`Deeper than ${UI_LIMITS.depth}`);
     if (++count > UI_LIMITS.nodes) throw fail(`More than ${UI_LIMITS.nodes} components`);
     const { type, children, ...props } = node as Record<string, unknown>;
     if (typeof type !== 'string' || !Object.hasOwn(SCHEMA, type)) throw fail(`Unknown component '${String(type).slice(0, 40)}'`);
+    if (type === 'navigation' && depth > 1) throw fail('navigation must be the root');
+    if ((type === 'screen') !== (parent === 'navigation')) throw fail('navigation holds screens, and screens go only in navigation');
+    if (type === 'navigation' && !(Array.isArray(children) && children.length > 0 && children.length <= 10)) throw fail('navigation needs 1 to 10 screens');
     const spec: { props: Record<string, Spec>; required: string[]; children: boolean } = SCHEMA[type as NodeType];
     for (const key of spec.required) if (props[key] === undefined) throw fail(`${type} needs '${key}'`);
     for (const [key, value] of Object.entries(props)) {
@@ -73,7 +90,7 @@ export function parseUi(message: unknown): UiNode {
     }
     if (children === undefined) return { type, ...props } as UiNode;
     if (!spec.children || !Array.isArray(children)) throw fail(`${type} cannot have these children`);
-    return { type, ...props, children: children.map((child, i) => visit(child, `${path}.children[${i}]`, depth + 1)) } as UiNode;
+    return { type, ...props, children: children.map((child, i) => visit(child, `${path}.children[${i}]`, depth + 1, type)) } as UiNode;
   };
   return visit(root, 'root', 1);
 }

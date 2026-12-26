@@ -78,9 +78,9 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] F-06 Native component registry
 - [x] F-07 Layouts, text, icons and images
 - [x] F-08 Buttons, menus and sheets
-- [ ] F-09 Forms and input controls
+- [x] F-09 Forms and input controls
 - [x] F-10 Reactive state and events
-- [ ] F-11 Mini-app navigation
+- [x] F-11 Mini-app navigation
 - [ ] F-12 Renderer validation and diagnostics
 
 ## G. Integrated code editor
