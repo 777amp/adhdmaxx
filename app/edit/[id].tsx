@@ -175,6 +175,7 @@ export default function Edit() {
             <Row label="Allow camera and photos"><Switch accessibilityLabel="Allow camera and photos" value={!!app.photos} onValueChange={(photos) => save({ photos })} /></Row>
             <Row label="Allow notifications"><Switch accessibilityLabel="Allow notifications" value={!!app.notify} onValueChange={(notify) => { save({ notify }); if (!notify) clearNotifications(notifier, app.id).catch(fail); }} /></Row>
             <Row label="Allow location"><Switch accessibilityLabel="Allow location" value={!!app.location} onValueChange={(location) => save({ location })} /></Row>
+            <Row label="Allow launcher changes"><Switch accessibilityLabel="Allow launcher changes" value={!!app.launcher} onValueChange={(launcher) => save({ launcher })} /></Row>
             <Row label="Allowed hosts" />
             <Field accessibilityLabel="Allowed hosts, comma separated" placeholder="e.g. api.github.com, example.com" autoCapitalize="none" autoCorrect={false}
               keyboardType="url" value={hosts ?? app.hosts?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}

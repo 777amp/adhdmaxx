@@ -12,7 +12,8 @@ import { notifier } from '../src/system';
 import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
-import { AppIcon, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile } from '../src/launcher';
+import { pickImage } from '../src/pick-image';
+import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile } from '../src/launcher';
 import { Action, color, Icon, size, space, State, useGrid } from '../src/ui';
 import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, LAYOUTS, members, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
 
@@ -165,6 +166,7 @@ export default function Home() {
         headerLeft: () => <Action title="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
         headerRight: () => <Action title="Add" icon="plus" onPress={() => setPanel({ type: 'add' })} />,
       }} />
+      <Backdrop value={ws?.background}>
       <FlatList
         contentContainerStyle={{ paddingHorizontal: space.m, paddingBottom: space.l, gap: space.s }}
         keyboardDismissMode="on-drag"
@@ -200,6 +202,7 @@ export default function Home() {
           </View>
         ))}
       />
+      </Backdrop>
       <Sheet open={!!panel} at={panel?.type === 'spaces' ? 'top' : panel?.type === 'folder' ? 'center' : 'bottom'}
         title={panel?.type === 'folder' ? panel.name : panel?.type === 'add' ? 'Add' : panel?.type === 'templates' ? 'Templates' : panel?.type === 'move' ? 'Move to folder' : picked?.name}
         onClose={() => close()} onDismiss={flush}>
@@ -229,7 +232,8 @@ export default function Home() {
         </>}
         {panel?.type === 'icon' && picked && <>
           <View style={{ alignItems: 'center' }}><AppIcon app={picked} side={72} circle={circle} /></View>
-          <IconPicker icon={picked.icon ?? 'curlybraces'} tint={appTint(picked)} onPick={(patch) => { replace(picked.id, (a) => ({ ...a, ...patch })); }} />
+          <IconPicker icon={picked.icon ?? 'curlybraces'} tint={appTint(picked)} onPick={(patch) => { replace(picked.id, (a) => ({ ...a, ...patch })); }}
+            onPhoto={() => close(() => { pickImage(180, true).then((icon) => { if (icon) replace(picked.id, (a) => ({ ...a, icon })); }, fail); })} />
         </>}
         {panel?.type === 'move' && picked && <>
           <MenuRow label="No folder" checked={!picked.folder} onPress={() => moveTo(picked.id)} />

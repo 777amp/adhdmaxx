@@ -40,6 +40,11 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ['await host.notify.cancel(name)', 'Removes a pending one.'],
     ['await host.notify.list()', 'Pending names (20 at most).'],
   ] },
+  { group: 'launcher', permission: 'Allow launcher changes', calls: [
+    ['await host.launcher.get()', 'The open workspace and its apps.'],
+    ['await host.launcher.set({ layout, color, icon, shape, names, background })', 'Changes the workspace. background: color name, small image data URI or null.'],
+    ['await host.launcher.app(name, { icon, color, folder })', 'Changes an app icon or folder.'],
+  ] },
   { group: 'location', permission: 'Allow location', calls: [['await host.location()', '{ latitude, longitude, accuracy }.']] },
   { group: 'Pages', calls: [
     ['<link rel="stylesheet" href="style.css">', 'In a packaged .html file: loads a packaged stylesheet.'],

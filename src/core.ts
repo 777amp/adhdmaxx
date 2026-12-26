@@ -1,8 +1,9 @@
+import { ACCENTS } from './workspaces.ts';
 import { verify } from './integrity.ts';
 import { SDK_MODULES } from './sdk-modules.ts';
 
 export const API_VERSION = 1;
-export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string; disabled?: boolean; previous?: Release; template?: boolean; devMode?: boolean; topBar?: boolean; icon?: string; tint?: import('./workspaces').Accent };
+export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; launcher?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string; disabled?: boolean; previous?: Release; template?: boolean; devMode?: boolean; topBar?: boolean; icon?: string; tint?: import('./workspaces').Accent };
 /** The parts of a mini-app a package update replaces. */
 export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
@@ -18,6 +19,7 @@ export const CAPABILITIES = {
   photos: { version: 1, permission: 'photos', methods: ['photos.pick', 'photos.take'] },
   notify: { version: 1, permission: 'notify', methods: ['notify.schedule', 'notify.cancel', 'notify.list'] },
   location: { version: 1, permission: 'location', methods: ['location.get'] },
+  launcher: { version: 1, permission: 'launcher', methods: ['launcher.get', 'launcher.set', 'launcher.app'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
   ui: { version: 2, permission: null, methods: ['ui.render'] },
   wasm: { version: 1, permission: null, methods: [] },
@@ -25,7 +27,7 @@ export const CAPABILITIES = {
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
 export const capability = (method: string) => Object.values(CAPABILITIES).find((c) => (c.methods as readonly string[]).includes(method));
 /** Why a call is refused, or null. Hosts are checked per request in net.ts. */
-export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location'>, method: string, key = ''): string | null {
+export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'launcher'>, method: string, key = ''): string | null {
   // A subscription needs the permission of what it listens to.
   const need = method === 'events.on'
     ? (key === 'location' ? 'location' : key === 'notification' ? 'notify' : null)
@@ -36,6 +38,7 @@ export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'cli
   if (need === 'photos' && !app.photos) return 'Photos permission not granted';
   if (need === 'notify' && !app.notify) return 'Notifications permission not granted';
   if (need === 'location' && !app.location) return 'Location permission not granted';
+  if (need === 'launcher' && !app.launcher) return 'Launcher permission not granted';
   if (need === 'network' && !app.hosts?.length) return 'Network permission not granted';
   return null;
 }
@@ -54,7 +57,7 @@ export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
   const found = apps.find((a) => a.id === id);
   if (!found) return apps;
   const { packageId, previous, disabled, template, ...source } = found;
-  return [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false }];
+  return [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false, launcher: false }];
 }
 
 /** A new mini-app from one marked as a template: its code and files, no data or permissions. */
@@ -79,13 +82,17 @@ export const groups = (apps: MiniApp[]) => [
 export const IMPORT_MAX = 100_000;
 
 /** I-03: the manifest's own version, and the oldest host API it runs on. */
-export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown }): { version?: string; sdk?: number; packageId?: string } {
+export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown }): { version?: string; sdk?: number; packageId?: string; icon?: string; tint?: import('./workspaces').Accent } {
+  const look = {
+    ...(typeof m.icon === 'string' && m.icon && (m.icon.length <= 40 || m.icon.startsWith('data:image/')) && { icon: m.icon }),
+    ...(typeof m.color === 'string' && Object.hasOwn(ACCENTS, m.color) && { tint: m.color as import('./workspaces').Accent }),
+  };
   const { version, sdk, id } = m;
   if (id !== undefined && (typeof id !== 'string' || !/^[\w.-]{1,64}$/.test(id))) throw new Error('manifest "id" may use up to 64 letters, digits, _ . -');
   if (version !== undefined && (typeof version !== 'string' || !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version))) throw new Error('manifest "version" must look like 1.0.0');
   if (sdk !== undefined && (!Number.isInteger(sdk) || (sdk as number) < 1)) throw new Error('manifest "sdk" must be a whole number, 1 or higher');
   if ((sdk as number) > API_VERSION) throw new Error(`Needs host API ${sdk}; this ADHDMaxx has ${API_VERSION}. Update ADHDMaxx.`);
-  return { ...(version !== undefined && { version: version as string }), ...(sdk !== undefined && { sdk: sdk as number }), ...(id !== undefined && { packageId: id as string }) };
+  return { ...look,  ...(version !== undefined && { version: version as string }), ...(sdk !== undefined && { sdk: sdk as number }), ...(id !== undefined && { packageId: id as string }) };
 }
 
 /** A .js file, or a manifest v1 .json package. Declared permissions are never granted on import. */
@@ -257,6 +264,7 @@ const mount = async (initial, view) => {
   await set();
   return { state, set };
 };
+const small = (method, key, v) => JSON.stringify(v).length > 90000 ? Promise.reject(new Error('Image is too large (limit 90 KB)')) : call(method, key, v);
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).map(([n, c]) => [n, c.version])))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }),
@@ -269,6 +277,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }),
   notify: Object.freeze({ schedule: (n, o) => call('notify.schedule', String(n), o), cancel: n => call('notify.cancel', String(n)), list: () => call('notify.list', '') }),
   location: () => call('location.get', ''), on,
+  launcher: Object.freeze({ get: () => call('launcher.get', ''), set: patch => small('launcher.set', '', patch), app: (name, patch) => small('launcher.app', String(name), patch) }),
   ui: Object.freeze({ render, mount }) });
 const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Modal, PlatformColor, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Modal, PlatformColor, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MiniApp } from './core';
-import { color, font, Icon, size, space, type IconName } from './ui';
+import { color, Field, font, Icon, size, space, type IconName } from './ui';
 import { ACCENTS, SYMBOLS, type Accent } from './workspaces';
 
 export const ACCENT = Object.fromEntries(Object.keys(ACCENTS).map((k) => [k, PlatformColor(`system${k[0]!.toUpperCase()}${k.slice(1)}`)])) as Record<Accent, ReturnType<typeof PlatformColor>>;
@@ -13,7 +13,9 @@ export const appTint = (a: MiniApp) => a.tint ?? KEYS[[...a.id].reduce((n, c) =>
 export function Squircle({ icon, tint, side, circle }: { icon: string; tint: Accent; side: number; circle?: boolean }) {
   return (
     <View style={{ width: side, height: side, borderRadius: circle ? side / 2 : side * 0.23, borderCurve: 'continuous', backgroundColor: ACCENT[tint], alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon as IconName} size={side * 0.52} tint="white" />
+      {icon.startsWith('data:image/') ? <Image source={{ uri: icon }} style={{ width: side, height: side, borderRadius: circle ? side / 2 : side * 0.23 }} />
+        : /^[a-z0-9.]+$/.test(icon) ? <Icon name={icon as IconName} size={side * 0.52} tint="white" />
+        : <Text allowFontScaling={false} style={{ fontSize: side * 0.55 }}>{icon}</Text>}
     </View>
   );
 }
@@ -50,16 +52,16 @@ export function Sheet({ open, at, title, onClose, onDismiss, children }: { open:
   const inset = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} onDismiss={onDismiss}>
-      <View accessibilityViewIsModal onAccessibilityEscape={onClose}
+      <KeyboardAvoidingView behavior="padding" accessibilityViewIsModal onAccessibilityEscape={onClose}
         style={{ flex: 1, justifyContent: at === 'top' ? 'flex-start' : at === 'center' ? 'center' : 'flex-end', paddingHorizontal: space.m, paddingTop: inset.top + (at === 'top' ? size.touch : space.m), paddingBottom: inset.bottom + space.s }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.4)' }} />
         <View style={{ maxHeight: '85%', backgroundColor: color.bg, borderRadius: 26, borderCurve: 'continuous', overflow: 'hidden' }}>
-          <ScrollView bounces={false} contentContainerStyle={{ padding: space.m, gap: space.xs }}>
+          <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.xs }}>
             {title ? <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text, textAlign: 'center', paddingBottom: space.s }]}>{title}</Text> : null}
             {children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -88,11 +90,14 @@ export function Chips<K extends string>({ options, value, onPick }: { options: R
   );
 }
 
-export function IconPicker({ icon, tint, onPick }: { icon: string; tint: Accent; onPick: (patch: { icon?: string; tint?: Accent }) => void }) {
+export function IconPicker({ icon, tint, onPick, onPhoto }: { icon: string; tint: Accent; onPick: (patch: { icon?: string; tint?: Accent }) => void; onPhoto: () => void }) {
   const wrap = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.s, paddingVertical: space.s } as const;
   const cell = (on: boolean) => ({ width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', borderRadius: size.radius, borderWidth: 2, borderColor: on ? color.tint : 'transparent' }) as const;
   return (
     <>
+      <Field accessibilityLabel="Emoji or SF Symbol name" placeholder="Type an emoji or SF Symbol name" autoCapitalize="none" autoCorrect={false} returnKeyType="done"
+        onSubmitEditing={(e) => { const next = e.nativeEvent.text.trim().slice(0, 40); if (next) onPick({ icon: next }); }} />
+      <MenuRow label="Choose photo" icon="photo" onPress={onPhoto} />
       <View style={wrap}>{KEYS.map((k) => (
         <Pressable key={k} accessibilityRole="button" accessibilityLabel={ACCENTS[k]} accessibilityState={{ selected: k === tint }} onPress={() => onPick({ tint: k })} style={cell(k === tint)}>
           <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: ACCENT[k] }} />
@@ -104,5 +109,18 @@ export function IconPicker({ icon, tint, onPick }: { icon: string; tint: Accent;
         </Pressable>
       ))}</View>
     </>
+  );
+}
+
+/** The workspace background: a color wash or a dimmed photo behind the launcher. */
+export function Backdrop({ value, children }: { value?: string; children: ReactNode }) {
+  if (!value) return <>{children}</>;
+  const fill = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const;
+  return (
+    <View style={{ flex: 1, backgroundColor: color.bg }}>
+      {value.startsWith('data:') ? <><Image source={{ uri: value }} style={[fill, { width: '100%', height: '100%' }]} /><View style={[fill, { backgroundColor: color.bg, opacity: 0.35 }]} /></>
+        : <View style={[fill, { backgroundColor: ACCENT[value as Accent], opacity: 0.22 }]} />}
+      {children}
+    </View>
   );
 }

@@ -8,6 +8,7 @@ export const PERMISSIONS = [
   { key: 'photos', label: 'Camera and photos' },
   { key: 'notify', label: 'Notifications' },
   { key: 'location', label: 'Location' },
+  { key: 'launcher', label: 'Launcher' },
   { key: 'hosts', label: 'Network' },
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number]['key'];

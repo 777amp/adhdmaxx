@@ -1,3 +1,11 @@
+## 0.40.1
+- Test fix: copies now expect launcher permission off.
+
+## 0.40.0
+- host.launcher: change the workspace and app icons from a mini-app (Allow launcher changes).
+- Emoji, SF Symbol or photo icons; workspace background color or photo.
+- manifest.json accepts icon and color.
+
 ## 0.39.0
 - JSX/TSX and React; npm imports (from esm.sh, cached for offline use).
 - Save to folder / Reload from folder through Files.
