@@ -1,3 +1,6 @@
+## 0.38.1
+- Removed the Reorder button and reorder mode.
+
 ## 0.38.0
 - Launcher: squircle icon grid, folders, per-app icon and color.
 - Workspace dropdown and popup menus replace action sheets.

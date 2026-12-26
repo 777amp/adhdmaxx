@@ -12,8 +12,8 @@ import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
 import { AppIcon, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile } from '../src/launcher';
-import { Action, color, Icon, Row, size, space, State, useGrid } from '../src/ui';
-import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, LAYOUTS, members, moved, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
+import { Action, color, Icon, size, space, State, useGrid } from '../src/ui';
+import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, LAYOUTS, members, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
 
 type Panel = { type: 'spaces' | 'add' | 'templates' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };
 
@@ -22,7 +22,6 @@ export default function Home() {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
-  const [reordering, setReordering] = useState(false);
   const [panel, setPanel] = useState<Panel>();
   const pending = useRef<() => void>(undefined);
   const ws = lib ? activeWorkspace(lib) : undefined;
@@ -33,14 +32,12 @@ export default function Home() {
   // Very large text falls back to the list.
   const grid = useGrid(layout !== 'list');
   const shown = ws ? arrange(visibleApps(inside, query, false, active), ws) : [];
-  const canReorder = !!ws && !ws.byName && !query && !active && shown.length > 1;
-  const sorting = reordering && canReorder;
-  const icons = grid && !sorting;
+  const icons = grid;
   const columns = !icons ? 1 : layout === 'compact' ? 5 : 4;
   const side = layout === 'compact' ? 50 : 62;
   const circle = ws?.shape === 'circle';
   const wide = layout === 'dashboard' && icons ? ws?.wide ?? [] : [];
-  const lines = rows(tiles(shown, !sorting && !query && !active), columns, wide);
+  const lines = rows(tiles(shown, !query && !active), columns, wide);
   const flush = () => { const job = pending.current; pending.current = undefined; job?.(); };
   /** Closes the popup first: iOS cannot present over a closing modal. */
   const close = (job?: () => void) => { pending.current = job; setPanel(undefined); if (job) setTimeout(flush, 600); };
@@ -62,7 +59,7 @@ export default function Home() {
   /** Changes the open workspace. */
   const change = (patch: (w: Workspace) => Partial<Workspace>) =>
     update((l) => { const w = activeWorkspace(l); return saveWorkspace(l, { ...w, ...patch(w) }); }).then(setLib, fail);
-  const open = (id: string) => update((l) => ({ ...l, active: id })).then((l) => { setLib(l); setGroup(''); setReordering(false); }, fail);
+  const open = (id: string) => update((l) => ({ ...l, active: id })).then((l) => { setLib(l); setGroup(''); }, fail);
   const createWorkspace = () =>
     Alert.prompt('New workspace', undefined, (name) => {
       const id = newId();
@@ -76,7 +73,7 @@ export default function Home() {
     const text = decodeText(file.name, await new File(file.uri).bytes());
     let missing: string[] = [];
     setLib(await update((l) => { const r = importWorkspace(l, text, newId()); missing = r.missing; return r.lib; }));
-    setGroup(''); setReordering(false);
+    setGroup('');
     if (missing.length) Alert.alert('Some apps are not installed', missing.join(', '));
   };
   const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack> & { devMode?: boolean }) => {
@@ -179,21 +176,13 @@ export default function Home() {
               <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 30, fontWeight: '700', color: color.text, flexShrink: 1 }}>{ws!.name}</Text>
               <Icon name="chevron.down" size={16} tint={color.dim} />
             </Pressable>
-            {canReorder ? <Action title={sorting ? 'Done' : 'Reorder'} onPress={() => setReordering((v) => !v)} /> : null}
           </View>
           {tags.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <Chips options={Object.fromEntries([['', 'All'], ...tags.map((t) => [t, t])])} value={active} onPick={setGroup} />
           </ScrollView> : null}
         </View> : error ? <State error={error} retry={refresh} /> : undefined}
         ListEmptyComponent={error ? undefined : <State loading={!lib} icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined} message={lib ? (query ? 'No matches' : ws?.apps ? 'Tap + to add a mini-app, or pick apps in Workspace settings.' : 'No mini-apps. Tap + to add one.') : undefined} />}
-        renderItem={({ item: row }) => sorting ? (
-          <Row label={row[0]!.apps[0]!.name}>
-            <View style={{ flexDirection: 'row', gap: space.s, minHeight: size.touch }}>
-              <Action title={`Move ${row[0]!.apps[0]!.name} up`} icon="arrow.up" onPress={() => { change(() => ({ order: moved(shown, row[0]!.id, -1) })); }} />
-              <Action title={`Move ${row[0]!.apps[0]!.name} down`} icon="arrow.down" onPress={() => { change(() => ({ order: moved(shown, row[0]!.id, 1) })); }} />
-            </View>
-          </Row>
-        ) : !icons ? (
+        renderItem={({ item: row }) => (!icons ? (
           row[0]!.app ? <MenuList app={row[0]!.app} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
             : <MenuRow label={row[0]!.folder!} lead={<FolderIcon apps={row[0]!.apps} side={36} />} onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })} />
         ) : (
@@ -205,7 +194,7 @@ export default function Home() {
             ))}
             {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => <View key={i} style={{ flex: 1 }} />)}
           </View>
-        )}
+        ))}
       />
       <Sheet open={!!panel} at={panel?.type === 'spaces' ? 'top' : panel?.type === 'folder' ? 'center' : 'bottom'}
         title={panel?.type === 'folder' ? panel.name : panel?.type === 'add' ? 'Add' : panel?.type === 'templates' ? 'Templates' : panel?.type === 'move' ? 'Move to folder' : picked?.name}
