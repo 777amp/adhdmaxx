@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
 import { inspect, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
+import { TEMPLATES } from '../src/templates.ts';
 import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
 import { REFERENCE } from '../src/reference.ts';
@@ -717,21 +718,86 @@ test('install validates scripts and JSON before anything is added', () => {
 });
 
 test('a package updates its own app, keeps data and permissions, and rolls back', () => {
-  const [v1, v2] = CHECKS[0]!.saves!.map((f) => inspect(f.file, strToU8(f.text)));
-  const app = { ...v1!.pack, id: 'i', name: 'Mine', storage: true, hosts: ['a.com'], tags: ['t'] };
-  assert.equal(findInstalled([app], v2!.pack), app);
+  const v1 = inspect('a.json', strToU8('{"manifest":1,"id":"p","name":"P","version":"1.0.0","code":"1"}'));
+  const v2 = inspect('a.json', strToU8('{"manifest":1,"id":"p","name":"P","version":"2.0.0","code":"2"}'));
+  const app = { ...v1.pack, id: 'i', name: 'Mine', storage: true, hosts: ['a.com'], tags: ['t'] };
+  assert.equal(findInstalled([app], v2.pack), app);
   assert.equal(findInstalled([app], { packageId: 'other' }), undefined);
   assert.equal(findInstalled([app], {}), undefined);
-  assert.equal(findInstalled(copyApp([app], 'i', 'c').slice(1), v2!.pack), undefined);
-  const next = updateApp(app, v2!.pack);
+  assert.equal(findInstalled(copyApp([app], 'i', 'c').slice(1), v2.pack), undefined);
+  const next = updateApp(app, v2.pack);
   assert.deepEqual([next.id, next.name, next.storage, next.tags, next.version], ['i', 'Mine', true, ['t'], '2.0.0']);
   const back = rollback(next);
   assert.deepEqual([back.version, back.code, back.previous!.version], ['1.0.0', app.code, '2.0.0']);
   assert.throws(() => rollback(app), /No earlier version/);
-  assert.match(updateSummary(next, v1!.pack, v1!.summary!), /2\.0\.0 → 1\.0\.0 \(older\)[^]*storage, network \(a\.com\)/);
+  assert.match(updateSummary(next, v1.pack, v1.summary!), /2\.0\.0 → 1\.0\.0 \(older\)[^]*storage, network \(a\.com\)/);
 });
 
 test('exports carry the package id, and bad ids are refused', () => {
   assert.equal(parseZip(zipApp({ name: 'n', code: '1', packageId: 'abc-1' })).packageId, 'abc-1');
   assert.throws(() => packageMeta({ id: '../x' }), /manifest "id"/);
+});
+
+/** Runs mini-app code with working storage; returns the drawn tree and a way to press things. */
+const withStore = async (code: string, store = new Map<string, unknown>(), files: Record<string, string> = {}) => {
+  const sent: any[] = [], errors: string[] = [], logs: string[] = [];
+  const window: any = {};
+  window.ReactNativeWebView = { postMessage: (raw: string) => {
+    const m = JSON.parse(raw);
+    if (m.method === 'error') errors.push(m.text);
+    if (m.method === 'log') logs.push(m.text);
+    if (!m.id) return;
+    let out: unknown = null;
+    if (m.method === 'storage.get') out = store.get(m.key) ?? null;
+    if (m.method === 'storage.set') store.set(m.key, m.value);
+    if (m.method === 'ui.render') sent.push(parseUi(m.value));
+    queueMicrotask(() => window.__reply(m.id, true, out));
+  } };
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!, { window, setInterval: () => 0 });
+  const tick = () => new Promise((r) => setTimeout(r, 15));
+  await tick();
+  const find = (node: any, match: (n: any) => boolean): any => (match(node) ? node : (node.children ?? []).map((c: any) => find(c, match)).find(Boolean));
+  return {
+    errors, logs, store,
+    node: (match: (n: any) => boolean) => find(sent.at(-1), match),
+    fire: async (id: string, value?: unknown) => { window.__ui(id, value); await tick(); },
+  };
+};
+const template = (name: string) => TEMPLATES.find((x) => x.name === name)!.code;
+
+test('every template draws a valid screen', async () => {
+  for (const { name, code, storage } of TEMPLATES) {
+    const g = await withStore(code);
+    assert.deepEqual(g.errors, [], name);
+    assert.ok(g.node(() => true), name);
+    assert.equal(storage, code.includes('sdk/store'), name);
+  }
+});
+
+test('the to-do, notes and converter templates work', async () => {
+  const g = await withStore(template('To-do list'));
+  await g.fire(g.node((n) => n.type === 'input').onChange, 'Milk');
+  await g.fire(g.node((n) => n.title === 'Add').onPress);
+  await g.fire(g.node((n) => n.type === 'toggle').onChange, true);
+  assert.deepEqual(g.store.get('todos'), [{ title: 'Milk', done: true, id: 1 }]);
+  await g.fire(g.node((n) => n.type === 'menu').items[0].onPress);
+  assert.deepEqual(g.store.get('todos'), []);
+  const n = await withStore(template('Notes'));
+  await n.fire(n.node((x) => x.title === 'New note').onPress);
+  await n.fire(n.node((x) => x.type === 'input').onChange, 'Hi\nthere');
+  await n.fire(n.node((x) => x.type === 'navigation').onBack);
+  assert.ok(n.node((x) => x.title === 'Hi'));
+  const c = await withStore(template('Converter'));
+  assert.ok(c.node((x) => x.value === '6.21'));
+});
+
+test('sdk modules queue writes, format values and yield to packaged files', async () => {
+  const code = `const c = require('sdk/store').collection('k'); const f = require('sdk/format');
+await Promise.all([c.add({}), c.add({}), c.add({})]);
+await c.remove(2); await c.add({});
+console.log((await c.all()).map(x => x.id).join(), f.plural(1, 'tap'), f.bytes(1500), f.ago(0, 7200000));`;
+  const g = await withStore(code);
+  assert.deepEqual([g.logs, g.errors], [['1,3,4 1 tap 1.5 KB 2 hours ago'], []]);
+  const own = await withStore("console.log(require('sdk/format').x)", new Map(), { 'sdk/format.js': "exports.x = 'mine'" });
+  assert.deepEqual(own.logs, ['mine']);
 });

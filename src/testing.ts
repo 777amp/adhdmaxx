@@ -1,5 +1,5 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
-export const RELEASE = '0.34.0';
+export const RELEASE = '0.35.0';
 
 import type { Workspace } from './workspaces';
 
@@ -8,36 +8,33 @@ const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id
 
 export type Check = { title: string; steps: string[]; pass: string; open?: 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home'; app?: ReturnType<typeof app>; apps?: ReturnType<typeof app>[]; workspace?: Workspace; saves?: { file: string; text: string }[]; expect?: string };
 
-const release = (version: string) => ({
-  file: `counter-${version}.json`,
-  text: JSON.stringify({ manifest: 1, id: 'test-counter-0.34.0', name: 'Test 0.34.0 counter', version, code:
-    `const n = ((await host.storage.get('n')) ?? 0) + 1;\nawait host.storage.set('n', n);\nreturn 'v${version[0]} run ' + n;` }),
-});
-const hold = 'In the launcher, hold "Test 0.34.0 counter"';
+const MODULES = `const ui = require('sdk/ui');
+const { plural, bytes } = require('sdk/format');
+const log = require('sdk/store').collection('taps');
+await host.ui.mount({ n: (await log.all()).length }, (s, set) => ui.column(
+  ui.stat('Saved', plural(s.n, 'tap')),
+  ui.caption(bytes(1500)),
+  ui.button('Tap', async () => set({ n: (await log.add({})).length }), { style: 'filled' }),
+));`;
 
 export const CHECKS: Check[] = [
   {
-    title: 'Update keeps data',
-    steps: ['Tap both Save buttons, each time choose Save to Files.', 'In the launcher tap +, Import file, pick counter-1.0.0.json, tap Install.', 'Tap the gear, turn on Allow storage, go back, tap Run.', 'In the launcher tap +, Import file, pick counter-2.0.0.json, tap Update.', 'Run it from the editor.'],
-    pass: 'First run shows "v1 run 1". The prompt shows 1.0.0 → 2.0.0 and keeps storage. After updating: "v2 run 2", and only one counter.',
-    saves: [release('1.0.0'), release('2.0.0')],
-  },
-  {
-    title: 'Roll back',
-    steps: [`${hold}, choose Roll back to 1.0.0.`, 'Tap it.'],
-    pass: '"v1 run 3".',
+    title: 'To-do template',
+    steps: ['Tap Open launcher, then +, From template, To-do list.', 'Tap Run. Add "Milk" and "Eggs", turn Milk on.', 'Force-quit Expo Go, reopen and run it again.', 'Tap Edit beside Eggs, Delete.'],
+    pass: 'Tasks and the Milk switch survive the restart. The count reads "1 task left", then "0 tasks left".',
     open: 'home',
   },
   {
-    title: 'Deactivate',
-    steps: [`${hold}, choose Deactivate, then tap it.`, 'Go back, hold it, choose Activate, tap it.'],
-    pass: 'Dimmed with a pause icon and "Deactivated" when opened; after Activate it shows "v1 run 4".',
+    title: 'Notes and converter',
+    steps: ['+, From template, Notes, Run. New note, type a line, go back.', '+, From template, Converter, Run.'],
+    pass: 'The note lists its first line and "just now". The converter shows 6.21 for 10 km.',
     open: 'home',
   },
   {
-    title: 'Uninstall',
-    steps: [`${hold}, choose Uninstall, confirm.`, 'Import counter-1.0.0.json again, turn on Allow storage, Run.'],
-    pass: '"v1 run 1": the old data is gone.',
-    open: 'home',
+    title: 'SDK modules',
+    steps: ['Tap Run.', 'Tap the Tap button 3 times quickly, leave and run again.'],
+    pass: '"3 taps" both times, and "1.5 KB".',
+    open: 'run',
+    app: { ...app('modules', 'Test 0.35.0 modules', MODULES), storage: true },
   },
 ];

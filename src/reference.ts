@@ -68,6 +68,11 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ["{ type: 'navigation', onBack, children }", 'Root only. 1 to 10 screens, last one shows. Remove the last in onBack.'],
     ["{ type: 'screen', title, children }", 'One page of a navigation.'],
   ] },
+  { group: 'modules', calls: [
+    ["require('sdk/store')", 'value(key, initial) and collection(key) over storage. Needs Allow storage.'],
+    ["require('sdk/format')", 'plural(n, word), bytes(n), ago(time).'],
+    ["require('sdk/ui')", 'column, row, section, text, title, caption, button, field, stat, list, confirm.'],
+  ] },
   { group: 'events', calls: [
     ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],
     ['await off()', 'Unsubscribes. Stop and leaving do this for you.'],

@@ -117,9 +117,9 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] I-05 Activation and deactivation
 - [x] I-06 Package updates preserving data
 - [x] I-07 Rollback and uninstall
-- [ ] I-08 Reusable SDK modules
-- [ ] I-09 Reusable UI components
-- [ ] I-10 Reusable application templates
+- [x] I-08 Reusable SDK modules
+- [x] I-09 Reusable UI components
+- [x] I-10 Reusable application templates
 - [x] I-11 Package integrity checks
 - [ ] I-12 Independent example mini-apps
 

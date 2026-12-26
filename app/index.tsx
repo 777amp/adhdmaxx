@@ -10,6 +10,7 @@ import { clearNotifications } from '../src/notify';
 import { notifier } from '../src/system';
 import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
+import { TEMPLATES } from '../src/templates';
 import { RELEASE } from '../src/testing';
 import { Action, Item, Row, size, space, State, useGrid } from '../src/ui';
 import { activeWorkspace, arrange, FILE_MAX, HOME, importWorkspace, members, moved, rows, saveWorkspace, workspaces, type Accent, type Workspace } from '../src/workspaces';
@@ -82,9 +83,9 @@ export default function Home() {
     setGroup(''); setReordering(false);
     if (missing.length) Alert.alert('Some apps are not installed', missing.join(', '));
   };
-  const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack>) => {
+  const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack> & { storage?: boolean }) => {
     const id = newId();
-    setLib(await update((l) => join({ ...l, apps: [...l.apps, { ...pack, id, storage: false }] }, id)));
+    setLib(await update((l) => join({ ...l, apps: [...l.apps, { storage: false, ...pack, id }] }, id)));
     router.push(`/edit/${id}`);
   };
   const importFile = async () => {
@@ -98,13 +99,18 @@ export default function Home() {
     router.push(`/edit/${done.app.id}`);
   };
   const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
+  const pickTemplate = () =>
+    ActionSheetIOS.showActionSheetWithOptions({ title: 'Templates', options: ['Cancel', ...TEMPLATES.map((t) => t.name)], cancelButtonIndex: 0 }, (i) => {
+      if (i) add(TEMPLATES[i - 1]!).catch(fail);
+    });
   const create = () =>
     ActionSheetIOS.showActionSheetWithOptions(
-      { options: ['Cancel', 'New script', 'Import file', 'WASM test'], cancelButtonIndex: 0 },
+      { options: ['Cancel', 'New script', 'From template', 'Import file', 'WASM test'], cancelButtonIndex: 0 },
       (i) => {
         if (i === 1) add({ name: 'Untitled', code: "console.log('Hello');" }).catch(fail);
-        if (i === 2) importFile().catch(importFailed);
-        if (i === 3) add({ name: 'WASM test', code: WASM_SAMPLE }).catch(fail);
+        if (i === 2) pickTemplate();
+        if (i === 3) importFile().catch(importFailed);
+        if (i === 4) add({ name: 'WASM test', code: WASM_SAMPLE }).catch(fail);
       },
     );
   const duplicate = (id: string) => {
