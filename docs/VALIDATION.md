@@ -1,3 +1,8 @@
+## 0.3.0 (pending)
+- Home, editor, runner look right in light and dark mode.
+- iOS Larger Text: rows grow, nothing clips.
+- Hold an app, edit name and code, go back: changes persist.
+
 ## 0.2.3
 Device checks, additionally:
 7. Code `for (let i = 0; i < 100; i++) console.log(i)`, Run: "Stopped", "Too many messages".

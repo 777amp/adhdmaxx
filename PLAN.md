@@ -1,9 +1,9 @@
-# Plan: batch 2 (0.2.3)
-Goal: harden the MVP runner. Checkpoints: Phase 0 "Reconcile documentation"; Phase 2 "Audit WebView isolation".
-- [x] CSP base-uri/form-action, 50 msg/s limit, 1 MB storage quota per app
-- [x] Docs reconciled, patch rules in AGENTS.md
-Acceptance: tests and typecheck pass; docs/VALIDATION.md device checks 2-8 pass.
-Decisions: guest WebRTC documented, not patched (deleting globals is bypassable).
-Files: src/core.ts, src/store.ts, app/run/[id].tsx, tests/core.test.ts, docs/*, AGENTS.md
-Validate: npm test && npm run check
+# Plan: batch 3 (0.3.0)
+Goal: Phase 3 design system foundation. Started before Phase 2 device checks (no dependency on them).
+Checkpoints: color, typography, spacing/sizing tokens; list rows; inputs; loading/empty/error states.
+- [x] src/ui.tsx: tokens, Action, Item, Field, State
+- [x] Screens use them; home error clears and retries; missing app shows a message
+Acceptance: npm test, npm run check pass; device: no layout regressions, dark mode, large text.
+Decisions: extend src/ui.tsx; rejected: theme folder (not needed at this size).
+Files: src/ui.tsx, app/*
 Blockers: device checks need the iPhone.

@@ -4,12 +4,12 @@ import { ScrollView, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { guestHtml, limiter, parseEvent, type MiniApp } from '../../src/core';
 import { getData, load, setData } from '../../src/store';
-import { Action, color, space } from '../../src/ui';
+import { Action, color, font, size, space, State } from '../../src/ui';
 
 export default function Run() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const web = useRef<WebView<object>>(null);
-  const [app, setApp] = useState<MiniApp>();
+  const [app, setApp] = useState<MiniApp | null>();
   const [run, setRun] = useState(0);
   const allow = useRef(limiter());
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
@@ -18,7 +18,7 @@ export default function Run() {
 
   const restart = () => { setLogs([]); setStatus('Running'); allow.current = limiter(); setRun((n) => n + 1); };
   useFocusEffect(useCallback(() => {
-    load().then((l) => { setApp(l.apps.find((a) => a.id === id)); restart(); }, (e) => log(String(e)));
+    load().then((l) => { setApp(l.apps.find((a) => a.id === id) ?? null); restart(); }, (e) => log(String(e)));
   }, [id]));
   useEffect(() => {
     if (status !== 'Running' || !app) return;
@@ -47,6 +47,7 @@ export default function Run() {
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <Stack.Screen options={{ title: app?.name ?? '', headerTransparent: false, headerRight: () => <Action title="Restart" onPress={restart} /> }} />
+      {app === null && <State message="Mini-app not found" />}
       {app && status !== 'Stopped' && (
         <WebView<object> key={run} ref={web} source={{ html: guestHtml(app.code) }}
           originWhitelist={['*']} onShouldStartLoadWithRequest={(r) => r.url === 'about:blank'}
@@ -55,10 +56,10 @@ export default function Run() {
           onContentProcessDidTerminate={() => { setStatus('Stopped'); log('Guest process ended'); }}
           style={{ flex: 1, backgroundColor: 'transparent' }} />
       )}
-      {(logs.length > 0 || status === 'Failed' || status === 'Stopped') && <ScrollView style={{ maxHeight: 160, flexGrow: 0, backgroundColor: color.fill }}
-        contentContainerStyle={{ padding: space.m, paddingBottom: 40 }}>
+      {(logs.length > 0 || status === 'Failed' || status === 'Stopped') && <ScrollView style={{ maxHeight: size.console, flexGrow: 0, backgroundColor: color.fill }}
+        contentContainerStyle={{ padding: space.m, paddingBottom: space.l * 2 }}>
         <Text accessibilityLiveRegion="polite" style={{ color: status === 'Failed' ? color.danger : color.dim }}>{status}</Text>
-        {logs.map((t, i) => <Text key={i} selectable style={{ color: color.text, fontFamily: 'Menlo', fontSize: 13 }}>{t}</Text>)}
+        {logs.map((t, i) => <Text key={i} selectable style={[font.log, { color: color.text }]}>{t}</Text>)}
       </ScrollView>}
     </View>
   );
