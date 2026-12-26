@@ -20,5 +20,5 @@
   "model": null,
   "provider": null,
   "unassigned_by_ai": 0,
-  "fallback": ""
+  "fallback": "JSONDecodeError"
 }
