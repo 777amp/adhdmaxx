@@ -91,9 +91,9 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] G-05 Line numbers and indentation
 - [x] G-06 Undo and redo
 - [x] G-07 Search and replace
-- [~] G-08 File explorer and multi-file editing
+- [x] G-08 File explorer and multi-file editing
 - [ ] G-09 Editor preferences
-- [~] G-10 Error locations and log filtering
+- [x] G-10 Error locations and log filtering
 - [~] G-11 SDK reference access
 - [ ] G-12 Autocomplete and static analysis
 

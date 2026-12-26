@@ -1,1 +1,1 @@
-0.29.0: G-05 to G-07 written; device checks pending (gutter alignment, cursor following). Next: G-08.
+0.30.0: G-08, G-10 written; device checks pending (line numbers inside required files). G-09 open. Next: G-09.

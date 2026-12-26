@@ -253,8 +253,11 @@ const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(
 let base = -1;
 const fail = e => {
   const file = e && e.file;
-  const line = base < 0 || file ? 0 : at(e) - base;
-  post({ method: 'error', name: e && e.name, file, text: String(e && e.message || e), line: line > 0 && line <= ${code.split('\n').length} ? line : undefined });
+  // In a required file or page script, WebKit's line is relative to that file. Script lines need no offset.
+  const own = file && e.sourceURL === file && Object.hasOwn(files, file) ? e.line - (scripts.some(s => s.path === file) ? 0 : base) : 0;
+  const line = base < 0 ? 0 : file ? own : at(e) - base;
+  const last = file ? (own ? String(files[file]).split('\\n').length : 0) : ${code.split('\n').length};
+  post({ method: 'error', name: e && e.name, file, text: String(e && e.message || e), line: line > 0 && line <= last ? line : undefined });
 };
 onerror = (m, u, l, c, e) => fail(e || m); onunhandledrejection = e => fail(e.reason);
 const text = v => { try { return typeof v === 'string' ? v : JSON.stringify(v); } catch { return String(v); } };
