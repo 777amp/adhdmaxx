@@ -48,6 +48,9 @@ export default function Settings() {
         <Pressable accessibilityRole="button" onPress={() => router.push('/testing')}>
           <Row label="What to test" value={`${CHECKS.length} checks`} />
         </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/reference')}>
+          <Row label="SDK reference" />
+        </Pressable>
       </Section>
       <Section title="About">
         <Row label="Version" value={Constants.expoConfig?.version ?? ''} />

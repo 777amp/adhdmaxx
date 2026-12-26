@@ -63,11 +63,11 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] E-07 Permission-controlled networking
 - [x] E-08 Clipboard and sharing
 - [x] E-09 Device information and haptics
-- [ ] E-10 Camera and photo access
+- [x] E-10 Camera and photo access
 - [ ] E-11 Notifications and location where supported
 - [ ] E-12 Events and subscriptions
 - [ ] E-13 Permission management and revocation
-- [ ] E-14 SDK type definitions and reference
+- [x] E-14 SDK type definitions and reference
 
 ## F. Mini-app UI rendering
 - [x] F-01 Basic HTML/DOM renderer
@@ -94,7 +94,7 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [~] G-08 File explorer and multi-file editing
 - [ ] G-09 Editor preferences
 - [~] G-10 Error locations and log filtering
-- [ ] G-11 SDK reference access
+- [~] G-11 SDK reference access
 - [ ] G-12 Autocomplete and static analysis
 
 ## H. Customizable workspaces

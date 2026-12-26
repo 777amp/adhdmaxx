@@ -1,3 +1,7 @@
+## 0.21.0
+Automated: typecheck passed; tests 22/22; iOS bundle exported.
+Device (pending): the Testing screen's 5 checks. 0.20.0 results not itemised.
+
 ## 0.20.0
 Automated: typecheck passed; tests 21/21; iOS bundle exported.
 Device (pending): Settings > Testing, checks 1-5.

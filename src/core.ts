@@ -1,5 +1,5 @@
 export const API_VERSION = 1;
-export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean };
+export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
 export const CAPABILITIES = {
   storage: { version: 1, permission: 'storage', methods: ['storage.get', 'storage.set'] },
@@ -10,16 +10,18 @@ export const CAPABILITIES = {
   share: { version: 1, permission: null, methods: ['share.text'] },
   device: { version: 1, permission: null, methods: ['device.info'] },
   haptics: { version: 1, permission: null, methods: ['haptics.play'] },
+  photos: { version: 1, permission: 'photos', methods: ['photos.pick', 'photos.take'] },
   wasm: { version: 1, permission: null, methods: [] },
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
 export const capability = (method: string) => Object.values(CAPABILITIES).find((c) => (c.methods as readonly string[]).includes(method));
 /** Why a call is refused, or null. Hosts are checked per request in net.ts. */
-export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard'>, method: string): string | null {
+export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos'>, method: string): string | null {
   const need = capability(method)?.permission;
   if (need === 'storage' && !app.storage) return 'Storage permission not granted';
   if (need === 'secrets' && !app.secrets) return 'Secrets permission not granted';
   if (need === 'clipboard' && !app.clipboard) return 'Clipboard permission not granted';
+  if (need === 'photos' && !app.photos) return 'Photos permission not granted';
   if (need === 'network' && !app.hosts?.length) return 'Network permission not granted';
   return null;
 }
@@ -35,7 +37,7 @@ export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(
 /** Appends a copy without its data or storage permission. */
 export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
   const source = apps.find((a) => a.id === id);
-  return source ? [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false }] : apps;
+  return source ? [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false }] : apps;
 }
 
 export function visibleApps(apps: MiniApp[], query: string, byName: boolean, group = ''): MiniApp[] {
@@ -138,7 +140,8 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   secrets: Object.freeze({ get: n => call('secrets.get', n), set: (n, v) => call('secrets.set', n, v), remove: n => call('secrets.remove', n) }),
   fetch: (url, init) => call('net.fetch', String(url), init),
   clipboard: Object.freeze({ read: () => call('clipboard.read', ''), write: t => call('clipboard.write', '', t) }),
-  share: t => call('share.text', '', t), device: () => call('device.info', ''), haptics: type => call('haptics.play', String(type)) });
+  share: t => call('share.text', '', t), device: () => call('device.info', ''), haptics: type => call('haptics.play', String(type)),
+  photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }) });
 const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;
 const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;

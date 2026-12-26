@@ -61,3 +61,5 @@ Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALI
 - Test apps have unique, versioned names and fixed ids; never make the user find one among duplicates.
 - Selecting a file must not hide the code the user needs to edit.
 - Editor screen is for code; app settings sit behind the gear beside Run.
+- Bump `RELEASE` in `src/testing.ts` every patch; the Testing screen opens once per release.
+- New host calls go into `sdk/host.d.ts` and `src/reference.ts`.

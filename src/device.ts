@@ -8,6 +8,8 @@ export type Native = {
   share(text: string): Promise<boolean>;
   info(): Record<string, string | number | boolean>;
   haptic(type: Haptic): Promise<unknown>;
+  /** A JPEG data URL, or null when cancelled. */
+  photo(source: 'pick' | 'take'): Promise<{ uri: string; width: number; height: number } | null>;
 };
 const MAX = 80_000;
 
@@ -21,6 +23,11 @@ export async function deviceCall(native: Native, method: string, key: string, va
   if (method === 'clipboard.write') { await native.writeClipboard(text(value)); return null; }
   if (method === 'share.text') return native.share(text(value));
   if (method === 'device.info') return native.info();
+  if (method === 'photos.pick' || method === 'photos.take') {
+    const photo = await native.photo(method === 'photos.pick' ? 'pick' : 'take');
+    if (photo && photo.uri.length > 2_000_000) throw new Error('Photo is too large');
+    return photo;
+  }
   if (!(HAPTICS as readonly string[]).includes(key)) throw new Error(`Haptic types: ${HAPTICS.join(', ')}`);
   await native.haptic(key as Haptic);
   return null;

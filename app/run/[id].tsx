@@ -1,6 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Appearance, AppState, Dimensions, Platform, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
@@ -35,6 +37,18 @@ const native: Native = {
     const style = { light: Haptics.ImpactFeedbackStyle.Light, medium: Haptics.ImpactFeedbackStyle.Medium, heavy: Haptics.ImpactFeedbackStyle.Heavy };
     return Haptics.impactAsync(style[type]);
   },
+  photo: async (source) => {
+    if (source === 'take' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+      throw new Error('Camera access is off. Allow it for Expo Go in iOS Settings.');
+    }
+    const picked = await (source === 'take' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'] });
+    const asset = picked.assets?.[0];
+    if (picked.canceled || !asset) return null;
+    const context = ImageManipulator.manipulate(asset.uri);
+    if (Math.max(asset.width, asset.height) > 1024) context.resize(asset.width >= asset.height ? { width: 1024 } : { height: 1024 });
+    const out = await (await context.renderAsync()).saveAsync({ base64: true, compress: 0.6, format: SaveFormat.JPEG });
+    return { uri: `data:image/jpeg;base64,${out.base64}`, width: out.width, height: out.height };
+  },
 };
 
 export default function Run() {
@@ -47,6 +61,7 @@ export default function Run() {
   const allow = useRef(limiter());
   const current = useRef(0);
   const beat = useRef(0);
+  const busy = useRef(0);
   const [waiting, setWaiting] = useState(0);
   const requests = useRef(new Set<AbortController>());
   const cancel = () => { requests.current.forEach((c) => c.abort()); requests.current.clear(); };
@@ -55,7 +70,7 @@ export default function Run() {
   const [errorsOnly, setErrorsOnly] = useState(false);
   const log = (text: string, level: Level = 'log') => setLogs((l) => [...l.slice(-99), { level, text }]);
 
-  const restart = () => { cancel(); setWaiting(0); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
+  const restart = () => { cancel(); busy.current = 0; setWaiting(0); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
   const stop = (reason?: string) => { cancel(); current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };
   const built = useMemo(() => {
     if (!app) return;
@@ -78,7 +93,7 @@ export default function Run() {
   // Once the guest has pinged, 5 s of silence means its thread is stuck.
   useEffect(() => {
     if (status === 'Stopped' || !app) return;
-    const t = setInterval(() => { if (beat.current && Date.now() - beat.current > 5000) stop('Stopped: app not responding'); }, 1000);
+    const t = setInterval(() => { if (!busy.current && beat.current && Date.now() - beat.current > 5000) stop('Stopped: app not responding'); }, 1000);
     return () => clearInterval(t);
   }, [status, run, app]);
   useEffect(() => {
@@ -108,6 +123,7 @@ export default function Run() {
       run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)});true;`);
     const refused = denied(app, m.method);
     if (refused) return reply(false, refused);
+    busy.current += 1;
     setWaiting((n) => n + 1);
     try {
       if (m.method === 'storage.get') reply(true, await getData(app.id, m.key));
@@ -122,7 +138,13 @@ export default function Run() {
       }
       else reply(true, await deviceCall(native, m.method, m.key, m.value));
     } catch (e) { reply(false, e instanceof Error ? e.message : String(e)); }
-    finally { if (run === current.current) setWaiting((n) => n - 1); }
+    finally {
+      if (run === current.current) {
+        busy.current -= 1;
+        if (beat.current) beat.current = Date.now();
+        setWaiting((n) => n - 1);
+      }
+    }
   };
 
   return (

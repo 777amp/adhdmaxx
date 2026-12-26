@@ -1,3 +1,8 @@
+## 0.21.0
+- E-10: `host.photos.pick/take`, "Allow camera and photos".
+- E-14: `sdk/host.d.ts`, docs/SDK.md, Settings > SDK reference.
+- Testing page redesigned; opens once after each update.
+
 ## 0.20.0
 - E-08: `host.clipboard.read/write` ("Allow clipboard"), `host.share(text)`.
 - E-09: `host.device()`, `host.haptics(type)`.

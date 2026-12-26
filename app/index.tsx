@@ -1,11 +1,12 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, FlatList, Share, View } from 'react-native';
 import { copyApp, groups, newId, parseImport, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
 import { decodeText, isZip, parseZip, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
+import { RELEASE } from '../src/testing';
 import { Action, Item, space, State, useGrid } from '../src/ui';
 
 export default function Home() {
@@ -19,6 +20,12 @@ export default function Home() {
   const fail = (e: unknown) => setError(String(e));
   const refresh = useCallback(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, []);
   useFocusEffect(refresh);
+  // Once per release: show what to test.
+  useEffect(() => {
+    let unseen = false;
+    update((l) => { unseen = l.seenTests !== RELEASE; return { ...l, seenTests: RELEASE }; })
+      .then(() => { if (unseen) router.push('/testing'); }, fail);
+  }, []);
 
   const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack>) => {
     const id = newId();

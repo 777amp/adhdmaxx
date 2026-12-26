@@ -1,50 +1,52 @@
-/** Device checks for this patch, shown in Settings > Testing. Replace the list in every patch. */
-type Grant = { clipboard?: boolean };
-const app = (id: string, name: string, code: string, grant: Grant = {}) => ({ id: `test-${id}`, name, code, storage: false, ...grant });
+/** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
+export const RELEASE = '0.21.0';
 
-export type Check = { title: string; steps: string[]; open: 'run' | 'edit'; app: ReturnType<typeof app>; expect: string };
+const app = (id: string, name: string, code: string, photos = false) => ({ id: `test-${id}`, name, code, storage: false, photos });
+
+export type Check = { title: string; steps: string[]; pass: string; open?: 'run' | 'reference'; app?: ReturnType<typeof app>; expect?: string };
+
+const show = (call: string, word: string) => `const photo = await host.photos.${call}();
+if (!photo) return 'cancelled';
+const img = document.createElement('img');
+img.src = photo.uri;
+img.style.maxWidth = '100%';
+document.body.append(img);
+return '${word} ' + (Math.max(photo.width, photo.height) <= 1024);`;
 
 export const CHECKS: Check[] = [
   {
-    title: '1. Clipboard',
-    steps: ['Tap Run.', 'Pass: "Result: adhd-clip". Pasting in Notes also gives adhd-clip.'],
-    open: 'run',
-    expect: 'adhd-clip',
-    app: app('clip', 'Test 0.20.0 clipboard', `await host.clipboard.write('adhd-clip');
-return await host.clipboard.read();`, { clipboard: true }),
+    title: 'Opens by itself',
+    steps: ['Apply the update and open ADHDMaxx.'],
+    pass: 'This screen appeared without tapping anything, and only the first time.',
   },
   {
-    title: '2. Clipboard off',
-    steps: ['Tap Run.', 'Pass: red "Clipboard permission not granted".'],
+    title: 'Pick a photo',
+    steps: ['Tap Run.', 'Choose any photo.'],
+    pass: 'The photo shows, then "Result: picked true".',
     open: 'run',
-    expect: 'Clipboard permission not granted',
-    app: app('noclip', 'Test 0.20.0 no clipboard', 'return await host.clipboard.read();'),
+    expect: 'picked true',
+    app: app('pick', 'Test 0.21.0 photo', show('pick', 'picked'), true),
   },
   {
-    title: '3. Share',
-    steps: ['Tap Run: the share sheet opens.', 'Wait 15 seconds, then swipe it closed.', 'Pass: "Result: closed", not Stopped.'],
+    title: 'Take a photo',
+    steps: ['Tap Run and allow the camera.', 'Wait 10 seconds, take a photo, tap Use Photo.'],
+    pass: 'The photo shows, then "Result: took true". Not Stopped.',
     open: 'run',
-    expect: 'closed',
-    app: app('share', 'Test 0.20.0 share', `await host.share('Hello from ADHDMaxx');
-return 'closed';`),
+    expect: 'took true',
+    app: app('take', 'Test 0.21.0 camera', show('take', 'took'), true),
   },
   {
-    title: '4. Haptics',
-    steps: ['Settings > Sounds & Haptics > System Haptics must be on.', 'Tap Run.', 'Pass: three taps you can feel, then "Result: buzzed".'],
+    title: 'Permission off',
+    steps: ['Tap Run.'],
+    pass: 'Red "Photos permission not granted". No picker.',
     open: 'run',
-    expect: 'buzzed',
-    app: app('haptic', 'Test 0.20.0 haptics', `for (const type of ['light', 'heavy', 'success']) {
-  await host.haptics(type);
-  await new Promise((done) => setTimeout(done, 500));
-}
-return 'buzzed';`),
+    expect: 'Photos permission not granted',
+    app: app('nophoto', 'Test 0.21.0 no photos', 'return await host.photos.pick();'),
   },
   {
-    title: '5. Device info',
-    steps: ['Tap Run.', 'Pass: "Result: ios" followed by your iOS version.'],
-    open: 'run',
-    expect: 'ios 1.0',
-    app: app('device', 'Test 0.20.0 device', `const device = await host.device();
-return device.os + ' ' + device.version;`),
+    title: 'SDK reference',
+    steps: ['Tap Open reference.'],
+    pass: 'A list of host functions, including host.photos.pick.',
+    open: 'reference',
   },
 ];

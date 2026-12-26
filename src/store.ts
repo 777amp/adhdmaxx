@@ -4,7 +4,7 @@ import { QUOTA, type MiniApp } from './core';
 import { fsApply, type Files } from './fs';
 import { clearSecrets, secretCall, type Vault } from './secrets';
 
-export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark' };
+export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark'; seenTests?: string };
 
 const sample: MiniApp = {
   id: 'sample', name: 'Counter', storage: true,

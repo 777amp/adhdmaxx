@@ -1,0 +1,25 @@
+/** Types for the `host` object inside a mini-app (API version 1). */
+export interface Photo { uri: string; width: number; height: number }
+
+export interface Host {
+  readonly version: 1;
+  readonly capabilities: Readonly<Record<string, number>>;
+  /** Packaged text files; .wasm files are bytes. */
+  readonly files: Readonly<Record<string, string | Uint8Array>>;
+  wasm(path: string): Promise<Record<string, unknown>>;
+  storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<null> };
+  fs: {
+    read(path: string): Promise<string | null>;
+    write(path: string, text: string): Promise<null>;
+    list(): Promise<string[]>;
+    remove(path: string): Promise<boolean>;
+  };
+  secrets: { get(name: string): Promise<string | null>; set(name: string, text: string): Promise<null>; remove(name: string): Promise<null> };
+  fetch(url: string, init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string }):
+    Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string }>;
+  clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
+  share(text: string): Promise<boolean>;
+  device(): Promise<{ os: string; version: string; width: number; height: number; fontScale: number; theme: 'light' | 'dark'; locale: string; app: string }>;
+  haptics(type: 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error' | 'selection'): Promise<null>;
+  photos: { pick(): Promise<Photo | null>; take(): Promise<Photo | null> };
+}

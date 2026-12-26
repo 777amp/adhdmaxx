@@ -1,0 +1,43 @@
+# Mini-app SDK (host API 1)
+Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
+
+## Basics
+- `host.version`: API version number.
+- `host.capabilities`: Available capabilities and their versions.
+- `host.files[path]`: Text of a packaged file; bytes for .wasm.
+- `await host.wasm(path)`: Exports of a packaged .wasm module.
+
+## storage (needs Allow storage)
+- `await host.storage.get(key)`: Saved value or null.
+- `await host.storage.set(key, value)`: Saves a JSON value.
+
+## fs (needs Allow storage)
+- `await host.fs.read(path)`: File text or null.
+- `await host.fs.write(path, text)`: Creates or replaces a file.
+- `await host.fs.list()`: All file paths.
+- `await host.fs.remove(path)`: True if a file was removed.
+
+## secrets (needs Allow secrets)
+- `await host.secrets.get(name)`: Secret text or null.
+- `await host.secrets.set(name, text)`: Saves to the iOS keychain.
+- `await host.secrets.remove(name)`: Deletes a secret.
+
+## net (needs Allowed hosts)
+- `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text.
+
+## clipboard (needs Allow clipboard)
+- `await host.clipboard.read()`: Clipboard text.
+- `await host.clipboard.write(text)`: Copies text.
+
+## share
+- `await host.share(text)`: Share sheet. False if dismissed.
+
+## device
+- `await host.device()`: os, version, width, height, fontScale, theme, locale, app.
+
+## haptics
+- `await host.haptics(type)`: light, medium, heavy, success, warning, error or selection.
+
+## photos (needs Allow camera and photos)
+- `await host.photos.pick()`: JPEG { uri, width, height }, or null if cancelled.
+- `await host.photos.take()`: Same, from the camera.

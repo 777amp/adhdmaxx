@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { copyApp, denied, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
+import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
 import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
+import { REFERENCE } from '../src/reference.ts';
 import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
@@ -30,7 +31,7 @@ test('limiter caps a burst and resets', () => {
 
 test('a copy gets a new id and no storage permission', () => {
   const [, copy] = copyApp([{ id: 'a', name: 'A', code: '1', storage: true }], 'a', 'b');
-  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [], clipboard: false });
+  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [], clipboard: false, photos: false });
 });
 
 test('search filters and sort leaves the stored order alone', () => {
@@ -144,14 +145,14 @@ const vaultOf = (map = new Map<string, any>()): Vault => ({
 });
 const reply = (url: string) => ({ status: 200, ok: true, url, headers: new Map(), text: async () => 'Example Domain' });
 
-const runHost = async (app: Check['app']) => {
+const runHost = async (app: NonNullable<Check['app']>) => {
   const out: any[] = [];
   const window: any = {};
   const vault = vaultOf();
   let copied = '';
   const native: Native = {
     readClipboard: async () => copied, writeClipboard: async (s) => void (copied = s), share: async () => false,
-    info: () => ({ os: 'ios', version: '1.0' }), haptic: async () => {},
+    info: () => ({ os: 'ios', version: '1.0' }), haptic: async () => {}, photo: async () => ({ uri: 'data:,', width: 10, height: 10 }),
   };
   window.ReactNativeWebView = { postMessage: (s: string) => {
     const m = parseEvent(s) as any;
@@ -168,13 +169,14 @@ const runHost = async (app: Check['app']) => {
       } catch (e) { window.__reply(m.id, false, (e as Error).message); }
     });
   } };
-  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code))![1]!, { window, setInterval: () => 0, setTimeout: (f: () => void) => queueMicrotask(f) });
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code))![1]!, { window, document: { createElement: () => ({ style: {} }), body: { append: () => {} } }, setInterval: () => 0, setTimeout: (f: () => void) => queueMicrotask(f) });
   await new Promise((r) => setTimeout(r, 20));
   return out.at(-1);
 };
 
 test('device checks give the result they promise', async () => {
   for (const { app, expect } of CHECKS) {
+    if (!app) continue;
     const last = await runHost(app);
     assert.equal(last.result ?? last.text, expect);
   }
@@ -217,4 +219,14 @@ test('device calls validate input', async () => {
   await assert.rejects(deviceCall(native, 'haptics.play', 'boom'), /Haptic types/);
   await assert.rejects(deviceCall(native, 'clipboard.write', '', 1), /text/);
   await assert.rejects(deviceCall(native, 'share.text', '', ''), /text/);
+});
+
+test('every capability is typed and in the reference', () => {
+  const types = readFileSync(new URL('../sdk/host.d.ts', import.meta.url), 'utf8');
+  const calls = REFERENCE.flatMap((r) => r.calls.map(([call]) => call)).join(' ');
+  for (const name of Object.keys(CAPABILITIES)) {
+    const member = name === 'net' ? 'fetch' : name;
+    assert.match(types, new RegExp(`\\b${member}\\b`));
+    assert.match(calls, new RegExp(`host\\.${member}\\b`));
+  }
 });
