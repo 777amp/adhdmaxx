@@ -4,7 +4,7 @@ import { Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { load, remove, update } from '../src/store';
 import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
 import { CHECKS, RELEASE, type Check } from '../src/testing';
-import { Action, color, font, Icon, size, space } from '../src/ui';
+import { Action, color, confirmDestructive, font, Icon, size, space } from '../src/ui';
 
 const row = { flexDirection: 'row', gap: space.s, alignItems: 'flex-start' } as const;
 
@@ -79,7 +79,7 @@ export default function Testing() {
           ) : null}
         </View>
       ))}
-      <Action title="Remove test apps" danger onPress={() => clean().catch(failed)} />
+      <Action title="Remove test apps" danger onPress={() => confirmDestructive('Remove test apps?', 'Also removes test workspaces and their data.', 'Remove', () => clean().catch(failed))} />
     </ScrollView>
   );
 }

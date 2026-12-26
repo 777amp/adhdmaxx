@@ -26,7 +26,8 @@ Screens use `color`, never hex literals. User-chosen app and workspace accents s
 `space` 4 / 8 / 16 / 24; `size.radius` 12; `size.touch` 44; `size.row` 52.
 
 ## Components
-`Section`, `Row`, `Action`, `Field`, `State`, `Icon` (`src/ui.tsx`); `Sheet`, `MenuRow`, `Chips`, `Tile`, `Squircle`, `IconPicker` (`src/launcher.tsx`).
+`Section` draws inset separators and takes a `footer`; `Row` takes `icon`, `tile` and `onPress`. Destructive actions use `confirmDestructive`.
+`Section`, `Row`, `Action`, `Field`, `State`, `Icon` (`src/ui.tsx`); `Preview`, `Sheet`, `MenuRow`, `Chips`, `Tile`, `Squircle`, `IconPicker` (`src/launcher.tsx`).
 
 ## Screen inventory and references
 The folder is `References/` (the console one is named `Console ` with a trailing space).

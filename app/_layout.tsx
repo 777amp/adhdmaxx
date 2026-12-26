@@ -22,7 +22,7 @@ export default function Layout() {
     <ThemeProvider value={scheme === 'dark' ? darkTheme : DefaultTheme}>
       <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Screen name="index" options={{ title: 'ADHDMaxx' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings', headerLargeTitle: true }} />
         <Stack.Screen name="testing" options={{ title: 'Testing' }} />
         <Stack.Screen name="permissions" options={{ title: 'Permissions' }} />
         <Stack.Screen name="workspace" options={{ title: 'Workspace' }} />

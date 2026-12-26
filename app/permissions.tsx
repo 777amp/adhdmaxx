@@ -6,7 +6,7 @@ import { granted, revoke, type Permission } from '../src/permissions';
 import { clearNotifications } from '../src/notify';
 import { load, update } from '../src/store';
 import { notifier } from '../src/system';
-import { Action, Row, Section, space, State } from '../src/ui';
+import { Action, confirmDestructive, Row, Section, space, State } from '../src/ui';
 
 export default function Permissions() {
   const [apps, setApps] = useState<MiniApp[]>();
@@ -45,17 +45,19 @@ export default function Permissions() {
         <Section key={app.id} title={app.name}>
           {granted(app).map(({ key, label }) => (
             <Row key={key} label={key === 'hosts' ? `${label}: ${app.hosts!.join(', ')}` : label}>
-              <Action title="Revoke" danger onPress={() => take(app.id, [key]).catch(fail)} />
+              <Action title="Revoke" danger onPress={() => confirmDestructive(`Revoke ${label}?`, app.name, 'Revoke', () => take(app.id, [key]).catch(fail))} />
             </Row>
           ))}
           <Action
             title="Revoke all"
             danger
             onPress={() =>
-              take(
-                app.id,
-                granted(app).map((p) => p.key),
-              ).catch(fail)
+              confirmDestructive(`Revoke all from ${app.name}?`, 'You can grant them again in the app’s settings.', 'Revoke all', () =>
+                take(
+                  app.id,
+                  granted(app).map((p) => p.key),
+                ).catch(fail),
+              )
             }
           />
         </Section>

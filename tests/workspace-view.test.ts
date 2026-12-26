@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { launcherMetrics } from '../src/workspace-style.ts';
-import { arrange, exportWorkspace, importWorkspace, listGroups, moved, repair, tiles, type Workspace } from '../src/workspaces.ts';
+import { arrange, exportWorkspace, importWorkspace, listGroups, moved, renameFolder, repair, tiles, type Workspace } from '../src/workspaces.ts';
 
 test('launcher adapts to width, density and larger text', () => {
   assert.equal(launcherMetrics(393, 'grid', 1).columns, 4);
@@ -32,4 +32,27 @@ test('grouped layout persists and manual order cannot cross pin boundary', () =>
   assert.equal(importWorkspace(lib, exportWorkspace(w, apps), 'new').lib.workspaces.at(-1)!.layout, 'grouped');
   assert.deepEqual(moved(arrange(apps, w), 'b', -1), ['a', 'b', 'c']);
   assert.deepEqual(moved(arrange(apps, w), 'b', 1), ['a', 'c', 'b']);
+});
+
+test('icon size scales grid tiles, persists and rejects junk', () => {
+  const side = (s?: 'small' | 'large') => launcherMetrics(393, 'grid', 1, s).side;
+  assert.ok(side('small') < side() && side() < side('large'));
+  assert.ok(launcherMetrics(320, 'compact', 1, 'large').side <= (320 - 24 - 32) / 4);
+  const w: Workspace = { id: 'w', name: 'W', apps: [], iconSize: 'large' };
+  const lib = { apps: [], workspaces: [w] };
+  assert.equal(repair(lib).workspaces[0]!.iconSize, 'large');
+  assert.equal(importWorkspace(lib, exportWorkspace(w, []), 'n').lib.workspaces.at(-1)!.iconSize, 'large');
+  assert.equal(repair({ apps: [], workspaces: [{ ...w, iconSize: 'huge' as 'large' }] }).workspaces[0]!.iconSize, undefined);
+});
+
+test('folders rename and dissolve without removing apps', () => {
+  const apps = [{ folder: 'Tools' }, { folder: 'Other' }, {}];
+  assert.deepEqual(
+    renameFolder(apps, 'Tools', ' Kit ').map((a) => a.folder),
+    ['Kit', 'Other', undefined],
+  );
+  assert.deepEqual(
+    renameFolder(apps, 'Tools', ' ').map((a) => a.folder),
+    [undefined, 'Other', undefined],
+  );
 });

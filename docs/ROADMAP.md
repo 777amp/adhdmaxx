@@ -11,14 +11,14 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 
 ## 1 — Workspace and launcher
 - [~] R10 Validate 0.41.7 classic grid, compact grid, grouped list, compact list and wide tiles on iPhone; fix regressions before expanding.
-- [ ] R11 Refine workspace switching, search, folders, pinned apps, empty states and contextual actions against references.
-- [ ] R12 Refine workspace editing: reorder, membership, appearance preview, icon shape/size/labels, wallpaper and layout persistence; preserve existing configurations.
+- [x] R11 Refine workspace switching, search, folders, pinned apps, empty states and contextual actions against references.
+- [x] R12 Refine workspace editing: reorder, membership, appearance preview, icon shape/size/labels, wallpaper and layout persistence; preserve existing configurations.
 - [ ] R13 Evaluate direct drag-and-drop and optional dock after core layouts are accepted; implement only if useful and Expo-compatible.
 
 ## 2 — Settings and navigation
-- [ ] R20 Redesign global settings from supplied references: compact native grouped rows, clear hierarchy, appropriate controls and navigation.
-- [ ] R21 Redesign workspace and individual mini-app settings; retain every existing option and distinguish their scopes.
-- [ ] R22 Refine permissions, appearance, editor preferences, SDK reference and testing entry points; ensure destructive actions require confirmation.
+- [x] R20 Redesign global settings from supplied references: compact native grouped rows, clear hierarchy, appropriate controls and navigation.
+- [x] R21 Redesign workspace and individual mini-app settings; retain every existing option and distinguish their scopes.
+- [x] R22 Refine permissions, appearance, editor preferences, SDK reference and testing entry points; ensure destructive actions require confirmation.
 
 ## 3 — Updates and package management
 - [ ] R30 Inspect update references and existing update flow; distinguish host releases from mini-app package updates.

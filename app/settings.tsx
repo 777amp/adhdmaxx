@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, Pressable, ScrollView, Switch } from 'react-native';
+import { ActionSheetIOS, ScrollView, Switch } from 'react-native';
 import { API_VERSION } from '../src/core';
 import { editorPrefs, FONT_SIZES, INDENTS, type EditorPrefs } from '../src/editor';
 import { load, update } from '../src/store';
@@ -48,39 +48,33 @@ export default function Settings() {
         )
       ) : (
         <>
-          <Section title="Appearance">
-            <Pressable accessibilityRole="button" accessibilityLabel={`Theme, ${themeName}`} onPress={pickTheme}>
-              <Row label="Theme" value={themeName} />
-            </Pressable>
+          <Section title="Appearance" footer="Dark uses warm charcoal. Workspaces have their own layout and background.">
+            <Row icon="circle.lefthalf.filled" tile="systemIndigo" label="Theme" value={themeName} onPress={pickTheme} />
           </Section>
-          <Section title="Editor">
-            <Pressable accessibilityRole="button" onPress={() => pick('Text size', sizes, (size) => edit({ size }))}>
-              <Row label="Text size" value={sizes.find(([k]) => k === prefs.size)![1]} />
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => pick('Indent', Object.entries(INDENTS) as [EditorPrefs['indent'], string][], (indent) => edit({ indent }))}>
-              <Row label="Indent" value={INDENTS[prefs.indent]} />
-            </Pressable>
-            <Row label="Line numbers">
+          <Section title="Editor" footer="Applies to every mini-app’s code.">
+            <Row icon="textformat.size" tile="systemBlue" label="Text size" value={sizes.find(([k]) => k === prefs.size)![1]} onPress={() => pick('Text size', sizes, (size) => edit({ size }))} />
+            <Row
+              icon="increase.indent"
+              tile="systemBlue"
+              label="Indent"
+              value={INDENTS[prefs.indent]}
+              onPress={() => pick('Indent', Object.entries(INDENTS) as [EditorPrefs['indent'], string][], (indent) => edit({ indent }))}
+            />
+            <Row icon="list.number" tile="systemBlue" label="Line numbers">
               <Switch accessibilityLabel="Line numbers" value={prefs.lineNumbers} onValueChange={(lineNumbers) => edit({ lineNumbers })} />
             </Row>
-            <Row label="Auto indent">
+            <Row icon="arrow.turn.down.right" tile="systemBlue" label="Auto indent">
               <Switch accessibilityLabel="Auto indent" value={prefs.autoIndent} onValueChange={(autoIndent) => edit({ autoIndent })} />
             </Row>
           </Section>
         </>
       )}
       <Section title="Privacy">
-        <Pressable accessibilityRole="button" onPress={() => router.push('/permissions')}>
-          <Row label="Permissions" />
-        </Pressable>
+        <Row icon="hand.raised.fill" tile="systemBlue" label="Permissions" onPress={() => router.push('/permissions')} />
       </Section>
-      <Section title="Testing">
-        <Pressable accessibilityRole="button" onPress={() => router.push('/testing')}>
-          <Row label="What to test" value={`${CHECKS.length} checks`} />
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/reference')}>
-          <Row label="SDK reference" />
-        </Pressable>
+      <Section title="Development">
+        <Row icon="checklist" tile="systemGreen" label="What to test" value={`${CHECKS.length} checks`} onPress={() => router.push('/testing')} />
+        <Row icon="book.fill" tile="systemPurple" label="SDK reference" onPress={() => router.push('/reference')} />
       </Section>
       <Section title="About">
         <Row label="Version" value={Constants.expoConfig?.version ?? ''} />

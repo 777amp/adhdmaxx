@@ -33,3 +33,17 @@ test('screens take colours from the theme, not hex literals', () => {
   assert.ok(files.length > 10);
   for (const f of files) assert.doesNotMatch(readFileSync(f, 'utf8'), /['"]#[0-9a-fA-F]{3,8}['"]/, f);
 });
+
+test('revoking permissions and removing test apps ask first', () => {
+  for (const file of ['app/permissions.tsx', 'app/testing.tsx']) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /confirmDestructive\(/, file);
+    assert.doesNotMatch(source, /onPress=\{\(\) => (take|clean)\(/, file);
+  }
+});
+
+test('settings rows navigate through Row, keeping every destination', () => {
+  const source = readFileSync('app/settings.tsx', 'utf8');
+  for (const route of ['/permissions', '/testing', '/reference']) assert.ok(source.includes(`router.push('${route}')`), route);
+  for (const label of ['Theme', 'Text size', 'Indent', 'Line numbers', 'Auto indent', 'Version', 'Host API']) assert.ok(source.includes(`label="${label}"`), label);
+});

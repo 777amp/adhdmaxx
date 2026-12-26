@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { Alert, ActivityIndicator, Appearance, DynamicColorIOS, useWindowDimensions, PlatformColor, Pressable, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 import { dark, light } from './theme';
 
@@ -58,30 +58,61 @@ export function useGrid(grid?: boolean) {
   return !!grid && fontScale <= 1.3;
 }
 
-export function Section({ title, children }: { title?: string; children: ReactNode }) {
+/** Grouped card with inset separators. `footer` says what the group affects. */
+export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
+  const note = [font.caption, { color: color.dim, paddingHorizontal: space.m }];
   return (
-    <View style={{ gap: space.xs }}>
+    <View style={{ gap: space.s }}>
       {title ? (
-        <Text accessibilityRole="header" style={[font.caption, { color: color.dim, paddingHorizontal: space.m }]}>
+        <Text accessibilityRole="header" style={[note, { fontSize: 15, fontWeight: '600' }]}>
           {title}
         </Text>
       ) : null}
-      <View style={{ backgroundColor: color.fill, borderRadius: size.radius, paddingHorizontal: space.m }}>{children}</View>
+      <View style={{ backgroundColor: color.fill, borderRadius: size.radius, borderCurve: 'continuous', paddingHorizontal: space.m }}>
+        {Children.toArray(children).map((child, i) => (
+          <View key={isValidElement(child) ? child.key : i} style={i ? { borderTopWidth: 0.5, borderTopColor: color.line } : undefined}>
+            {child}
+          </View>
+        ))}
+      </View>
+      {footer ? <Text style={note}>{footer}</Text> : null}
     </View>
   );
 }
 
-export function Row({ label, value, children }: { label: string; value?: string; children?: ReactNode }) {
-  return (
+/** A settings row. `onPress` makes it a button with a chevron; `icon` adds a coloured symbol tile. */
+export function Row({ label, value, icon, tile = 'systemGray', onPress, children }: { label: string; value?: string; icon?: IconName; tile?: string; onPress?: () => void; children?: ReactNode }) {
+  const body = (
     <View
-      accessible={!children}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', gap: space.s, minHeight: size.row, paddingVertical: space.s }}
+      accessible={!children && !onPress}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: space.s, minHeight: size.row, paddingVertical: space.s }}
     >
-      <Text style={[font.body, { color: color.text, flexShrink: 1 }]}>{label}</Text>
+      {icon ? (
+        <View
+          style={{ width: 29, height: 29, borderRadius: 7, borderCurve: 'continuous', backgroundColor: PlatformColor(tile), alignItems: 'center', justifyContent: 'center', marginRight: space.xs }}
+        >
+          <Icon name={icon} size={17} tint="white" />
+        </View>
+      ) : null}
+      <Text style={[font.body, { color: color.text, flexGrow: 1, flexShrink: 1 }]}>{label}</Text>
       {value === undefined ? children : <Text style={[font.body, { color: color.dim }]}>{value}</Text>}
+      {onPress ? <Icon name="chevron.right" size={13} tint={color.dim} /> : null}
     </View>
   );
+  if (!onPress) return body;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
+      {body}
+    </Pressable>
+  );
 }
+
+/** Asks before anything that cannot be undone. */
+export const confirmDestructive = (title: string, message: string, label: string, run: () => void) =>
+  Alert.alert(title, message, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: label, style: 'destructive', onPress: run },
+  ]);
 
 export function Field({ code, style, ...props }: TextInputProps & { code?: boolean }) {
   return <TextInput {...props} style={[code ? font.code : font.body, { color: color.text, backgroundColor: color.fill, padding: space.m, borderRadius: size.radius }, style]} />;

@@ -15,8 +15,8 @@ import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
 import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile, workspaceColor } from '../src/launcher';
-import { Icon, size, space, State, type IconName } from '../src/ui';
-import { activeWorkspace, arrange, FILE_MAX, importWorkspace, LAYOUTS, listGroups, members, moved, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
+import { Action, Icon, size, space, State, type IconName } from '../src/ui';
+import { activeWorkspace, arrange, FILE_MAX, importWorkspace, LAYOUTS, listGroups, members, moved, renameFolder, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
 
 import { launcherMetrics } from '../src/workspace-style';
 
@@ -36,7 +36,7 @@ export default function Home() {
   const active = all.includes(group) ? group : '';
   const layout = ws?.layout ?? 'list';
   const { width, fontScale } = useWindowDimensions();
-  const { columns, side, grid: icons } = launcherMetrics(width, layout, fontScale);
+  const { columns, side, grid: icons } = launcherMetrics(width, layout, fontScale, ws?.iconSize);
   const shown = ws ? arrange(visibleApps(inside, query, false, active), ws) : [];
   const circle = ws?.shape === 'circle';
   const wide = layout === 'dashboard' && icons ? (ws?.wide ?? []) : [];
@@ -245,6 +245,13 @@ export default function Home() {
     Alert.prompt('New folder', undefined, (name) => {
       if (name.trim()) moveTo(id, name.trim().slice(0, 30));
     });
+  const relabel = (from: string, to?: string) => update((l) => ({ ...l, apps: renameFolder(l.apps, from, to) })).then(setLib, fail);
+  const folderOptions = (name: string) =>
+    Alert.alert(name, 'Applies in every workspace. No app is deleted.', [
+      { text: 'Rename', onPress: () => Alert.prompt('Rename folder', undefined, (to) => to.trim() && relabel(name, to), 'plain-text', name) },
+      { text: 'Remove folder', style: 'destructive', onPress: () => relabel(name) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   const tags = all.filter((g) => g.startsWith('#'));
   const inFolder = panel?.type === 'folder' ? shown.filter((a) => a.folder === panel.name) : [];
   const run = (id: string) => router.push(`/run/${id}`);
@@ -309,11 +316,15 @@ export default function Home() {
           }
           ListEmptyComponent={
             error ? undefined : (
-              <State
-                loading={!lib}
-                icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined}
-                message={lib ? (query ? 'No matches' : ws?.apps ? 'Tap + to add a mini-app, or pick apps in Workspace settings.' : 'No mini-apps. Tap + to add one.') : undefined}
-              />
+              <View>
+                <State
+                  loading={!lib}
+                  icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined}
+                  message={lib ? (query ? 'No matches' : ws?.apps ? 'Tap + to add a mini-app, or pick apps in Workspace settings.' : 'No mini-apps. Tap + to add one.') : undefined}
+                />
+                {lib && !query ? <Action title="Add mini-app" onPress={() => setPanel({ type: 'add' })} /> : null}
+                {lib && !query && ws?.apps ? <Action title="Choose apps" onPress={() => router.push(`/workspace?id=${ws.id}`)} /> : null}
+              </View>
             )
           }
           renderItem={({ item: { row, heading, last } }) =>
@@ -339,7 +350,13 @@ export default function Home() {
                   {row[0]!.app ? (
                     <MenuList app={row[0]!.app} last={last} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
                   ) : (
-                    <MenuRow label={row[0]!.folder!} lead={<FolderIcon apps={row[0]!.apps} side={36} />} onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })} />
+                    <MenuRow
+                      label={row[0]!.folder!}
+                      detail={String(row[0]!.apps.length)}
+                      lead={<FolderIcon apps={row[0]!.apps} side={36} />}
+                      onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })}
+                      onLongPress={() => folderOptions(row[0]!.folder!)}
+                    />
                   )}
                 </View>
               </View>
@@ -358,7 +375,14 @@ export default function Home() {
                       onOptions={() => setPanel({ type: 'app', id: e.id })}
                     />
                   ) : (
-                    <Tile key={e.id} label={e.folder!} hint="Opens the folder" hideName={ws!.hideNames} onPress={() => setPanel({ type: 'folder', name: e.folder! })}>
+                    <Tile
+                      key={e.id}
+                      label={e.folder!}
+                      hint="Opens the folder"
+                      hideName={ws!.hideNames}
+                      onPress={() => setPanel({ type: 'folder', name: e.folder! })}
+                      onOptions={() => folderOptions(e.folder!)}
+                    >
                       <FolderIcon apps={e.apps} side={side} />
                     </Tile>
                   ),
@@ -398,6 +422,7 @@ export default function Home() {
               <MenuRow
                 key={w.id}
                 label={w.name}
+                detail={String(members(lib.apps, w).length)}
                 checked={w.id === ws!.id}
                 lead={<Squircle icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} side={32} />}
                 onPress={() => {
@@ -406,13 +431,6 @@ export default function Home() {
                 }}
               />
             ))}
-            <Chips
-              options={LAYOUTS}
-              value={layout}
-              onPick={(next) => {
-                change(() => ({ layout: next }));
-              }}
-            />
             <MenuRow label="Customize" icon="paintbrush" onPress={() => close(() => router.push(`/workspace?id=${ws!.id}`))} />
             <MenuRow label="New workspace" icon="plus" onPress={() => close(createWorkspace)} />
             <MenuRow
@@ -503,7 +521,7 @@ export default function Home() {
             <MenuRow label="Icon and color" icon="paintpalette" onPress={() => setPanel({ type: 'icon', id: picked.id })} />
             <MenuRow label="Move to folder" icon="folder" onPress={() => setPanel({ type: 'move', id: picked.id })} />
             {actions(picked).map(([name, job]) => (
-              <MenuRow key={name} label={name} danger={name === 'Uninstall'} onPress={() => close(job)} />
+              <MenuRow key={name} label={name} icon={actionIcon(name)} danger={name === 'Uninstall'} onPress={() => close(job)} />
             ))}
           </>
         )}
@@ -542,6 +560,26 @@ export default function Home() {
   );
 }
 
+const ACTION_ICONS: Record<string, IconName> = {
+  Edit: 'pencil',
+  Duplicate: 'plus.square.on.square',
+  'Share code': 'square.and.arrow.up',
+  Pin: 'pin',
+  Unpin: 'pin.slash',
+  'Export .zip': 'archivebox',
+  'Save to folder': 'folder.badge.plus',
+  'Reload from folder': 'arrow.clockwise',
+  'Wide tile': 'rectangle',
+  'Small tile': 'square',
+  'Remove from workspace': 'minus.circle',
+  'Use as template': 'doc.badge.plus',
+  'Remove from templates': 'doc',
+  Deactivate: 'pause.circle',
+  Activate: 'play.circle',
+  Uninstall: 'trash',
+};
+const actionIcon = (name: string): IconName => ACTION_ICONS[name] ?? 'arrow.uturn.backward';
+
 function AppTile({
   app,
   hideName,
@@ -560,7 +598,7 @@ function AppTile({
   onOptions: () => void;
 }) {
   return (
-    <Tile label={app.name} hint="Runs the app" hideName={hideName} wide={wide} onPress={onPress} onOptions={onOptions}>
+    <Tile pinned={app.pinned} label={app.name} hint="Runs the app" hideName={hideName} wide={wide} onPress={onPress} onOptions={onOptions}>
       <AppIcon app={app} side={side} circle={circle} />
     </Tile>
   );

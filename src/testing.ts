@@ -2,7 +2,7 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.42.0';
+export const RELEASE = '0.44.0';
 
 type Extra = { files?: Record<string, string>; devMode?: boolean; topBar?: boolean; hosts?: string[] };
 const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id: `test-${id}`, name, code, storage: false, ...extra });
@@ -20,6 +20,62 @@ export type Check = {
 };
 
 export const CHECKS: Check[] = [
+  {
+    title: 'Settings screens',
+    open: 'settings',
+    steps: [
+      'Tap Open settings. Check the large title, icon rows, separators and chevrons.',
+      'Change Theme, Text size and Indent, and toggle both editor switches. Set them back.',
+      'Open Permissions, SDK reference and What to test, going back each time.',
+      'Set iOS text size to a large size and look again, then restore it.',
+    ],
+    pass: 'Every row works, footers say what each group affects, and nothing is clipped.',
+  },
+  {
+    title: 'Confirm before revoking',
+    open: 'permissions',
+    steps: ['Tap Open permissions.', 'Under “Test 0.44.0 permissions” tap Revoke, then Cancel.', 'Tap Revoke all, then confirm.'],
+    pass: 'Cancel keeps the permission. Confirming removes the app from the list.',
+    app: { ...app('revoke-0440', 'Test 0.44.0 permissions', "return 'ok';"), storage: true, clipboard: true },
+  },
+  {
+    title: 'App settings scope',
+    open: 'edit',
+    steps: ['Tap Open editor.', 'Read the footers under Organize, Display and Permissions, and toggle Top bar twice.'],
+    pass: 'Settings work as before and each group states its scope.',
+    app: app('scope-0440', 'Test 0.44.0 scope', "return 'ok';"),
+  },
+  {
+    title: 'Folders, pins and switching',
+    open: 'home',
+    steps: [
+      'Tap Open launcher. The Pinned app shows a small pin badge.',
+      'Hold the folder, tap Rename, enter Kit and confirm. Hold Kit, tap Remove folder: both apps appear on their own.',
+      'Tap the workspace name. Each workspace shows an app count; switch to Home, then back.',
+      'Hold an app: every menu row has an icon and Uninstall is red. Close the menu.',
+    ],
+    pass: 'Renaming and removing a folder keeps both apps. Switching keeps each workspace’s layout.',
+    apps: [
+      { ...app('ws0430-pin', 'Test 0.43.0 Pinned', "return 'ok';"), pinned: true },
+      { ...app('ws0430-a', 'Test 0.43.0 A', "return 'A';"), folder: 'Test 0.43.0' },
+      { ...app('ws0430-b', 'Test 0.43.0 B', "return 'B';"), folder: 'Test 0.43.0' },
+    ],
+    workspace: { id: 'test-ws0430', name: 'Test 0.43.0 Folders', apps: ['test-ws0430-pin', 'test-ws0430-a', 'test-ws0430-b'], layout: 'grid' },
+  },
+  {
+    title: 'Preview and icon size',
+    open: 'home',
+    steps: [
+      'Tap Open launcher, then the sliders button, then Appearance and apps.',
+      'Choose Large, then Small. The preview changes at once.',
+      'Change shape, App names and background and watch the preview.',
+      'Go back, force-quit and reopen ADHDMaxx.',
+      'Add an empty workspace from the workspace menu, go back: it offers Add mini-app and Choose apps. Delete it from its settings.',
+    ],
+    pass: 'The launcher matches the preview and keeps the choices after reopening.',
+    apps: [app('ws0430-preview', 'Test 0.43.0 Preview', "return 'ok';")],
+    workspace: { id: 'test-ws0430p', name: 'Test 0.43.0 Preview', apps: ['test-ws0430-preview'], layout: 'grid' },
+  },
   {
     title: 'Dark and light colours',
     open: 'run',

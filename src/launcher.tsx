@@ -3,7 +3,8 @@ import { Image, KeyboardAvoidingView, Modal, PlatformColor, Pressable, ScrollVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MiniApp } from './core';
 import { color, Field, font, Icon, size, space, type IconName } from './ui';
-import { ACCENTS, SYMBOLS, type Accent } from './workspaces';
+import { launcherMetrics } from './workspace-style';
+import { ACCENTS, SYMBOLS, type Accent, type Workspace } from './workspaces';
 
 export const workspaceColor = color;
 export const ACCENT = Object.fromEntries(Object.keys(ACCENTS).map((k) => [k, PlatformColor(`system${k[0]!.toUpperCase()}${k.slice(1)}`)])) as Record<Accent, ReturnType<typeof PlatformColor>>;
@@ -67,6 +68,7 @@ export function FolderIcon({ apps, side }: { apps: MiniApp[]; side: number }) {
 }
 
 export function Tile({
+  pinned,
   label,
   hint,
   hideName,
@@ -75,6 +77,7 @@ export function Tile({
   onOptions,
   children,
 }: {
+  pinned?: boolean;
   label: string;
   hint?: string;
   hideName?: boolean;
@@ -86,7 +89,7 @@ export function Tile({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={pinned ? `${label}, pinned` : label}
       accessibilityHint={hint}
       accessibilityActions={onOptions ? [{ name: 'options', label: 'Options' }] : undefined}
       onAccessibilityAction={onOptions}
@@ -102,7 +105,14 @@ export function Tile({
         ...(wide && { flexDirection: 'row', gap: space.m, padding: space.m, backgroundColor: workspaceColor.fill, borderRadius: 22, borderCurve: 'continuous' }),
       })}
     >
-      {children}
+      <View>
+        {children}
+        {pinned ? (
+          <View style={{ position: 'absolute', top: -4, right: -4, padding: 3, borderRadius: 10, backgroundColor: workspaceColor.elevated }}>
+            <Icon name="pin.fill" size={10} tint={workspaceColor.dim} />
+          </View>
+        ) : null}
+      </View>
       {hideName && !wide ? null : (
         <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[wide ? font.body : { fontSize: 12 }, { color: workspaceColor.text }]}>
           {label}
@@ -169,12 +179,33 @@ export function Sheet({
   );
 }
 
-export function MenuRow({ label, icon, lead, checked, danger, onPress }: { label: string; icon?: IconName; lead?: ReactNode; checked?: boolean; danger?: boolean; onPress: () => void }) {
+export function MenuRow({
+  label,
+  detail,
+  icon,
+  lead,
+  checked,
+  danger,
+  onPress,
+  onLongPress,
+}: {
+  label: string;
+  detail?: string;
+  icon?: IconName;
+  lead?: ReactNode;
+  checked?: boolean;
+  danger?: boolean;
+  onPress: () => void;
+  onLongPress?: () => void;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: !!checked }}
       onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityActions={onLongPress ? [{ name: 'options', label: 'Options' }] : undefined}
+      onAccessibilityAction={onLongPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -187,6 +218,7 @@ export function MenuRow({ label, icon, lead, checked, danger, onPress }: { label
     >
       {lead ?? (icon ? <Icon name={icon} tint={danger ? workspaceColor.danger : workspaceColor.tint} /> : null)}
       <Text style={[font.body, { flex: 1, color: danger ? workspaceColor.danger : workspaceColor.text }]}>{label}</Text>
+      {detail ? <Text style={[font.caption, { color: workspaceColor.dim }]}>{detail}</Text> : null}
       {checked ? <Icon name="checkmark" size={16} /> : null}
     </Pressable>
   );
@@ -277,6 +309,36 @@ export function Backdrop({ value, children }: { value?: string; children: ReactN
         <View style={[fill, { backgroundColor: ACCENT[value as Accent], opacity: 0.22 }]} />
       ) : null}
       {children}
+    </View>
+  );
+}
+
+/** A small picture of the workspace as the launcher draws it: layout, icon size, shape, names, background. */
+export function Preview({ workspace: w, apps, width, fontScale }: { workspace: Workspace; apps: MiniApp[]; width: number; fontScale: number }) {
+  const { columns, side, grid } = launcherMetrics(width, w.layout ?? 'list', fontScale, w.iconSize);
+  const shown = apps.slice(0, grid ? columns * 2 : 3);
+  return (
+    <View accessible accessibilityLabel={`Preview of ${w.name}`} style={{ height: 190, borderRadius: size.radius, overflow: 'hidden' }}>
+      <Backdrop value={w.background}>
+        <View style={{ flexDirection: grid ? 'row' : 'column', flexWrap: grid ? 'wrap' : 'nowrap', padding: space.s }}>
+          {shown.map((a) => (
+            <View
+              key={a.id}
+              style={
+                grid ? { width: `${100 / columns}%`, alignItems: 'center', paddingVertical: space.s, gap: space.xs } : { flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.xs }
+              }
+            >
+              <AppIcon app={a} side={grid ? side : 34} circle={w.shape === 'circle'} />
+              {w.hideNames && grid ? null : (
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 12, color: workspaceColor.text }}>
+                  {a.name}
+                </Text>
+              )}
+            </View>
+          ))}
+        </View>
+        {shown.length ? null : <Text style={[font.caption, { color: workspaceColor.dim, textAlign: 'center' }]}>No apps in this workspace</Text>}
+      </Backdrop>
     </View>
   );
 }

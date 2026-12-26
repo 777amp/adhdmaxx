@@ -1,18 +1,19 @@
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, Share, Switch, View } from 'react-native';
-import { Chips, IconPicker, Squircle } from '../src/launcher';
+import { Alert, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
+import { Chips, IconPicker, Preview, Squircle } from '../src/launcher';
 import { pickImage } from '../src/pick-image';
 import { load, update, type Library } from '../src/store';
 import { Action, Field, Row, Section, space, State } from '../src/ui';
-import { ACCENTS, exportWorkspace, HOME, LAYOUTS, removeWorkspace, saveWorkspace, setMember, workspaces, type Workspace } from '../src/workspaces';
+import { ACCENTS, arrange, exportWorkspace, HOME, ICON_SIZES, LAYOUTS, members, removeWorkspace, saveWorkspace, setMember, workspaces, type Workspace } from '../src/workspaces';
 
 export default function WorkspaceSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [lib, setLib] = useState<Library>();
   const [name, setName] = useState<string>();
   const [error, setError] = useState('');
+  const { width, fontScale } = useWindowDimensions();
   const fail = useCallback((e: unknown) => setError(String(e)), []);
   useEffect(() => {
     load().then((l) => {
@@ -60,12 +61,16 @@ export default function WorkspaceSettings() {
               }}
             />
           )}
+          <Preview workspace={w} apps={arrange(members(lib!.apps, w), w)} width={width} fontScale={fontScale} />
           <View style={{ alignItems: 'center' }}>
             <Squircle icon={w.icon ?? 'house.fill'} tint={w.accent ?? 'blue'} side={72} circle={w.shape === 'circle'} />
           </View>
-          <Section title="Layout">
+          <Section title="Layout" footer="These settings change this workspace only.">
             <Chips options={LAYOUTS} value={w.layout ?? 'list'} onPick={(layout) => save({ layout })} />
             <Chips options={{ square: 'Squircle', circle: 'Circle' }} value={w.shape ?? 'square'} onPick={(k) => save({ shape: k === 'circle' ? 'circle' : undefined })} />
+            {w.layout === 'grid' || w.layout === 'compact' || w.layout === 'dashboard' ? (
+              <Chips options={ICON_SIZES} value={w.iconSize ?? 'medium'} onPick={(k) => save({ iconSize: k === 'medium' ? undefined : k })} />
+            ) : null}
             <Row label="App names">
               <Switch accessibilityLabel="App names" value={!w.hideNames} onValueChange={(on) => save({ hideNames: !on })} />
             </Row>
@@ -73,7 +78,7 @@ export default function WorkspaceSettings() {
               <Switch accessibilityLabel="Sort by name" value={!!w.byName} onValueChange={(byName) => save({ byName })} />
             </Row>
           </Section>
-          <Section title="Background">
+          <Section title="Background" footer="This workspace only.">
             <Chips
               options={{ none: 'None', ...ACCENTS }}
               value={w.background?.startsWith('data:') ? ('photo' as 'none') : ((w.background ?? 'none') as 'none')}
@@ -101,7 +106,7 @@ export default function WorkspaceSettings() {
             />
           </Section>
           {w.apps && (
-            <Section title="Apps in this workspace">
+            <Section title="Apps in this workspace" footer="Turning an app off hides it here. It is not uninstalled.">
               {lib!.apps.map((a) => (
                 <Row key={a.id} label={a.name}>
                   <Switch accessibilityLabel={a.name} value={w.apps!.includes(a.id)} onValueChange={(on) => save((c) => ({ apps: setMember(c.apps ?? [], a.id, on) }))} />
