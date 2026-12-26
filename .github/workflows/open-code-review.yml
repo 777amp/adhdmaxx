@@ -59,13 +59,13 @@ jobs:
           folder: ${{ inputs.folder }}
           provider: ${{ inputs.provider }}
           model: ${{ inputs.model }}
-          api-key: ${{ inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || inputs.provider == 'vercel' && secrets.AI_GATEWAY_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || '' }}
+          api-key: ${{ inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || inputs.provider == 'vercel' && secrets.VERCEL_AI_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || '' }}
           effort: ${{ inputs.effort }}
           token-budget: ${{ inputs.token-budget }}
           exclude: ${{ inputs.exclude }}
           rule: ${{ inputs.rule }}
           fallback: ${{ inputs.fallback }}
-          fallback-api-key: ${{ startsWith(inputs.fallback, 'openrouter/') && secrets.OPENROUTER_API_KEY || startsWith(inputs.fallback, 'openai/') && secrets.OPENAI_API_KEY || startsWith(inputs.fallback, 'vercel/') && secrets.AI_GATEWAY_API_KEY || startsWith(inputs.fallback, 'kilo/') && secrets.KILO_API_KEY || '' }}
+          fallback-api-key: ${{ startsWith(inputs.fallback, 'openrouter/') && secrets.OPENROUTER_API_KEY || startsWith(inputs.fallback, 'openai/') && secrets.OPENAI_API_KEY || startsWith(inputs.fallback, 'vercel/') && secrets.VERCEL_AI_API_KEY || startsWith(inputs.fallback, 'kilo/') && secrets.KILO_API_KEY || '' }}
           preview: ${{ inputs.preview }}
   publish:
     needs: review
