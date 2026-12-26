@@ -1,3 +1,6 @@
+## 0.8.0
+Pin mini-apps; stable ids.
+
 ## 0.7.0
 Stop button; master roadmap restored.
 

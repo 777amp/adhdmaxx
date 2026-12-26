@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { copyApp, guestHtml, limiter, parseEvent, parseImport, visibleApps } from '../src/core.ts';
+import { copyApp, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps } from '../src/core.ts';
 
 test('bridge drops off-contract messages', () => {
   for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)])
@@ -36,4 +36,10 @@ test('import accepts scripts and v1 packages only', () => {
   assert.deepEqual(parseImport('p.json', '{"manifest":1,"name":"P","code":"2","storage":true}'), { name: 'P', code: '2' });
   assert.throws(() => parseImport('p.json', '{"manifest":2,"name":"P","code":""}'));
   assert.throws(() => parseImport('a.py', ''));
+});
+
+test('pinned apps come first and ids do not repeat', () => {
+  const apps = [{ id: 'a', name: 'A', code: '', storage: false }, { id: 'b', name: 'B', code: '', storage: false, pinned: true }];
+  assert.deepEqual(visibleApps(apps, '', true).map((a) => a.id), ['b', 'a']);
+  assert.equal(new Set(Array.from({ length: 100 }, newId)).size, 100);
 });

@@ -92,7 +92,7 @@ Reported implemented by batch 1; independently validate before treating as produ
 * [ ] Validate physical iPhone ergonomics.
 ## Phase 4 — Script and mini-app management
 * [x] Define versioned mini-app manifest.
-* [ ] Define stable application identifiers.
+* [x] Define stable application identifiers.
 * [ ] Distinguish utility scripts from interactive mini-apps.
 * [ ] Establish application registry.
 * [ ] Establish per-app file organization.
@@ -273,7 +273,7 @@ Mini-apps must not dynamically import arbitrary native host components.
 * [ ] Implement workspace switching.
 * [ ] Implement customizable launcher layouts.
 * [ ] Implement grid and list presentation.
-* [ ] Implement pinned applications.
+* [x] Implement pinned applications.
 * [ ] Implement reorderable items.
 * [ ] Implement workspace-specific collections.
 * [ ] Implement workspace-specific settings.

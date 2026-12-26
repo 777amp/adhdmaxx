@@ -1,1 +1,1 @@
-0.7.0: master roadmap restored, Stop button written; its typecheck and device check pending. 0.6.0 checks passed on host. Device checks in VALIDATION still open. Next: Phase 4 stable identifiers, favorites.
+0.8.0: pinning and stable ids written; typecheck and device check pending. Earlier device checks still open. Next: Phase 5 structured error reporting, Phase 8 log filtering or ZIP import.
