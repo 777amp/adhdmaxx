@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { copyApp, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps } from '../src/core.ts';
+import { copyApp, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
+import { compile } from '../src/compile.ts';
 import { parseZip, zipApp } from '../src/pack.ts';
 
 test('bridge drops off-contract messages', () => {
@@ -72,7 +73,7 @@ const runGuest = async (code: string, files: Record<string, string> = {}) => {
   const out: any[] = [];
   const js = /<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!;
   const window = { ReactNativeWebView: { postMessage: (s: string) => out.push(JSON.parse(s)) } };
-  vm.runInNewContext(js, { window, setInterval: () => 0 });
+  vm.runInNewContext(js, { window, setInterval: () => 0, WebAssembly });
   await new Promise((r) => setTimeout(r, 20));
   return out.at(-1);
 };
@@ -83,4 +84,13 @@ test('guest returns results and loads modules', async () => {
   assert.match((await runGuest("require('nope')")).text, /Module not found/);
   const bad = await runGuest("require('x')", { 'x.js': 'null.y' });
   assert.deepEqual([bad.name, bad.file, bad.line], ['TypeError', 'x.js', undefined]);
+});
+
+test('TypeScript compiles, imports modules and keeps lines; WASM runs in the sample', async () => {
+  const ts = compile("import { two } from './a'\nconst n: number = two\nreturn n + 1", { 'a.ts': 'export const two: number = 2' }, true);
+  assert.equal(ts.code.split('\n').length, 3);
+  assert.deepEqual(await runGuest(ts.code, ts.files), { method: 'done', result: '3' });
+  assert.throws(() => compile('const = 1', {}, true), /main\.ts/);
+  assert.deepEqual(await runGuest(WASM_SAMPLE), { method: 'done', result: '5' });
+  assert.equal(parseZip(zipApp({ name: 'T', code: '', ts: true })).ts, true);
 });

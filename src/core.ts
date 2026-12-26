@@ -1,5 +1,5 @@
 export const API_VERSION = 1;
-export type MiniApp = { id: string; name: string; code: string; storage: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[] };
+export type MiniApp = { id: string; name: string; code: string; storage: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean };
 export type Request = { id: number; method: 'storage.get' | 'storage.set'; key: string; value?: unknown };
 export type Level = 'log' | 'warn' | 'error';
 export type Event = Request | { method: 'log'; level: Level; text: string } | { method: 'ping' } | { method: 'done'; result?: string } | { method: 'error'; text: string; name?: string; line?: number; file?: string };
@@ -33,11 +33,12 @@ export const groups = (apps: MiniApp[]) => [
 export const IMPORT_MAX = 100_000;
 
 /** A .js file, or a manifest v1 .json package. Declared permissions are never granted on import. */
-export function parseImport(file: string, text: string): { name: string; code: string } {
+export function parseImport(file: string, text: string): { name: string; code: string; ts?: boolean } {
   if (text.length > IMPORT_MAX) throw new Error('File is too large');
-  const [, base = '', ext = ''] = /^(.*)\.(js|json)$/i.exec(file) ?? [];
-  if (!ext) throw new Error('Choose a .js or .json file');
+  const [, base = '', ext = ''] = /^(.*)\.(js|ts|json)$/i.exec(file) ?? [];
+  if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file');
   if (ext.toLowerCase() === 'js') return { name: base || 'Untitled', code: text };
+  if (ext.toLowerCase() === 'ts') return { name: base || 'Untitled', code: text, ts: true };
   const m = JSON.parse(text);
   if (m?.manifest !== 1 || typeof m.name !== 'string' || !m.name.trim() || typeof m.code !== 'string') {
     throw new Error('Not a manifest v1 package');
@@ -119,7 +120,7 @@ const load = (from, request) => {
   const parts = /^\\.\\.?\\//.test(request) ? from.split('/').slice(0, -1) : [];
   for (const s of String(request).split('/')) s === '..' ? parts.pop() : s && s !== '.' && parts.push(s);
   const base = parts.join('/');
-  const path = [base, base + '.js', base + '.json'].find(p => /\\.(js|json)$/i.test(p) && Object.hasOwn(files, p));
+  const path = [base, base + '.ts', base + '.js', base + '.json'].find(p => /\\.(ts|js|json)$/i.test(p) && Object.hasOwn(files, p));
   if (!path) throw new Error('Module not found: ' + request);
   if (cache.has(path)) return cache.get(path).exports;
   const module = { exports: {} };
@@ -145,3 +146,8 @@ new run('host', 'console', 'require', 'throw new Error()')().catch(probe => {
 });
 })()</script>`;
 }
+
+/** D-11 probe: a hand-assembled module exporting add(i32, i32). */
+export const WASM_SAMPLE = `const bytes = new Uint8Array([0,97,115,109,1,0,0,0, 1,7,1,96,2,127,127,1,127, 3,2,1,0, 7,7,1,3,97,100,100,0,0, 10,9,1,7,0,32,0,32,1,106,11]);
+const { instance } = await WebAssembly.instantiate(bytes);
+return instance.exports.add(2, 3);`;

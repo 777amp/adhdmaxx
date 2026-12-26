@@ -45,7 +45,7 @@ export default function Edit() {
   };
   const newFile = () =>
     ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'New file', 'Import file'], cancelButtonIndex: 0 }, (i) => {
-      if (i === 1) Alert.prompt('New file', 'Name ending in .js, .json, .html or .css', (name) => {
+      if (i === 1) Alert.prompt('New file', 'Name ending in .ts, .js, .json, .html or .css', (name) => {
         try { addFile(name.trim(), ''); } catch (e) { rejected(e); }
       });
       if (i === 2) importAsset().catch(rejected);
@@ -91,9 +91,10 @@ export default function Edit() {
               <Pressable key={path} accessibilityRole="button" accessibilityState={{ selected: path === current }}
                 accessibilityActions={path === ENTRY ? undefined : [{ name: 'delete', label: 'Delete' }]} onAccessibilityAction={() => removeFile(path)}
                 onPress={() => setOpen(path)} onLongPress={path === ENTRY ? undefined : () => removeFile(path)}>
-                <Row label={path}>{path === current ? <Icon name="checkmark" size={16} /> : null}</Row>
+                <Row label={path === ENTRY && app.ts ? 'main.ts' : path}>{path === current ? <Icon name="checkmark" size={16} /> : null}</Row>
               </Pressable>
             ))}
+            <Row label="TypeScript"><Switch accessibilityLabel="TypeScript" value={!!app.ts} onValueChange={(ts) => save({ ts })} /></Row>
             <Action title="Add file" onPress={newFile} />
           </Section>
           <Field key={current} code accessibilityLabel={current} value={current === ENTRY ? app.code : app.files![current]} multiline

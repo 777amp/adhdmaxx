@@ -3,7 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActionSheetIOS, Alert, FlatList, Share, View } from 'react-native';
-import { copyApp, groups, IMPORT_MAX, newId, parseImport, visibleApps, type MiniApp } from '../src/core';
+import { copyApp, groups, IMPORT_MAX, newId, parseImport, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
 import { parseZip, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
 import { Action, Item, space, State, useGrid } from '../src/ui';
@@ -37,10 +37,11 @@ export default function Home() {
   const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
   const create = () =>
     ActionSheetIOS.showActionSheetWithOptions(
-      { options: ['Cancel', 'New script', 'Import file'], cancelButtonIndex: 0 },
+      { options: ['Cancel', 'New script', 'Import file', 'WASM test'], cancelButtonIndex: 0 },
       (i) => {
         if (i === 1) add({ name: 'Untitled', code: "console.log('Hello');" }).catch(fail);
         if (i === 2) importFile().catch(importFailed);
+        if (i === 3) add({ name: 'WASM test', code: WASM_SAMPLE }).catch(fail);
       },
     );
   const duplicate = (id: string) =>

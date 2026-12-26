@@ -1,3 +1,11 @@
+## 0.16.0
+Automated: typecheck passed; tests 12/12 (WASM in Node, not WebKit); iOS bundle exported.
+Device (pending):
+1. New script, TypeScript on, `const n: number = 2; return n`: "Result: 2".
+2. Add b.ts `export const x: number = 3`; main `import { x } from './b'; return x`: "Result: 3".
+3. Main `const = 1`: red "main.ts: ..." with line.
+4. Add, WASM test, Run: "Result: 5". Report pass or fail (fails under Lockdown Mode).
+
 ## 0.14.0
 Automated: typecheck passed; tests 11/11; iOS bundle exported.
 Device (pending):

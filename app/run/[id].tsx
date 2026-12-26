@@ -1,8 +1,9 @@
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
+import { compile } from '../../src/compile';
 import { guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
 import { getData, load, setData } from '../../src/store';
 import { Action, color, font, Icon, size, space, State } from '../../src/ui';
@@ -24,6 +25,14 @@ export default function Run() {
 
   const restart = () => { setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
   const stop = (reason?: string) => { current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };
+  const built = useMemo(() => {
+    if (!app) return;
+    try {
+      const out = compile(app.code, app.files, app.ts);
+      return { html: guestHtml(out.code, out.files) };
+    } catch (e) { return { error: e instanceof Error ? e.message : String(e) }; }
+  }, [app]);
+  useEffect(() => { if (built?.error) { setStatus('Failed'); log(built.error, 'error'); } }, [built, run]);
   useFocusEffect(useCallback(() => {
     let left = false;
     load().then((l) => { if (!left) { setApp(l.apps.find((a) => a.id === id) ?? null); restart(); } }, (e) => log(String(e), 'error'));
@@ -77,8 +86,8 @@ export default function Run() {
         ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} />
         : <Action title="Stop" icon="stop.fill" danger onPress={() => stop()} /> }} />
       {app === null && <State message="Mini-app not found" />}
-      {app && status !== 'Stopped' && (
-        <WebView<object> key={run} ref={web} source={{ html: guestHtml(app.code, app.files) }}
+      {built?.html && status !== 'Stopped' && (
+        <WebView<object> key={run} ref={web} source={{ html: built.html }}
           originWhitelist={['*']} onShouldStartLoadWithRequest={(r) => r.url === 'about:blank'}
           incognito setSupportMultipleWindows={false} javaScriptCanOpenWindowsAutomatically={false}
           sharedCookiesEnabled={false} allowFileAccess={false} mediaCapturePermissionGrantType="deny" allowsLinkPreview={false}

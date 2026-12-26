@@ -49,8 +49,8 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] D-07 Reliable execution limits
 - [~] D-08 Runtime security and isolation
 - [x] D-09 Multi-file JavaScript and modules
-- [ ] D-10 TypeScript execution strategy
-- [ ] D-11 WebAssembly compatibility experiment
+- [x] D-10 TypeScript execution strategy
+- [~] D-11 WebAssembly compatibility experiment
 - [ ] D-12 WebAssembly execution support
 
 ## E. Application SDK

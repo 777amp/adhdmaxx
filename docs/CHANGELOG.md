@@ -1,3 +1,6 @@
+## 0.16.0
+TypeScript (types stripped), WASM test sample.
+
 ## 0.14.0
 require() modules, return values, clearer errors, hang watchdog, stop on leave/background.
 

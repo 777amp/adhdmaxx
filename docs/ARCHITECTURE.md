@@ -8,3 +8,4 @@ Not built: workspaces, import, packages, WASM.
 Theme: `Library.theme` applied with `Appearance.setColorScheme`; icons via `expo-symbols`.
 `src/pack.ts`: ZIP packages (fflate), path and size validation. Assets reach the guest as `host.files`.
 Heartbeat: 5 s silence stops the guest. `require` is CommonJS over app files.
+`src/compile.ts`: sucrase strips types on the host before launch; no type checking.
