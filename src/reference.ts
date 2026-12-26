@@ -35,4 +35,14 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ['await host.photos.pick()', 'JPEG { uri, width, height }, or null if cancelled.'],
     ['await host.photos.take()', 'Same, from the camera.'],
   ] },
+  { group: 'notify', permission: 'Allow notifications', calls: [
+    ['await host.notify.schedule(name, { title, body, seconds })', 'Local notification; the same name replaces it.'],
+    ['await host.notify.cancel(name)', 'Removes a pending one.'],
+    ['await host.notify.list()', 'Pending names (20 at most).'],
+  ] },
+  { group: 'location', permission: 'Allow location', calls: [['await host.location()', '{ latitude, longitude, accuracy }.']] },
+  { group: 'events', calls: [
+    ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],
+    ['await off()', 'Unsubscribes. Stop and leaving do this for you.'],
+  ] },
 ];

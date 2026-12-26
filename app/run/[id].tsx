@@ -11,11 +11,15 @@ import { WebView } from 'react-native-webview';
 import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
 import { deviceCall, type Native } from '../../src/device';
+import { createEvents } from '../../src/events';
 import { netFetch } from '../../src/net';
+import { notifyCall } from '../../src/notify';
 import { fsCall, getData, load, secrets, setData } from '../../src/store';
+import { currentLocation, notifier, sources } from '../../src/system';
 import { Action, color, font, Icon, size, space, State } from '../../src/ui';
 
 const native: Native = {
+  location: currentLocation,
   readClipboard: () => Clipboard.getStringAsync(),
   writeClipboard: (text) => Clipboard.setStringAsync(text),
   share: async (message) => (await Share.share({ message })).action === Share.sharedAction,
@@ -64,7 +68,8 @@ export default function Run() {
   const busy = useRef(0);
   const [waiting, setWaiting] = useState(0);
   const requests = useRef(new Set<AbortController>());
-  const cancel = () => { requests.current.forEach((c) => c.abort()); requests.current.clear(); };
+  const events = useRef<ReturnType<typeof createEvents>>(null);
+  const cancel = () => { events.current?.clear(); events.current = null; requests.current.forEach((c) => c.abort()); requests.current.clear(); };
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
   const [logs, setLogs] = useState<{ level: Level; text: string }[]>([]);
   const [errorsOnly, setErrorsOnly] = useState(false);
@@ -121,7 +126,7 @@ export default function Run() {
     const target = web.current;
     const reply = (ok: boolean, v: unknown) =>
       run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)});true;`);
-    const refused = denied(app, m.method);
+    const refused = denied(app, m.method, m.key);
     if (refused) return reply(false, refused);
     busy.current += 1;
     setWaiting((n) => n + 1);
@@ -135,6 +140,13 @@ export default function Run() {
         requests.current.add(abort);
         try { reply(true, await netFetch(m.key, m.value, app.hosts ?? [], fetch, abort)); }
         finally { requests.current.delete(abort); }
+      }
+      else if (m.method.startsWith('notify.')) reply(true, await notifyCall(notifier, app.id, m.method, m.key, m.value));
+      else if (m.method.startsWith('events.')) {
+        events.current ??= createEvents(sources(app.id), (name, data) => {
+          if (run === current.current) web.current?.injectJavaScript(`window.__emit(${JSON.stringify(name)},${JSON.stringify(data)});true;`);
+        });
+        reply(true, m.method === 'events.on' ? await events.current.on(m.key) : events.current.off(m.key));
       }
       else reply(true, await deviceCall(native, m.method, m.key, m.value));
     } catch (e) { reply(false, e instanceof Error ? e.message : String(e)); }

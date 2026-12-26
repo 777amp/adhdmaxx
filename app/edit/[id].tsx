@@ -6,7 +6,9 @@ import { ActionSheetIOS, Alert, Keyboard, Pressable, ScrollView, Switch, View } 
 import { IMPORT_MAX, newId, type MiniApp } from '../../src/core';
 import { binarySize, checkFiles, ENTRY, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
 import { parseHosts } from '../../src/net';
+import { clearNotifications } from '../../src/notify';
 import { load, remove, update } from '../../src/store';
+import { notifier } from '../../src/system';
 import { Action, Field, Icon, Row, Section, size, space, State } from '../../src/ui';
 
 export default function Edit() {
@@ -117,6 +119,8 @@ export default function Edit() {
             <Row label="Allow secrets"><Switch accessibilityLabel="Allow secrets" value={!!app.secrets} onValueChange={(secrets) => save({ secrets })} /></Row>
             <Row label="Allow clipboard"><Switch accessibilityLabel="Allow clipboard" value={!!app.clipboard} onValueChange={(clipboard) => save({ clipboard })} /></Row>
             <Row label="Allow camera and photos"><Switch accessibilityLabel="Allow camera and photos" value={!!app.photos} onValueChange={(photos) => save({ photos })} /></Row>
+            <Row label="Allow notifications"><Switch accessibilityLabel="Allow notifications" value={!!app.notify} onValueChange={(notify) => { save({ notify }); if (!notify) clearNotifications(notifier, app.id).catch(fail); }} /></Row>
+            <Row label="Allow location"><Switch accessibilityLabel="Allow location" value={!!app.location} onValueChange={(location) => save({ location })} /></Row>
             <Row label="Allowed hosts" />
             <Field accessibilityLabel="Allowed hosts, comma separated" placeholder="e.g. api.github.com, example.com" autoCapitalize="none" autoCorrect={false}
               keyboardType="url" value={hosts ?? app.hosts?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}

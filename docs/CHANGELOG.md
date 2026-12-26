@@ -1,3 +1,8 @@
+## 0.22.0
+- E-11: `host.notify.schedule/cancel/list` ("Allow notifications"), `host.location()` ("Allow location").
+- E-12: `host.on(appstate|theme|location|notification)`, released on Stop and leave.
+- New dependencies: expo-location, expo-notifications.
+
 ## 0.21.0
 - E-10: `host.photos.pick/take`, "Allow camera and photos".
 - E-14: `sdk/host.d.ts`, docs/SDK.md, Settings > SDK reference.

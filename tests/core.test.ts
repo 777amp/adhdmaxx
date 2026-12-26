@@ -6,6 +6,8 @@ import { CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, p
 import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
 import { REFERENCE } from '../src/reference.ts';
+import { createEvents, type Sources } from '../src/events.ts';
+import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
 import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
@@ -31,7 +33,7 @@ test('limiter caps a burst and resets', () => {
 
 test('a copy gets a new id and no storage permission', () => {
   const [, copy] = copyApp([{ id: 'a', name: 'A', code: '1', storage: true }], 'a', 'b');
-  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [], clipboard: false, photos: false });
+  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false });
 });
 
 test('search filters and sort leaves the stored order alone', () => {
@@ -145,12 +147,23 @@ const vaultOf = (map = new Map<string, any>()): Vault => ({
 });
 const reply = (url: string) => ({ status: 200, ok: true, url, headers: new Map(), text: async () => 'Example Domain' });
 
+const notifierOf = (ids = new Set<string>(), granted = true): Notifier => ({
+  permit: async () => granted,
+  schedule: async (id) => void ids.add(id),
+  cancel: async (id) => void ids.delete(id),
+  pending: async () => [...ids],
+});
+
 const runHost = async (app: NonNullable<Check['app']>) => {
   const out: any[] = [];
   const window: any = {};
   const vault = vaultOf();
   let copied = '';
+  const notifier = notifierOf();
+  const none = () => () => {};
+  const events = createEvents({ appstate: none, theme: none, location: none, notification: none }, () => {});
   const native: Native = {
+    location: async () => ({ latitude: 1, longitude: 2, accuracy: 3 }),
     readClipboard: async () => copied, writeClipboard: async (s) => void (copied = s), share: async () => false,
     info: () => ({ os: 'ios', version: '1.0' }), haptic: async () => {}, photo: async () => ({ uri: 'data:,', width: 10, height: 10 }),
   };
@@ -159,11 +172,13 @@ const runHost = async (app: NonNullable<Check['app']>) => {
     if (!m?.id) return out.push(JSON.parse(s));
     queueMicrotask(async () => {
       try {
-        const refused = denied(app, m.method);
+        const refused = denied(app, m.method, m.key);
         if (refused) throw new Error(refused);
         const result = m.method === 'net.fetch'
           ? await netFetch(m.key, m.value, app.hosts ?? [], async (url) => reply(url), new AbortController())
           : m.method.startsWith('secrets.') ? await secretCall(vault, app.id, m.method, m.key, m.value)
+          : m.method.startsWith('notify.') ? await notifyCall(notifier, app.id, m.method, m.key, m.value)
+          : m.method === 'events.on' ? await events.on(m.key)
           : await deviceCall(native, m.method, m.key, m.value);
         window.__reply(m.id, true, result);
       } catch (e) { window.__reply(m.id, false, (e as Error).message); }
@@ -225,8 +240,60 @@ test('every capability is typed and in the reference', () => {
   const types = readFileSync(new URL('../sdk/host.d.ts', import.meta.url), 'utf8');
   const calls = REFERENCE.flatMap((r) => r.calls.map(([call]) => call)).join(' ');
   for (const name of Object.keys(CAPABILITIES)) {
-    const member = name === 'net' ? 'fetch' : name;
+    const member = name === 'net' ? 'fetch' : name === 'events' ? 'on' : name;
     assert.match(types, new RegExp(`\\b${member}\\b`));
     assert.match(calls, new RegExp(`host\\.${member}\\b`));
   }
+});
+
+test('notifications are scoped, validated and capped per app', async () => {
+  const ids = new Set(['b:x']);
+  const n = notifierOf(ids);
+  const ok = { title: 't', seconds: 5 };
+  for (let i = 0; i < 20; i++) await notifyCall(n, 'a', 'notify.schedule', `n${i}`, ok);
+  await assert.rejects(notifyCall(n, 'a', 'notify.schedule', 'more', ok), /Too many/);
+  await notifyCall(n, 'a', 'notify.schedule', 'n0', ok);
+  assert.deepEqual(await notifyCall(n, 'b', 'notify.list', ''), ['x']);
+  await assert.rejects(notifyCall(n, 'a', 'notify.cancel', 'b:x'), /names/);
+  await assert.rejects(notifyCall(n, 'a', 'notify.schedule', 'z', { title: 't', seconds: NaN }), /Seconds/);
+  await assert.rejects(notifyCall(notifierOf(new Set(), false), 'a', 'notify.schedule', 'z', ok), /off/);
+  await clearNotifications(n, 'a');
+  assert.deepEqual([...ids], ['b:x']);
+});
+
+test('subscriptions open once, stop on clear, even mid-start', async () => {
+  let started = 0, stopped = 0;
+  const got: unknown[] = [];
+  let send = (_: unknown) => {};
+  const source = (emit: (d: unknown) => void) => { started++; send = emit; return () => void stopped++; };
+  const sources: Sources = { appstate: source, theme: source, location: async () => { throw new Error('off'); }, notification: source };
+  const events = createEvents(sources, (_, d) => got.push(d));
+  await Promise.all([events.on('theme'), events.on('theme')]);
+  send(1);
+  events.clear();
+  send(2);
+  assert.deepEqual([started, stopped, got], [1, 1, [1]]);
+  const late = events.on('appstate');
+  events.clear();
+  await late;
+  assert.equal(stopped, 2);
+  await assert.rejects(events.on('location'), /off/);
+  await assert.rejects(events.on('constructor'), /Events:/);
+  assert.equal(denied({ storage: false }, 'events.on', 'notification'), 'Notifications permission not granted');
+});
+
+test('guest handlers receive events until unsubscribed', async () => {
+  const out: any[] = [];
+  const window: any = {};
+  window.ReactNativeWebView = { postMessage: (s: string) => {
+    const m = JSON.parse(s);
+    if (!m.id) return out.push(m);
+    queueMicrotask(() => window.__reply(m.id, true, null));
+  } };
+  const code = "const off = await host.on('theme', (t) => { console.log(t); off(); });";
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
+  await new Promise((r) => setTimeout(r, 20));
+  window.__emit('theme', 'dark');
+  window.__emit('theme', 'light');
+  assert.deepEqual(out.filter((m) => m.method === 'log').map((m) => m.text), ['dark']);
 });

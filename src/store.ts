@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { QUOTA, type MiniApp } from './core';
 import { fsApply, type Files } from './fs';
+import { clearNotifications } from './notify';
+import { notifier } from './system';
 import { clearSecrets, secretCall, type Vault } from './secrets';
 
 export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark'; seenTests?: string };
@@ -71,4 +73,5 @@ export const remove = async (id: string) => {
   await serial(() => AsyncStorage.removeItem(`data:${id}`));
   await serial(() => AsyncStorage.removeItem(`fs:${id}`));
   await serial(() => clearSecrets(vault, id));
+  await serial(() => clearNotifications(notifier, id));
 };

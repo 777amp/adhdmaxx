@@ -15,3 +15,4 @@ Heartbeat: 5 s silence stops the guest. `require` is CommonJS over app files.
 `host.fetch` is performed by the runner (`src/net.ts`) against the per-app host list; redirects are followed by iOS and an unlisted final host is discarded after sending. Secrets (`src/secrets.ts`) use the keychain; Expo Go shares its keychain across projects.
 Device APIs (`src/device.ts`) validate in one place; the runner supplies the native calls. The startup limit pauses while a host call is open.
 Photos reach the guest as resized JPEG data URLs. `sdk/host.d.ts` types the guest API; `src/reference.ts` is its in-app listing.
+`src/events.ts` holds one native source per subscribed event and releases all when a run ends. `src/notify.ts` prefixes notification ids with the app id. Native notification, location and event code is in `src/system.ts`.
