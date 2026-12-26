@@ -1,3 +1,7 @@
+## 0.24.0
+- F-03: `--host-*` colors, safe-area padding, Dynamic Type and overflow defaults for guest pages.
+- F-04: the run screen stays above the keyboard; the console hides while typing.
+
 ## 0.23.0
 - E-13: Settings > Permissions, revoke one or all per app.
 - F-02: packaged .html files load packaged CSS and scripts via `<link>` and `<script src>`.

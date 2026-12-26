@@ -72,8 +72,8 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 ## F. Mini-app UI rendering
 - [x] F-01 Basic HTML/DOM renderer
 - [x] F-02 Local HTML, CSS and JS assets
-- [ ] F-03 Theme and safe-area integration
-- [ ] F-04 Keyboard and layout integration
+- [x] F-03 Theme and safe-area integration
+- [x] F-04 Keyboard and layout integration
 - [ ] F-05 Native declarative UI schema
 - [ ] F-06 Native component registry
 - [ ] F-07 Layouts, text, icons and images
@@ -343,10 +343,10 @@ Support both existing HTML-based mini-apps and a native declarative renderer.
 * [ ] Refine WebView-based interactive UI.
 * [x] Support local HTML, CSS and JavaScript assets.
 * [x] Establish safe resource loading.
-* [ ] Implement host theme integration.
-* [ ] Implement safe-area integration.
-* [ ] Implement keyboard integration.
-* [ ] Prevent accidental zoom and layout overflow.
+* [x] Implement host theme integration.
+* [x] Implement safe-area integration.
+* [x] Implement keyboard integration.
+* [x] Prevent accidental zoom and layout overflow.
 * [ ] Implement lifecycle events.
 * [ ] Implement host navigation requests.
 * [ ] Restrict external navigation and unauthorized resources.

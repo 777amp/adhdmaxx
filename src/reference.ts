@@ -45,6 +45,10 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ['<link rel="stylesheet" href="style.css">', 'In a packaged .html file: loads a packaged stylesheet.'],
     ['<script src="app.js"></script>', 'Runs before main, sharing host and require. Module scripts are not supported.'],
   ] },
+  { group: 'Page styling', calls: [
+    ['var(--host-bg | fill | text | dim | line | tint | danger)', 'iOS colors that follow light and dark.'],
+    ['var(--host-safe-bottom)', 'Home indicator space, for fixed bottom bars. The body already allows for it.'],
+  ] },
   { group: 'events', calls: [
     ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],
     ['await off()', 'Unsubscribes. Stop and leaving do this for you.'],

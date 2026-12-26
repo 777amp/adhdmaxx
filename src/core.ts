@@ -112,13 +112,22 @@ export function parseEvent(raw: string): Event | null {
   return null;
 }
 
+/** iOS system colors and safe-area insets for guest pages. Pages may override any of it. */
+const PAGE_CSS = `:root{color-scheme:light dark;--host-bg:#fff;--host-fill:#f2f2f7;--host-text:#000;--host-dim:#6c6c70;--host-line:#c6c6c8;--host-tint:#007aff;--host-danger:#ff3b30;--host-safe-top:env(safe-area-inset-top,0px);--host-safe-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--host-bg:#000;--host-fill:#1c1c1e;--host-text:#fff;--host-dim:#98989f;--host-line:#38383a;--host-tint:#0a84ff;--host-danger:#ff453a}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{font:-apple-system-body;font-family:-apple-system;color:var(--host-text);margin:16px;padding:0 env(safe-area-inset-right,0px) var(--host-safe-bottom) env(safe-area-inset-left,0px);overflow-wrap:break-word}
+img,video,canvas,svg{max-width:100%}pre{overflow-x:auto}
+button,input,select,textarea{font:inherit;max-width:100%;min-height:44px;padding:0 16px}`;
+
 export function guestHtml(code: string, files: Record<string, string> = {}): string {
   const assets = JSON.stringify(files).replace(/</g, '\\u003c');
   const source = JSON.stringify(code).replace(/</g, '\\u003c');
   return `<!doctype html><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>:root{color-scheme:light dark}body{font:17px -apple-system;margin:16px}button,input{font:inherit;min-height:44px;padding:0 16px}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>${PAGE_CSS}</style>
 <body><script>(()=>{
 for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebSocket', 'EventSource']) {
   try { Object.defineProperty(window, k, { value: undefined }); } catch {}

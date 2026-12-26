@@ -12,6 +12,7 @@ import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
 import { deviceCall, type Native } from '../../src/device';
 import { createEvents } from '../../src/events';
+import { useKeyboardInset } from '../../src/keyboard';
 import { netFetch } from '../../src/net';
 import { notifyCall } from '../../src/notify';
 import { fsCall, getData, load, secrets, setData } from '../../src/store';
@@ -60,6 +61,7 @@ export default function Run() {
   const { bottom } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const web = useRef<WebView<object>>(null);
+  const keyboard = useKeyboardInset();
   const [app, setApp] = useState<MiniApp | null>();
   const [run, setRun] = useState(0);
   const allow = useRef(limiter());
@@ -160,7 +162,7 @@ export default function Run() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg }}>
+    <View ref={keyboard.ref} style={{ flex: 1, backgroundColor: color.bg, paddingBottom: keyboard.inset }}>
       <Stack.Screen options={{ title: app?.name ?? '', headerTransparent: false, headerRight: () => <View style={{ flexDirection: 'row' }}>
         {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
         {status === 'Stopped' || status === 'Failed'
@@ -177,7 +179,7 @@ export default function Run() {
           onContentProcessDidTerminate={() => stop('Guest process ended')}
           style={{ flex: 1, backgroundColor: 'transparent' }} />
       )}
-      {(logs.length > 0 || status === 'Failed' || status === 'Stopped') && <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }}
+      {keyboard.inset === 0 && (logs.length > 0 || status === 'Failed' || status === 'Stopped') && <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }}
         contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch }}>
           <Icon size={16} tint={status === 'Failed' ? color.danger : color.dim}
