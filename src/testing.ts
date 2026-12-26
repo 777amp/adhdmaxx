@@ -1,5 +1,5 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
-export const RELEASE = '0.37.0';
+export const RELEASE = '0.38.0';
 
 import type { Workspace } from './workspaces';
 
@@ -8,28 +8,28 @@ const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id
 
 export type Check = { title: string; steps: string[]; pass: string; open?: 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home'; app?: ReturnType<typeof app>; apps?: ReturnType<typeof app>[]; workspace?: Workspace; saves?: { file: string; text: string }[]; expect?: string };
 
-const PAGE = `await host.ui.render({ type: 'column', padding: 16, gap: 12, children: [{ type: 'text', value: 'My own app', style: 'title' }] });`;
+const PAGE = `await host.ui.render({ type: 'column', padding: 16, gap: 12, children: [{ type: 'text', value: 'It runs', style: 'title' }] });`;
+const inFolder = (id: string, name: string) => ({ ...app(id, name, PAGE), folder: 'Test 0.38.0' });
+const space: Workspace = { id: 'test-space', name: 'Test 0.38.0', apps: ['test-one', 'test-two', 'test-three'], layout: 'grid' };
+const apps = [inFolder('one', 'Test 0.38.0 A'), inFolder('two', 'Test 0.38.0 B'), app('three', 'Test 0.38.0 C', PAGE)];
 
 export const CHECKS: Check[] = [
   {
-    title: 'Full screen',
-    steps: ['Tap Run.', 'Tap once with two fingers. Tap with two fingers again.', 'Tap with two fingers, then the X.'],
-    pass: 'No bar or console, only "My own app" below the clock. Two fingers show and hide the bar; X leaves.',
-    open: 'run',
-    app: app('full', 'Test 0.37.0 full', PAGE),
+    title: 'Icons and folders',
+    steps: ['Tap Open launcher.', 'Tap the folder, then tap an app. Go back.', 'Hold "Test 0.38.0 C", tap Move to folder, pick Test 0.38.0.'],
+    pass: 'Squircle icons with names; the folder opens as a popup, runs apps and then holds three.',
+    open: 'home', apps, workspace: space,
   },
   {
-    title: 'Top bar and development',
-    steps: ['Tap Open editor, tap the gear, turn on Top bar.', 'In the launcher, run "Test 0.37.0 bar".', 'In its settings turn on Development mode and run it from the launcher.'],
-    pass: 'First only a title and back button. Then Stop, settings and Inspect UI appear.',
-    open: 'edit',
-    app: app('bar', 'Test 0.37.0 bar', PAGE),
+    title: 'Dropdown and customizing',
+    steps: ['Tap Open launcher, then the workspace name.', 'Tap Small icons, Widgets, List, Icons.', 'Tap Customize; change shape, names and workspace color.', 'Back, hold an icon, tap Icon and color, change both.'],
+    pass: 'The dropdown opens under the title and every change shows at once and survives reopening.',
+    open: 'home', apps, workspace: space,
   },
   {
-    title: 'Freeze escape',
-    steps: ['Tap Run and wait about 10 seconds. Try a two-finger tap while it is frozen.'],
-    pass: 'The bar appears with a way out, at the latest when it says the app is not responding.',
-    open: 'run',
-    app: app('freeze', 'Test 0.37.0 freeze', PAGE + `\nsetTimeout(() => { while (true) {} }, 3000);`),
+    title: 'Menus that open something',
+    steps: ['Tap Open launcher, tap +, tap Import file, then cancel.', 'Tap the workspace name, tap New workspace, then cancel.'],
+    pass: 'The file picker and the name prompt each appear after the popup closes.',
+    open: 'home', apps, workspace: space,
   },
 ];

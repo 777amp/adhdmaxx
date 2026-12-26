@@ -1,10 +1,11 @@
-# Plan: 0.37.0 (overhaul). Applies on 0.35.0 or later.
-- [x] 1 full-screen run screen, per-app Development mode and Top bar — app/run/[id].tsx, app/edit/[id].tsx, src/layout.ts, src/core.ts.
-- [x] 2 two-finger tap and failure reveal Exit; swipe back still works.
-- [x] 3 Testing page, tests, docs, patch.
+# Plan: 0.38.0 (launcher redesign). Applies on 0.37.0.
+Goal: iPhone-style, customizable launcher without native action sheets.
+- [x] 1 icon grid, folders, widgets — app/index.tsx, src/launcher.tsx, src/workspaces.ts
+- [x] 2 workspace dropdown and popup menus — app/index.tsx, src/launcher.tsx
+- [x] 3 app icon/color; workspace icon, shape, names, layout — app/workspace.tsx, src/core.ts
+- [x] 4 testing page, test, docs, patch
 Decisions:
-- Run from the editor always shows the development view.
-- New script and WASM test start in Development mode (they only print).
-- apps with their own navigation keep their title and back bar.
-- two fingers, not three; rejected: a floating button (parent chrome).
-Next: more overhaul items before J-05.
+- Folders reuse `app.folder`, so they are the same in every workspace.
+- No new dependencies; reorder stays up/down (rejected: drag and drop, needs native gesture libs).
+- Home now defaults to icons; saved List workspaces switch from the dropdown.
+Unverified: typecheck and device (no node_modules in the build sandbox).

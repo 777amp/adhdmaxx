@@ -1,3 +1,8 @@
+## 0.38.0
+- Launcher: squircle icon grid, folders, per-app icon and color.
+- Workspace dropdown and popup menus replace action sheets.
+- Workspaces: icon, icon shape, hidden names, more colors.
+
 ## 0.37.0
 - Mini-apps run full screen. Per app: Development mode (bar, tools, console) and Top bar.
 - A two-finger tap, a failure or a freeze brings up the bar with Exit.

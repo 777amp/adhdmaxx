@@ -1,11 +1,12 @@
 import type { MiniApp } from './core';
 
-export const LAYOUTS = { list: 'List', grid: 'Grid', compact: 'Compact grid', dashboard: 'Dashboard' } as const;
-export const ACCENTS = { blue: 'Blue', purple: 'Purple', pink: 'Pink', orange: 'Orange', green: 'Green' } as const;
+export const LAYOUTS = { list: 'List', grid: 'Icons', compact: 'Small icons', dashboard: 'Widgets' } as const;
+export const ACCENTS = { blue: 'Blue', purple: 'Purple', pink: 'Pink', orange: 'Orange', green: 'Green', red: 'Red', teal: 'Teal', indigo: 'Indigo', gray: 'Gray' } as const;
+export const SYMBOLS = ['curlybraces', 'house.fill', 'star.fill', 'heart.fill', 'bolt.fill', 'flame.fill', 'leaf.fill', 'gamecontroller.fill', 'music.note', 'camera.fill', 'book.fill', 'briefcase.fill', 'cart.fill', 'dollarsign', 'checklist', 'calendar', 'clock.fill', 'bell.fill', 'wrench.and.screwdriver.fill', 'paintbrush.fill', 'globe', 'brain.head.profile', 'dumbbell.fill', 'fork.knife'];
 export type Layout = keyof typeof LAYOUTS;
 export type Accent = keyof typeof ACCENTS;
 /** `apps` is the collection; Home has none and shows everything. `wide` marks full-width dashboard tiles. */
-export type Workspace = { id: string; name: string; apps?: string[]; order?: string[]; wide?: string[]; layout?: Layout; byName?: boolean; accent?: Accent };
+export type Workspace = { id: string; name: string; apps?: string[]; order?: string[]; wide?: string[]; layout?: Layout; byName?: boolean; accent?: Accent; icon?: string; shape?: 'circle'; hideNames?: boolean };
 type Stored = { workspaces?: Workspace[]; active?: string; grid?: boolean; byName?: boolean };
 
 export const HOME = 'home';
@@ -14,7 +15,7 @@ export const LIMIT = 12;
 /** Home first. Until it is edited, Home follows the older grid and sort settings. */
 export function workspaces(lib: Stored): Workspace[] {
   const saved = lib.workspaces ?? [];
-  const home = saved.find((w) => w.id === HOME) ?? { id: HOME, name: 'Home', layout: lib.grid ? 'grid' : 'list', byName: !!lib.byName };
+  const home = saved.find((w) => w.id === HOME) ?? { id: HOME, name: 'Home', layout: 'grid', byName: !!lib.byName };
   return [home, ...saved.filter((w) => w.id !== HOME)];
 }
 
@@ -84,7 +85,7 @@ type Ref = { id: string; name: string; wide?: boolean };
 /** Settings and app references in launcher order. App code is not included. */
 export function exportWorkspace(w: Workspace, apps: MiniApp[]): string {
   const refs: Ref[] = arrange(members(apps, w), w).map((a) => ({ id: a.id, name: a.name, ...(w.wide?.includes(a.id) && { wide: true }) }));
-  return JSON.stringify({ adhdmaxxWorkspace: 1, name: w.name, layout: w.layout, accent: w.accent, byName: w.byName, apps: refs }, null, 2);
+  return JSON.stringify({ adhdmaxxWorkspace: 1, name: w.name, layout: w.layout, accent: w.accent, byName: w.byName, icon: w.icon, shape: w.shape, hideNames: w.hideNames, apps: refs }, null, 2);
 }
 
 /** Adds a new workspace and opens it. Apps match by id, then by name. */
@@ -104,6 +105,21 @@ export function importWorkspace<T extends Stored & { apps: MiniApp[] }>(lib: T, 
   let name = base;
   for (let n = 2; taken.has(name); n++) name = `${base.slice(0, 27)} ${n}`;
   const next: Workspace = { id, name, apps: found, order: found, wide, byName: !!m.byName,
-    layout: Object.hasOwn(LAYOUTS, m.layout) ? m.layout : 'list', accent: Object.hasOwn(ACCENTS, m.accent) ? m.accent : undefined };
+    layout: Object.hasOwn(LAYOUTS, m.layout) ? m.layout : 'list', accent: Object.hasOwn(ACCENTS, m.accent) ? m.accent : undefined,
+    icon: SYMBOLS.includes(m.icon) ? m.icon : undefined, shape: m.shape === 'circle' ? 'circle' : undefined, hideNames: !!m.hideNames };
   return { lib: { ...saveWorkspace(lib, next), active: id }, missing };
+}
+
+export type Entry<T> = { id: string; app?: T; folder?: string; apps: T[] };
+
+/** Launcher tiles. A folder sits where its first app would. */
+export function tiles<T extends { id: string; folder?: string }>(apps: T[], folders: boolean): Entry<T>[] {
+  const out: Entry<T>[] = [];
+  for (const app of apps) {
+    const folder = folders ? app.folder : undefined;
+    const found = folder ? out.find((e) => e.folder === folder) : undefined;
+    if (found) found.apps.push(app);
+    else out.push(folder ? { id: `folder:${folder}`, folder, apps: [app] } : { id: app.id, app, apps: [app] });
+  }
+  return out;
 }
