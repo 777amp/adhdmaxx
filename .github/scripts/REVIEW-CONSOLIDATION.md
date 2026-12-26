@@ -9,7 +9,7 @@ The **Consolidate code reviews** workflow reads the latest saved RepoLens and Co
 - **Progress:** Edit the canonical `statuses.json` fields `state` and `note` per finding. Allowed states: pending, in_progress, fixed, rejected, needs_device_test, blocked. Existing state/notes survive regeneration.
 - **Efficiency:** ubuntu-slim, 12-minute timeout, one job, shallow checkout, Python standard library only, no dependency installation, and a model request capped at 105 seconds. Unchanged source reports are skipped.
 - **Safety:** The AI receives finding excerpts, not all repository source. No application code is edited. The Python verifier ensures no finding is dropped from the generated batches.
-- **Publishing:** Commit changed remediation outputs to main, and upload a 14-day artifact even if publishing fails.
+- **Publishing:** Commit changed remediation outputs to main, and upload a 14-day artifact even if publishing fails. Manual runs send a single best-effort Bark result when BARK_DEVICE_KEY exists.
 
 Other supported secrets: `OPENROUTER_API_KEY`, `KILO_API_KEY`, `OPENAI_API_KEY`.
 

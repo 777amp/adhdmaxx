@@ -108,3 +108,35 @@ jobs:
           path: .reviews/remediation/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Bark result (manual runs only)
+        if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+        shell: bash
+        env:
+          BARK_DEVICE_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          REVIEW_RESULT: ${{ job.status }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.parse
+          import urllib.request
+          key = os.environ.get("BARK_DEVICE_KEY")
+          if not key:
+              raise SystemExit(0)
+          result = os.environ.get("REVIEW_RESULT", "unknown")
+          url = "https://github.com/" + os.environ["GITHUB_REPOSITORY"] + "/actions/runs/" + os.environ["GITHUB_RUN_ID"]
+          body = urllib.parse.urlencode({
+              "title": "Review consolidation " + result,
+              "body": os.environ["GITHUB_REPOSITORY"] + " — " + result,
+              "url": url, "group": "GitHub Actions", "ttl": "600"
+          }).encode()
+          try:
+              req = urllib.request.Request("https://api.day.app/" + urllib.parse.quote(key, safe=""), data=body, method="POST")
+              with urllib.request.urlopen(req, timeout=8) as response:
+                  if json.loads(response.read(4096)).get("code") != 200:
+                      raise ValueError("Bark rejected notification")
+          except Exception:
+              print("Bark notification not confirmed; review unaffected.")
+          PY
+
