@@ -76,3 +76,9 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - `{ type: 'button', title, onPress, style, icon, disabled }`: style: filled, plain, danger.
 - `{ type: 'menu', title, items }`: items: { title, onPress, destructive }.
 - `{ type: 'sheet', title, open, onClose, children }`: Set open to false in onClose.
+- `{ type: 'input', value, label, placeholder, keyboard, secure, multiline, onChange, onSubmit }`: onChange and onSubmit get the text. keyboard: default, number, decimal, email, url.
+- `{ type: 'toggle', title, value, onChange }`: onChange gets true or false. Store it with set().
+- `{ type: 'stepper', title, value, min, max, step, onChange }`: onChange gets the number.
+- `{ type: 'picker', title, value, options, onChange }`: options: up to 50 texts. onChange gets the choice.
+- `{ type: 'navigation', onBack, children }`: Root only. 1 to 10 screens, last one shows. Remove the last in onBack.
+- `{ type: 'screen', title, children }`: One page of a navigation.

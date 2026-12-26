@@ -21,8 +21,15 @@ export type UiNode =
   | { type: 'image'; src: string; height?: number; label?: string }
   | { type: 'button'; title: string; onPress: Handler; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean }
   | { type: 'menu'; title: string; items: { title: string; onPress: Handler; destructive?: boolean }[] }
-  | { type: 'sheet'; title?: string; open: boolean; onClose: Handler; children?: UiNode[] };
-export type Handler = () => unknown;
+  | { type: 'sheet'; title?: string; open: boolean; onClose: Handler; children?: UiNode[] }
+  | { type: 'input'; value?: string; label?: string; placeholder?: string; keyboard?: 'default' | 'number' | 'decimal' | 'email' | 'url'; secure?: boolean; multiline?: boolean; onChange?: Handler<string>; onSubmit?: Handler<string> }
+  | { type: 'toggle'; title: string; value: boolean; onChange: Handler<boolean> }
+  | { type: 'stepper'; title: string; value: number; min?: number; max?: number; step?: number; onChange: Handler<number> }
+  | { type: 'picker'; title: string; value?: string; options: string[]; onChange: Handler<string> }
+  /** Root only. The last screen shows; remove it in onBack. */
+  | { type: 'navigation'; onBack: Handler; children: Extract<UiNode, { type: 'screen' }>[] }
+  | { type: 'screen'; title?: string; children?: UiNode[] };
+export type Handler<T = void> = (value: T) => unknown;
 export type SetState<S> = (patch?: Partial<S> | ((state: S) => Partial<S>)) => Promise<null>;
 
 export interface Host {

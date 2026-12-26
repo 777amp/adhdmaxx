@@ -10,6 +10,7 @@ import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
 import { keyboardOverlap } from '../src/layout.ts';
 import { parseUi } from '../src/ui-schema.ts';
+import { echoed, popped } from '../src/ui-state.ts';
 import { granted, revoke } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
@@ -400,9 +401,12 @@ test('handlers stay in the guest, state redraws once, stale ids are dropped', as
   const first = sent[0].onPress;
   window.__ui(first); await tick();
   window.__ui(first); await tick(); // previous render's id still works
-  window.__ui(first); await tick(); // two renders old: ignored
   window.__ui('nope'); await tick();
   assert.deepEqual(sent.map((n) => n.title), ['0', '1', '2']);
+  for (let i = 0; i < 6; i++) { window.__ui(first); await tick(); } // 8th render drops the first ids
+  const count = sent.length;
+  window.__ui(first); await tick();
+  assert.equal(sent.length, count);
 });
 
 test('menus and sheets are validated', () => {
@@ -426,4 +430,65 @@ test('a tap outside a field closes the keyboard; a scroll does not', () => {
   };
   touch(0, false); touch(80, false); touch(0, true);
   assert.equal(blurred, 1);
+});
+
+const guest = async (code: string) => {
+  const sent: any[] = [];
+  const window: any = {};
+  window.ReactNativeWebView = { postMessage: (s: string) => {
+    const m = JSON.parse(s);
+    if (!m.id) return;
+    sent.push(parseUi(m.value));
+    queueMicrotask(() => window.__reply(m.id, true, null));
+  } };
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
+  const tick = () => new Promise((r) => setTimeout(r, 10));
+  await tick();
+  return { last: () => sent.at(-1), fire: async (id: string, value?: unknown) => { window.__ui(id, value); await tick(); } };
+};
+
+test('the form test app collects every control value', async () => {
+  const g = await guest(CHECKS[0]!.app!.code);
+  const at = (i: number) => g.last().children[i];
+  await g.fire(at(0).onChange, 'Ann');
+  await g.fire(at(1).onChange, true);
+  await g.fire(at(2).onChange, 3);
+  await g.fire(at(3).onChange, 'Blue');
+  await g.fire(at(4).onPress);
+  assert.equal(at(5).value, 'Ann, on, 3, Blue');
+});
+
+test('the screens test app pushes and pops', async () => {
+  const g = await guest(CHECKS[1]!.app!.code);
+  await g.fire(g.last().children[0].children[1].onPress);
+  assert.deepEqual(g.last().children.map((s: any) => s.title), ['Home', 'Detail']);
+  await g.fire(g.last().onBack);
+  await g.fire(g.last().onBack);
+  assert.equal(g.last().children.length, 1);
+});
+
+test('controls and navigation reject bad trees', () => {
+  const ui = (root: unknown) => parseUi({ version: 1, root });
+  const screen = { type: 'screen' };
+  const nav = (children: unknown[]) => ({ type: 'navigation', onBack: 'h1', children });
+  assert.ok(ui(nav([screen])));
+  assert.throws(() => ui(screen), /only in navigation/);
+  assert.throws(() => ui(nav([{ type: 'divider' }])), /holds screens/);
+  assert.throws(() => ui(nav([])), /1 to 10/);
+  assert.throws(() => ui(nav(Array(11).fill(screen))), /1 to 10/);
+  assert.throws(() => ui({ type: 'column', children: [nav([screen])] }), /must be the root/);
+  assert.throws(() => ui({ type: 'picker', title: 'a', options: [], onChange: 'h1' }), /options must be/);
+  assert.throws(() => ui({ type: 'stepper', title: 'a', value: NaN, onChange: 'h1' }), /value must be/);
+  assert.throws(() => ui({ type: 'toggle', title: 'a', value: 'yes', onChange: 'h1' }), /value must be/);
+});
+
+test('echoes keep newer input, guest changes win, a pop counts once', () => {
+  const sent = ['a', 'ab', 'abc'];
+  assert.equal(echoed(sent, 'ab'), true);
+  assert.deepEqual(sent, ['abc']);
+  assert.equal(echoed(sent, ''), false);
+  assert.deepEqual(sent, []);
+  assert.equal(popped(3, 0, 2), 1);
+  assert.equal(popped(3, 1, 2), 1); // already gone
+  assert.equal(popped(3, 0, 2, 5), 2); // the first screen stays
 });

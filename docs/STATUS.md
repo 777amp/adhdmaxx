@@ -1,1 +1,1 @@
-0.26.0: F-08, F-10 written; device checks pending. Next: F-09, F-11.
+0.27.0: F-09, F-11 written; device checks pending. No date picker or slider. Next: F-12.

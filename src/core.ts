@@ -14,7 +14,7 @@ export const CAPABILITIES = {
   notify: { version: 1, permission: 'notify', methods: ['notify.schedule', 'notify.cancel', 'notify.list'] },
   location: { version: 1, permission: 'location', methods: ['location.get'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
-  ui: { version: 1, permission: null, methods: ['ui.render'] },
+  ui: { version: 2, permission: null, methods: ['ui.render'] },
   wasm: { version: 1, permission: null, methods: [] },
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
@@ -199,7 +199,8 @@ const on = async (name, fn) => {
   return async () => { if (set.delete(entry) && !set.size) await call('events.off', String(name)); };
 };
 // UI handlers stay here; the native side only sends back an id.
-let handlers = new Map(), older = new Map(), serial = 0;
+// Typing can outrun redraws, so the last few renders' ids keep working.
+let tables = [], serial = 0;
 const wire = (node, table, depth) => {
   if (typeof node === 'function') { const id = 'h' + ++serial; table.set(id, node); return id; }
   if (depth > 40) throw new Error('UI tree is too deep');
@@ -208,14 +209,14 @@ const wire = (node, table, depth) => {
   return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, wire(v, table, depth + 1)]));
 };
 const render = async root => {
-  const table = new Map(), wired = wire(root, table, 0), before = [handlers, older];
-  older = handlers; handlers = table;
+  const table = new Map(), wired = wire(root, table, 0), before = tables;
+  tables = [table, ...before].slice(0, 8);
   try { return await call('ui.render', '', { version: 1, root: wired }); }
-  catch (e) { [handlers, older] = before; throw e; }
+  catch (e) { tables = before; throw e; }
 };
-window.__ui = id => {
-  const fn = handlers.get(id) || older.get(id);
-  if (fn) try { Promise.resolve(fn()).catch(fail); } catch (e) { fail(e); }
+window.__ui = (id, value) => {
+  const fn = tables.find(t => t.has(id))?.get(id);
+  if (fn) try { Promise.resolve(fn(value)).catch(fail); } catch (e) { fail(e); }
 };
 const mount = async (initial, view) => {
   if (typeof view !== 'function') throw new Error('host.ui.mount needs a view function');

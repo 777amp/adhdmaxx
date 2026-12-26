@@ -5,7 +5,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Appearance, AppState, Dimensions, Platform, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Appearance, AppState, Dimensions, Platform, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { compile } from '../../src/compile';
@@ -13,7 +13,7 @@ import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from
 import { deviceCall, type Native } from '../../src/device';
 import { createEvents } from '../../src/events';
 import { useKeyboardInset } from '../../src/keyboard';
-import { Rendered } from '../../src/render';
+import { Rendered, Screens, Scroll, useScreens } from '../../src/render';
 import { parseUi, type UiNode } from '../../src/ui-schema';
 import { netFetch } from '../../src/net';
 import { notifyCall } from '../../src/notify';
@@ -80,6 +80,10 @@ export default function Run() {
   const [errorsOnly, setErrorsOnly] = useState(false);
   const log = (text: string, level: Level = 'log') => setLogs((l) => [...l.slice(-99), { level, text }]);
 
+  const press = (handler: string, value?: string | number | boolean) =>
+    web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)},${JSON.stringify(value)});true;`);
+  const nav = useScreens(ui, press);
+  const nested = status !== 'Stopped' && nav.canBack;
   const restart = () => { cancel(); busy.current = 0; setWaiting(0); setUi(null); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
   const stop = (reason?: string) => { cancel(); current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };
   const built = useMemo(() => {
@@ -167,7 +171,11 @@ export default function Run() {
 
   return (
     <View ref={keyboard.ref} style={{ flex: 1, backgroundColor: color.bg, paddingBottom: keyboard.inset }}>
-      <Stack.Screen options={{ title: app?.name ?? '', headerTransparent: false, headerRight: () => <View style={{ flexDirection: 'row' }}>
+      <Stack.Screen options={{ title: (status !== 'Stopped' && nav.title) || app?.name || '', headerTransparent: false,
+        // While a mini-app screen is pushed, back and swipe belong to it, not to the app list.
+        gestureEnabled: !nested, headerBackVisible: !nested,
+        headerLeft: nested ? () => <Action title="Back" icon="chevron.left" onPress={nav.back} /> : undefined,
+        headerRight: () => <View style={{ flexDirection: 'row' }}>
         {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
         {status === 'Stopped' || status === 'Failed'
           ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} />
@@ -187,12 +195,9 @@ export default function Run() {
               onContentProcessDidTerminate={() => stop('Guest process ended')}
               style={{ flex: 1, backgroundColor: 'transparent' }} />
           </View>
-          {ui && (
-            <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: color.bg }]}
-              contentContainerStyle={{ padding: space.m, paddingBottom: space.m + (logs.length ? 0 : bottom) }}>
-              <Rendered node={ui} press={(handler) => web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)});true;`)} />
-            </ScrollView>
-          )}
+          {ui?.type === 'navigation' ? <Screens nav={nav} press={press} bottom={logs.length ? 0 : bottom} /> : ui ? (
+            <Scroll overlay bottom={logs.length ? 0 : bottom}><Rendered node={ui} press={press} /></Scroll>
+          ) : null}
         </View>
       )}
       {keyboard.inset === 0 && (logs.length > 0 || status === 'Failed' || status === 'Stopped') && <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }}

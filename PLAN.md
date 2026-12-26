@@ -1,11 +1,10 @@
-# Plan: 0.26.0 (F-08 buttons, menus, sheets; F-10 reactive state and events). Applies on 0.25.0.
-- [x] 1 F-08 button, menu, sheet components
-- [x] 2 F-10 onPress/onClose handlers, host.ui.mount(state, view)
-- [x] 3 tap on empty page space closes the keyboard
-- [x] 4 Testing page, tests, types, docs, patch
+# Plan: 0.27.0 (F-09 forms and inputs; F-11 mini-app navigation). Applies on 0.26.0.
+- [x] 1 input, toggle, stepper, picker
+- [x] 2 navigation and screen on the native stack
+- [x] 3 Testing page, tests, types, docs, patch
 Decisions:
-- handlers stay in the guest; native only returns an opaque id. rejected: sending code to the host.
-- ids never repeat; the previous render's ids still work, so a fast second tap is not lost.
-- state is changed with set(patch); rejected: Proxy tracking (hidden behavior).
-- sheets need onClose and can always be swiped away, so a broken handler cannot trap the user.
-Changes: guest bridge, schema, render, runner, types, reference, Testing, tests. Next: F-09, F-11.
+- controls show the user's value at once; rejected: waiting for the guest round trip (cursor jumps).
+- the app owns the screen list and pops in onBack, like sheets; rejected: a second navigation state in the host.
+- react-native-screens stack inside the run screen; rejected: one router route per screen (would end the guest).
+- no date picker or slider; rejected: new dependencies for this batch.
+Next: F-12.
