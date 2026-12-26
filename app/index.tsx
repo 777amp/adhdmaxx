@@ -65,6 +65,7 @@ export default function Home() {
   const open = (id: string) => update((l) => ({ ...l, active: id })).then((l) => { setLib(l); setGroup(''); }, fail);
   const createWorkspace = () =>
     Alert.prompt('New workspace', undefined, (name) => {
+      if (!name.trim()) return;
       const id = newId();
       update((l) => ({ ...saveWorkspace(l, { id, name: name.trim(), apps: [], layout: 'list' }), active: id }))
         .then((l) => { setLib(l); router.push(`/workspace?id=${id}`); }, (e) => Alert.alert('Not created', e instanceof Error ? e.message : String(e)));

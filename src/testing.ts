@@ -1,5 +1,5 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
-export const RELEASE = '0.41.2';
+export const RELEASE = '0.41.4';
 
 import type { Workspace } from './workspaces';
 
@@ -9,6 +9,12 @@ const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id
 export type Check = { title: string; steps: string[]; pass: string; open?: 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home'; app?: ReturnType<typeof app>; apps?: ReturnType<typeof app>[]; workspace?: Workspace; saves?: { file: string; text: string }[]; expect?: string };
 
 export const CHECKS: Check[] = [
+  { title: 'Row and tall image', steps: ['Tap Open app.'], pass: 'The word is vertically centered beside the square, and nothing runs off the screen.', open: 'run',
+    app: app('row-image', 'Test 0.41.4 layout', "await host.ui.render({ type: 'row', children: [{ type: 'text', value: 'Tall' }, { type: 'image', height: 600, src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkaPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' }] });") },
+  { title: 'Console takes any value', steps: ['Tap Open app.'], pass: 'The page shows “still running”.', open: 'run',
+    app: app('console', 'Test 0.41.3 console', "const a = {}; a.self = a; console.log(a, 1n); document.body.textContent = 'still running'; return 'still running';"), expect: 'still running' },
+  { title: 'Undo across TypeScript', steps: ['Tap Open editor.', 'Tap Code and type a letter.', 'Tap Settings and turn TypeScript on.', 'Tap Code, then Undo.'], pass: 'The letter is removed.', open: 'edit',
+    app: app('undo', 'Test 0.41.3 undo', "return 'ok';") },
   { title: 'WASM name', steps: ['Tap Open editor.', 'Tap Files, then 2024.wasm, then Add to main.', 'Tap Run.'], pass: 'The code starts with “const wasm_2024_wasm” and runs without an error.', open: 'edit',
     app: app('wasm-name', 'Test 0.41.2 wasm', "return 'ok';", { files: { '2024.wasm': 'AGFzbQEAAAA=' } }) },
   { title: 'Quick workspace switches', steps: ['Tap Open app list.', 'Open the workspace menu, then its settings.', 'Turn both “Test 0.41.2” switches on quickly.', 'Go back, then open settings again.'], pass: 'Both switches are still on.', open: 'home',

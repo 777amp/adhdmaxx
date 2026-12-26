@@ -2,6 +2,7 @@ import { Directory, File } from 'expo-file-system';
 import { strToU8, strFromU8, unzipSync, zipSync } from 'fflate';
 import type { MiniApp } from './core';
 import { parseZip, zipApp } from './pack';
+import { readCapped } from './read-capped';
 
 /** Writes the app as editable files into a folder chosen in Files. */
 export async function saveToFolder(app: MiniApp) {
@@ -22,8 +23,9 @@ export async function loadFromFolder() {
       if (item.name.startsWith('.')) continue;
       if (item instanceof Directory) await walk(item, `${prefix}${item.name}/`);
       else {
-        const bytes = await item.bytes();
-        if ((total += bytes.length) > 1_000_000 || Object.keys(files).length > 100) throw new Error('Folder is too large');
+        if (Object.keys(files).length >= 100) throw new Error('Folder is too large');
+        const bytes = await readCapped(item, 1_000_000 - total, 'Folder is too large');
+        total += bytes.length;
         files[prefix + item.name] = bytes;
       }
     }

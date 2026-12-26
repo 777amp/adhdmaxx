@@ -6,12 +6,12 @@
       "note": "0.41.1"
     },
     "G-bc7cb952e71b": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.3"
     },
     "G-cbc7bc57221f": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-4b2ab50de9ad": {
       "state": "pending",
@@ -26,20 +26,20 @@
       "note": "0.41.2"
     },
     "G-965c94cbcc54": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.3"
     },
     "G-6af986f3ca57": {
       "state": "needs_device_test",
       "note": "0.41.2"
     },
     "G-02c8c051d4fb": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "launcher.app matches id before name"
     },
     "G-ad94efec096f": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-a2afa154d54f": {
       "state": "pending",
@@ -70,16 +70,16 @@
       "note": ""
     },
     "G-49508352ed60": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-c1b0d6e11018": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-415c527c3ee8": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.3"
     },
     "G-4c666af5539d": {
       "state": "needs_device_test",
@@ -94,12 +94,12 @@
       "note": "0.41.2"
     },
     "G-a1f5b3a626da": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-7d414a01b66a": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-8f4fc5fd7e4b": {
       "state": "pending",
@@ -110,20 +110,20 @@
       "note": ""
     },
     "G-57160daa3492": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "JSON cannot hold sparse arrays"
     },
     "G-877522129940": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "input is freshly parsed JSON"
     },
     "G-fb1f5cdad0f8": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "grid Home is intended"
     },
     "G-a7196d57a0a7": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.3"
     },
     "G-56627a381faa": {
       "state": "needs_device_test",
@@ -134,24 +134,24 @@
       "note": ""
     },
     "G-12eb48474e1c": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-040bcc7f874e": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-8c21e80ce98a": {
       "state": "pending",
       "note": ""
     },
     "G-785cb1ac2c10": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-a3f197c60c96": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "replace() leaves a global regex at lastIndex 0"
     },
     "G-775a63541fbe": {
       "state": "needs_device_test",
@@ -162,8 +162,8 @@
       "note": "0.41.1"
     },
     "G-21cbd4005769": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "verify throws on a mismatch"
     },
     "G-3cc9f4d7c8dd": {
       "state": "pending",
@@ -174,28 +174,28 @@
       "note": ""
     },
     "G-e0c84f8728bc": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.3"
     },
     "G-81ed65d8b456": {
       "state": "pending",
       "note": ""
     },
     "G-5d9f4b306491": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "parseEvent admits only listed methods"
     },
     "G-2946f9282f6d": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.3"
     },
     "G-966572fc7e4f": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.4"
     },
     "G-1d5e0ccbdc14": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "iOS-only app"
     },
     "R-f6a9672eb883": {
       "state": "pending",
@@ -290,8 +290,8 @@
       "note": ""
     },
     "R-d0bcb885d5dd": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "parseEvent admits only listed methods"
     },
     "R-0e04a694d301": {
       "state": "rejected",
@@ -310,8 +310,8 @@
       "note": "0.41.2"
     },
     "R-89572411dbc6": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.3"
     },
     "R-c40f79e58285": {
       "state": "needs_device_test",

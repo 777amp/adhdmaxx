@@ -1,3 +1,15 @@
+## 0.41.4
+- Deleting another file keeps the open one; blank workspace names are ignored.
+- A package that fails to load can be retried; packages named like object members download.
+- The 12-workspace limit includes Home; export keeps a color background.
+- Errors in .tsx and .jsx link to their line; rows center and tall images fit; edits clear the error highlight.
+
+## 0.41.3
+- `export` after code on the same line compiles; console accepts circular values and BigInt.
+- The 10 s startup limit starts when the app loads and is not reset by host calls.
+- Folder reload checks file sizes first; bad stored workspace icons no longer crash.
+- Undo survives the TypeScript switch; failed notification cleanup can be retried.
+
 ## 0.41.2
 - Imports check the size on disk before reading a file.
 - The editor saves only what changed and reloads on return; import clears typed tags and hosts.

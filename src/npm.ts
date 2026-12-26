@@ -20,7 +20,7 @@ export async function collect(code: string, files: Record<string, string>, get: 
     || ['', '.js', '.ts', '.jsx', '.tsx', '.json'].some((x) => Object.hasOwn(files, s + x));
   const bare = async (source: string) => {
     for (const [, , spec = ''] of source.matchAll(REQUIRE)) {
-      if (local(spec) || alias[spec]) continue;
+      if (local(spec) || Object.hasOwn(alias, spec)) continue;
       alias[spec] = urlFor(spec);
       await add(alias[spec]!);
     }

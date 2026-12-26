@@ -22,7 +22,7 @@ type Press = (id: string, value?: string | number | boolean) => void;
 type Registry = { [K in NodeType]: (node: Of<K>, children: ReactNode, press: Press) => ReactNode };
 
 const flex = (node: Of<'column'> | Of<'row'>) =>
-  ({ gap: node.gap ?? space.s, padding: node.padding, alignItems: node.align ? ALIGN[node.align] : undefined });
+  ({ gap: node.gap ?? space.s, padding: node.padding, ...(node.align && { alignItems: ALIGN[node.align] }) });
 
 function Button({ title, icon, style = 'filled', disabled, onPress }: { title: string; icon?: string; style?: 'filled' | 'plain' | 'danger'; disabled?: boolean; onPress: () => void }) {
   const filled = style === 'filled';
@@ -225,7 +225,7 @@ const REGISTRY: Registry = {
   ),
   image: (node) => (
     <Image source={{ uri: node.src }} resizeMode="contain" accessible={!!node.label} accessibilityLabel={node.label}
-      style={{ height: node.height ?? 200, alignSelf: 'stretch', minWidth: node.height ?? 200 }} />
+      style={{ height: node.height ?? 200, alignSelf: 'stretch', minWidth: Math.min(node.height ?? 200, 200) }} />
   ),
 };
 

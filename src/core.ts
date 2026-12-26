@@ -287,7 +287,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   location: () => call('location.get', ''), on,
   launcher: Object.freeze({ get: () => call('launcher.get', ''), set: patch => small('launcher.set', '', patch), app: (name, patch) => small('launcher.app', String(name), patch) }),
   ui: Object.freeze({ render, mount }) });
-const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
+const say = level => (...a) => post({ method: 'log', level, text: a.map(x => text(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;
 const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;
 let base = -1;
@@ -311,7 +311,8 @@ const load = (from, request) => {
     if (!cache.has(url)) {
       const built = { exports: {} };
       cache.set(url, built);
-      new Function('require', 'module', 'exports', npm.mods[url])(r => load('', r), built, built.exports);
+      try { new Function('require', 'module', 'exports', npm.mods[url])(r => load('', r), built, built.exports); }
+      catch (e) { cache.delete(url); throw e; }
     }
     return cache.get(url).exports;
   }

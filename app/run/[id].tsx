@@ -152,12 +152,15 @@ export default function Run() {
     const t = setInterval(() => { if (!busy.current && beat.current && Date.now() - beat.current > 5000) stop('Stopped: app not responding'); }, 1000);
     return () => clearInterval(t);
   }, [status, run, app]);
+  const startup = useRef({ run: -1, spent: 0 });
   useEffect(() => {
-    // Not while a host call is open: the share sheet and paste prompt wait for the user.
-    if (status !== 'Running' || !app || waiting) return;
-    const t = setTimeout(() => stop('Stopped: startup took over 10 s'), 10_000);
-    return () => clearTimeout(t);
-  }, [status, run, app, waiting]);
+    // Counts only while the guest is loaded and no host call is open: the share sheet and paste prompt wait for the user.
+    if (status !== 'Running' || !app || !built?.html || waiting) return;
+    if (startup.current.run !== run) startup.current = { run, spent: 0 };
+    const clock = startup.current, since = Date.now();
+    const t = setTimeout(() => stop('Stopped: startup took over 10 s'), Math.max(0, 10_000 - clock.spent));
+    return () => { clearTimeout(t); clock.spent += Date.now() - since; };
+  }, [status, run, app, built?.html, waiting]);
 
   const onMessage = async (raw: string) => {
     if (status === 'Stopped' || run !== current.current) return;

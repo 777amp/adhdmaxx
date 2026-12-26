@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import type { MiniApp } from '../src/core';
 import { granted, revoke, type Permission } from '../src/permissions';
 import { clearNotifications } from '../src/notify';
@@ -16,7 +16,15 @@ export default function Permissions() {
   const take = async (id: string, keys: Permission[]) => {
     const next = await update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? revoke(a, keys) : a)) }));
     setApps(next.apps);
-    if (keys.includes('notify')) await clearNotifications(notifier, id);
+    setError('');
+    if (keys.includes('notify')) cancelPending(id);
+  };
+  // The permission is already gone, so the retry has to be offered here.
+  const cancelPending = (id: string) => {
+    clearNotifications(notifier, id).catch(() => Alert.alert('Permission revoked', 'Its scheduled notifications could not be cancelled.', [
+      { text: 'Close', style: 'cancel' },
+      { text: 'Retry', onPress: () => cancelPending(id) },
+    ]));
   };
   const holders = apps?.filter((a) => granted(a).length);
 

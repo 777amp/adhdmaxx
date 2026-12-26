@@ -1,3 +1,4 @@
+import { MODULE } from '../src/compile.ts';
 import { readCapped } from '../src/read-capped.ts';
 import { patchApp } from '../src/core.ts';
 import { wasmName } from '../src/pack.ts';
@@ -897,4 +898,38 @@ test('saves patch the stored app, wasm names are valid, members do not overwrite
   assert.equal(wasmName('2024.wasm', ''), 'wasm_2024_wasm');
   assert.equal(wasmName('a-b.wasm', 'const a_b_wasm = 1;'), 'a_b_wasm_2');
   assert.deepEqual(setMember(setMember([], 'a', true), 'b', true), ['a', 'b']);
+});
+
+test('module syntax is found after code on one line, not in ordinary text', () => {
+  for (const yes of ['export default 1', 'function f() {} export { f };', 'const a = 1; import x from "y";']) assert.equal(MODULE.test(yes), true, yes);
+  for (const no of ['const exported = 1;', 'say("a; import this");', 'a(); importer();']) assert.equal(MODULE.test(no), false, no);
+});
+
+test('stored workspaces drop icons and backgrounds that are not text', () => {
+  const [w] = repair({ apps: [], workspaces: [{ id: 'w', name: 'W', icon: 5, background: {} } as any] }).workspaces!;
+  assert.deepEqual([w!.icon, w!.background], [undefined, undefined]);
+});
+
+test('workspace limit counts Home, and a color background survives export', () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ id: `w${i}`, name: `W${i}` }));
+  assert.equal(workspaces(repair({ apps: [], workspaces: many })).length, 12);
+  const text = exportWorkspace({ id: 'x', name: 'X', background: 'pink' }, []);
+  assert.equal(importWorkspace({ apps: [] as any[] }, text, 'y').lib.workspaces!.at(-1)!.background, 'pink');
+});
+
+test('jsx errors keep their place, and member-named packages are fetched', async () => {
+  assert.deepEqual(compilePlace('ui/a.tsx: bad (2:1)'), { file: 'ui/a.tsx', line: 2 });
+  assert.deepEqual(compilePlace('main.js: bad (2:1)'), { file: undefined, line: 2 });
+  const { alias } = await collect("require('constructor')", {}, async () => '');
+  assert.equal(Object.hasOwn(alias, 'constructor'), true);
+});
+
+test('a package that throws while loading is not left in the cache', async () => {
+  const sent: any[] = [];
+  const window: any = { ReactNativeWebView: { postMessage: (s: string) => sent.push(JSON.parse(s)) } };
+  const code = "let n = 0; for (let i = 0; i < 2; i++) { try { require('p'); } catch { n++; } } return n;";
+  const html = guestHtml(code, {}, { alias: { p: 'u' }, mods: { u: "exports.a = 1; throw new Error('no');" } });
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(html)![1]!, { window, setInterval: () => 0 });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(sent.at(-1).result, '2');
 });

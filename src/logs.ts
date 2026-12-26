@@ -11,6 +11,6 @@ export function filterLogs(logs: Entry[], filter: Filter, query: string): Entry[
 
 /** The place named by a TypeScript compile error, such as "lib.ts: ... (3:5)". */
 export function compilePlace(message: string): Place | undefined {
-  const found = /^(.+?\.(?:ts|js)): [\s\S]*\((\d+):\d+\)/.exec(message);
-  return found ? { file: found[1] === 'main.ts' ? undefined : found[1], line: Number(found[2]) } : undefined;
+  const found = /^(.+?\.[jt]sx?): [\s\S]*\((\d+):\d+\)/.exec(message);
+  return found ? { file: /^main\.[jt]s$/.test(found[1]!) ? undefined : found[1], line: Number(found[2]) } : undefined;
 }

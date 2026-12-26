@@ -59,6 +59,8 @@ export default function Edit() {
     // Only the edited fields are written, over the latest stored app.
     update((l) => ({ ...l, apps: patchApp(l.apps, id, patch) })).catch(fail);
   };
+  // Undo history is kept per file name, so it follows the entry code when its name changes.
+  const keepHistory = (ts: boolean) => { if (ts !== !!app?.ts) editor.move(ts ? 'main.js' : 'main.ts', ts ? 'main.ts' : 'main.js'); };
   const rejected = (e: unknown) => Alert.alert('File not added', e instanceof Error ? e.message : String(e));
   const addFile = (path: string, text: string) => {
     if (app?.files && Object.hasOwn(app.files, path)) throw new Error('That file already exists');
@@ -101,6 +103,7 @@ export default function Edit() {
     Alert.alert('Replace main source?', `${file.name} replaces the current code.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Replace', style: 'destructive', onPress: () => {
+        keepHistory(asset.ts);
         editor.write(asset.ts ? 'main.ts' : 'main.js', app!.code, asset.code);
         save({ code: asset.code, ts: asset.ts }); show(ENTRY);
       } },
@@ -120,7 +123,7 @@ export default function Edit() {
         const { [path]: _, ...files } = app?.files ?? {};
         editor.forget(path);
         save({ files });
-        setOpen(ENTRY);
+        if (open === path) setOpen(ENTRY);
       } },
     ]);
   const rename = (from: string, to: string) => {
@@ -191,7 +194,7 @@ export default function Edit() {
             <Row label="Needs host API" value={String(app.sdk ?? API_VERSION)} />
           </Section>
           <Section title="Language">
-            <Row label="TypeScript"><Switch accessibilityLabel="TypeScript" value={!!app.ts} onValueChange={(ts) => save({ ts })} /></Row>
+            <Row label="TypeScript"><Switch accessibilityLabel="TypeScript" value={!!app.ts} onValueChange={(ts) => { keepHistory(ts); save({ ts }); }} /></Row>
           </Section>
           <Action title="Delete" danger onPress={confirmDelete} />
         </>}

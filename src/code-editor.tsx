@@ -70,10 +70,11 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
   const write = (file: string, before: string, after: string) => {
     histories.current.set(file, record(histories.current.get(file) ?? newHistory(), before, after, Date.now()));
   };
-  const apply = (text: string, cursor?: Sel) => { write(path, code, text); pending.current = cursor ?? null; onChange(text); };
+  const apply = (text: string, cursor?: Sel) => { setFlash(null); write(path, code, text); pending.current = cursor ?? null; onChange(text); };
   const step = (move: typeof undo) => {
     const [next, text] = move(history, code);
     if (text === code) return;
+    setFlash(null);
     histories.current.set(path, next);
     const at = changeEnd(code, text);
     pending.current = { start: at, end: at };

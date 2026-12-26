@@ -1,7 +1,8 @@
 import { transform } from 'sucrase';
 
 const JSX = /<\/[A-Za-z][\w.]*>|<\/>|\/>/;
-const MODULE = /^\s*(import|export)\b/m;
+// At the start of a line, or after `;` or `}` on the same line.
+export const MODULE = /^\s*(import|export)\b|[;}][ \t]*(export[ \t]*([{*]|(default|const|let|var|function|class|async)\b)|import[ \t]*([{*"']|[\w$]+[ \t]+from\b))/m;
 
 /** One file to plain CommonJS. Types and JSX are removed; line numbers are preserved. */
 export function strip(source: string, path: string, ts = /\.tsx?$/i.test(path)) {

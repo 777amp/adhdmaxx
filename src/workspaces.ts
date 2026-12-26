@@ -77,9 +77,14 @@ export function repair<T extends Stored & { apps: { id: string }[] }>(lib: T): T
     seen.add(w.id);
     return [{ ...w, apps: w.id === HOME ? undefined : (ids(w.apps) ?? []), order: ids(w.order), wide: ids(w.wide),
       layout: w.layout && Object.hasOwn(LAYOUTS, w.layout) ? w.layout : undefined,
-      accent: w.accent && Object.hasOwn(ACCENTS, w.accent) ? w.accent : undefined }];
-  }).slice(0, LIMIT);
-  return { ...lib, workspaces: saved, active: saved.some((w) => w.id === lib.active) ? lib.active : HOME };
+      accent: w.accent && Object.hasOwn(ACCENTS, w.accent) ? w.accent : undefined,
+      // Screens call string methods on these two.
+      icon: typeof w.icon === 'string' ? w.icon : undefined,
+      background: typeof w.background === 'string' ? w.background : undefined }];
+  });
+  // Home counts toward the limit even while it is only synthesized.
+  const kept = [...saved.filter((w) => w.id === HOME), ...saved.filter((w) => w.id !== HOME).slice(0, LIMIT - 1)];
+  return { ...lib, workspaces: kept, active: kept.some((w) => w.id === lib.active) ? lib.active : HOME };
 }
 
 export const FILE_MAX = 50_000;
@@ -88,7 +93,7 @@ type Ref = { id: string; name: string; wide?: boolean };
 /** Settings and app references in launcher order. App code is not included. */
 export function exportWorkspace(w: Workspace, apps: MiniApp[]): string {
   const refs: Ref[] = arrange(members(apps, w), w).map((a) => ({ id: a.id, name: a.name, ...(w.wide?.includes(a.id) && { wide: true }) }));
-  return JSON.stringify({ adhdmaxxWorkspace: 1, name: w.name, layout: w.layout, accent: w.accent, byName: w.byName, icon: w.icon?.startsWith('data:') ? undefined : w.icon, shape: w.shape, hideNames: w.hideNames, apps: refs }, null, 2);
+  return JSON.stringify({ adhdmaxxWorkspace: 1, name: w.name, layout: w.layout, accent: w.accent, background: w.background && Object.hasOwn(ACCENTS, w.background) ? w.background : undefined, byName: w.byName, icon: w.icon?.startsWith('data:') ? undefined : w.icon, shape: w.shape, hideNames: w.hideNames, apps: refs }, null, 2);
 }
 
 /** Adds a new workspace and opens it. Apps match by id, then by name. */
@@ -109,7 +114,7 @@ export function importWorkspace<T extends Stored & { apps: MiniApp[] }>(lib: T, 
   for (let n = 2; taken.has(name); n++) name = `${base.slice(0, 27)} ${n}`;
   const next: Workspace = { id, name, apps: found, order: found, wide, byName: !!m.byName,
     layout: Object.hasOwn(LAYOUTS, m.layout) ? m.layout : 'list', accent: Object.hasOwn(ACCENTS, m.accent) ? m.accent : undefined,
-    icon: SYMBOLS.includes(m.icon) ? m.icon : undefined, shape: m.shape === 'circle' ? 'circle' : undefined, hideNames: !!m.hideNames };
+    icon: SYMBOLS.includes(m.icon) ? m.icon : undefined, background: Object.hasOwn(ACCENTS, m.background) ? m.background : undefined, shape: m.shape === 'circle' ? 'circle' : undefined, hideNames: !!m.hideNames };
   return { lib: { ...saveWorkspace(lib, next), active: id }, missing };
 }
 
