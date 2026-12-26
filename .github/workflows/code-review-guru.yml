@@ -1,0 +1,79 @@
+name: Code Review full codebase audit
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: 'Repository-relative folder (. = whole codebase)'
+        type: string
+        default: '.'
+      provider:
+        description: AI gateway
+        type: choice
+        default: openrouter
+        options: [openrouter, vercel, kilo, openai]
+      model:
+        description: 'Exact gateway model ID (required for live scan)'
+        type: string
+        required: false
+      preview:
+        description: 'Offline inventory only (no AI calls); uncheck to review'
+        type: boolean
+        default: true
+  push:
+    paths:
+      - '.github/workflows/code-review-guru.yml'
+      - '.github/scripts/codebase-review.py'
+permissions:
+  contents: read
+concurrency:
+  group: guru-codebase-review-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Initialize report
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/codebase-guru-report"
+          printf '%s\n' '{"status":"setup failed or not yet started"}' > "$RUNNER_TEMP/codebase-guru-report/status.json"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Run Code Review full codebase audit
+        shell: bash
+        env:
+          REVIEW_TOOL: guru
+          REVIEW_REPORT_DIR: ${{ runner.temp }}/codebase-guru-report
+          REVIEW_FOLDER: ${{ inputs.folder || '.' }}
+          REVIEW_PROVIDER: ${{ inputs.provider || 'openrouter' }}
+          REVIEW_MODEL: ${{ inputs.model }}
+          REVIEW_PREVIEW: ${{ github.event_name != 'workflow_dispatch' || inputs.preview }}
+          REVIEW_API_KEY: ${{ github.event_name == 'workflow_dispatch' && !inputs.preview && (inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'vercel' && secrets.VERCEL_AI_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '') || '' }}
+          BARK_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.BARK_DEVICE_KEY || '' }}
+        run: python3 .github/scripts/codebase-review.py
+      - name: Upload review files (including failures)
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guru-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/codebase-guru-report
+          if-no-files-found: error
+          retention-days: 14
+      - name: Send final Bark notification
+        if: always()
+        shell: bash
+        env:
+          REVIEW_TOOL: guru
+          REVIEW_REPORT_DIR: ${{ runner.temp }}/codebase-guru-report
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+          BARK_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.BARK_DEVICE_KEY || '' }}
+        run: |
+          if [[ -f .github/scripts/codebase-review.py ]]; then
+            python3 .github/scripts/codebase-review.py final || echo 'Notification unavailable.'
+          fi
