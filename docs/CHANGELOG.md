@@ -1,3 +1,6 @@
+## 0.7.0
+Stop button; master roadmap restored.
+
 ## 0.6.0\nImport .js files and manifest v1 packages.\n\n## 0.5.0
 Search, sort by name, share code, editor keyboard fix.
 
