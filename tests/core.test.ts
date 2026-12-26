@@ -43,3 +43,12 @@ test('pinned apps come first and ids do not repeat', () => {
   assert.deepEqual(visibleApps(apps, '', true).map((a) => a.id), ['b', 'a']);
   assert.equal(new Set(Array.from({ length: 100 }, newId)).size, 100);
 });
+
+test('runtime errors report the line in the mini-app source', async () => {
+  const sent: any[] = [];
+  const window = { ReactNativeWebView: { postMessage: (m: string) => sent.push(JSON.parse(m)) } };
+  new Function('window', guestHtml('console.warn(1);\nnull.x;').split('<script>')[1]!.split('</script>')[0]!)(window);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(sent[0].level, 'warn');
+  assert.equal(sent[1].line, 2);
+});

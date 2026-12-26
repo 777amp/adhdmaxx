@@ -122,7 +122,7 @@ Reported implemented by batch 1; independently validate before treating as produ
 * [ ] Establish TypeScript transformation strategy.
 * [ ] Implement structured execution results.
 * [x] Implement console output capture.
-* [ ] Implement structured error reporting.
+* [x] Implement structured error reporting.
 * [x] Implement execution cancellation.
 * [x] Implement execution timeouts.
 * [x] Implement resource and message limits.
@@ -261,7 +261,7 @@ Mini-apps must not dynamically import arbitrary native host components.
 ### Execution and debugging
 * [ ] Implement run and stop controls.
 * [ ] Implement console panel.
-* [ ] Implement log filtering.
+* [x] Implement log filtering.
 * [ ] Implement error location reporting.
 * [ ] Implement runtime status.
 * [ ] Implement permission diagnostics.

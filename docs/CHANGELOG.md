@@ -1,3 +1,6 @@
+## 0.9.0
+Log levels, error filter, error line numbers.
+
 ## 0.8.0
 Pin mini-apps; stable ids.
 
