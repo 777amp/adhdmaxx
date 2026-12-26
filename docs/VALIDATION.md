@@ -1,3 +1,10 @@
+## 0.23.0
+Automated: typecheck passed; tests 27/27; iOS bundle exported; test pages also run once in jsdom (not WebKit).
+Device (pending): Settings > Testing, checks 1-3.
+
+## 0.22.0 device results (user, iPhone)
+User reports all working.
+
 ## 0.22.0
 Automated: typecheck passed; tests 25/25; iOS bundle exported; `expo install --check` offline only (unreliable).
 Device (pending): Settings > Testing, checks 1-4.

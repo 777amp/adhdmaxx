@@ -54,3 +54,11 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 - `const off = await host.on(name, fn)`: appstate, theme, location, notification.
 - `await off()`: Unsubscribes. Stop and leaving do this for you.
 - Events arrive only while the mini-app is on screen. There is no remote push or tap event.
+
+## Pages
+- `<link rel="stylesheet" href="style.css">`: In a packaged .html file: loads a packaged stylesheet.
+- `<script src="app.js"></script>`: Runs before main, sharing host and require. Module scripts are not supported.
+- Paths are relative to the .html file. Nothing loads from the network.
+
+## Permissions
+Settings > Permissions revokes access per app. Saved data and secrets are kept; pending notifications are cancelled.

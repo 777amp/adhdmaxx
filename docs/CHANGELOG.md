@@ -1,3 +1,7 @@
+## 0.23.0
+- E-13: Settings > Permissions, revoke one or all per app.
+- F-02: packaged .html files load packaged CSS and scripts via `<link>` and `<script src>`.
+
 ## 0.22.0
 - E-11: `host.notify.schedule/cancel/list` ("Allow notifications"), `host.location()` ("Allow location").
 - E-12: `host.on(appstate|theme|location|notification)`, released on Stop and leave.

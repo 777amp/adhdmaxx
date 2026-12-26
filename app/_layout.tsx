@@ -13,6 +13,7 @@ export default function Layout() {
         <Stack.Screen name="index" options={{ title: 'ADHDMaxx' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="testing" options={{ title: 'Testing' }} />
+        <Stack.Screen name="permissions" options={{ title: 'Permissions' }} />
         <Stack.Screen name="reference" options={{ title: 'SDK reference' }} />
         <Stack.Screen name="edit/[id]" options={{ title: 'Edit' }} />
         <Stack.Screen name="run/[id]" options={{ title: '' }} />

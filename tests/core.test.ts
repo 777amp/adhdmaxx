@@ -8,6 +8,7 @@ import { compile } from '../src/compile.ts';
 import { REFERENCE } from '../src/reference.ts';
 import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
+import { granted, revoke } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
@@ -191,8 +192,10 @@ const runHost = async (app: NonNullable<Check['app']>) => {
 
 test('device checks give the result they promise', async () => {
   for (const { app, expect } of CHECKS) {
-    if (!app) continue;
-    const last = await runHost(app);
+    if (!app || expect === undefined) continue;
+    // Revoke checks describe the run after revoking.
+    const run = revoke(app, ['location', 'clipboard']);
+    const last = await runHost(run);
     assert.equal(last.result ?? last.text, expect);
   }
 });
@@ -296,4 +299,50 @@ test('guest handlers receive events until unsubscribed', async () => {
   window.__emit('theme', 'dark');
   window.__emit('theme', 'light');
   assert.deepEqual(out.filter((m) => m.method === 'log').map((m) => m.text), ['dark']);
+});
+
+test('revoking removes only what was asked and keeps the app', () => {
+  const app = { id: 'a', name: 'A', code: '1', storage: true, location: true, hosts: ['a.com'] };
+  assert.deepEqual(granted(app).map((p) => p.key), ['storage', 'location', 'hosts']);
+  const less = revoke(app, ['hosts', 'location']);
+  assert.deepEqual([less.storage, less.id, less.code], [true, 'a', '1']);
+  assert.equal(denied(less, 'location.get'), 'Location permission not granted');
+  assert.equal(denied(less, 'net.fetch'), 'Network permission not granted');
+  assert.deepEqual(granted(revoke(app, granted(app).map((p) => p.key))), []);
+});
+
+// Just enough DOM: a template yields the link and script tags of its HTML.
+const runPage = async (files: Record<string, string>, code = '') => {
+  const out: any[] = [], styles: string[] = [];
+  const make = () => ({ textContent: '', content: { querySelectorAll: () => [] as object[] }, set innerHTML(html: string) {
+    const tags = [...html.matchAll(/<(link)\b([^>]*)>|<(script)\b([^>]*)>([\s\S]*?)<\/script>/g)].map(([, link, linkAttrs, script, attrs = linkAttrs, text = '']) => ({
+      localName: link ?? script, textContent: text,
+      getAttribute: (n: string) => new RegExp(`\\b${n}="([^"]*)"`).exec(attrs!)?.[1] ?? null,
+      replaceWith: (s: { textContent: string }) => void styles.push(s.textContent), remove: () => {},
+    }));
+    this.content = { querySelectorAll: () => tags };
+  } });
+  const document = { createElement: make, head: { appendChild: (e: object) => e }, body: { appendChild: () => {} } };
+  const window: any = { ReactNativeWebView: { postMessage: (s: string) => out.push(JSON.parse(s)) } };
+  // In a browser window is the global object.
+  const context: any = { window, document, setInterval: () => 0 };
+  window.setInterval = context.setInterval;
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!, context);
+  await new Promise((r) => setTimeout(r, 20));
+  return { out, styles, context };
+};
+
+test('pages load their own css and scripts, in order, and nothing else', async () => {
+  const good = await runPage({
+    'web/index.html': '<link rel="stylesheet" href="a.css"><script src="../lib.js"></script><script>window.n += 1;</script>',
+    'web/a.css': 'b{}', 'lib.js': 'window.n = 1;',
+  }, 'return window.n');
+  assert.deepEqual(good.styles, ['b{}']);
+  assert.equal(good.out.at(-1).result, '2');
+  for (const url of ['nope.js', 'https://evil.com/x.js', '//evil.com/x.js', 'constructor']) {
+    const bad = await runPage({ 'index.html': `<script src="${url}"></script>` });
+    assert.equal(bad.out.find((m) => m.method === 'error').text, `index.html: File not found: ${url}`);
+  }
+  const thrown = await runPage({ 'index.html': '<script src="x.js"></script>', 'x.js': 'null.y' });
+  assert.equal(thrown.out.find((m) => m.method === 'error').file, 'x.js');
 });

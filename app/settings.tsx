@@ -44,6 +44,11 @@ export default function Settings() {
           <Row label="Sort by name"><Switch accessibilityLabel="Sort by name" value={byName} onValueChange={sort} /></Row>
         </Section>
       )}
+      <Section title="Privacy">
+        <Pressable accessibilityRole="button" onPress={() => router.push('/permissions')}>
+          <Row label="Permissions" />
+        </Pressable>
+      </Section>
       <Section title="Testing">
         <Pressable accessibilityRole="button" onPress={() => router.push('/testing')}>
           <Row label="What to test" value={`${CHECKS.length} checks`} />

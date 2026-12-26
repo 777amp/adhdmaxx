@@ -132,9 +132,41 @@ window.__reply = (id, good, v) => { const p = pending.get(id); pending.delete(id
 const files = ${assets};
 for (const p of Object.keys(files)) if (/\\.wasm$/i.test(p)) files[p] = Uint8Array.from(atob(files[p]), c => c.charCodeAt(0));
 Object.freeze(files);
+const resolve = (from, request) => {
+  const parts = from.split('/').slice(0, -1);
+  for (const s of String(request).split('/')) s === '..' ? parts.pop() : s && s !== '.' && parts.push(s);
+  return parts.join('/');
+};
+// The file an HTML tag points at. Only packaged files: the page has no network.
+const asset = (page, url) => {
+  const path = /^[a-z][a-z0-9+.-]*:|^\\/\\//i.test(url) ? '' : resolve(page, url.split(/[?#]/)[0]);
+  if (!Object.hasOwn(files, path) || typeof files[path] !== 'string') throw new Error(page + ': File not found: ' + url);
+  return path;
+};
+const scripts = [], broken = [];
 for (const path of Object.keys(files).sort()) {
   if (/\\.css$/i.test(path)) document.head.appendChild(document.createElement('style')).textContent = files[path];
-  if (/\\.html$/i.test(path)) document.body.insertAdjacentHTML('beforeend', files[path]);
+  if (!/\\.html$/i.test(path)) continue;
+  const page = document.createElement('template');
+  page.innerHTML = files[path];
+  for (const el of page.content.querySelectorAll('link[rel~="stylesheet" i], script')) {
+    try {
+      if (el.localName === 'link') {
+        const style = document.createElement('style');
+        style.textContent = files[asset(path, el.getAttribute('href') || '')];
+        el.replaceWith(style);
+        continue;
+      }
+      const type = (el.getAttribute('type') || '').toLowerCase();
+      if (type === 'module') throw new Error(path + ': Module scripts are not supported; use require()');
+      if (type && type !== 'text/javascript') continue;
+      const src = el.getAttribute('src');
+      const from = src === null ? path : asset(path, src);
+      scripts.push({ path: from, code: src === null ? el.textContent : files[from] });
+      el.remove();
+    } catch (e) { el.remove(); broken.push(e); }
+  }
+  document.body.appendChild(page.content);
 }
 const wasm = async path => {
   if (!(files[path] instanceof Uint8Array)) throw new Error('No .wasm file: ' + path);
@@ -179,9 +211,7 @@ const text = v => { try { return typeof v === 'string' ? v : JSON.stringify(v); 
 const done = v => post({ method: 'done', result: v === undefined ? undefined : String(text(v)).slice(0, 2000) });
 const cache = new Map();
 const load = (from, request) => {
-  const parts = /^\\.\\.?\\//.test(request) ? from.split('/').slice(0, -1) : [];
-  for (const s of String(request).split('/')) s === '..' ? parts.pop() : s && s !== '.' && parts.push(s);
-  const base = parts.join('/');
+  const base = resolve(/^\\.\\.?\\//.test(request) ? from : '', request);
   const path = [base, base + '.ts', base + '.js', base + '.json'].find(p => /\\.(ts|js|json)$/i.test(p) && Object.hasOwn(files, p));
   if (!path) throw new Error('Module not found: ' + request);
   if (cache.has(path)) return cache.get(path).exports;
@@ -202,6 +232,13 @@ const logger = { log: say('log'), warn: say('warn'), error: say('error') };
 setInterval(() => post({ method: 'ping' }), 1000);
 new run('host', 'console', 'require', 'throw new Error()')().catch(probe => {
   base = at(probe) - 1;
+  for (const e of broken) fail(e);
+  // Page scripts share the global scope, like in a browser.
+  if (scripts.length) { window.host = host; window.require = r => load('', r); Object.assign(console, logger); }
+  for (const s of scripts) {
+    try { (0, eval)(s.code + '\\n//# sourceURL=' + s.path); }
+    catch (e) { if (e && typeof e === 'object' && !e.file) e.file = s.path; fail(e); }
+  }
   try {
     new run('host', 'console', 'require', ${source})(host, logger, r => load('', r)).then(done, fail);
   } catch (e) { post({ method: 'error', name: e && e.name, text: String(e && e.message || e) }); }
