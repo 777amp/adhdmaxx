@@ -1,9 +1,10 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActionSheetIOS, Alert, FlatList, Share } from 'react-native';
-import { copyApp, IMPORT_MAX, newId, parseImport, visibleApps, type MiniApp } from '../src/core';
+import { ActionSheetIOS, Alert, FlatList, Share, View } from 'react-native';
+import { copyApp, groups, IMPORT_MAX, newId, parseImport, visibleApps, type MiniApp } from '../src/core';
+import { parseZip, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
 import { Action, Item, space, State, useGrid } from '../src/ui';
 
@@ -11,30 +12,34 @@ export default function Home() {
   const [lib, setLib] = useState<Library>();
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('');
+  const all = groups(lib?.apps ?? []);
+  const active = all.includes(group) ? group : '';
   const grid = useGrid(lib?.grid);
   const fail = (e: unknown) => setError(String(e));
   const refresh = useCallback(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, []);
   useFocusEffect(refresh);
 
-  const add = async (name: string, code: string) => {
+  const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack>) => {
     const id = newId();
-    setLib(await update((l) => ({ ...l, apps: [...l.apps, { id, name, code, storage: false }] })));
+    setLib(await update((l) => ({ ...l, apps: [...l.apps, { ...pack, id, storage: false }] })));
     router.push(`/edit/${id}`);
   };
   const importFile = async () => {
     const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
     const file = picked.assets?.[0];
     if (!file) return;
-    if ((file.size ?? 0) > IMPORT_MAX) throw new Error('File is too large');
-    const app = parseImport(file.name, await new File(file.uri).text());
-    await add(app.name, app.code);
+    const zip = /\.zip$/i.test(file.name);
+    if ((file.size ?? 0) > (zip ? ZIP_MAX : IMPORT_MAX)) throw new Error('File is too large');
+    const source = new File(file.uri);
+    await add(zip ? parseZip(await source.bytes()) : parseImport(file.name, await source.text()));
   };
   const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
   const create = () =>
     ActionSheetIOS.showActionSheetWithOptions(
       { options: ['Cancel', 'New script', 'Import file'], cancelButtonIndex: 0 },
       (i) => {
-        if (i === 1) add('Untitled', "console.log('Hello');").catch(fail);
+        if (i === 1) add({ name: 'Untitled', code: "console.log('Hello');" }).catch(fail);
         if (i === 2) importFile().catch(importFailed);
       },
     );
@@ -47,15 +52,26 @@ export default function Home() {
     ]);
   const pin = (id: string) =>
     update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? { ...a, pinned: !a.pinned } : a)) })).then(setLib, fail);
+  const exportZip = async (app: MiniApp) => {
+    const out = new File(Paths.cache, `${app.name.replace(/[^\w .-]/g, '_') || 'app'}.zip`);
+    out.create({ overwrite: true });
+    out.write(zipApp(app));
+    await Share.share({ url: out.uri });
+  };
+  const pickGroup = () =>
+    ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'All', ...all], cancelButtonIndex: 0 }, (i) => {
+      if (i) setGroup(i === 1 ? '' : all[i - 2]!);
+    });
   const actions = (app: MiniApp) =>
     ActionSheetIOS.showActionSheetWithOptions(
-      { title: app.name, options: ['Cancel', 'Edit', 'Duplicate', 'Share code', app.pinned ? 'Unpin' : 'Pin', 'Delete'], cancelButtonIndex: 0, destructiveButtonIndex: 5 },
+      { title: app.name, options: ['Cancel', 'Edit', 'Duplicate', 'Share code', app.pinned ? 'Unpin' : 'Pin', 'Export .zip', 'Delete'], cancelButtonIndex: 0, destructiveButtonIndex: 6 },
       (i) => {
         if (i === 1) router.push(`/edit/${app.id}`);
         if (i === 2) duplicate(app.id);
         if (i === 3) Share.share({ title: app.name, message: app.code }).catch(fail);
         if (i === 4) pin(app.id);
-        if (i === 5) confirmDelete(app);
+        if (i === 5) exportZip(app).catch((e) => Alert.alert('Export failed', String(e)));
+        if (i === 6) confirmDelete(app);
       },
     );
 
@@ -76,10 +92,13 @@ export default function Home() {
         columnWrapperStyle={grid ? { gap: space.s } : undefined}
         contentContainerStyle={{ paddingHorizontal: space.m, gap: grid ? space.s : 0 }}
         keyboardDismissMode="on-drag"
-        data={lib && visibleApps(lib.apps, query, !!lib.byName)}
+        data={lib && visibleApps(lib.apps, query, !!lib.byName, active)}
         keyExtractor={(a) => a.id}
         contentInsetAdjustmentBehavior="automatic"
-        ListHeaderComponent={error ? <State error={error} retry={refresh} /> : undefined}
+        ListHeaderComponent={error || all.length ? <View style={{ alignItems: 'flex-start' }}>
+          {error ? <State error={error} retry={refresh} /> : null}
+          {all.length ? <Action title={`Show: ${active || 'All'}`} onPress={pickGroup} /> : null}
+        </View> : undefined}
         ListEmptyComponent={error ? undefined : <State loading={!lib} icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined} message={lib ? (query ? 'No matches' : 'No mini-apps. Tap + to add one.') : undefined} />}
         renderItem={({ item }) => (
           <Item title={item.name} pinned={item.pinned} grid={grid}

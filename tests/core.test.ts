@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { copyApp, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps } from '../src/core.ts';
+import { parseZip, zipApp } from '../src/pack.ts';
 
 test('bridge drops off-contract messages', () => {
   for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)])
@@ -51,4 +52,17 @@ test('runtime errors report the line in the mini-app source', async () => {
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(sent[0].level, 'warn');
   assert.equal(sent[1].line, 2);
+});
+
+test('zip packages round trip and reject unsafe paths', () => {
+  const app = { name: 'A', code: 'console.log(1)', files: { 'ui/a.css': 'b{}' }, folder: 'F', tags: ['t'] };
+  assert.deepEqual(parseZip(zipApp(app)), app);
+  assert.throws(() => parseZip(zipApp({ ...app, files: { '../x.js': '' } })), /not allowed/);
+  assert.throws(() => parseZip(zipApp({ ...app, files: { 'big.json': ' '.repeat(600_000) } })), /too large/);
+});
+
+test('groups filter and guest assets are escaped', () => {
+  const apps = [{ id: '1', name: 'A', code: '', storage: false, folder: 'F', tags: ['t'] }, { id: '2', name: 'B', code: '', storage: false }];
+  for (const g of ['F', '#t']) assert.deepEqual(visibleApps(apps, '', false, g).map((a) => a.id), ['1']);
+  assert.ok(!guestHtml('', { 'a.html': '</script><b>' }).includes('</script><b>'));
 });

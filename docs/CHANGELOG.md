@@ -1,3 +1,6 @@
+## 0.12.0
+ZIP import/export, multi-file apps, assets via host.files, folders and tags.
+
 ## 0.10.0
 SF Symbols, theme setting, grouped layouts, keyboard Done, safe-area console, VoiceOver and large text support.
 
