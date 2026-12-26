@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { copyApp, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
+import { copyApp, denied, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
 import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
-import { CHECKS } from '../src/testing.ts';
+import { netFetch, parseHosts } from '../src/net.ts';
+import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
+import { CHECKS, type Check } from '../src/testing.ts';
 import { checkFiles, decodeText, parseZip, readAsset, zipApp } from '../src/pack.ts';
 
 test('bridge drops off-contract messages', () => {
@@ -27,7 +29,7 @@ test('limiter caps a burst and resets', () => {
 
 test('a copy gets a new id and no storage permission', () => {
   const [, copy] = copyApp([{ id: 'a', name: 'A', code: '1', storage: true }], 'a', 'b');
-  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false });
+  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [] });
 });
 
 test('search filters and sort leaves the stored order alone', () => {
@@ -132,31 +134,63 @@ test('assets: .ts and .js stay text, .wasm stays binary, bad input is refused', 
   assert.throws(() => parseZip(fixture('hello.js')), /valid ZIP/);
 });
 
-const runHost = async (code: string, store: Files, allowed: boolean) => {
+const vaultOf = (map = new Map<string, any>()): Vault => ({
+  get: async (k) => map.get(k) ?? null,
+  set: async (k, v) => void map.set(k, v),
+  remove: async (k) => void map.delete(k),
+  names: async (app) => map.get(app) ?? [],
+  saveNames: async (app, names) => void map.set(app, names),
+});
+const reply = (url: string) => ({ status: 200, ok: true, url, headers: new Map(), text: async () => 'Example Domain' });
+
+const runHost = async (app: Check['app']) => {
   const out: any[] = [];
   const window: any = {};
+  const vault = vaultOf();
   window.ReactNativeWebView = { postMessage: (s: string) => {
     const m = parseEvent(s) as any;
     if (!m?.id) return out.push(JSON.parse(s));
-    queueMicrotask(() => {
+    queueMicrotask(async () => {
       try {
-        if (!allowed) throw new Error('Storage permission not granted');
-        const { result, next } = fsApply(store, m.method, m.key, m.value);
-        if (next) { for (const k of Object.keys(store)) delete store[k]; Object.assign(store, next); }
+        const refused = denied(app, m.method);
+        if (refused) throw new Error(refused);
+        const result = m.method === 'net.fetch'
+          ? await netFetch(m.key, m.value, app.hosts ?? [], async (url) => reply(url), new AbortController())
+          : await secretCall(vault, app.id, m.method, m.key, m.value);
         window.__reply(m.id, true, result);
       } catch (e) { window.__reply(m.id, false, (e as Error).message); }
     });
   } };
-  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code))![1]!, { window, setInterval: () => 0 });
   await new Promise((r) => setTimeout(r, 20));
   return out.at(-1);
 };
 
 test('device checks give the result they promise', async () => {
   for (const { app, expect } of CHECKS) {
-    const last = await runHost(app.code, {}, app.storage);
+    const last = await runHost(app);
     assert.equal(last.result ?? last.text, expect);
   }
+});
+
+test('network stays on listed https hosts, including after redirects', async () => {
+  const run = (url: string, finalUrl = url) => netFetch(url, {}, ['a.com'], async () => reply(finalUrl), new AbortController());
+  assert.equal((await run('https://A.com/x?y')).status, 200);
+  for (const bad of ['http://a.com', 'https://a.com@evil.com', 'https://a.com\\@evil.com', 'https://a.com.evil.com/', 'https://evil.com/'])
+    await assert.rejects(run(bad));
+  await assert.rejects(run('https://a.com/', 'https://evil.com/'), /not allowed/);
+  assert.deepEqual(parseHosts(' A.com, https://x, a.com'), ['a.com']);
+  assert.equal(denied({ storage: true }, 'net.fetch'), 'Network permission not granted');
+});
+
+test('secrets are scoped to one app and cleared with it', async () => {
+  const map = new Map<string, any>();
+  const vault = vaultOf(map);
+  await secretCall(vault, 'a', 'secrets.set', 'k', 'v');
+  assert.equal(await secretCall(vault, 'b', 'secrets.get', 'k'), null);
+  await assert.rejects(secretCall(vault, 'a', 'secrets.get', '../k'), /names/);
+  await clearSecrets(vault, 'a');
+  assert.equal(await secretCall(vault, 'a', 'secrets.get', 'k'), null);
 });
 
 test('host.fs stays inside the app and within quota', () => {

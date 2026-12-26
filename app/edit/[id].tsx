@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, Keyboard, Pressable, ScrollView, Switch, View } from 'react-native';
 import { IMPORT_MAX, newId, type MiniApp } from '../../src/core';
 import { binarySize, checkFiles, ENTRY, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
+import { parseHosts } from '../../src/net';
 import { load, remove, update } from '../../src/store';
 import { Action, Field, Icon, Row, Section, size, space, State } from '../../src/ui';
 
@@ -16,6 +17,7 @@ export default function Edit() {
   const [open, setOpen] = useState(ENTRY);
   const [tags, setTags] = useState<string>();
   const [options, setOptions] = useState(false);
+  const [hosts, setHosts] = useState<string>();
   const fail = (e: unknown) => setError(String(e));
   useEffect(() => {
     const show = Keyboard.addListener('keyboardWillShow', () => setTyping(true));
@@ -112,6 +114,10 @@ export default function Edit() {
           </Section>
           <Section title="Permissions">
             <Row label="Allow storage"><Switch accessibilityLabel="Allow storage" value={app.storage} onValueChange={(storage) => save({ storage })} /></Row>
+            <Row label="Allow secrets"><Switch accessibilityLabel="Allow secrets" value={!!app.secrets} onValueChange={(secrets) => save({ secrets })} /></Row>
+            <Field accessibilityLabel="Allowed hosts, comma separated" placeholder="Allowed hosts, e.g. api.github.com" autoCapitalize="none" autoCorrect={false}
+              keyboardType="url" value={hosts ?? app.hosts?.join(', ') ?? ''} style={{ paddingHorizontal: 0 }}
+              onChangeText={(text) => { setHosts(text); save({ hosts: parseHosts(text) }); }} />
           </Section>
           <Section title="Language">
             <Row label="TypeScript"><Switch accessibilityLabel="TypeScript" value={!!app.ts} onValueChange={(ts) => save({ ts })} /></Row>

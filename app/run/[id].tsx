@@ -4,8 +4,9 @@ import { AppState, ScrollView, Text, useWindowDimensions, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { compile } from '../../src/compile';
-import { capability, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
-import { fsCall, getData, load, setData } from '../../src/store';
+import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
+import { netFetch } from '../../src/net';
+import { fsCall, getData, load, secrets, setData } from '../../src/store';
 import { Action, color, font, Icon, size, space, State } from '../../src/ui';
 
 export default function Run() {
@@ -18,13 +19,15 @@ export default function Run() {
   const allow = useRef(limiter());
   const current = useRef(0);
   const beat = useRef(0);
+  const requests = useRef(new Set<AbortController>());
+  const cancel = () => { requests.current.forEach((c) => c.abort()); requests.current.clear(); };
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
   const [logs, setLogs] = useState<{ level: Level; text: string }[]>([]);
   const [errorsOnly, setErrorsOnly] = useState(false);
   const log = (text: string, level: Level = 'log') => setLogs((l) => [...l.slice(-99), { level, text }]);
 
-  const restart = () => { setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
-  const stop = (reason?: string) => { current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };
+  const restart = () => { cancel(); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
+  const stop = (reason?: string) => { cancel(); current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };
   const built = useMemo(() => {
     if (!app) return;
     try {
@@ -37,7 +40,7 @@ export default function Run() {
     let left = false;
     load().then((l) => { if (!left) { setApp(l.apps.find((a) => a.id === id) ?? null); restart(); } }, (e) => log(String(e), 'error'));
     // Leaving the screen ends the guest: unmounting the WebView drops its timers and requests.
-    return () => { left = true; current.current += 1; setApp(undefined); };
+    return () => { left = true; cancel(); current.current += 1; setApp(undefined); };
   }, [id]));
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => { if (s === 'background') stop('Stopped in background'); });
@@ -73,12 +76,20 @@ export default function Run() {
     const target = web.current;
     const reply = (ok: boolean, v: unknown) =>
       run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)});true;`);
-    if (capability(m.method)?.permission === 'storage' && !app.storage) return reply(false, 'Storage permission not granted');
+    const refused = denied(app, m.method);
+    if (refused) return reply(false, refused);
     try {
       if (m.method === 'storage.get') reply(true, await getData(app.id, m.key));
       else if (m.method === 'storage.set') { await setData(app.id, m.key, m.value); reply(true, null); }
-      else reply(true, await fsCall(app.id, m.method, m.key, m.value));
-    } catch (e) { reply(false, String(e)); }
+      else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
+      else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
+      else {
+        const abort = new AbortController();
+        requests.current.add(abort);
+        try { reply(true, await netFetch(m.key, m.value, app.hosts ?? [], fetch, abort)); }
+        finally { requests.current.delete(abort); }
+      }
+    } catch (e) { reply(false, e instanceof Error ? e.message : String(e)); }
   };
 
   return (
