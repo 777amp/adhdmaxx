@@ -1,3 +1,4 @@
+import { groups } from '../src/core.ts';
 import { MODULE } from '../src/compile.ts';
 import { readCapped } from '../src/read-capped.ts';
 import { patchApp } from '../src/core.ts';
@@ -932,4 +933,14 @@ test('a package that throws while loading is not left in the cache', async () =>
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(html)![1]!, { window, setInterval: () => 0 });
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(sent.at(-1).result, '2');
+});
+
+test('an unedited Home is not stored, a #folder is selectable, and wasm needs version 1', () => {
+  const lib = saveWorkspace({ grid: false } as any, { id: 'w', name: 'W' }) as any;
+  assert.deepEqual(lib.workspaces.map((w: any) => w.id), ['w']);
+  assert.equal((removeWorkspace(lib, 'w') as any).workspaces.length, 0);
+  const apps = [{ id: 'a', name: 'a', code: '', storage: false, folder: '#x' }, { id: 'b', name: 'b', code: '', storage: false, tags: ['x'] }];
+  assert.deepEqual(groups(apps), ['#x']);
+  assert.equal(visibleApps(apps, '', false, '#x').length, 2);
+  assert.throws(() => readAsset('a.wasm', new Uint8Array([0, 97, 115, 109])), /WebAssembly/);
 });

@@ -1,5 +1,5 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Replace in every patch. */
-export const RELEASE = '0.41.4';
+export const RELEASE = '0.41.5';
 
 import type { Workspace } from './workspaces';
 
@@ -9,6 +9,8 @@ const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id
 export type Check = { title: string; steps: string[]; pass: string; open?: 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home'; app?: ReturnType<typeof app>; apps?: ReturnType<typeof app>[]; workspace?: Workspace; saves?: { file: string; text: string }[]; expect?: string };
 
 export const CHECKS: Check[] = [
+  { title: 'Folder and tag with one name', steps: ['Tap Open app list.', 'Choose the group #x0415.'], pass: 'It is listed once and shows both “Test 0.41.5” apps.', open: 'home',
+    apps: [app('group-folder', 'Test 0.41.5 folder', "return 1;"), app('group-tag', 'Test 0.41.5 tag', "return 2;")].map((a, i) => ({ ...a, ...(i ? { tags: ['x0415'] } : { folder: '#x0415' }) })) },
   { title: 'Row and tall image', steps: ['Tap Open app.'], pass: 'The word is vertically centered beside the square, and nothing runs off the screen.', open: 'run',
     app: app('row-image', 'Test 0.41.4 layout', "await host.ui.render({ type: 'row', children: [{ type: 'text', value: 'Tall' }, { type: 'image', height: 600, src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkaPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' }] });") },
   { title: 'Console takes any value', steps: ['Tap Open app.'], pass: 'The page shows “still running”.', open: 'run',

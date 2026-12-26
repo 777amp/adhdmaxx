@@ -1,3 +1,9 @@
+## 0.41.5
+- Uninstall keeps the app listed until its data is cleared, so it can be retried.
+- Parallel runs share a package download; only version 1 .wasm files import.
+- Saving a workspace no longer freezes an unedited Home; a #folder stays selectable.
+- Stale error banners, popup timers and error-line jumps are cleared; update prompts list launcher access.
+
 ## 0.41.4
 - Deleting another file keeps the open one; blank workspace names are ignored.
 - A package that fails to load can be retried; packages named like object members download.

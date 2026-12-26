@@ -72,15 +72,14 @@ export function visibleApps(apps: MiniApp[], query: string, byName: boolean, gro
   const q = query.trim().toLowerCase();
   const found = apps.filter((a) =>
     [a.name, a.folder ?? '', ...(a.tags ?? [])].some((s) => s.toLowerCase().includes(q))
-    && (!group || (group.startsWith('#') ? !!a.tags?.includes(group.slice(1)) : a.folder === group)));
+    && (!group || (a.folder === group || (group.startsWith('#') && !!a.tags?.includes(group.slice(1))))));
   if (byName) found.sort((a, b) => a.name.localeCompare(b.name));
   return found.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
 }
 
 /** Folder names, then #tags. */
 export const groups = (apps: MiniApp[]) => [
-  ...new Set(apps.flatMap((a) => (a.folder ? [a.folder] : []))),
-  ...new Set(apps.flatMap((a) => (a.tags ?? []).map((t) => `#${t}`))),
+  ...new Set([...apps.flatMap((a) => (a.folder ? [a.folder] : [])), ...apps.flatMap((a) => (a.tags ?? []).map((t) => `#${t}`))]),
 ];
 
 export const IMPORT_MAX = 100_000;

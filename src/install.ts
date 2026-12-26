@@ -66,7 +66,7 @@ export const versionName = (v?: string) => v ?? 'unversioned';
 
 export function updateSummary(app: MiniApp, pack: { version?: string }, summary: string): string {
   const granted = [app.storage && 'storage', app.secrets && 'secrets', app.clipboard && 'clipboard', app.photos && 'photos',
-    app.notify && 'notifications', app.location && 'location', app.hosts?.length && `network (${app.hosts.join(', ')})`].filter(Boolean);
+    app.notify && 'notifications', app.location && 'location', app.launcher && 'launcher', app.hosts?.length && `network (${app.hosts.join(', ')})`].filter(Boolean);
   const older = !!app.version && !!pack.version && pack.version.localeCompare(app.version, undefined, { numeric: true }) < 0;
   return [
     `${versionName(app.version)} → ${versionName(pack.version)}${older ? ' (older)' : ''}`,

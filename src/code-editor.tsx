@@ -31,6 +31,8 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
   const [index, setIndex] = useState(0);
   const [flash, setFlash] = useState<Sel | null>(null);
   const jumped = useRef('');
+  const jumpTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(jumpTimer.current), []);
   const history = histories.current.get(path) ?? newHistory();
   const matches = useMemo(() => (finding ? findAll(code, query) : []), [finding, code, query]);
   const current = matches.length ? ((index % matches.length) + matches.length) % matches.length : 0;
@@ -46,7 +48,7 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
     const x = space.m + column * cell;
     if (x < v.x + space.m || x > v.x + v.width - space.l) inner.current?.scrollTo({ x: Math.max(0, x - v.width / 2), animated: false });
   };
-  useEffect(() => { sel.current = { start: 0, end: 0 }; pending.current = null; setIndex(0); setFlash(null); }, [path]);
+  useEffect(() => { clearTimeout(jumpTimer.current); sel.current = { start: 0, end: 0 }; pending.current = null; setIndex(0); setFlash(null); }, [path]);
   // Shows the line an error came from. The delay lets a freshly opened file lay out.
   useEffect(() => {
     if (!jump || jump.path !== path || jumped.current === jump.at) return;
@@ -54,7 +56,8 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
     const range = lineRange(code, jump.line);
     sel.current = { start: range.start, end: range.start };
     setFlash(range);
-    setTimeout(() => { input.current?.setSelection(range.start, range.start); reveal(range.start); }, 300);
+    clearTimeout(jumpTimer.current);
+    jumpTimer.current = setTimeout(() => { input.current?.setSelection(range.start, range.start); reveal(range.start); }, 300);
   }, [jump?.at, path, code]);
   // The cursor can only move once the new text is on screen.
   useEffect(() => {
@@ -70,10 +73,11 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
   const write = (file: string, before: string, after: string) => {
     histories.current.set(file, record(histories.current.get(file) ?? newHistory(), before, after, Date.now()));
   };
-  const apply = (text: string, cursor?: Sel) => { setFlash(null); write(path, code, text); pending.current = cursor ?? null; onChange(text); };
+  const apply = (text: string, cursor?: Sel) => { clearTimeout(jumpTimer.current); setFlash(null); write(path, code, text); pending.current = cursor ?? null; onChange(text); };
   const step = (move: typeof undo) => {
     const [next, text] = move(history, code);
     if (text === code) return;
+    clearTimeout(jumpTimer.current);
     setFlash(null);
     histories.current.set(path, next);
     const at = changeEnd(code, text);

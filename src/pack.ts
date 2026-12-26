@@ -31,7 +31,7 @@ export function decodeText(path: string, bytes: Uint8Array): string {
 
 function encodeAsset(path: string, bytes: Uint8Array): string {
   if (!isBinary(path)) return decodeText(path, bytes);
-  if (String.fromCharCode(...bytes.subarray(0, 4)) !== '\0asm') throw new Error(`Not a WebAssembly module: ${path}`);
+  if (String.fromCharCode(...bytes.subarray(0, 8)) !== '\0asm\x01\0\0\0') throw new Error(`Not a WebAssembly module: ${path}`);
   return toBase64(bytes);
 }
 

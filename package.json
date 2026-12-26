@@ -1,6 +1,6 @@
 {
   "name": "adhdmaxx",
-  "version": "0.41.4",
+  "version": "0.41.5",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {

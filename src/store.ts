@@ -44,8 +44,14 @@ export const update = (change: (l: Library) => Library) =>
     return next;
   });
 
-/** Package files are downloaded once, then work offline. */
-export const packageSource = async (url: string) => {
+const downloads = new Map<string, Promise<string>>();
+/** Package files are downloaded once, then work offline. Runs that ask together share one download. */
+export const packageSource = (url: string) => {
+  let job = downloads.get(url);
+  if (!job) downloads.set(url, (job = fetchSource(url).finally(() => downloads.delete(url))));
+  return job;
+};
+const fetchSource = async (url: string) => {
   const saved = await AsyncStorage.getItem(`pkg:${url}`);
   if (saved !== null) return saved;
   const res = await fetch(url);
@@ -83,9 +89,14 @@ const vault: Vault = {
 export const secrets = (app: string, method: string, name: string, value?: unknown) =>
   serial(() => secretCall(vault, app, method, name, value));
 export const remove = async (id: string) => {
+  // Everything is tried, and the app stays listed until all of it worked, so it can be retried.
+  const done = await Promise.allSettled([
+    serial(() => AsyncStorage.removeItem(`data:${id}`)),
+    serial(() => AsyncStorage.removeItem(`fs:${id}`)),
+    serial(() => clearSecrets(vault, id)),
+    serial(() => clearNotifications(notifier, id)),
+  ]);
+  const failed = done.find((r) => r.status === 'rejected');
+  if (failed) throw failed.reason;
   await update((l) => ({ ...l, apps: l.apps.filter((a) => a.id !== id) }));
-  await serial(() => AsyncStorage.removeItem(`data:${id}`));
-  await serial(() => AsyncStorage.removeItem(`fs:${id}`));
-  await serial(() => clearSecrets(vault, id));
-  await serial(() => clearNotifications(notifier, id));
 };

@@ -27,6 +27,7 @@ export default function Home() {
   const [group, setGroup] = useState('');
   const [panel, setPanel] = useState<Panel>();
   const pending = useRef<() => void>(undefined);
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const ws = lib ? activeWorkspace(lib) : undefined;
   const inside = lib && ws ? members(lib.apps, ws) : [];
   const all = groups(inside);
@@ -41,9 +42,9 @@ export default function Home() {
   const circle = ws?.shape === 'circle';
   const wide = layout === 'dashboard' && icons ? ws?.wide ?? [] : [];
   const lines = rows(tiles(shown, !query && !active), columns, wide);
-  const flush = () => { const job = pending.current; pending.current = undefined; job?.(); };
+  const flush = () => { clearTimeout(closing.current); const job = pending.current; pending.current = undefined; job?.(); };
   /** Closes the popup first: iOS cannot present over a closing modal. */
-  const close = (job?: () => void) => { pending.current = job; setPanel(undefined); if (job) setTimeout(flush, 600); };
+  const close = (job?: () => void) => { pending.current = job; setPanel(undefined); clearTimeout(closing.current); if (job) closing.current = setTimeout(flush, 600); };
   const fail = (e: unknown) => setError(String(e));
   const refresh = useCallback(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, []);
   useFocusEffect(refresh);

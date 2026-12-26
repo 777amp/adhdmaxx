@@ -12,7 +12,7 @@ export default function Permissions() {
   const [apps, setApps] = useState<MiniApp[]>();
   const [error, setError] = useState('');
   const fail = (e: unknown) => setError(String(e));
-  useFocusEffect(useCallback(() => { load().then((l) => setApps(l.apps), fail); }, []));
+  useFocusEffect(useCallback(() => { load().then((l) => { setApps(l.apps); setError(''); }, fail); }, []));
   const take = async (id: string, keys: Permission[]) => {
     const next = await update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? revoke(a, keys) : a)) }));
     setApps(next.apps);

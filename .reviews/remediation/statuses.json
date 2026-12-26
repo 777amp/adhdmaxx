@@ -14,8 +14,8 @@
       "note": "0.41.4"
     },
     "G-4b2ab50de9ad": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.5"
     },
     "G-07af338078e8": {
       "state": "needs_device_test",
@@ -42,12 +42,12 @@
       "note": "0.41.4"
     },
     "G-a2afa154d54f": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.5"
     },
     "G-7739183bced4": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "fflate unzipSync fills a buffer of the declared size, checked first"
     },
     "G-65c52c9b2e76": {
       "state": "fixed",
@@ -62,12 +62,12 @@
       "note": "0.41.1"
     },
     "G-8a62e548701c": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "verify throws on a mismatch"
     },
     "G-79efe813cc95": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.5"
     },
     "G-49508352ed60": {
       "state": "needs_device_test",
@@ -102,12 +102,12 @@
       "note": "0.41.4"
     },
     "G-8f4fc5fd7e4b": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.5"
     },
     "G-e1935c6e8f1c": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "gray left out of automatic tints on purpose"
     },
     "G-57160daa3492": {
       "state": "rejected",
@@ -130,8 +130,8 @@
       "note": "0.41.2"
     },
     "G-66b5c918d489": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.5"
     },
     "G-12eb48474e1c": {
       "state": "needs_device_test",
@@ -142,8 +142,8 @@
       "note": "0.41.4"
     },
     "G-8c21e80ce98a": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.5"
     },
     "G-785cb1ac2c10": {
       "state": "needs_device_test",
@@ -166,20 +166,20 @@
       "note": "verify throws on a mismatch"
     },
     "G-3cc9f4d7c8dd": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.5"
     },
     "G-4cd0d6bfb28e": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.5"
     },
     "G-e0c84f8728bc": {
       "state": "needs_device_test",
       "note": "0.41.3"
     },
     "G-81ed65d8b456": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.41.5"
     },
     "G-5d9f4b306491": {
       "state": "rejected",

@@ -14,14 +14,14 @@ export default function WorkspaceSettings() {
   const [name, setName] = useState<string>();
   const [error, setError] = useState('');
   const fail = (e: unknown) => setError(String(e));
-  useEffect(() => { load().then(setLib, fail); }, [id]);
+  useEffect(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, [id]);
   const w = lib && workspaces(lib).find((x) => x.id === id);
   // A function patch reads the stored workspace, so quick taps do not overwrite each other.
   const save = (patch: Partial<Workspace> | ((w: Workspace) => Partial<Workspace>)) => {
     update((l) => {
       const current = workspaces(l).find((x) => x.id === id);
       return current ? saveWorkspace(l, { ...current, ...(typeof patch === 'function' ? patch(current) : patch) }) : l;
-    }).then(setLib, fail);
+    }).then((l) => { setLib(l); setError(''); }, fail);
   };
   const share = async () => {
     const out = new File(Paths.cache, `${w!.name.replace(/[^\w .-]/g, '_')}.workspace.json`);

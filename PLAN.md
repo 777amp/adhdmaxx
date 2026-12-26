@@ -1,7 +1,7 @@
-# Plan: 0.41.4, review batch 4. Applies on 0.41.3.
-- [x] G-a1f open file — app/edit/[id].tsx; G-ad9 blank name — app/index.tsx
-- [x] G-cbc7 failed package cache — src/core.ts; G-785 alias names — src/npm.ts
-- [x] G-12e limit, G-040 background export — src/workspaces.ts; G-966 error places — src/logs.ts
-- [x] G-495, G-c1b layout — src/render.tsx; G-7d4 highlight — src/code-editor.tsx
-Open: G-773 (P1) ZIP unpacked size; check what fflate unzipSync allocates.
+# Plan: 0.41.5, review batch 5. Applies on 0.41.4.
+- [x] G-a2a popup timer — app/index.tsx; G-8c2, G-81e banners — app/workspace.tsx, app/permissions.tsx
+- [x] G-8f4 jump timer — src/code-editor.tsx; G-4b2 groups — src/core.ts; G-79e wasm header — src/pack.ts
+- [x] G-4cd uninstall, G-3cc download — src/store.ts; G-66b Home — src/workspaces.ts
+- [x] extra: update prompt omitted launcher permission — src/install.ts
+Rejected: G-773 (fflate preallocates the declared size), G-e19 (gray left out of automatic tints), G-8a6 (mismatch throws).
 Unverified: typecheck, device.

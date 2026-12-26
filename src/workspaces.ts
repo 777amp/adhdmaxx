@@ -21,19 +21,23 @@ export function workspaces(lib: Stored): Workspace[] {
 
 export const activeWorkspace = (lib: Stored) => workspaces(lib).find((w) => w.id === lib.active) ?? workspaces(lib)[0]!;
 
+/** Home is stored only once edited, so until then it keeps following the older settings. */
+const untouchedHome = (lib: Stored, changed: string) => changed !== HOME && !lib.workspaces?.some((w) => w.id === HOME);
+
 /** Adds or replaces one workspace. */
 export function saveWorkspace<T extends Stored>(lib: T, next: Workspace): T {
   if (!next.name.trim()) throw new Error('A workspace needs a name');
   const all = workspaces(lib);
   const found = all.some((w) => w.id === next.id);
   if (!found && all.length >= LIMIT) throw new Error(`Too many workspaces (limit ${LIMIT})`);
-  return { ...lib, workspaces: found ? all.map((w) => (w.id === next.id ? next : w)) : [...all, next] };
+  const saved = found ? all.map((w) => (w.id === next.id ? next : w)) : [...all, next];
+  return { ...lib, workspaces: untouchedHome(lib, next.id) ? saved.filter((w) => w.id !== HOME) : saved };
 }
 
 /** Removes a workspace, never its apps. Home stays. */
 export function removeWorkspace<T extends Stored>(lib: T, id: string): T {
   if (id === HOME) return lib;
-  return { ...lib, workspaces: workspaces(lib).filter((w) => w.id !== id), active: lib.active === id ? HOME : lib.active };
+  return { ...lib, workspaces: workspaces(lib).filter((w) => w.id !== id && !(untouchedHome(lib, id) && w.id === HOME)), active: lib.active === id ? HOME : lib.active };
 }
 
 export const members = (apps: MiniApp[], w: Workspace) => (w.apps ? apps.filter((a) => w.apps!.includes(a.id)) : apps);
