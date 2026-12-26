@@ -1,3 +1,9 @@
+## 0.18.0
+Device (pending): Settings > Testing, checks 1-4.
+
+## 0.17.0 device results (user, iPhone)
+User reports it works (individual checks not listed). Feedback: gear wanted on the run screen.
+
 ## 0.17.0
 Device (pending): Settings > Testing, checks 1-4.
 Automated: 16 tests with stand-ins for fflate and sucrase: 15 pass; the line-count test fails only under the stand-in. Typecheck, real `npm test`, iOS bundle: not run.

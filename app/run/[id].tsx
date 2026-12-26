@@ -1,11 +1,11 @@
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { compile } from '../../src/compile';
-import { guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
-import { getData, load, setData } from '../../src/store';
+import { capability, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
+import { fsCall, getData, load, setData } from '../../src/store';
 import { Action, color, font, Icon, size, space, State } from '../../src/ui';
 
 export default function Run() {
@@ -73,18 +73,22 @@ export default function Run() {
     const target = web.current;
     const reply = (ok: boolean, v: unknown) =>
       run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)});true;`);
-    if (!app.storage) return reply(false, 'Storage permission not granted');
+    if (capability(m.method)?.permission === 'storage' && !app.storage) return reply(false, 'Storage permission not granted');
     try {
       if (m.method === 'storage.get') reply(true, await getData(app.id, m.key));
-      else { await setData(app.id, m.key, m.value); reply(true, null); }
+      else if (m.method === 'storage.set') { await setData(app.id, m.key, m.value); reply(true, null); }
+      else reply(true, await fsCall(app.id, m.method, m.key, m.value));
     } catch (e) { reply(false, String(e)); }
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
-      <Stack.Screen options={{ title: app?.name ?? '', headerTransparent: false, headerRight: () => status === 'Stopped' || status === 'Failed'
-        ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} />
-        : <Action title="Stop" icon="stop.fill" danger onPress={() => stop()} /> }} />
+      <Stack.Screen options={{ title: app?.name ?? '', headerTransparent: false, headerRight: () => <View style={{ flexDirection: 'row' }}>
+        {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
+        {status === 'Stopped' || status === 'Failed'
+          ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} />
+          : <Action title="Stop" icon="stop.fill" danger onPress={() => stop()} />}
+      </View> }} />
       {app === null && <State message="Mini-app not found" />}
       {built?.html && status !== 'Stopped' && (
         <WebView<object> key={run} ref={web} source={{ html: built.html }}

@@ -11,3 +11,4 @@ Heartbeat: 5 s silence stops the guest. `require` is CommonJS over app files.
 `src/compile.ts`: sucrase strips types on the host before launch; no type checking.
 `.wasm` assets are stored as base64 and reach the guest as `Uint8Array` in `host.files`. Imports are read as bytes; ZIPs are detected by name or signature.
 `host.wasm(path)` instantiates a packaged module with no host imports; memory is not capped, Stop and the heartbeat still apply. Device checks live in `src/testing.ts`.
+`CAPABILITIES` in `src/core.ts` lists guest methods and their permission. `host.fs` (`src/fs.ts`) is a per-app text file map in AsyncStorage.
