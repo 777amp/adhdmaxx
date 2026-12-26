@@ -1,4 +1,5 @@
 import { verify } from './integrity.ts';
+import { SDK_MODULES } from './sdk-modules.ts';
 
 export const API_VERSION = 1;
 export type MiniApp = { id: string; name: string; code: string; storage: boolean; secrets?: boolean; hosts?: string[]; clipboard?: boolean; photos?: boolean; notify?: boolean; location?: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string; disabled?: boolean; previous?: Release };
@@ -280,7 +281,17 @@ onerror = (m, u, l, c, e) => fail(e || m); onunhandledrejection = e => fail(e.re
 const text = v => { try { return typeof v === 'string' ? v : JSON.stringify(v); } catch { return String(v); } };
 const done = v => post({ method: 'done', result: v === undefined ? undefined : String(text(v)).slice(0, 2000) });
 const cache = new Map();
+const sdk = ${JSON.stringify(SDK_MODULES).replace(/</g, '\\u003c')};
 const load = (from, request) => {
+  // A packaged file of the same name wins over a built-in module.
+  if (Object.hasOwn(sdk, request) && !['.js', '.ts'].some(x => Object.hasOwn(files, request + x))) {
+    if (!cache.has(request)) {
+      const built = { exports: {} };
+      new Function('require', 'module', 'exports', 'host', sdk[request])(r => load('', r), built, built.exports, host);
+      cache.set(request, built);
+    }
+    return cache.get(request).exports;
+  }
   const base = resolve(/^\\.\\.?\\//.test(request) ? from : '', request);
   const path = [base, base + '.ts', base + '.js', base + '.json'].find(p => /\\.(ts|js|json)$/i.test(p) && Object.hasOwn(files, p));
   if (!path) throw new Error('Module not found: ' + request);

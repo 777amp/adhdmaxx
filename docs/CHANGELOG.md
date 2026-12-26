@@ -1,3 +1,8 @@
+## 0.35.0
+- I-08: built-in modules `sdk/store` and `sdk/format`.
+- I-09: `sdk/ui` components.
+- I-10: templates (Counter, To-do list, Notes, Converter) under + > From template.
+
 ## 0.34.0
 - I-05: deactivate and activate mini-apps.
 - I-06: importing a package with the same `id` offers an update that keeps data, permissions and name.
