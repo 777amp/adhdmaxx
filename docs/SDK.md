@@ -62,3 +62,8 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 
 ## Permissions
 Settings > Permissions revokes access per app. Saved data and secrets are kept; pending notifications are cancelled.
+
+## Page styling
+- `var(--host-bg)`, `--host-fill`, `--host-text`, `--host-dim`, `--host-line`, `--host-tint`, `--host-danger`: iOS colors that follow light and dark.
+- `var(--host-safe-bottom)`: Home indicator space, for fixed bottom bars. The body already allows for it.
+- The screen shrinks above the keyboard; the console hides while typing.

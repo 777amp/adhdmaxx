@@ -8,6 +8,7 @@ import { compile } from '../src/compile.ts';
 import { REFERENCE } from '../src/reference.ts';
 import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
+import { keyboardOverlap } from '../src/layout.ts';
 import { granted, revoke } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
@@ -345,4 +346,13 @@ test('pages load their own css and scripts, in order, and nothing else', async (
   }
   const thrown = await runPage({ 'index.html': '<script src="x.js"></script>', 'x.js': 'null.y' });
   assert.equal(thrown.out.find((m) => m.method === 'error').file, 'x.js');
+});
+
+test('pages get theme colors and safe areas; keyboard overlap is bounded', () => {
+  const html = guestHtml('');
+  for (const part of ['viewport-fit=cover', 'prefers-color-scheme:dark', '--host-tint', 'safe-area-inset-bottom']) assert.ok(html.includes(part), part);
+  assert.equal(keyboardOverlap(100, 700, 500), 300);
+  assert.equal(keyboardOverlap(100, 700, 844), 0);
+  assert.equal(keyboardOverlap(600, 100, 500), 100);
+  for (const { app } of CHECKS) if (app) new Function(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code, app.files))![1]!);
 });

@@ -1,12 +1,10 @@
-# Plan: 0.23.0 (E-13 permissions, F-02 local page assets). Applies on 0.22.0.
-Goal: review and revoke permissions in one place; index.html with its own CSS and JS files.
-- [x] 1 E-13 Settings > Permissions, revoke one or all
-- [x] 2 F-02 local <link> and <script> in packaged HTML
+# Plan: 0.24.0 (F-03 theme and safe areas, F-04 keyboard and layout). Applies on 0.23.0.
+- [x] 1 F-03 --host-* colors, safe-area padding, Dynamic Type, no overflow
+- [x] 2 F-04 run screen shrinks above the keyboard, console hides while typing
 - [x] 3 Testing page, tests, docs, patch
-Acceptance: revoked access is refused on the next run; only packaged files load; typecheck, tests, iOS bundle.
+Acceptance: pages readable in light and dark; nothing under the home indicator or keyboard; typecheck, tests, iOS bundle.
 Decisions:
-- revoking keeps saved data and secrets, cancels pending notifications; rejected: deleting data (destructive).
-- granting stays in the editor; this screen only removes.
-- page scripts run after the HTML is inserted, in order, before main; rejected: parsing HTML on the host.
-- existing auto-append of .css and .html is kept for older apps.
-Changes: src/permissions.ts, app/permissions.tsx new; page loader in src/core.ts; settings, testing, reference, tests. See docs/CHANGELOG.md. Next: F-03, F-04.
+- CSS variables follow prefers-color-scheme; rejected: a bridge call (flash of wrong color).
+- pinch zoom stays for accessibility; only double-tap zoom is off.
+- keyboard overlap is measured from the view; rejected: header-height offset (breaks with console/large titles).
+Changes: PAGE_CSS in src/core.ts; src/layout.ts, src/keyboard.ts new; run screen, testing, reference, tests. Next: F-05, F-06.

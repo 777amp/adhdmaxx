@@ -1,3 +1,10 @@
+## 0.24.0
+Automated: typecheck passed; tests pass (npm test); iOS bundle exported.
+Device (pending): Settings > Testing, checks 1-3.
+
+## 0.23.0 device results (user, iPhone)
+User reports it works well.
+
 ## 0.23.0
 Automated: typecheck passed; tests 27/27; iOS bundle exported; test pages also run once in jsdom (not WebKit).
 Device (pending): Settings > Testing, checks 1-3.
