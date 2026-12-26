@@ -1,3 +1,7 @@
+## 0.18.0
+- Gear on the run screen opens the editor.
+- E-04: capability registry, `host.capabilities`. E-05: `host.fs.read/write/list/remove` (text, 1 MB, 100 files).
+
 ## 0.17.0
 - Settings > Testing with generated test apps and ZIPs.
 - Editor: app settings behind a gear; selecting .wasm keeps the code visible and offers to load it.

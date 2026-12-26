@@ -9,7 +9,7 @@ import { load, remove, update } from '../../src/store';
 import { Action, Field, Icon, Row, Section, size, space, State } from '../../src/ui';
 
 export default function Edit() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const [app, setApp] = useState<MiniApp | null>();
   const [error, setError] = useState('');
   const [typing, setTyping] = useState(false);
@@ -96,7 +96,7 @@ export default function Edit() {
         ? <Action title="Done" onPress={Keyboard.dismiss} />
         : <View style={{ flexDirection: 'row' }}>
           <Action title={options ? 'Back to code' : 'App settings'} icon={options ? 'checkmark' : 'gearshape'} onPress={() => setOptions((v) => !v)} />
-          <Action title="Run" icon="play.fill" onPress={() => { Keyboard.dismiss(); router.push(`/run/${id}`); }} />
+          <Action title="Run" icon="play.fill" onPress={() => { Keyboard.dismiss(); if (from === 'run') router.back(); else router.push(`/run/${id}`); }} />
         </View> }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.m }}>

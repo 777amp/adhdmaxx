@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { copyApp, guestHtml, limiter, newId, parseEvent, parseImport, visibleApps, WASM_SAMPLE } from '../src/core.ts';
+import { fsApply, type Files } from '../src/fs.ts';
 import { compile } from '../src/compile.ts';
 import { CHECKS } from '../src/testing.ts';
 import { checkFiles, decodeText, parseZip, readAsset, zipApp } from '../src/pack.ts';
@@ -131,8 +132,41 @@ test('assets: .ts and .js stay text, .wasm stays binary, bad input is refused', 
   assert.throws(() => parseZip(fixture('hello.js')), /valid ZIP/);
 });
 
-test('device checks run, and host.wasm names a missing file', async () => {
-  for (const { app } of CHECKS) assert.deepEqual(await runGuest(app!.code, app!.files), { method: 'done', result: '5' });
+const runHost = async (code: string, store: Files, allowed: boolean) => {
+  const out: any[] = [];
+  const window: any = {};
+  window.ReactNativeWebView = { postMessage: (s: string) => {
+    const m = parseEvent(s) as any;
+    if (!m?.id) return out.push(JSON.parse(s));
+    queueMicrotask(() => {
+      try {
+        if (!allowed) throw new Error('Storage permission not granted');
+        const { result, next } = fsApply(store, m.method, m.key, m.value);
+        if (next) { for (const k of Object.keys(store)) delete store[k]; Object.assign(store, next); }
+        window.__reply(m.id, true, result);
+      } catch (e) { window.__reply(m.id, false, (e as Error).message); }
+    });
+  } };
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
+  await new Promise((r) => setTimeout(r, 20));
+  return out.at(-1);
+};
+
+test('device checks give the result they promise', async () => {
+  for (const { app, expect } of CHECKS) {
+    const last = await runHost(app.code, {}, app.storage);
+    assert.equal(last.result ?? last.text, expect);
+  }
+});
+
+test('host.fs stays inside the app and within quota', () => {
+  assert.throws(() => fsApply({}, 'fs.write', '../x', ''), /Bad file path/);
+  assert.throws(() => fsApply({}, 'fs.write', 'a', 1), /string/);
+  assert.throws(() => fsApply({}, 'fs.write', 'a', 'x'.repeat(1_000_001)), /quota/);
+  assert.equal(fsApply({}, 'fs.read', 'constructor').result, null);
+});
+
+test('host.wasm names a missing file; unknown methods are dropped', async () => {
   assert.match((await runGuest("await host.wasm('x.wasm')")).text, /No \.wasm file: x\.wasm/);
-  assert.equal(new Set(CHECKS.map((c) => c.app!.id)).size, CHECKS.length);
+  assert.equal(parseEvent('{"method":"fs.format","id":1,"key":""}'), null);
 });

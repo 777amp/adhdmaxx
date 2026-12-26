@@ -51,14 +51,14 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] D-09 Multi-file JavaScript and modules
 - [x] D-10 TypeScript execution strategy
 - [x] D-11 WebAssembly compatibility experiment
-- [~] D-12 WebAssembly execution support
+- [x] D-12 WebAssembly execution support
 
 ## E. Application SDK
 - [x] E-01 Versioned host API
 - [x] E-02 Basic key-value storage
 - [x] E-03 Storage permission enforcement
-- [ ] E-04 Versioned capability registry
-- [ ] E-05 Application-scoped filesystem
+- [x] E-04 Versioned capability registry
+- [x] E-05 Application-scoped filesystem
 - [ ] E-06 Secure credential storage
 - [ ] E-07 Permission-controlled networking
 - [ ] E-08 Clipboard and sharing

@@ -1,6 +1,14 @@
 export const API_VERSION = 1;
 export type MiniApp = { id: string; name: string; code: string; storage: boolean; pinned?: boolean; files?: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean };
-export type Request = { id: number; method: 'storage.get' | 'storage.set'; key: string; value?: unknown };
+/** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
+export const CAPABILITIES = {
+  storage: { version: 1, permission: 'storage', methods: ['storage.get', 'storage.set'] },
+  fs: { version: 1, permission: 'storage', methods: ['fs.read', 'fs.write', 'fs.list', 'fs.remove'] },
+  wasm: { version: 1, permission: null, methods: [] },
+} as const;
+export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
+export const capability = (method: string) => Object.values(CAPABILITIES).find((c) => (c.methods as readonly string[]).includes(method));
+export type Request = { id: number; method: Method; key: string; value?: unknown };
 export type Level = 'log' | 'warn' | 'error';
 export type Event = Request | { method: 'log'; level: Level; text: string } | { method: 'ping' } | { method: 'done'; result?: string } | { method: 'error'; text: string; name?: string; line?: number; file?: string };
 
@@ -71,7 +79,7 @@ export function parseEvent(raw: string): Event | null {
       const str = (v: unknown) => (typeof v === 'string' && v ? v.slice(0, 200) : undefined);
       return { method: 'error', text: m.text.slice(0, 2000), name: str(m.name), file: str(m.file), line: Number.isInteger(m.line) && m.line > 0 ? m.line : undefined };
     }
-    if ((m?.method === 'storage.get' || m?.method === 'storage.set') &&
+    if (typeof m?.method === 'string' && capability(m.method) &&
       Number.isInteger(m.id) && typeof m.key === 'string' && m.key.length <= 200) {
       return { id: m.id, method: m.method, key: m.key, value: m.value };
     }
@@ -107,8 +115,11 @@ const wasm = async path => {
   if (!(files[path] instanceof Uint8Array)) throw new Error('No .wasm file: ' + path);
   return (await WebAssembly.instantiate(files[path])).instance.exports;
 };
-const host = Object.freeze({ version: ${API_VERSION}, files, wasm, storage: Object.freeze({
-  get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }) });
+const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
+  capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).map(([n, c]) => [n, c.version])))}),
+  storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }),
+  fs: Object.freeze({ read: p => call('fs.read', p), write: (p, t) => call('fs.write', p, t),
+    list: () => call('fs.list', ''), remove: p => call('fs.remove', p) }) });
 const say = level => (...a) => post({ method: 'log', level, text: a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;
 const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;
