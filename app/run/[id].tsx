@@ -5,7 +5,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Appearance, AppState, Dimensions, Platform, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
+import { Appearance, AppState, Dimensions, Platform, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { compile } from '../../src/compile';
@@ -13,6 +13,8 @@ import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from
 import { deviceCall, type Native } from '../../src/device';
 import { createEvents } from '../../src/events';
 import { useKeyboardInset } from '../../src/keyboard';
+import { Rendered } from '../../src/render';
+import { parseUi, type UiNode } from '../../src/ui-schema';
 import { netFetch } from '../../src/net';
 import { notifyCall } from '../../src/notify';
 import { fsCall, getData, load, secrets, setData } from '../../src/store';
@@ -62,6 +64,7 @@ export default function Run() {
   const { height } = useWindowDimensions();
   const web = useRef<WebView<object>>(null);
   const keyboard = useKeyboardInset();
+  const [ui, setUi] = useState<UiNode | null>(null);
   const [app, setApp] = useState<MiniApp | null>();
   const [run, setRun] = useState(0);
   const allow = useRef(limiter());
@@ -77,7 +80,7 @@ export default function Run() {
   const [errorsOnly, setErrorsOnly] = useState(false);
   const log = (text: string, level: Level = 'log') => setLogs((l) => [...l.slice(-99), { level, text }]);
 
-  const restart = () => { cancel(); busy.current = 0; setWaiting(0); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
+  const restart = () => { cancel(); busy.current = 0; setWaiting(0); setUi(null); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
   const stop = (reason?: string) => { cancel(); current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };
   const built = useMemo(() => {
     if (!app) return;
@@ -134,6 +137,7 @@ export default function Run() {
     setWaiting((n) => n + 1);
     try {
       if (m.method === 'storage.get') reply(true, await getData(app.id, m.key));
+      else if (m.method === 'ui.render') { if (run === current.current) setUi(parseUi(m.value)); reply(true, null); }
       else if (m.method === 'storage.set') { await setData(app.id, m.key, m.value); reply(true, null); }
       else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
@@ -171,13 +175,25 @@ export default function Run() {
       </View> }} />
       {app === null && <State message="Mini-app not found" />}
       {built?.html && status !== 'Stopped' && (
-        <WebView<object> key={run} ref={web} source={{ html: built.html }}
-          originWhitelist={['*']} onShouldStartLoadWithRequest={(r) => r.url === 'about:blank'}
-          incognito setSupportMultipleWindows={false} javaScriptCanOpenWindowsAutomatically={false}
-          sharedCookiesEnabled={false} allowFileAccess={false} mediaCapturePermissionGrantType="deny" allowsLinkPreview={false}
-          onMessage={(e) => onMessage(e.nativeEvent.data)}
-          onContentProcessDidTerminate={() => stop('Guest process ended')}
-          style={{ flex: 1, backgroundColor: 'transparent' }} />
+        <View style={{ flex: 1 }}>
+          {/* Stays mounted under a native screen: it is what runs the guest. */}
+          <View style={{ flex: 1 }} accessibilityElementsHidden={!!ui}>
+            <WebView<object> key={run} ref={web} source={{ html: built.html }}
+              originWhitelist={['*']} onShouldStartLoadWithRequest={(r) => r.url === 'about:blank'}
+              incognito setSupportMultipleWindows={false} javaScriptCanOpenWindowsAutomatically={false}
+              sharedCookiesEnabled={false} allowFileAccess={false} mediaCapturePermissionGrantType="deny" allowsLinkPreview={false}
+              hideKeyboardAccessoryView
+              onMessage={(e) => onMessage(e.nativeEvent.data)}
+              onContentProcessDidTerminate={() => stop('Guest process ended')}
+              style={{ flex: 1, backgroundColor: 'transparent' }} />
+          </View>
+          {ui && (
+            <ScrollView style={[StyleSheet.absoluteFill, { backgroundColor: color.bg }]}
+              contentContainerStyle={{ padding: space.m, paddingBottom: space.m + (logs.length ? 0 : bottom) }}>
+              <Rendered node={ui} />
+            </ScrollView>
+          )}
+        </View>
       )}
       {keyboard.inset === 0 && (logs.length > 0 || status === 'Failed' || status === 'Stopped') && <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }}
         contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}>

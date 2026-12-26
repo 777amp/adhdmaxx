@@ -49,6 +49,15 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ['var(--host-bg | fill | text | dim | line | tint | danger)', 'iOS colors that follow light and dark.'],
     ['var(--host-safe-bottom)', 'Home indicator space, for fixed bottom bars. The body already allows for it.'],
   ] },
+  { group: 'ui', calls: [
+    ['await host.ui.render(node)', 'Native screen. Call again to update it.'],
+    ["{ type: 'column' | 'row', gap, padding, align, children }", 'Layouts.'],
+    ["{ type: 'section', title, children }", 'Grouped block.'],
+    ["{ type: 'text', value, style, color, align }", 'style: title, headline, body, caption, code.'],
+    ["{ type: 'icon', name, size, color, label }", 'SF Symbol.'],
+    ["{ type: 'image', src, height, label }", 'PNG or JPEG data: URL.'],
+    ["{ type: 'spacer', size } and { type: 'divider' }", 'Space and line.'],
+  ] },
   { group: 'events', calls: [
     ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],
     ['await off()', 'Unsubscribes. Stop and leaving do this for you.'],

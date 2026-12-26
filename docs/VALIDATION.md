@@ -1,3 +1,10 @@
+## 0.25.0
+Automated: typecheck passed; npm test passed; iOS bundle exported.
+Device (pending): Settings > Testing, checks 1-4.
+
+## 0.24.0 device results (user, iPhone)
+User asked to remove the keyboard accessory bar; other checks not itemised.
+
 ## 0.24.0
 Automated: typecheck passed; tests pass (npm test); iOS bundle exported.
 Device (pending): Settings > Testing, checks 1-3.

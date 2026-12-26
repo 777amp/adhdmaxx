@@ -1,0 +1,61 @@
+/** Native UI schema, version 1. Guest trees are untrusted: only known components and props pass. */
+export const UI_VERSION = 1;
+export const UI_LIMITS = { depth: 10, nodes: 500, text: 10_000, image: 2_000_000 };
+
+type Check = (value: unknown) => boolean;
+type Spec = { expects: string; ok: Check };
+const num = (min: number, max: number): Spec => ({ expects: `a number from ${min} to ${max}`, ok: (v) => typeof v === 'number' && v >= min && v <= max });
+const str = (max: number): Spec => ({ expects: `text of at most ${max} characters`, ok: (v) => typeof v === 'string' && v.length <= max });
+const oneOf = (...list: string[]): Spec => ({ expects: list.join(', '), ok: (v) => typeof v === 'string' && list.includes(v) });
+const matching = (expects: string, re: RegExp, max: number): Spec => ({ expects, ok: (v) => typeof v === 'string' && v.length <= max && re.test(v) });
+
+const box = { gap: num(0, 64), padding: num(0, 64), align: oneOf('start', 'center', 'end', 'stretch') };
+const tone = oneOf('text', 'dim', 'tint', 'danger', 'warn');
+
+export const SCHEMA = {
+  column: { props: box, required: [], children: true },
+  row: { props: box, required: [], children: true },
+  section: { props: { title: str(100) }, required: [], children: true },
+  spacer: { props: { size: num(0, 200) }, required: [], children: false },
+  divider: { props: {}, required: [], children: false },
+  text: { props: { value: str(UI_LIMITS.text), style: oneOf('title', 'headline', 'body', 'caption', 'code'), color: tone, align: oneOf('left', 'center', 'right') }, required: ['value'], children: false },
+  icon: { props: { name: matching('an SF Symbol name', /^[a-z0-9.]+$/, 64), size: num(8, 128), color: tone, label: str(200) }, required: ['name'], children: false },
+  image: { props: { src: matching('a PNG or JPEG data: URL', /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/, UI_LIMITS.image), height: num(16, 1000), label: str(200) }, required: ['src'], children: false },
+} satisfies Record<string, { props: Record<string, Spec>; required: string[]; children: boolean }>;
+
+export type NodeType = keyof typeof SCHEMA;
+export type Align = 'start' | 'center' | 'end' | 'stretch';
+export type Tone = 'text' | 'dim' | 'tint' | 'danger' | 'warn';
+export type UiNode =
+  | { type: 'column' | 'row'; gap?: number; padding?: number; align?: Align; children?: UiNode[] }
+  | { type: 'section'; title?: string; children?: UiNode[] }
+  | { type: 'spacer'; size?: number }
+  | { type: 'divider' }
+  | { type: 'text'; value: string; style?: 'title' | 'headline' | 'body' | 'caption' | 'code'; color?: Tone; align?: 'left' | 'center' | 'right' }
+  | { type: 'icon'; name: string; size?: number; color?: Tone; label?: string }
+  | { type: 'image'; src: string; height?: number; label?: string };
+
+/** Returns a clean copy of the tree, or throws naming the bad node. */
+export function parseUi(message: unknown): UiNode {
+  const { version, root } = (message ?? {}) as { version?: unknown; root?: unknown };
+  if (version !== UI_VERSION) throw new Error(`Unsupported UI version: ${String(version)}`);
+  let count = 0;
+  const visit = (node: unknown, path: string, depth: number): UiNode => {
+    const fail = (why: string) => new Error(`${why} at ${path}`);
+    if (!node || typeof node !== 'object' || Array.isArray(node)) throw fail('Expected a component');
+    if (depth > UI_LIMITS.depth) throw fail(`Deeper than ${UI_LIMITS.depth}`);
+    if (++count > UI_LIMITS.nodes) throw fail(`More than ${UI_LIMITS.nodes} components`);
+    const { type, children, ...props } = node as Record<string, unknown>;
+    if (typeof type !== 'string' || !Object.hasOwn(SCHEMA, type)) throw fail(`Unknown component '${String(type).slice(0, 40)}'`);
+    const spec: { props: Record<string, Spec>; required: string[]; children: boolean } = SCHEMA[type as NodeType];
+    for (const key of spec.required) if (props[key] === undefined) throw fail(`${type} needs '${key}'`);
+    for (const [key, value] of Object.entries(props)) {
+      if (!Object.hasOwn(spec.props, key)) throw fail(`${type} has no '${key.slice(0, 40)}'`);
+      if (!spec.props[key]!.ok(value)) throw fail(`${type}.${key} must be ${spec.props[key]!.expects}`);
+    }
+    if (children === undefined) return { type, ...props } as UiNode;
+    if (!spec.children || !Array.isArray(children)) throw fail(`${type} cannot have these children`);
+    return { type, ...props, children: children.map((child, i) => visit(child, `${path}.children[${i}]`, depth + 1)) } as UiNode;
+  };
+  return visit(root, 'root', 1);
+}

@@ -9,6 +9,17 @@ export interface Events {
   notification: { name: string; title: string | null; body: string | null };
 }
 
+export type Tone = 'text' | 'dim' | 'tint' | 'danger' | 'warn';
+export type Align = 'start' | 'center' | 'end' | 'stretch';
+export type UiNode =
+  | { type: 'column' | 'row'; gap?: number; padding?: number; align?: Align; children?: UiNode[] }
+  | { type: 'section'; title?: string; children?: UiNode[] }
+  | { type: 'spacer'; size?: number }
+  | { type: 'divider' }
+  | { type: 'text'; value: string; style?: 'title' | 'headline' | 'body' | 'caption' | 'code'; color?: Tone; align?: 'left' | 'center' | 'right' }
+  | { type: 'icon'; name: string; size?: number; color?: Tone; label?: string }
+  | { type: 'image'; src: string; height?: number; label?: string };
+
 export interface Host {
   readonly version: 1;
   readonly capabilities: Readonly<Record<string, number>>;
@@ -36,6 +47,8 @@ export interface Host {
     list(): Promise<string[]>;
   };
   location(): Promise<Position>;
+  /** Draws a native screen in place of the page. Call again to update it. */
+  ui: { render(root: UiNode): Promise<null> };
   /** Resolves to a function that unsubscribes. */
   on<K extends keyof Events>(name: K, handler: (data: Events[K]) => void): Promise<() => Promise<void>>;
 }

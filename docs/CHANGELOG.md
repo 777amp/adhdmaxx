@@ -1,3 +1,7 @@
+## 0.25.0
+- F-05 to F-07: `host.ui.render(tree)` draws native layouts, text, icons and images.
+- Removed the keyboard accessory bar in mini-apps.
+
 ## 0.24.0
 - F-03: `--host-*` colors, safe-area padding, Dynamic Type and overflow defaults for guest pages.
 - F-04: the run screen stays above the keyboard; the console hides while typing.

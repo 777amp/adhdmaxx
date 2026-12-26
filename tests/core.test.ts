@@ -9,6 +9,7 @@ import { REFERENCE } from '../src/reference.ts';
 import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
 import { keyboardOverlap } from '../src/layout.ts';
+import { parseUi } from '../src/ui-schema.ts';
 import { granted, revoke } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
@@ -180,6 +181,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
           ? await netFetch(m.key, m.value, app.hosts ?? [], async (url) => reply(url), new AbortController())
           : m.method.startsWith('secrets.') ? await secretCall(vault, app.id, m.method, m.key, m.value)
           : m.method.startsWith('notify.') ? await notifyCall(notifier, app.id, m.method, m.key, m.value)
+          : m.method === 'ui.render' ? (parseUi(m.value), null)
           : m.method === 'events.on' ? await events.on(m.key)
           : await deviceCall(native, m.method, m.key, m.value);
         window.__reply(m.id, true, result);
@@ -355,4 +357,28 @@ test('pages get theme colors and safe areas; keyboard overlap is bounded', () =>
   assert.equal(keyboardOverlap(100, 700, 844), 0);
   assert.equal(keyboardOverlap(600, 100, 500), 100);
   for (const { app } of CHECKS) if (app) new Function(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code, app.files))![1]!);
+});
+
+test('UI trees: known components and props only, within limits', () => {
+  const ui = (root: unknown) => parseUi({ version: 1, root });
+  const tree = { type: 'column', gap: 8, children: [{ type: 'text', value: 'a' }] };
+  assert.deepEqual(ui(tree), tree);
+  const bad: [unknown, RegExp][] = [
+    [null, /Expected a component/], [{ type: 'constructor' }, /Unknown component/], [{ type: 'text' }, /needs 'value'/],
+    [{ type: 'text', value: 'a', onPress: 'x' }, /has no 'onPress'/], [{ type: 'column', gap: null }, /gap must be/],
+    [{ type: 'divider', children: [] }, /children/], [{ type: 'image', src: 'https://evil.com/a.png' }, /data: URL/],
+    [{ type: 'row', children: [tree, { type: 'icon', name: 'A B' }] }, /root\.children\[1\]/],
+    [{ type: 'column', children: Array(500).fill({ type: 'divider' }) }, /More than 500/],
+  ];
+  for (const [root, why] of bad) assert.throws(() => ui(root), why);
+  let deep: object = { type: 'divider' };
+  for (let i = 0; i < 10; i++) deep = { type: 'column', children: [deep] };
+  assert.throws(() => ui(deep), /Deeper/);
+  assert.throws(() => parseUi({ version: 2, root: tree }), /version/);
+});
+
+test('only UI messages may be large', () => {
+  const big = (method: string) => JSON.stringify({ id: 1, method, key: '', value: 'x'.repeat(200_000) });
+  assert.equal(parseEvent(big('ui.render'))?.method, 'ui.render');
+  assert.equal(parseEvent(big('clipboard.write')), null);
 });

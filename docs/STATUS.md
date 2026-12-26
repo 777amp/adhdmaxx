@@ -1,1 +1,1 @@
-0.24.0: F-03, F-04 written; device checks pending. 0.23.0 works on device (user). Next: F-05, F-06.
+0.25.0: F-05 to F-07 written; device checks pending. Next: F-08, F-10.

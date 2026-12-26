@@ -18,3 +18,4 @@ Photos reach the guest as resized JPEG data URLs. `sdk/host.d.ts` types the gues
 `src/events.ts` holds one native source per subscribed event and releases all when a run ends. `src/notify.ts` prefixes notification ids with the app id. Native notification, location and event code is in `src/system.ts`.
 `src/permissions.ts` lists grants and revokes them; `app/permissions.tsx` is its screen. Packaged pages are resolved inside the guest, against `host.files` only.
 Guest page defaults are `PAGE_CSS` in `src/core.ts`. `src/keyboard.ts` pads the run screen by the measured keyboard overlap (`src/layout.ts`).
+`src/ui-schema.ts` validates guest UI trees; `src/render.tsx` maps each type to a native component. The runner draws it over the still-running WebView.
