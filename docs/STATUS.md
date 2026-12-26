@@ -1,1 +1,1 @@
-0.30.0: G-08, G-10 written; device checks pending (line numbers inside required files). G-09 open. Next: G-09.
+0.31.0: G-09, H-03 to H-08 written; device checks pending. Sections G and H done. Next: section I.

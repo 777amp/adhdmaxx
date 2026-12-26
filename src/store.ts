@@ -4,9 +4,11 @@ import { QUOTA, type MiniApp } from './core';
 import { fsApply, type Files } from './fs';
 import { clearNotifications } from './notify';
 import { notifier } from './system';
+import type { EditorPrefs } from './editor';
+import type { Workspace } from './workspaces';
 import { clearSecrets, secretCall, type Vault } from './secrets';
 
-export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark'; seenTests?: string };
+export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark'; seenTests?: string; editor?: Partial<EditorPrefs>; workspaces?: Workspace[]; active?: string };
 
 const sample: MiniApp = {
   id: 'sample', name: 'Counter', storage: true,

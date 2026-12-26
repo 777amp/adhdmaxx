@@ -166,3 +166,16 @@ export function copyFile(files: Record<string, string>, path: string): { files: 
   checkFiles(next);
   return { files: next, path: name(n) };
 }
+
+/** Copies "a/b/" and everything in it to "a/b copy/". */
+export function copyFolder(files: Record<string, string>, folder: string): Record<string, string> {
+  const base = folder.slice(0, -1);
+  const name = (n: number) => `${base} copy${n > 1 ? ` ${n}` : ''}/`;
+  const paths = Object.keys(files);
+  let n = 1;
+  while (paths.some((p) => p.startsWith(name(n)))) n++;
+  const next = { ...files };
+  for (const p of paths) if (p.startsWith(folder)) next[name(n) + p.slice(folder.length)] = files[p]!;
+  checkFiles(next);
+  return next;
+}

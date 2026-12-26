@@ -11,9 +11,10 @@ import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts'
 import { keyboardOverlap } from '../src/layout.ts';
 import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
-import { copyFile, fileTree, renameFile } from '../src/pack.ts';
+import { copyFile, copyFolder, fileTree, renameFile } from '../src/pack.ts';
+import { activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces } from '../src/workspaces.ts';
 import { compilePlace, filterLogs } from '../src/logs.ts';
-import { autoIndent, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
+import { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
 import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
 import { echoed, popped } from '../src/ui-state.ts';
 import { granted, revoke } from '../src/permissions.ts';
@@ -624,4 +625,38 @@ test('an error inside a required file reports that file and its line', async () 
   const error = sent.find((m) => m.method === 'error');
   assert.equal(error.file, 'lib.js');
   assert.equal(error.line, 3);
+});
+
+test('folders copy whole, and editor preferences fall back safely', () => {
+  const files = { 'a/x.js': '1', 'a/b/y.js': '2', 'ab.js': '3' };
+  const once = copyFolder(files, 'a/');
+  assert.deepEqual(Object.keys(once).filter((p) => p.startsWith('a copy/')), ['a copy/x.js', 'a copy/b/y.js']);
+  assert.ok(Object.hasOwn(copyFolder(once, 'a/'), 'a copy 2/x.js'));
+  assert.equal(Object.keys(once).length, 5);
+  assert.deepEqual(editorPrefs({ size: 'huge' as never, lineNumbers: false }), { size: 'medium', indent: '  ', lineNumbers: false, autoIndent: true });
+  assert.equal(shift('a', { start: 0, end: 0 }, 1, '\t').text, '\ta');
+  assert.equal(shift('      a', { start: 0, end: 0 }, -1, '    ').text, '  a');
+  assert.equal(autoIndent('{', '{\n', 1, '    ')!.text, '{\n    ');
+});
+
+test('workspaces keep old settings, collections, order and Home', () => {
+  const app = (id: string, pinned = false) => ({ id, name: id, code: '', storage: false, pinned });
+  const apps = [app('a'), app('b'), app('c', true)];
+  const old: { grid: boolean; byName: boolean; workspaces?: any[]; active?: string } = { grid: true, byName: false };
+  assert.equal(activeWorkspace(old).layout, 'grid');
+  const added = { ...saveWorkspace(old, { id: 'w', name: 'Work', apps: ['a', 'b'] }), active: 'w' };
+  assert.deepEqual(workspaces(added).map((w) => w.id), ['home', 'w']);
+  assert.deepEqual(members(apps, activeWorkspace(added)).map((a) => a.id), ['a', 'b']);
+  const shown = arrange(apps, { id: 'w', name: 'w', order: ['b', 'a'] });
+  assert.deepEqual(shown.map((a) => a.id), ['c', 'b', 'a']);
+  assert.deepEqual(moved(shown, 'a', -1), ['c', 'a', 'b']);
+  assert.deepEqual(moved(shown, 'b', -1), ['c', 'b', 'a']); // cannot pass a pinned app
+  assert.equal(removeWorkspace(added, 'w').active, 'home');
+  assert.equal(removeWorkspace(added, 'home'), added);
+  assert.throws(() => saveWorkspace(old, { id: 'x', name: ' ' }), /name/);
+  let full = old;
+  for (let i = 0; i < 11; i++) full = saveWorkspace(full, { id: `${i}`, name: 'n' });
+  assert.throws(() => saveWorkspace(full, { id: 'more', name: 'n' }), /limit 12/);
+  assert.deepEqual(rows(apps, 2, ['b']).map((r) => r.map((a) => a.id)), [['a'], ['b'], ['c']]);
+  assert.deepEqual(rows(apps, 3).map((r) => r.length), [3]);
 });

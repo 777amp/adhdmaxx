@@ -4,6 +4,20 @@ export type Edit = { text: string; sel: Sel };
 export type History = { past: string[]; future: string[]; at: number };
 const UNIT = '  ';
 
+export const FONT_SIZES = { small: 12, medium: 14, large: 17 } as const;
+export const INDENTS = { '  ': '2 spaces', '    ': '4 spaces', '\t': 'Tab' } as const;
+export type EditorPrefs = { size: keyof typeof FONT_SIZES; indent: keyof typeof INDENTS; lineNumbers: boolean; autoIndent: boolean };
+
+/** Stored preferences with anything missing or unknown replaced by the default. */
+export function editorPrefs(saved: Partial<EditorPrefs> = {}): EditorPrefs {
+  return {
+    size: saved.size && Object.hasOwn(FONT_SIZES, saved.size) ? saved.size : 'medium',
+    indent: saved.indent && Object.hasOwn(INDENTS, saved.indent) ? saved.indent : '  ',
+    lineNumbers: saved.lineNumbers !== false,
+    autoIndent: saved.autoIndent !== false,
+  };
+}
+
 export const newHistory = (): History => ({ past: [], future: [], at: 0 });
 
 /** Remembers `before`. Quick single-character typing becomes one step. */
@@ -34,26 +48,26 @@ export function changeEnd(before: string, after: string): number {
 }
 
 /** After a Return, the line keeps its indent, one more after an opening bracket. Null when it was not a Return. */
-export function autoIndent(before: string, after: string, cursor: number): Edit | null {
+export function autoIndent(before: string, after: string, cursor: number, unit: string = UNIT): Edit | null {
   if (after.length !== before.length + 1) return null;
   const at = [cursor, cursor - 1, changeEnd(before, after) - 1].find((c) =>
     c >= 0 && after[c] === '\n' && before.slice(0, c) === after.slice(0, c) && before.slice(c) === after.slice(c + 1));
   if (at === undefined) return null;
   const line = before.slice(before.lastIndexOf('\n', at - 1) + 1, at);
-  const indent = (at ? /^[ \t]*/.exec(line)![0] : '') + (at && /[{[(]\s*$/.test(line) ? UNIT : '');
+  const indent = (at ? /^[ \t]*/.exec(line)![0] : '') + (at && /[{[(]\s*$/.test(line) ? unit : '');
   const pos = at + 1 + indent.length;
   return { text: after.slice(0, at + 1) + indent + after.slice(at + 1), sel: { start: pos, end: pos } };
 }
 
 /** Indents (1) or outdents (-1) every line the selection touches. */
-export function shift(text: string, { start, end }: Sel, direction: 1 | -1): Edit {
+export function shift(text: string, { start, end }: Sel, direction: 1 | -1, unit: string = UNIT): Edit {
   const from = start ? text.lastIndexOf('\n', start - 1) + 1 : 0;
   // A selection that ends at the start of a line does not include that line.
   const last = end > start && text[end - 1] === '\n' ? end - 1 : end;
   const found = text.indexOf('\n', last);
   const to = found < 0 ? text.length : found;
   const lines = text.slice(from, to).split('\n');
-  const next = lines.map((l) => (direction > 0 ? UNIT + l : l.replace(/^( {1,2}|\t)/, '')));
+  const next = lines.map((l) => (direction > 0 ? unit + l : l.replace(new RegExp(`^( {1,${unit === '\t' ? 2 : unit.length}}|\t)`), '')));
   const first = next[0]!.length - lines[0]!.length;
   const block = next.join('\n');
   const delta = block.length - (to - from);

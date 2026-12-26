@@ -92,7 +92,7 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] G-06 Undo and redo
 - [x] G-07 Search and replace
 - [x] G-08 File explorer and multi-file editing
-- [ ] G-09 Editor preferences
+- [x] G-09 Editor preferences
 - [x] G-10 Error locations and log filtering
 - [~] G-11 SDK reference access
 - [ ] G-12 Autocomplete and static analysis
@@ -100,12 +100,12 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 ## H. Customizable workspaces
 - [x] H-01 Grid and list presentation
 - [x] H-02 Pinned mini-apps
-- [ ] H-03 Multiple workspaces
-- [ ] H-04 Workspace switching
-- [ ] H-05 Reorderable launchers
-- [ ] H-06 Workspace-specific collections
-- [ ] H-07 Custom dashboard layouts
-- [ ] H-08 Workspace settings and appearance
+- [x] H-03 Multiple workspaces
+- [x] H-04 Workspace switching
+- [x] H-05 Reorderable launchers
+- [x] H-06 Workspace-specific collections
+- [x] H-07 Custom dashboard layouts
+- [x] H-08 Workspace settings and appearance
 - [ ] H-09 Workspace persistence
 - [ ] H-10 Workspace import and export
 

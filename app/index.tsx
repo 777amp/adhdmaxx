@@ -2,21 +2,37 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, FlatList, Share, View } from 'react-native';
+import { ActionSheetIOS, Alert, FlatList, PlatformColor, Share, View } from 'react-native';
 import { copyApp, groups, newId, parseImport, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
 import { decodeText, isZip, parseZip, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
-import { Action, Item, space, State, useGrid } from '../src/ui';
+import { Action, Item, Row, size, space, State, useGrid } from '../src/ui';
+import { activeWorkspace, arrange, HOME, members, moved, rows, saveWorkspace, workspaces, type Accent, type Workspace } from '../src/workspaces';
+
+const ACCENT: Record<Accent, ReturnType<typeof PlatformColor>> = {
+  blue: PlatformColor('systemBlue'), purple: PlatformColor('systemPurple'), pink: PlatformColor('systemPink'),
+  orange: PlatformColor('systemOrange'), green: PlatformColor('systemGreen'),
+};
 
 export default function Home() {
   const [lib, setLib] = useState<Library>();
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
-  const all = groups(lib?.apps ?? []);
+  const [reordering, setReordering] = useState(false);
+  const ws = lib ? activeWorkspace(lib) : undefined;
+  const inside = lib && ws ? members(lib.apps, ws) : [];
+  const all = groups(inside);
   const active = all.includes(group) ? group : '';
-  const grid = useGrid(lib?.grid);
+  const layout = ws?.layout ?? 'list';
+  // Very large text falls back to the list.
+  const grid = useGrid(layout !== 'list');
+  const shown = ws ? arrange(visibleApps(inside, query, false, active), ws) : [];
+  const canReorder = !!ws && !ws.byName && !query && !active && shown.length > 1;
+  const sorting = reordering && canReorder;
+  const columns = !grid || sorting ? 1 : layout === 'compact' ? 3 : 2;
+  const lines = rows(shown, columns, layout === 'dashboard' && !sorting ? ws?.wide : []);
   const fail = (e: unknown) => setError(String(e));
   const refresh = useCallback(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, []);
   useFocusEffect(refresh);
@@ -27,9 +43,33 @@ export default function Home() {
       .then(() => { if (unseen) router.push('/testing'); }, fail);
   }, []);
 
+  /** A new app also joins the open workspace's collection. */
+  const join = (l: Library, id: string) => {
+    const w = activeWorkspace(l);
+    return w.apps ? saveWorkspace(l, { ...w, apps: [...w.apps, id] }) : l;
+  };
+  /** Changes the open workspace. */
+  const change = (patch: (w: Workspace) => Partial<Workspace>) =>
+    update((l) => { const w = activeWorkspace(l); return saveWorkspace(l, { ...w, ...patch(w) }); }).then(setLib, fail);
+  const open = (id: string) => update((l) => ({ ...l, active: id })).then((l) => { setLib(l); setGroup(''); setReordering(false); }, fail);
+  const createWorkspace = () =>
+    Alert.prompt('New workspace', undefined, (name) => {
+      const id = newId();
+      update((l) => ({ ...saveWorkspace(l, { id, name: name.trim(), apps: [], layout: 'list' }), active: id }))
+        .then((l) => { setLib(l); router.push(`/workspace?id=${id}`); }, (e) => Alert.alert('Not created', e instanceof Error ? e.message : String(e)));
+    });
+  const pickWorkspace = () => {
+    const list = workspaces(lib!);
+    ActionSheetIOS.showActionSheetWithOptions({ title: 'Workspaces', options: ['Cancel', ...list.map((w) => w.name), 'New workspace', 'Workspace settings'], cancelButtonIndex: 0 }, (i) => {
+      if (!i) return;
+      if (i <= list.length) open(list[i - 1]!.id);
+      else if (i === list.length + 1) createWorkspace();
+      else router.push(`/workspace?id=${ws!.id}`);
+    });
+  };
   const add = async (pack: Pick<Pack, 'name' | 'code'> & Partial<Pack>) => {
     const id = newId();
-    setLib(await update((l) => ({ ...l, apps: [...l.apps, { ...pack, id, storage: false }] })));
+    setLib(await update((l) => join({ ...l, apps: [...l.apps, { ...pack, id, storage: false }] }, id)));
     router.push(`/edit/${id}`);
   };
   const importFile = async () => {
@@ -53,8 +93,10 @@ export default function Home() {
         if (i === 3) add({ name: 'WASM test', code: WASM_SAMPLE }).catch(fail);
       },
     );
-  const duplicate = (id: string) =>
-    update((l) => ({ ...l, apps: copyApp(l.apps, id, newId()) })).then(setLib, fail);
+  const duplicate = (id: string) => {
+    const next = newId();
+    update((l) => join({ ...l, apps: copyApp(l.apps, id, next) }, next)).then(setLib, fail);
+  };
   const confirmDelete = (app: MiniApp) =>
     Alert.alert(`Delete ${app.name}?`, 'Its stored data is deleted too.', [
       { text: 'Cancel', style: 'cancel' },
@@ -72,23 +114,28 @@ export default function Home() {
     ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'All', ...all], cancelButtonIndex: 0 }, (i) => {
       if (i) setGroup(i === 1 ? '' : all[i - 2]!);
     });
-  const actions = (app: MiniApp) =>
+  const toggle = (list: string[] = [], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const actions = (app: MiniApp) => {
+    const choices: [string, () => void][] = [
+      ['Edit', () => router.push(`/edit/${app.id}`)],
+      ['Duplicate', () => duplicate(app.id)],
+      ['Share code', () => { Share.share({ title: app.name, message: app.code }).catch(fail); }],
+      [app.pinned ? 'Unpin' : 'Pin', () => { pin(app.id); }],
+      ['Export .zip', () => { exportZip(app).catch((e) => Alert.alert('Export failed', String(e))); }],
+    ];
+    if (layout === 'dashboard') choices.push([ws?.wide?.includes(app.id) ? 'Small tile' : 'Wide tile', () => { change((w) => ({ wide: toggle(w.wide, app.id) })); }]);
+    if (ws?.apps) choices.push(['Remove from workspace', () => { change((w) => ({ apps: w.apps!.filter((x) => x !== app.id) })); }]);
+    choices.push(['Delete', () => confirmDelete(app)]);
     ActionSheetIOS.showActionSheetWithOptions(
-      { title: app.name, options: ['Cancel', 'Edit', 'Duplicate', 'Share code', app.pinned ? 'Unpin' : 'Pin', 'Export .zip', 'Delete'], cancelButtonIndex: 0, destructiveButtonIndex: 6 },
-      (i) => {
-        if (i === 1) router.push(`/edit/${app.id}`);
-        if (i === 2) duplicate(app.id);
-        if (i === 3) Share.share({ title: app.name, message: app.code }).catch(fail);
-        if (i === 4) pin(app.id);
-        if (i === 5) exportZip(app).catch((e) => Alert.alert('Export failed', String(e)));
-        if (i === 6) confirmDelete(app);
-      },
+      { title: app.name, options: ['Cancel', ...choices.map(([name]) => name)], cancelButtonIndex: 0, destructiveButtonIndex: choices.length },
+      (i) => choices[i - 1]?.[1](),
     );
+  };
 
   return (
     <>
       <Stack.Screen options={{
-        title: 'ADHDMaxx', headerLargeTitle: true,
+        title: ws && ws.id !== HOME ? ws.name : 'ADHDMaxx', headerLargeTitle: true,
         headerSearchBarOptions: {
           placeholder: 'Search', autoCapitalize: 'none',
           onChangeText: (e) => setQuery(e.nativeEvent.text), onCancelButtonPress: () => setQuery(''),
@@ -97,22 +144,36 @@ export default function Home() {
         headerRight: () => <Action title="Add" icon="plus" onPress={create} />,
       }} />
       <FlatList
-        key={grid ? 'grid' : 'list'}
-        numColumns={grid ? 2 : 1}
-        columnWrapperStyle={grid ? { gap: space.s } : undefined}
-        contentContainerStyle={{ paddingHorizontal: space.m, gap: grid ? space.s : 0 }}
+        contentContainerStyle={{ paddingHorizontal: space.m, gap: columns > 1 ? space.s : 0 }}
         keyboardDismissMode="on-drag"
-        data={lib && visibleApps(lib.apps, query, !!lib.byName, active)}
-        keyExtractor={(a) => a.id}
+        data={lines}
+        keyExtractor={(row) => row[0]!.id}
         contentInsetAdjustmentBehavior="automatic"
-        ListHeaderComponent={error || all.length ? <View style={{ alignItems: 'flex-start' }}>
+        ListHeaderComponent={lib ? <View>
           {error ? <State error={error} retry={refresh} /> : null}
-          {all.length ? <Action title={`Show: ${active || 'All'}`} onPress={pickGroup} /> : null}
-        </View> : undefined}
-        ListEmptyComponent={error ? undefined : <State loading={!lib} icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined} message={lib ? (query ? 'No matches' : 'No mini-apps. Tap + to add one.') : undefined} />}
-        renderItem={({ item }) => (
-          <Item title={item.name} pinned={item.pinned} grid={grid}
-            onPress={() => router.push(`/run/${item.id}`)} onOptions={() => actions(item)} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+            <Action title={`Workspace: ${ws!.name}`} onPress={pickWorkspace} />
+            {all.length ? <Action title={`Show: ${active || 'All'}`} onPress={pickGroup} /> : null}
+            {canReorder ? <Action title={sorting ? 'Done' : 'Reorder'} onPress={() => setReordering((v) => !v)} /> : null}
+          </View>
+        </View> : error ? <State error={error} retry={refresh} /> : undefined}
+        ListEmptyComponent={error ? undefined : <State loading={!lib} icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined} message={lib ? (query ? 'No matches' : ws?.apps ? 'Tap + to add a mini-app, or pick apps in Workspace settings.' : 'No mini-apps. Tap + to add one.') : undefined} />}
+        renderItem={({ item: row }) => sorting ? (
+          <Row label={row[0]!.name}>
+            <View style={{ flexDirection: 'row', gap: space.s, minHeight: size.touch }}>
+              <Action title={`Move ${row[0]!.name} up`} icon="arrow.up" onPress={() => { change(() => ({ order: moved(shown, row[0]!.id, -1) })); }} />
+              <Action title={`Move ${row[0]!.name} down`} icon="arrow.down" onPress={() => { change(() => ({ order: moved(shown, row[0]!.id, 1) })); }} />
+            </View>
+          </Row>
+        ) : (
+          <View style={{ flexDirection: 'row', gap: space.s }}>
+            {row.map((item) => (
+              <Item key={item.id} title={item.name} pinned={item.pinned} grid={grid} tint={ACCENT[ws!.accent ?? 'blue']}
+                onPress={() => router.push(`/run/${item.id}`)} onOptions={() => actions(item)} />
+            ))}
+            {/* Keeps a short last row the same width as the others. */}
+            {Array.from({ length: layout === 'dashboard' && ws?.wide?.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => <View key={i} style={{ flex: 1 }} />)}
+          </View>
         )}
       />
     </>

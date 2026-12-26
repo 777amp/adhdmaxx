@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PlatformColor, ScrollView, Text, TextInput, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputInstance } from 'react-native';
-import { autoIndent, changeEnd, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest, type History, type Sel } from './editor';
+import { autoIndent, changeEnd, FONT_SIZES, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest, type EditorPrefs, type History, type Sel } from './editor';
 import { highlight, mark, type Kind } from './highlight';
 import { Action, color, Field, font, size, space } from './ui';
 
@@ -14,9 +14,10 @@ const MAX_WIDTH = 4000;
 
 /** The code editor: `field` goes in the screen's scroll view (spread `scroll` on it), `bar` below it. */
 export type Jump = { path: string; line: number; at: string };
-export function useCodeEditor(path: string, code: string, onChange: (text: string) => void, jump?: Jump) {
+export function useCodeEditor(path: string, code: string, onChange: (text: string) => void, jump?: Jump, saved?: Partial<EditorPrefs>) {
+  const prefs = editorPrefs(saved);
   const scale = Math.min(useWindowDimensions().fontScale, 1.6);
-  const fontSize = 14 * scale, lineHeight = Math.round(20 * scale), cell = fontSize * 0.6021;
+  const fontSize = FONT_SIZES[prefs.size] * scale, lineHeight = Math.round(fontSize * 1.43), cell = fontSize * 0.6021;
   const input = useRef<TextInputInstance>(null);
   const outer = useRef<ScrollViewInstance>(null);
   const inner = useRef<ScrollViewInstance>(null);
@@ -80,20 +81,20 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
   };
   const type = (text: string) => {
     setFlash(null);
-    const indented = autoIndent(code, text, sel.current.start);
+    const indented = prefs.autoIndent ? autoIndent(code, text, sel.current.start, prefs.indent) : null;
     if (indented) apply(indented.text, indented.sel);
     else apply(text);
   };
-  const indent = (direction: 1 | -1) => { const next = shift(code, sel.current, direction); apply(next.text, next.sel); };
+  const indent = (direction: 1 | -1) => { const next = shift(code, sel.current, direction, prefs.indent); apply(next.text, next.sel); };
   const follow = (e: NativeSyntheticEvent<NativeScrollEvent>) => { view.current.y = e.nativeEvent.contentOffset.y; };
 
   const text = { fontFamily: font.code.fontFamily, fontSize, lineHeight };
   const field = (
     <View onLayout={(e) => { view.current.top = e.nativeEvent.layout.y; }}
       style={{ flexDirection: 'row', backgroundColor: color.fill, borderRadius: size.radius, overflow: 'hidden', minHeight: size.editor }}>
-      <Text allowFontScaling={false} accessibilityElementsHidden style={[text, { color: color.dim, textAlign: 'right', paddingVertical: space.m, paddingLeft: space.s }]}>
-        {Array.from({ length: lines }, (_, i) => i + 1).join('\n')}
-      </Text>
+      {prefs.lineNumbers && <Text allowFontScaling={false} accessibilityElementsHidden style={[text, { color: color.dim, textAlign: 'right', paddingVertical: space.m, paddingLeft: space.s }]}>
+          {Array.from({ length: lines }, (_, i) => i + 1).join('\n')}
+        </Text>}
       <ScrollView ref={inner} horizontal keyboardShouldPersistTaps="handled" scrollEventThrottle={32}
         onScroll={(e) => { view.current.x = e.nativeEvent.contentOffset.x; }} onLayout={(e) => { view.current.width = e.nativeEvent.layout.width; }}
         contentContainerStyle={{ minWidth: '100%' }}>

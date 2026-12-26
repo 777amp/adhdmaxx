@@ -1,3 +1,10 @@
+## 0.31.0
+Automated: typecheck passed; npm test passed; iOS bundle exported.
+Device (pending): Settings > Testing, checks 1-3.
+
+## 0.30.0 device results (user, iPhone)
+User reports it works; asked for folder copy.
+
 ## 0.30.0
 Automated: typecheck passed; npm test passed; iOS bundle exported.
 Device (pending): Settings > Testing, checks 1-2.

@@ -1,3 +1,9 @@
+## 0.31.0
+- G-09: editor text size, indent, line numbers and auto indent in Settings.
+- H-03 to H-08: workspaces with their own apps, order, layout and color.
+- Folders can be duplicated.
+- Grid layout and Sort by name moved to Workspace settings.
+
 ## 0.30.0
 - G-08: folder tree, rename, move and duplicate files.
 - G-10: tap an error to open its line, lines for required files, console filter, search, copy and clear.

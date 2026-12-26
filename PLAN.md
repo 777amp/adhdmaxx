@@ -1,9 +1,11 @@
-# Plan: 0.30.0 (G-08 file explorer; G-10 error locations and log filtering). Applies on 0.29.0.
-- [x] 1 folder tree, rename, move, duplicate
-- [x] 2 tappable errors, lines for required files, console filters
+# Plan: 0.31.0 (G-09; H-03 to H-08; folder copy). Applies on 0.30.0.
+- [x] 1 editor preferences and folder duplicate
+- [x] 2 workspaces: create, switch, collections, order, layouts, settings
 - [x] 3 Testing page, tests, docs, patch
 Decisions:
-- G-09 skipped by request.
-- the explorer collapses to the open file; rejected: an always-open list (pushes the code down).
-- renaming does not rewrite require() paths; rejected: editing code automatically.
-Next: G-09.
+- "h03 and H08" was read as H-03 to H-08.
+- Home holds every app and cannot be deleted; deleting a workspace never deletes apps.
+- reorder with arrow buttons; rejected: drag and drop (new native-module dependencies).
+- dashboard = per-app small or wide tiles; rejected: free placement.
+- grid and sort moved from Settings to each workspace; Home follows the old values until edited.
+Next: section I.

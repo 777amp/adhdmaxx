@@ -1,14 +1,15 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View } from 'react-native';
 import { IMPORT_MAX, newId, type MiniApp } from '../../src/core';
-import { binarySize, checkFiles, copyFile, ENTRY, renameFile, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
+import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, ZIP_MAX } from '../../src/pack';
 import { parseHosts } from '../../src/net';
 import { clearNotifications } from '../../src/notify';
 import { load, remove, update } from '../../src/store';
 import { notifier } from '../../src/system';
+import type { EditorPrefs } from '../../src/editor';
 import { FileExplorer } from '../../src/file-explorer';
 import { useCodeEditor } from '../../src/code-editor';
 import { useKeyboardInset } from '../../src/keyboard';
@@ -25,6 +26,8 @@ export default function Edit() {
   const [options, setOptions] = useState(false);
   const [hosts, setHosts] = useState<string>();
   const fail = (e: unknown) => setError(String(e));
+  const [prefs, setPrefs] = useState<Partial<EditorPrefs>>();
+  useFocusEffect(useCallback(() => { load().then((l) => setPrefs(l.editor), fail); }, []));
   const keyboard = useKeyboardInset();
   const { bottom } = useSafeAreaInsets();
   const current = app?.files && Object.hasOwn(app.files, open) && !isBinary(open) ? open : ENTRY;
@@ -32,7 +35,7 @@ export default function Edit() {
   const language = current === ENTRY ? (app?.ts ? 'main.ts' : 'main.js') : current;
   const jumpTo = file || (app?.ts ? 'main.ts' : 'main.js');
   const editor = useCodeEditor(language, source, (text) => save(current === ENTRY ? { code: text } : { files: { ...app?.files, [current]: text } }),
-    at && line && app ? { path: jumpTo, line: Number(line), at } : undefined);
+    at && line && app ? { path: jumpTo, line: Number(line), at } : undefined, prefs);
   // Opened from a console error: show its file.
   useEffect(() => { if (at && app) { setOpen(file || ENTRY); setOptions(false); } }, [at, !!app]);
   useEffect(() => {
@@ -124,6 +127,10 @@ export default function Edit() {
       if (!isBinary(copy.path)) setOpen(copy.path);
     } catch (e) { Alert.alert('Not copied', e instanceof Error ? e.message : String(e)); }
   };
+  const duplicateFolder = (folder: string) => {
+    try { save({ files: copyFolder(app!.files!, folder) }); }
+    catch (e) { Alert.alert('Not copied', e instanceof Error ? e.message : String(e)); }
+  };
   const confirmDelete = () =>
     Alert.alert('Delete mini-app?', 'Its stored data is deleted too.', [
       { text: 'Cancel', style: 'cancel' },
@@ -170,7 +177,7 @@ export default function Edit() {
         {app && !options && <>
           <FileExplorer paths={Object.keys(app.files ?? {})} current={current} entryName={app.ts ? 'main.ts' : ENTRY}
             onOpen={(path) => (isBinary(path) ? showBinary(path) : setOpen(path))} onAdd={newFile}
-            onRename={rename} onCopy={duplicate} onDelete={removeFile} />
+            onRename={rename} onCopy={duplicate} onCopyFolder={duplicateFolder} onDelete={removeFile} />
           {editor.field}
         </>}
       </ScrollView>

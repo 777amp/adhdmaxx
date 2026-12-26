@@ -43,8 +43,8 @@ export function useGrid(grid?: boolean) {
   return !!grid && fontScale <= 1.3;
 }
 
-type ItemProps = { title: string; grid?: boolean; pinned?: boolean; onPress: () => void; onOptions: () => void };
-export function Item({ title, grid, pinned, onPress, onOptions }: ItemProps) {
+type ItemProps = { title: string; grid?: boolean; pinned?: boolean; onPress: () => void; onOptions: () => void; tint?: SymbolViewProps['tintColor'] };
+export function Item({ title, grid, pinned, tint, onPress, onOptions }: ItemProps) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={pinned ? `${title}, pinned` : title} accessibilityHint="Runs the app"
       accessibilityActions={[{ name: 'options', label: 'Options' }]} onAccessibilityAction={onOptions}
@@ -52,10 +52,10 @@ export function Item({ title, grid, pinned, onPress, onOptions }: ItemProps) {
       style={({ pressed }) => [
         { flex: 1, opacity: pressed ? 0.5 : 1, gap: space.s },
         grid
-          ? { maxWidth: '48%', minHeight: size.tile, padding: space.m, justifyContent: 'space-between', backgroundColor: color.fill, borderRadius: size.radius }
+          ? { minHeight: size.tile, padding: space.m, justifyContent: 'space-between', backgroundColor: color.fill, borderRadius: size.radius }
           : { minHeight: size.row, flexDirection: 'row', alignItems: 'center', paddingVertical: space.s, borderBottomWidth: 0.5, borderColor: color.line },
       ]}>
-      <Icon name="curlybraces.square.fill" size={grid ? 32 : 28} />
+      <Icon name="curlybraces.square.fill" size={grid ? 32 : 28} tint={tint} />
       <Text style={[font.body, { color: color.text }, !grid && { flex: 1 }]}>{title}</Text>
       {pinned ? <Icon name="pin.fill" size={14} tint={color.dim} /> : null}
       {grid ? null : <Icon name="chevron.right" size={13} tint={color.dim} />}
