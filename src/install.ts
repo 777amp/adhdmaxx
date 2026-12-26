@@ -10,7 +10,10 @@ export function validateSources(entry: string, code: string, files: Record<strin
     try {
       if (/\.json$/i.test(path)) JSON.parse(text);
       // Sucrase accepts the top-level await and return that mini-apps use.
-      else if (/\.(js|ts)$/i.test(path)) transform(text, { transforms: ['typescript', 'imports'], disableESTransforms: true });
+      else if (/\.[jt]sx?$/i.test(path)) {
+        const parse = (jsx: boolean) => transform(text, { transforms: ['typescript', 'imports', ...(jsx ? ['jsx' as const] : [])], disableESTransforms: true });
+        try { parse(/x$/i.test(path)); } catch (e) { try { parse(true); } catch { throw e; } }
+      }
     } catch (e) {
       throw new Error(`Cannot install: ${path} has an error. ${e instanceof Error ? e.message : String(e)}`);
     }

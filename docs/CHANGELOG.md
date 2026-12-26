@@ -1,3 +1,7 @@
+## 0.39.0
+- JSX/TSX and React; npm imports (from esm.sh, cached for offline use).
+- Save to folder / Reload from folder through Files.
+
 ## 0.38.1
 - Removed the Reorder button and reorder mode.
 

@@ -44,6 +44,17 @@ export const update = (change: (l: Library) => Library) =>
     return next;
   });
 
+/** Package files are downloaded once, then work offline. */
+export const packageSource = async (url: string) => {
+  const saved = await AsyncStorage.getItem(`pkg:${url}`);
+  if (saved !== null) return saved;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Package download failed (${res.status}): ${url}`);
+  const text = await res.text();
+  await AsyncStorage.setItem(`pkg:${url}`, text);
+  return text;
+};
+
 export const getData = (app: string, key: string) =>
   serial(async () => {
     const data = await read<Record<string, unknown>>(`data:${app}`, {});

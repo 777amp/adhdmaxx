@@ -42,7 +42,7 @@ export function checkFiles(files: Record<string, string>) {
   if (all.reduce((n, [p, t]) => n + (isBinary(p) ? binarySize(t) : t.length), 0) > TOTAL) throw new Error('Files are too large (limit 500 KB in total)');
   for (const [path, text] of all) {
     if (path === ENTRY || path === 'main.ts' || path === 'manifest.json') throw new Error(`File not allowed: ${path} is a reserved name`);
-    if (!/^[\w .-]+(\/[\w .-]+)*\.(js|ts|json|html|css|wasm)$/i.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) {
+    if (!/^[\w .-]+(\/[\w .-]+)*\.(js|ts|jsx|tsx|json|html|css|wasm)$/i.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) {
       throw new Error(`File not allowed: ${path}. Use .js, .ts, .json, .html, .css or .wasm, with only letters, digits, spaces, _ . - in names.`);
     }
     if (text.includes('\0')) throw new Error(`Not a text file: ${path}`);
@@ -111,7 +111,7 @@ export function readPackage(bytes: Uint8Array): { pack: Pack; verified: boolean 
     throw new Error('Not a manifest v1 package: manifest.json needs "manifest": 1 and a "name"');
   }
   const code = Object.hasOwn(files, entry) ? files[entry] : undefined;
-  if (code === undefined || !/\.(js|ts)$/i.test(entry)) throw new Error(`Entry file not found or not .js/.ts: ${entry}`);
+  if (code === undefined || !/\.[jt]sx?$/i.test(entry)) throw new Error(`Entry file not found or not .js/.ts: ${entry}`);
   const content = Object.fromEntries(Object.entries(raw).map(([p, data]) => [p.slice(root.length), data]));
   delete content['manifest.json'];
   const verified = verify(m.integrity, content);
@@ -119,7 +119,7 @@ export function readPackage(bytes: Uint8Array): { pack: Pack; verified: boolean 
   delete files[entry];
   checkFiles(files);
   return { verified, pack: {
-    name: m.name.trim().slice(0, 80), code, files, ...packageMeta(m), ...(/\.ts$/i.test(entry) && { ts: true }),
+    name: m.name.trim().slice(0, 80), code, files, ...packageMeta(m), ...(/\.tsx?$/i.test(entry) && { ts: true }),
     folder: typeof m.folder === 'string' ? m.folder.slice(0, 40) : undefined,
     tags: Array.isArray(m.tags) ? m.tags.filter((t: unknown) => typeof t === 'string').slice(0, 10) : undefined,
   } };

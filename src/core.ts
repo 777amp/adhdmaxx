@@ -147,7 +147,8 @@ body{font:-apple-system-body;font-family:-apple-system;color:var(--host-text);ma
 img,video,canvas,svg{max-width:100%}pre{overflow-x:auto}
 button,input,select,textarea{font:inherit;max-width:100%;min-height:44px;padding:0 16px}`;
 
-export function guestHtml(code: string, files: Record<string, string> = {}): string {
+export function guestHtml(code: string, files: Record<string, string> = {}, packages: import('./npm').Packages = { mods: {}, alias: {} }): string {
+  const npm = JSON.stringify(packages).replace(/</g, '\\u003c');
   const assets = JSON.stringify(files).replace(/</g, '\\u003c');
   const source = JSON.stringify(code).replace(/</g, '\\u003c');
   return `<!doctype html><meta charset="utf-8">
@@ -286,7 +287,17 @@ const text = v => { try { return typeof v === 'string' ? v : JSON.stringify(v); 
 const done = v => post({ method: 'done', result: v === undefined ? undefined : String(text(v)).slice(0, 2000) });
 const cache = new Map();
 const sdk = ${JSON.stringify(SDK_MODULES).replace(/</g, '\\u003c')};
+const npm = ${npm};
 const load = (from, request) => {
+  const url = Object.hasOwn(npm.alias, request) ? npm.alias[request] : request;
+  if (Object.hasOwn(npm.mods, url)) {
+    if (!cache.has(url)) {
+      const built = { exports: {} };
+      cache.set(url, built);
+      new Function('require', 'module', 'exports', npm.mods[url])(r => load('', r), built, built.exports);
+    }
+    return cache.get(url).exports;
+  }
   // A packaged file of the same name wins over a built-in module.
   if (Object.hasOwn(sdk, request) && !['.js', '.ts'].some(x => Object.hasOwn(files, request + x))) {
     if (!cache.has(request)) {
@@ -297,7 +308,7 @@ const load = (from, request) => {
     return cache.get(request).exports;
   }
   const base = resolve(/^\\.\\.?\\//.test(request) ? from : '', request);
-  const path = [base, base + '.ts', base + '.js', base + '.json'].find(p => /\\.(ts|js|json)$/i.test(p) && Object.hasOwn(files, p));
+  const path = [base, base + '.ts', base + '.js', base + '.tsx', base + '.jsx', base + '.json'].find(p => /\\.(tsx?|jsx?|json)$/i.test(p) && Object.hasOwn(files, p));
   if (!path) throw new Error('Module not found: ' + request);
   if (cache.has(path)) return cache.get(path).exports;
   const module = { exports: {} };

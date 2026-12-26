@@ -1,1 +1,1 @@
-0.38.1: launcher redesign; typecheck and device checks pending. Next: more overhaul items, then I-12.
+0.39.0: React, npm imports, folder sync; typecheck, tests and device checks pending.

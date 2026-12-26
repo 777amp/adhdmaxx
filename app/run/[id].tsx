@@ -4,11 +4,13 @@ import * as Haptics from 'expo-haptics';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { compilePlace, filterLogs, type Entry, type Filter, type Place } from '../../src/logs';
+import { collect } from '../../src/npm';
+import { packageSource } from '../../src/store';
 import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
 import { deviceCall, type Native } from '../../src/device';
@@ -110,12 +112,17 @@ export default function Run() {
   const dev = !!app?.devMode || from === 'edit';
   const statusRef = useRef(status), devRef = useRef(dev);
   statusRef.current = status; devRef.current = dev;
-  const built = useMemo(() => {
+  const [built, setBuilt] = useState<{ html?: string; error?: string }>();
+  useEffect(() => {
+    setBuilt(undefined);
     if (!app) return;
-    try {
+    let left = false;
+    (async () => {
       const out = compile(app.code, app.files, app.ts);
-      return { html: guestHtml(out.code, out.files) };
-    } catch (e) { return { error: e instanceof Error ? e.message : String(e) }; }
+      const packages = await collect(out.code, out.files, packageSource);
+      if (!left) setBuilt({ html: guestHtml(out.code, out.files, packages) });
+    })().catch((e) => { if (!left) setBuilt({ error: e instanceof Error ? e.message : String(e) }); });
+    return () => { left = true; };
   }, [app]);
   useEffect(() => { if (built?.error) { setStatus('Failed'); log(built.error, 'error', compilePlace(built.error)); } }, [built, run]);
   useFocusEffect(useCallback(() => {
