@@ -5,10 +5,11 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
+import { Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
-import { compilePlace, filterLogs, type Entry, type Filter, type Place } from '../../src/logs';
+import { Console } from '../../src/console';
+import { compilePlace, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
 import { packageSource, fsCall, getData, load, secrets, setData, update } from '../../src/store';
 import { compile } from '../../src/compile';
@@ -24,7 +25,7 @@ import { launcherCall } from '../../src/launcher-sdk';
 import { netFetch } from '../../src/net';
 import { notifyCall } from '../../src/notify';
 import { currentLocation, notifier, sources } from '../../src/system';
-import { Action, color, font, Icon, size, space, State } from '../../src/ui';
+import { Action, color, size, State } from '../../src/ui';
 
 let jumpSeq = 0;
 
@@ -100,24 +101,15 @@ export default function Run() {
   }, []);
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
   const [logs, setLogs] = useState<Entry[]>([]);
-  const [filter, setFilter] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
+  // Undefined follows the run: shown after a failure, or in development once something is logged.
+  const [consoleOpen, setConsoleOpen] = useState<boolean>();
+  const [searching, setSearching] = useState(false);
   const log = useCallback((text: string, level: Level = 'log', at?: Place) => setLogs((l) => [...l.slice(-99), { level, text, at }]), []);
   const openError = ({ file, line }: Place) => {
     const target = `line=${line ?? ''}&file=${encodeURIComponent(file ?? '')}&at=${++jumpSeq}`;
     if (from === 'edit') router.dismissTo(`/edit/${id}?${target}`);
     else router.push(`/edit/${id}?from=run&${target}`);
   };
-  const chooseFilter = () =>
-    ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'All messages', 'Warnings and errors', 'Errors only', 'Search text'], cancelButtonIndex: 0 }, (i) => {
-      if (i >= 1 && i <= 3) {
-        setFilter((['all', 'warn', 'error'] as const)[i - 1]!);
-        setQuery('');
-      }
-      if (i === 4) Alert.prompt('Search console', undefined, setQuery, 'plain-text', query);
-    });
-  const shown = filterLogs(logs, filter, query);
-
   const press = (handler: string, value?: string | number | boolean) => web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)},${JSON.stringify(value)});true;`);
   const nav = useScreens(ui, press);
   const nested = status !== 'Stopped' && nav.canBack;
@@ -130,6 +122,8 @@ export default function Run() {
     setWaiting(0);
     setUi(null);
     setLogs([]);
+    setConsoleOpen(undefined);
+    setSearching(false);
     setStatus('Running');
     allow.current = limiter();
     beat.current = 0;
@@ -332,6 +326,7 @@ export default function Run() {
     app === undefined
       ? { header: false, tools: false, exit: false }
       : runChrome({ dev: dev || app === null, topBar: app?.topBar, revealed, broken, navigation: ui?.type === 'navigation' && status !== 'Stopped' });
+  const showConsole = consoleOpen ?? (broken || (dev && logs.length > 0));
   // Native touches arrive even while the guest is frozen.
   const touch = (e: GestureResponderEvent) => {
     tap.current = trackTap(tap.current, e.nativeEvent);
@@ -374,6 +369,7 @@ export default function Run() {
             ? () => (
                 <View style={{ flexDirection: 'row' }}>
                   {ui && status !== 'Stopped' ? <Action title="Inspect UI" icon="list.bullet.indent" onPress={() => log(outline(ui))} /> : null}
+                  <Action title={showConsole ? 'Hide console' : 'Show console'} icon="terminal" onPress={() => setConsoleOpen(!showConsole)} />
                   {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
                   {stopOrRestart}
                 </View>
@@ -408,9 +404,9 @@ export default function Run() {
             />
           </View>
           {ui?.type === 'navigation' ? (
-            <Screens nav={nav} press={press} bottom={broken || (dev && logs.length) ? 0 : bottom} onError={(m) => log(m, 'error')} />
+            <Screens nav={nav} press={press} bottom={showConsole ? 0 : bottom} onError={(m) => log(m, 'error')} />
           ) : ui ? (
-            <Scroll overlay bottom={broken || (dev && logs.length) ? 0 : bottom}>
+            <Scroll overlay bottom={showConsole ? 0 : bottom}>
               <Boundary node={ui} onError={(m) => log(m, 'error')}>
                 <Rendered node={ui} press={press} />
               </Boundary>
@@ -418,44 +414,21 @@ export default function Run() {
           ) : null}
         </View>
       )}
-      {keyboardInset === 0 && (broken || (dev && logs.length > 0)) && (
-        <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }} contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch }}>
-            <Icon
-              size={16}
-              tint={status === 'Failed' ? color.danger : color.dim}
-              name={status === 'Done' ? 'checkmark.circle' : status === 'Failed' ? 'exclamationmark.triangle' : status === 'Stopped' ? 'stop.circle' : 'circle.dotted'}
-            />
-            <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: status === 'Failed' ? color.danger : color.dim }}>
-              {status}
-            </Text>
-            {logs.length > 0 && (
-              <>
-                <Action title={filter === 'all' && !query ? 'Filter' : 'Filtered'} onPress={chooseFilter} />
-                <Action title="Copy console" icon="doc.on.doc" onPress={() => Clipboard.setStringAsync(shown.map((e) => e.text).join('\n')).catch((e) => log(String(e), 'error'))} />
-                <Action title="Clear console" icon="trash" onPress={() => setLogs([])} />
-              </>
-            )}
-          </View>
-          {shown.map((e, i) => {
-            const line = (
-              <Text
-                key={i}
-                selectable={!e.at}
-                style={[font.log, { color: e.level === 'error' ? color.danger : e.level === 'warn' ? color.warn : color.text, textDecorationLine: e.at ? 'underline' : 'none' }]}
-              >
-                {e.text}
-              </Text>
-            );
-            return e.at ? (
-              <Pressable key={i} accessibilityRole="link" accessibilityHint="Opens the editor at this line" hitSlop={space.xs} onPress={() => openError(e.at!)}>
-                {line}
-              </Pressable>
-            ) : (
-              <View key={i}>{line}</View>
-            );
-          })}
-        </ScrollView>
+      {showConsole && (keyboardInset === 0 || searching) && (
+        <Console
+          logs={logs}
+          status={status}
+          height={Math.max(size.console, height * 0.34) + bottom}
+          bottom={bottom}
+          onClear={() => setLogs([])}
+          onClose={() => {
+            setSearching(false);
+            setConsoleOpen(false);
+          }}
+          onRestart={restart}
+          onOpen={openError}
+          onSearching={setSearching}
+        />
       )}
     </View>
   );

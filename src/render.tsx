@@ -329,7 +329,7 @@ const REGISTRY: Registry = {
   column: (node, children) => <View style={flex(node)}>{children}</View>,
   row: (node, children) => <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }, flex(node)]}>{children}</View>,
   section: (node, children) => (
-    <Section title={node.title}>
+    <Section title={node.title} separators={false}>
       <View style={{ paddingVertical: space.m, gap: space.s }}>{children}</View>
     </Section>
   ),

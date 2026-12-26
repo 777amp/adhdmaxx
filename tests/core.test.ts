@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { inspect, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';
+import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { fsApply } from '../src/fs.ts';
-import { REFERENCE } from '../src/reference.ts';
+import { filterReference, REFERENCE } from '../src/reference.ts';
 import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
 import { CONTROL_LABEL, isRevealTap, keyboardOverlap, runChrome, trackTap } from '../src/layout.ts';
@@ -1164,4 +1164,35 @@ test('an unedited Home is not stored, a #folder is selectable, and wasm needs ve
   assert.deepEqual(groups(apps), ['#x']);
   assert.equal(visibleApps(apps, '', false, '#x').length, 2);
   assert.throws(() => readAsset('a.wasm', new Uint8Array([0, 97, 115, 109])), /WebAssembly/);
+});
+
+test('reviewed installs keep identity, data grants and release notes', () => {
+  const old = { id: 'a', packageId: 'p', name: 'Mine', code: 'return 1;', storage: true, version: '1.0.0' };
+  const pack = { name: 'Theirs', code: 'return 2;', packageId: 'p', version: '2.0.0', changelog: 'Two' };
+  const up = installInto([old], pack, 'update', 'n');
+  assert.equal(up.id, 'a');
+  assert.equal(up.apps.length, 1);
+  assert.deepEqual([up.apps[0]!.name, up.apps[0]!.storage, up.apps[0]!.changelog], ['Mine', true, 'Two']);
+  const back = rollback(up.apps[0]!);
+  assert.deepEqual([back.code, back.changelog, back.previous!.changelog], ['return 1;', undefined, 'Two']);
+  const copy = installInto([old], pack, 'new', 'n').apps[1]!;
+  assert.deepEqual([copy.id, copy.name, copy.packageId, copy.storage], ['n', 'Theirs copy', undefined, false]);
+  assert.throws(() => installInto([], pack, 'update', 'n'), /no longer installed/);
+  assert.equal(versionChange('1.9.0', '1.10.0'), 'upgrade');
+  assert.equal(versionChange('2.0.0', '1.0.0'), 'downgrade');
+  assert.equal(versionChange('1.0.0', '1.0.0'), 'reinstall');
+  assert.equal(versionChange(undefined, '1.0.0'), 'unversioned');
+});
+
+test('release notes are optional, bounded and survive export', () => {
+  assert.equal(packageMeta({ changelog: 5 }).changelog, undefined);
+  assert.equal(packageMeta({ changelog: 'x'.repeat(3000) }).changelog!.length, 2000);
+  assert.equal(readPackage(zipApp({ name: 'N', code: 'return 1;', changelog: 'Fixed' })).pack.changelog, 'Fixed');
+});
+
+test('SDK reference search', () => {
+  assert.equal(filterReference(''), REFERENCE);
+  assert.ok(filterReference('fetch').length > 0);
+  assert.ok(filterReference('FETCH').every((e) => e.calls.length > 0));
+  assert.deepEqual(filterReference('zzzz-nothing'), []);
 });

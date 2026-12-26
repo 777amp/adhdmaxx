@@ -61,15 +61,15 @@ export function inspect(name: string, bytes: Uint8Array): Inspection {
 /** I-06: the installed app a package updates. A package's identity is its manifest "id". */
 export const findInstalled = (apps: MiniApp[], pack: { packageId?: string }) => (pack.packageId ? apps.find((a) => (a.packageId ?? a.id) === pack.packageId) : undefined);
 
-const release = ({ code, files = {}, ts, version, sdk }: Release): Release => ({ code, files, ts, version, sdk });
+const release = ({ code, files = {}, ts, version, sdk, changelog }: Release): Release => ({ code, files, ts, version, sdk, ...(changelog && { changelog }) });
 
 /** Replaces code only: id, data, permissions, name and organization stay. The old release is kept. */
-export const updateApp = (app: MiniApp, pack: Release & { packageId?: string }): MiniApp => ({ ...app, ...release(pack), packageId: pack.packageId, previous: release(app) });
+export const updateApp = (app: MiniApp, pack: Release & { packageId?: string }): MiniApp => ({ ...app, changelog: undefined, ...release(pack), packageId: pack.packageId, previous: release(app) });
 
 /** I-07: swaps with the kept release, so a rollback can be undone. Data is not rolled back. */
 export function rollback(app: MiniApp): MiniApp {
   if (!app.previous) throw new Error('No earlier version');
-  return { ...app, ...release(app.previous), previous: release(app) };
+  return { ...app, changelog: undefined, ...release(app.previous), previous: release(app) };
 }
 
 export const versionName = (v?: string) => v ?? 'unversioned';
@@ -91,4 +91,23 @@ export function updateSummary(app: MiniApp, pack: { version?: string }, summary:
     summary.replace('\nNo permissions are granted.', ''),
     `Keeps data and permissions: ${granted.join(', ') || 'none'}.`,
   ].join('\n');
+}
+
+/** How the picked version compares with the installed one. */
+export function versionChange(from?: string, to?: string): 'upgrade' | 'downgrade' | 'reinstall' | 'unversioned' {
+  if (!from || !to) return 'unversioned';
+  const order = to.localeCompare(from, undefined, { numeric: true });
+  return order > 0 ? 'upgrade' : order < 0 ? 'downgrade' : 'reinstall';
+}
+
+/** Applies a reviewed package. An update keeps identity, data and permissions; a new install gets none. */
+export function installInto(apps: MiniApp[], pack: Inspection['pack'], choice: 'update' | 'new', newAppId: string): { apps: MiniApp[]; id: string } {
+  const installed = findInstalled(apps, pack);
+  if (choice === 'update') {
+    if (!installed) throw new Error('The app to update is no longer installed');
+    return { apps: apps.map((a) => (a.id === installed.id ? updateApp(a, pack) : a)), id: installed.id };
+  }
+  // A separate copy drops the identity, so later updates go to the original.
+  const fresh = installed ? { ...pack, name: `${pack.name} copy`, packageId: undefined } : pack;
+  return { apps: [...apps, { ...fresh, id: newAppId, storage: false }], id: newAppId };
 }

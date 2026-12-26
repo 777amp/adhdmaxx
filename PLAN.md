@@ -1,12 +1,14 @@
-# Plan: 0.44.0 — Settings (R20–R22)
-Goal: native grouped settings from References/Settings. No new dependencies; storage and SDK unchanged.
+# Plan: 0.46.0 — Updates and console (R30–R32, R40–R42)
+Goal: reviewed installs and a better console/editor. No new dependencies.
 
 ## Tasks
-1. [x] R20 — src/ui.tsx `Section`/`Row`, app/settings.tsx.
-2. [x] R21 — scope footers in app/workspace.tsx and app/edit/[id].tsx.
-3. [x] R22 — confirmations in app/permissions.tsx and app/testing.tsx.
+1. [x] R30–R32 — app/install.tsx, src/install*.ts, manifest `changelog`, rollback confirm.
+2. [x] R40–R41 — src/console.tsx, app/run/[id].tsx.
+3. [x] R42 — app/edit/[id].tsx, app/reference.tsx.
 4. [x] Tests, device checks, docs.
 
 ## Decisions
-- Reference rows such as packages or shell are not features (rejected).
-- Keep action sheets for pickers (rejected: pushed pickers, more screens for 3–4 options).
+- One zip and one version for both batches.
+- `changelog` is optional and ignored if not text (rejected: rejecting older packages).
+- Console stays docked so the app remains visible (rejected: modal sheet).
+- No remote update check (rejected: would need a distribution source).

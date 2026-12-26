@@ -127,3 +127,13 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
 ];
+
+/** Groups and calls matching the query. A group name match keeps all of its calls. */
+export function filterReference(query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return REFERENCE;
+  return REFERENCE.flatMap((entry) => {
+    const calls = entry.group.toLowerCase().includes(q) ? entry.calls : entry.calls.filter(([call, what]) => `${call} ${what}`.toLowerCase().includes(q));
+    return calls.length ? [{ ...entry, calls }] : [];
+  });
+}

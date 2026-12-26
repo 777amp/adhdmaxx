@@ -1,3 +1,10 @@
+## 0.46.0
+- R30–R32: install/update sheet with version change, release notes, progress, retry and completion; rollback asks first. New optional manifest `changelog`.
+- R31: host releases show as What’s New in Testing.
+- R40/R41: console panel with filters, search, copy, clear, restart, empty state and show/hide.
+- R42: save status, file row opens Files, SDK reference button and search.
+- Fix: mini-app `section` components no longer gain separators (0.44.0 regression).
+
 ## 0.44.0
 - R20: global settings with large title, icon rows, chevrons, inset separators and footers.
 - R21: workspace and mini-app settings state their scope; all options kept.

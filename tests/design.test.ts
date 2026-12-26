@@ -47,3 +47,7 @@ test('settings rows navigate through Row, keeping every destination', () => {
   for (const route of ['/permissions', '/testing', '/reference']) assert.ok(source.includes(`router.push('${route}')`), route);
   for (const label of ['Theme', 'Text size', 'Indent', 'Line numbers', 'Auto indent', 'Version', 'Host API']) assert.ok(source.includes(`label="${label}"`), label);
 });
+
+test('mini-app sections stay without separators', () => {
+  assert.ok(readFileSync('src/render.tsx', 'utf8').includes('separators={false}'));
+});

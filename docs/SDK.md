@@ -85,6 +85,7 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - `{ type: 'screen', title, children }`: One page of a navigation.
 
 ## Package manifest
+Optional `"changelog": "text"` (release notes, up to 2000 characters) is shown before install or update.
 Optional `"version": "1.0.0"` (the mini-app's own) and `"sdk": 1` (oldest host API it runs on). A higher `sdk` than the app's is refused at import.
 Exports add `"integrity": {path: sha256}` over every file except manifest.json. Packages without it install as "Not verified". Delete it after editing a package by hand.
 Optional `"id"` identifies the package: importing the same id with new code offers an update. Exports set it.

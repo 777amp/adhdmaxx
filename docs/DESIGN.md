@@ -29,6 +29,10 @@ Screens use `color`, never hex literals. User-chosen app and workspace accents s
 `Section` draws inset separators and takes a `footer`; `Row` takes `icon`, `tile` and `onPress`. Destructive actions use `confirmDestructive`.
 `Section`, `Row`, `Action`, `Field`, `State`, `Icon` (`src/ui.tsx`); `Preview`, `Sheet`, `MenuRow`, `Chips`, `Tile`, `Squircle`, `IconPicker` (`src/launcher.tsx`).
 
+## Updates
+- Host releases arrive as patches and show once as What’s New in Testing. Expo Go cannot install native updates and no screen implies it.
+- Mini-app updates come from a picked file. There is no remote availability check; the sheet compares versions.
+
 ## Screen inventory and references
 The folder is `References/` (the console one is named `Console ` with a trailing space).
 

@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View } from 'react-native';
 import { API_VERSION, IMPORT_MAX, patchApp, type MiniApp } from '../../src/core';
 import { inspect } from '../../src/install';
@@ -49,11 +49,21 @@ export default function Edit() {
   const source = !app ? '' : current === ENTRY ? app.code : app.files![current]!;
   const language = current === ENTRY ? (app?.ts ? 'main.ts' : 'main.js') : current;
   const jumpTo = file || (app?.ts ? 'main.ts' : 'main.js');
+  const [saved, setSaved] = useState<'Saved' | 'Saving…' | 'Not saved'>('Saved');
+  const writes = useRef(0);
   const save = (patch: Partial<MiniApp>) => {
     if (!app) return;
     setApp((a) => a && { ...a, ...patch });
     // Only the edited fields are written, over the latest stored app.
-    update((l) => ({ ...l, apps: patchApp(l.apps, id, patch) })).catch(fail);
+    const mine = ++writes.current;
+    setSaved('Saving…');
+    update((l) => ({ ...l, apps: patchApp(l.apps, id, patch) })).then(
+      () => mine === writes.current && setSaved('Saved'),
+      (e) => {
+        setSaved('Not saved');
+        fail(e);
+      },
+    );
   };
   const editor = useCodeEditor(
     language,
@@ -210,6 +220,7 @@ export default function Edit() {
               <Action title="Done" onPress={Keyboard.dismiss} />
             ) : (
               <View style={{ flexDirection: 'row' }}>
+                <Action title="SDK reference" icon="book" onPress={() => router.push('/reference')} />
                 <Action
                   title="Run"
                   icon="play.fill"
@@ -372,7 +383,7 @@ export default function Edit() {
         )}
         {app && tab === 'code' && (
           <>
-            <Row label={current === ENTRY ? (app.ts ? 'main.ts' : ENTRY) : current} />
+            <Row label={current === ENTRY ? (app.ts ? 'main.ts' : ENTRY) : current} value={saved} onPress={() => setTab('files')} />
             {editor.field}
           </>
         )}

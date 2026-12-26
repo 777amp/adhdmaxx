@@ -2,7 +2,15 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.44.0';
+export const RELEASE = '0.46.0';
+
+export const NEWS = [
+  { icon: 'square.and.arrow.down', title: 'Clearer installs', body: 'Review version, release notes and permissions before installing or updating.' },
+  { icon: 'terminal', title: 'New console', body: 'Filter, search, copy and restart from one panel.' },
+  { icon: 'book', title: 'Editor', body: 'Save status and a searchable SDK reference.' },
+] as const;
+
+const UPDATE = { manifest: 1, id: 'test.update.0460', name: 'Test 0.46.0 update' };
 
 type Extra = { files?: Record<string, string>; devMode?: boolean; topBar?: boolean; hosts?: string[] };
 const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id: `test-${id}`, name, code, storage: false, ...extra });
@@ -20,6 +28,39 @@ export type Check = {
 };
 
 export const CHECKS: Check[] = [
+  {
+    title: 'Update and roll back',
+    open: 'home',
+    steps: [
+      'Tap Save test-0.46.0-v2.json, then Save to Files and save it.',
+      'Tap Open launcher, tap +, Import file, and pick that file.',
+      'Check the sheet shows 1.0.0 → 2.0.0, Newer version, the release note and kept permissions: storage. Tap Update, then Open.',
+      'Go back, hold “Test 0.46.0 update”, tap Roll back and confirm.',
+      'Import the file again and tap Cancel.',
+    ],
+    pass: 'One copy exists throughout. Rollback asks first, and Cancel changes nothing.',
+    app: { id: 'test-update-0460', packageId: UPDATE.id, name: UPDATE.name, code: "return 'one';", version: '1.0.0', storage: true },
+    saves: [{ file: 'test-0.46.0-v2.json', text: JSON.stringify({ ...UPDATE, version: '2.0.0', changelog: 'Returns two instead of one.', code: "return 'two';" }) }],
+  },
+  {
+    title: 'Console',
+    open: 'run',
+    steps: [
+      'Tap Run. The console shows three messages.',
+      'Tap Errors, then All, then search “second”. Copy, then Clear: the empty state appears.',
+      'Tap Restart in the console, then tap the underlined error: the editor opens at its line.',
+      'Go back, close the console with ✕ and reopen it with the terminal button.',
+    ],
+    pass: 'Filters and search work, the console stays visible while typing, and nothing sits under the home indicator.',
+    app: app('console-0460', 'Test 0.46.0 console', "console.log('first');\nconsole.warn('second');\nthrow new Error('third');", { devMode: true }),
+  },
+  {
+    title: 'Save status and reference search',
+    open: 'edit',
+    steps: ['Tap Open editor, then Code. Type a letter: the file row shows Saved. Undo it.', 'Tap the file row: Files opens.', 'Tap the book button and search “fetch”. Clear the search and go back.'],
+    pass: 'Edits persist after leaving, and the reference lists only matching calls.',
+    app: app('editor-0460', 'Test 0.46.0 editor', "return 'ok';"),
+  },
   {
     title: 'Settings screens',
     open: 'settings',

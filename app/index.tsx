@@ -15,7 +15,7 @@ import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
 import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile, workspaceColor } from '../src/launcher';
-import { Action, Icon, size, space, State, type IconName } from '../src/ui';
+import { Action, confirmDestructive, Icon, size, space, State, type IconName } from '../src/ui';
 import { activeWorkspace, arrange, FILE_MAX, importWorkspace, LAYOUTS, listGroups, members, moved, renameFolder, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
 
 import { launcherMetrics } from '../src/workspace-style';
@@ -222,7 +222,7 @@ export default function Home() {
       choices.push([
         `Roll back to ${versionName(app.previous.version)}`,
         () => {
-          replace(app.id, rollback);
+          confirmDestructive(`Roll back ${app.name}?`, 'Code returns to the earlier version. Stored data is not rolled back.', 'Roll back', () => replace(app.id, rollback));
         },
       ]);
     choices.push([

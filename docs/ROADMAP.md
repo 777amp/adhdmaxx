@@ -21,14 +21,14 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 - [x] R22 Refine permissions, appearance, editor preferences, SDK reference and testing entry points; ensure destructive actions require confirmation.
 
 ## 3 — Updates and package management
-- [ ] R30 Inspect update references and existing update flow; distinguish host releases from mini-app package updates.
-- [ ] R31 Redesign applicable update screens: version, changelog, availability, progress, failure/retry and completion states; do not imply Expo Go can install native updates.
-- [ ] R32 Refine import/install/update/rollback/uninstall UX; verify stable identity, permissions, integrity and data preservation.
+- [x] R30 Inspect update references and existing update flow; distinguish host releases from mini-app package updates.
+- [x] R31 Redesign applicable update screens: version, changelog, availability, progress, failure/retry and completion states; do not imply Expo Go can install native updates.
+- [x] R32 Refine import/install/update/rollback/uninstall UX; verify stable identity, permissions, integrity and data preservation.
 
 ## 4 — Terminal, console and editor
-- [ ] R40 Inspect terminal reference; redesign the existing runtime console with compact monospaced output, status, filtering, search, copy and clear. Do not introduce a native shell merely to imitate its appearance.
-- [ ] R41 Refine run/stop/restart, errors, source jumps, keyboard and safe-area behavior.
-- [ ] R42 Refine file explorer and code editor navigation, save behavior, undo/redo and SDK reference access.
+- [x] R40 Inspect terminal reference; redesign the existing runtime console with compact monospaced output, status, filtering, search, copy and clear. Do not introduce a native shell merely to imitate its appearance.
+- [x] R41 Refine run/stop/restart, errors, source jumps, keyboard and safe-area behavior.
+- [x] R42 Refine file explorer and code editor navigation, save behavior, undo/redo and SDK reference access.
 - [ ] R43 Evaluate lightweight autocomplete and static analysis using maintained compatible libraries; implement only justified improvements.
 
 ## 5 — Mini-app experience and SDK

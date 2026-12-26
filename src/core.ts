@@ -25,6 +25,7 @@ export type MiniApp = {
   packageId?: string;
   disabled?: boolean;
   previous?: Release;
+  changelog?: string;
   template?: boolean;
   devMode?: boolean;
   topBar?: boolean;
@@ -32,7 +33,7 @@ export type MiniApp = {
   tint?: import('./workspaces').Accent;
 };
 /** The parts of a mini-app a package update replaces. */
-export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number };
+export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number; changelog?: string };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
 export const CAPABILITIES = {
   storage: { version: 1, permission: 'storage', methods: ['storage.get', 'storage.set'] },
@@ -108,7 +109,8 @@ export const groups = (apps: MiniApp[]) => [...new Set([...apps.flatMap((a) => (
 export const IMPORT_MAX = 100_000;
 
 /** I-03: the manifest's own version, and the oldest host API it runs on. */
-export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown }): {
+export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown; changelog?: unknown }): {
+  changelog?: string;
   version?: string;
   sdk?: number;
   packageId?: string;
@@ -116,6 +118,8 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   tint?: import('./workspaces').Accent;
 } {
   const look = {
+    // Release notes are optional text; anything else is ignored so older packages still install.
+    ...(typeof m.changelog === 'string' && m.changelog.trim() && { changelog: m.changelog.trim().slice(0, 2000) }),
     ...(typeof m.icon === 'string' && m.icon && (m.icon.length <= 40 || m.icon.startsWith('data:image/')) && { icon: m.icon }),
     ...(typeof m.color === 'string' && Object.hasOwn(ACCENTS, m.color) && { tint: m.color as import('./workspaces').Accent }),
   };
@@ -128,7 +132,7 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
 }
 
 /** A .js file, or a manifest v1 .json package. Declared permissions are never granted on import. */
-export function parseImport(file: string, text: string): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string } {
+export function parseImport(file: string, text: string): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string; changelog?: string } {
   if (text.length > IMPORT_MAX) throw new Error('File is too large');
   const [, base = '', ext = ''] = /^(.*)\.(js|ts|json)$/i.exec(file) ?? [];
   if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file. For .wasm, open a mini-app and use Add file.');

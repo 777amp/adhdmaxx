@@ -8,7 +8,18 @@ const COUNT = 50;
 export const ENTRY = 'main.js';
 export const ASSET_MAX = 500_000;
 export const isBinary = (path: string) => /\.wasm$/i.test(path);
-export type Pack = { name: string; code: string; files: Record<string, string>; folder?: string; tags?: string[]; ts?: boolean; version?: string; sdk?: number; packageId?: string };
+export type Pack = {
+  name: string;
+  code: string;
+  files: Record<string, string>;
+  folder?: string;
+  tags?: string[];
+  ts?: boolean;
+  version?: string;
+  sdk?: number;
+  packageId?: string;
+  changelog?: string;
+};
 
 export function toBase64(bytes: Uint8Array): string {
   let s = '';
@@ -49,10 +60,23 @@ export function checkFiles(files: Record<string, string>) {
   }
 }
 
-export function zipApp({ name, code, files = {}, folder, tags, ts, version, sdk, packageId, icon, tint }: Omit<Pack, 'files'> & { files?: Pack['files']; icon?: string; tint?: string }): Uint8Array {
+export function zipApp({
+  name,
+  code,
+  files = {},
+  folder,
+  tags,
+  ts,
+  version,
+  sdk,
+  packageId,
+  changelog,
+  icon,
+  tint,
+}: Omit<Pack, 'files'> & { files?: Pack['files']; icon?: string; tint?: string }): Uint8Array {
   checkFiles(files);
   const entry = ts ? 'main.ts' : ENTRY;
-  const all = { ...files, 'manifest.json': JSON.stringify({ manifest: 1, name, entry, folder, tags, version, sdk, id: packageId, icon, color: tint }), [entry]: code };
+  const all = { ...files, 'manifest.json': JSON.stringify({ manifest: 1, name, entry, folder, tags, version, sdk, id: packageId, changelog, icon, color: tint }), [entry]: code };
   const bytes = Object.fromEntries(Object.entries(all).map(([p, t]) => [p, isBinary(p) ? fromBase64(t) : strToU8(t)]));
   const { 'manifest.json': manifest, ...content } = bytes;
   bytes['manifest.json'] = strToU8(JSON.stringify({ ...JSON.parse(strFromU8(manifest!)), integrity: checksums(content) }));

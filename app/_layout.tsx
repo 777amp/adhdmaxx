@@ -24,6 +24,7 @@ export default function Layout() {
         <Stack.Screen name="index" options={{ title: 'ADHDMaxx' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings', headerLargeTitle: true }} />
         <Stack.Screen name="testing" options={{ title: 'Testing' }} />
+        <Stack.Screen name="install" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="permissions" options={{ title: 'Permissions' }} />
         <Stack.Screen name="workspace" options={{ title: 'Workspace' }} />
         <Stack.Screen name="reference" options={{ title: 'SDK reference' }} />

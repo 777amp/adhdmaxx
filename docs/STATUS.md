@@ -1,1 +1,1 @@
-0.44.0: R20–R22 implemented; device validation pending for R10–R12 and R20–R22; R13 deferred. Automated: npm test 87/87; npm run check passes (Expo dependency check offline). Not run on a device. Next: R30–R32.
+0.46.0: R30–R32 and R40–R42 implemented; device validation pending (also R10–R12, R20–R22); R13 deferred. Automated: npm test 91/91; npm run check passes (Expo dependency check offline). Not run on a device. Next: R43, R50.

@@ -59,7 +59,7 @@ export function useGrid(grid?: boolean) {
 }
 
 /** Grouped card with inset separators. `footer` says what the group affects. */
-export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
+export function Section({ title, footer, separators = true, children }: { title?: string; footer?: string; separators?: boolean; children: ReactNode }) {
   const note = [font.caption, { color: color.dim, paddingHorizontal: space.m }];
   return (
     <View style={{ gap: space.s }}>
@@ -70,7 +70,7 @@ export function Section({ title, footer, children }: { title?: string; footer?: 
       ) : null}
       <View style={{ backgroundColor: color.fill, borderRadius: size.radius, borderCurve: 'continuous', paddingHorizontal: space.m }}>
         {Children.toArray(children).map((child, i) => (
-          <View key={isValidElement(child) ? child.key : i} style={i ? { borderTopWidth: 0.5, borderTopColor: color.line } : undefined}>
+          <View key={isValidElement(child) ? child.key : i} style={i && separators ? { borderTopWidth: 0.5, borderTopColor: color.line } : undefined}>
             {child}
           </View>
         ))}
@@ -129,19 +129,37 @@ export function State({ loading, message, error, retry, icon }: { loading?: bool
   );
 }
 
-export const confirmInstall = (name: string, summary: string) =>
-  new Promise<boolean>((done) =>
-    Alert.alert(`Install ${name}?`, summary, [
-      { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
-      { text: 'Install', onPress: () => done(true) },
-    ]),
+export function PrimaryButton({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        opacity: pressed ? 0.6 : 1,
+        backgroundColor: color.tint,
+        borderRadius: 25,
+        minHeight: 50,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: space.m,
+      })}
+    >
+      <Text style={[font.body, { fontWeight: '600', color: color.onTint }]}>{title}</Text>
+    </Pressable>
   );
+}
 
-export const chooseUpdate = (name: string, summary: string) =>
-  new Promise<'update' | 'new' | null>((done) =>
-    Alert.alert(`Update ${name}?`, summary, [
-      { text: 'Update', onPress: () => done('update') },
-      { text: 'Install separate copy', onPress: () => done('new') },
-      { text: 'Cancel', style: 'cancel', onPress: () => done(null) },
-    ]),
+/** A symbol, a title and a line of text, as on an iOS "What's New" sheet. */
+export function Feature({ icon, title, body, danger }: { icon: IconName; title: string; body: string; danger?: boolean }) {
+  return (
+    <View accessible style={{ flexDirection: 'row', gap: space.m }}>
+      <View style={{ width: 36, alignItems: 'center' }}>
+        <Icon name={icon} size={30} tint={danger ? color.danger : color.tint} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[font.body, { fontWeight: '600', color: color.text }]}>{title}</Text>
+        <Text style={[font.body, { fontSize: 15, color: color.dim }]}>{body}</Text>
+      </View>
+    </View>
   );
+}

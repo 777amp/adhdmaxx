@@ -3,8 +3,8 @@ import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { load, remove, update } from '../src/store';
 import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
-import { CHECKS, RELEASE, type Check } from '../src/testing';
-import { Action, color, confirmDestructive, font, Icon, size, space } from '../src/ui';
+import { CHECKS, NEWS, RELEASE, type Check } from '../src/testing';
+import { Action, color, confirmDestructive, Feature, font, Icon, PrimaryButton, size, space } from '../src/ui';
 
 const row = { flexDirection: 'row', gap: space.s, alignItems: 'flex-start' } as const;
 
@@ -44,10 +44,13 @@ export default function Testing() {
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.m, gap: space.m }}>
       <View style={{ gap: space.xs }}>
         <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '700', color: color.text }}>
-          New in {RELEASE}
+          What’s New in {RELEASE}
         </Text>
         <Text style={[font.body, { color: color.dim }]}>{CHECKS.length} quick checks. Find this later in Settings.</Text>
       </View>
+      {NEWS.map((n) => (
+        <Feature key={n.title} {...n} />
+      ))}
       {CHECKS.map((check, i) => (
         <View key={check.title} style={{ backgroundColor: color.fill, borderRadius: size.radius, padding: space.m, gap: space.s }}>
           <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text }]}>
@@ -79,6 +82,7 @@ export default function Testing() {
           ) : null}
         </View>
       ))}
+      <PrimaryButton title="Continue" onPress={() => router.back()} />
       <Action title="Remove test apps" danger onPress={() => confirmDestructive('Remove test apps?', 'Also removes test workspaces and their data.', 'Remove', () => clean().catch(failed))} />
     </ScrollView>
   );
