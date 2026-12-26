@@ -1,13 +1,16 @@
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
 import { getData, load, setData } from '../../src/store';
-import { Action, color, font, size, space, State } from '../../src/ui';
+import { Action, color, font, Icon, size, space, State } from '../../src/ui';
 
 export default function Run() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { bottom } = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const web = useRef<WebView<object>>(null);
   const [app, setApp] = useState<MiniApp | null>();
   const [run, setRun] = useState(0);
@@ -48,8 +51,8 @@ export default function Run() {
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <Stack.Screen options={{ title: app?.name ?? '', headerTransparent: false, headerRight: () => status === 'Stopped' || status === 'Failed'
-        ? <Action title="Restart" onPress={restart} />
-        : <Action title="Stop" danger onPress={() => setStatus('Stopped')} /> }} />
+        ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} />
+        : <Action title="Stop" icon="stop.fill" danger onPress={() => setStatus('Stopped')} /> }} />
       {app === null && <State message="Mini-app not found" />}
       {app && status !== 'Stopped' && (
         <WebView<object> key={run} ref={web} source={{ html: guestHtml(app.code) }}
@@ -59,10 +62,14 @@ export default function Run() {
           onContentProcessDidTerminate={() => { setStatus('Stopped'); log('Guest process ended', 'error'); }}
           style={{ flex: 1, backgroundColor: 'transparent' }} />
       )}
-      {(logs.length > 0 || status === 'Failed' || status === 'Stopped') && <ScrollView style={{ maxHeight: size.console, flexGrow: 0, backgroundColor: color.fill }}
-        contentContainerStyle={{ padding: space.m, paddingBottom: space.l * 2 }}>
-        <Text accessibilityLiveRegion="polite" style={{ color: status === 'Failed' ? color.danger : color.dim }}>{status}</Text>
-        {logs.length > 0 && <Action title={errorsOnly ? 'Show all' : 'Errors only'} onPress={() => setErrorsOnly((v) => !v)} />}
+      {(logs.length > 0 || status === 'Failed' || status === 'Stopped') && <ScrollView style={{ maxHeight: Math.max(size.console, height * 0.3), flexGrow: 0, backgroundColor: color.fill }}
+        contentContainerStyle={{ padding: space.m, paddingBottom: space.m + bottom }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch }}>
+          <Icon size={16} tint={status === 'Failed' ? color.danger : color.dim}
+            name={status === 'Done' ? 'checkmark.circle' : status === 'Failed' ? 'exclamationmark.triangle' : status === 'Stopped' ? 'stop.circle' : 'circle.dotted'} />
+          <Text accessibilityLiveRegion="polite" style={{ flex: 1, color: status === 'Failed' ? color.danger : color.dim }}>{status}</Text>
+          {logs.length > 0 && <Action title={errorsOnly ? 'Show all' : 'Errors only'} onPress={() => setErrorsOnly((v) => !v)} />}
+        </View>
         {logs.filter((e) => !errorsOnly || e.level === 'error').map((e, i) => (
           <Text key={i} selectable style={[font.log, { color: e.level === 'error' ? color.danger : e.level === 'warn' ? color.warn : color.text }]}>{e.text}</Text>
         ))}

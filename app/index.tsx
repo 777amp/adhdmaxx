@@ -5,12 +5,13 @@ import { useCallback, useState } from 'react';
 import { ActionSheetIOS, Alert, FlatList, Share } from 'react-native';
 import { copyApp, IMPORT_MAX, newId, parseImport, visibleApps, type MiniApp } from '../src/core';
 import { load, remove, update, type Library } from '../src/store';
-import { Action, Item, State } from '../src/ui';
+import { Action, Item, space, State, useGrid } from '../src/ui';
 
 export default function Home() {
   const [lib, setLib] = useState<Library>();
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const grid = useGrid(lib?.grid);
   const fail = (e: unknown) => setError(String(e));
   const refresh = useCallback(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, []);
   useFocusEffect(refresh);
@@ -66,20 +67,23 @@ export default function Home() {
           placeholder: 'Search', autoCapitalize: 'none',
           onChangeText: (e) => setQuery(e.nativeEvent.text), onCancelButtonPress: () => setQuery(''),
         },
-        headerLeft: () => <Action title="Settings" onPress={() => router.push('/settings')} />,
-        headerRight: () => <Action title="Add" onPress={create} />,
+        headerLeft: () => <Action title="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
+        headerRight: () => <Action title="Add" icon="plus" onPress={create} />,
       }} />
       <FlatList
-        key={lib?.grid ? 'grid' : 'list'}
-        numColumns={lib?.grid ? 2 : 1}
+        key={grid ? 'grid' : 'list'}
+        numColumns={grid ? 2 : 1}
+        columnWrapperStyle={grid ? { gap: space.s } : undefined}
+        contentContainerStyle={{ paddingHorizontal: space.m, gap: grid ? space.s : 0 }}
+        keyboardDismissMode="on-drag"
         data={lib && visibleApps(lib.apps, query, !!lib.byName)}
         keyExtractor={(a) => a.id}
         contentInsetAdjustmentBehavior="automatic"
         ListHeaderComponent={error ? <State error={error} retry={refresh} /> : undefined}
-        ListEmptyComponent={error ? undefined : <State loading={!lib} message={lib ? (query ? 'No matches' : 'No mini-apps') : undefined} />}
+        ListEmptyComponent={error ? undefined : <State loading={!lib} icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined} message={lib ? (query ? 'No matches' : 'No mini-apps. Tap + to add one.') : undefined} />}
         renderItem={({ item }) => (
-          <Item title={item.pinned ? `★ ${item.name}` : item.name} grid={lib?.grid}
-            onPress={() => router.push(`/run/${item.id}`)} onLongPress={() => actions(item)} />
+          <Item title={item.name} pinned={item.pinned} grid={grid}
+            onPress={() => router.push(`/run/${item.id}`)} onOptions={() => actions(item)} />
         )}
       />
     </>

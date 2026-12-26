@@ -1,1 +1,1 @@
-0.9.0: error lines and log levels written; typecheck and device check pending. Line numbers unverified on iOS. Next: Phase 4 ZIP package import with validation.
+0.10.0: section B written (B-10 partial until seen on iPhone). Typecheck, tests, iOS bundle pass; device checks pending, earlier ones still open. Next: C-08 ZIP import, C-09 multi-file apps.

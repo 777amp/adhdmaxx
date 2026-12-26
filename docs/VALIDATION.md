@@ -1,3 +1,13 @@
+## 0.10.0
+Automated: `tsc --noEmit` passed; tests 8/8; `expo export --platform ios` bundled; `expo install --check` offline only (unreliable). UI reviewed from code, no screenshots.
+Device (pending):
+1. Home: gear, plus, app icons; pinned app shows a pin. Tap +, New script.
+2. Settings, Theme: Dark, Light, System. Each applies at once to screens and a running app; Dark survives force-quit.
+3. Editor: focus code, header shows Done; it hides the keyboard, then Run returns. Caret stays visible.
+4. Run Counter: console clears the home indicator; Stop and Restart icons work.
+5. Largest text size with Grid on: one column, nothing clipped.
+6. VoiceOver: header buttons are named; an app row offers "Options" in the Actions rotor.
+
 ## 0.9.0 (pending)
 - Code on two lines: `console.warn("hi")` then `null.x`. Run: orange "hi", red "Line 2: ...". Errors only hides "hi".
 

@@ -18,12 +18,12 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] B-02 Settings screen
 - [x] B-03 Contextual menus
 - [x] B-04 Grid and list layouts
-- [ ] B-05 Consistent iconography
-- [ ] B-06 Complete light and dark themes
-- [~] B-07 Native navigation and transitions
-- [~] B-08 Safe areas and keyboard behavior
-- [ ] B-09 Accessibility and dynamic text
-- [ ] B-10 Polished screen layouts
+- [x] B-05 Consistent iconography
+- [x] B-06 Complete light and dark themes
+- [x] B-07 Native navigation and transitions
+- [x] B-08 Safe areas and keyboard behavior
+- [x] B-09 Accessibility and dynamic text
+- [~] B-10 Polished screen layouts
 
 ## C. Mini-app management
 - [x] C-01 Create, rename, duplicate and delete
@@ -45,7 +45,7 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [x] D-03 Console capture
 - [x] D-04 Stop control
 - [ ] D-05 Execution lifecycle and cleanup
-- [ ] D-06 Structured errors and results
+- [~] D-06 Structured errors and results
 - [~] D-07 Reliable execution limits
 - [~] D-08 Runtime security and isolation
 - [ ] D-09 Multi-file JavaScript and modules
@@ -93,7 +93,7 @@ Status: [x] implemented; [~] partial; [ ] pending. Implementation does not imply
 - [ ] G-07 Search and replace
 - [ ] G-08 File explorer and multi-file editing
 - [ ] G-09 Editor preferences
-- [ ] G-10 Error locations and log filtering
+- [~] G-10 Error locations and log filtering
 - [ ] G-11 SDK reference access
 - [ ] G-12 Autocomplete and static analysis
 

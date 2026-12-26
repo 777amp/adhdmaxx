@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QUOTA, type MiniApp } from './core';
 
-export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean };
+export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark' };
 
 const sample: MiniApp = {
   id: 'sample', name: 'Counter', storage: true,

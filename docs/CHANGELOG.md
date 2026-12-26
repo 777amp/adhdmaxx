@@ -1,3 +1,6 @@
+## 0.10.0
+SF Symbols, theme setting, grouped layouts, keyboard Done, safe-area console, VoiceOver and large text support.
+
 ## 0.9.0
 Log levels, error filter, error line numbers.
 
