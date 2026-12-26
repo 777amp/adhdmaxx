@@ -69,6 +69,7 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - The screen shrinks above the keyboard; the console hides while typing.
 
 ## ui
+- Valid but broken trees log a warning. The list button on the run screen prints the drawn tree.
 - `await host.ui.render(node)`: Native screen. Call again to update it.
 - Components: column, row (gap, padding, align), section (title), text (value, style, color, align), icon (name, size, color, label), image (PNG or JPEG data: URL, height, label), spacer (size), divider.
 - Unknown components or props are rejected with their path. Limits: depth 10, 500 components.

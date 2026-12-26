@@ -13,7 +13,7 @@ export default function Testing() {
     const next = check.app;
     if (!next) return router.push('/reference');
     await update((l) => ({ ...l, apps: [...l.apps.filter((a) => a.id !== next.id), next] }));
-    router.push(check.open === 'permissions' ? '/permissions' : `/run/${next.id}`);
+    router.push(check.open === 'permissions' ? '/permissions' : check.open === 'edit' ? `/edit/${next.id}` : `/run/${next.id}`);
   };
   const clean = async () => {
     const apps = (await load()).apps.filter((a) => a.id.startsWith('test-') || a.name.startsWith('Test 0.'));
@@ -43,7 +43,7 @@ export default function Testing() {
           {check.open ? (
             <Pressable accessibilityRole="button" onPress={() => open(check).catch(failed)}
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, backgroundColor: color.tint, borderRadius: size.radius, minHeight: size.touch, alignItems: 'center', justifyContent: 'center' })}>
-              <Text style={[font.body, { fontWeight: '600', color: 'white' }]}>{check.open === 'run' ? 'Run' : `Open ${check.open}`}</Text>
+              <Text style={[font.body, { fontWeight: '600', color: 'white' }]}>{check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : `Open ${check.open}`}</Text>
             </Pressable>
           ) : null}
         </View>

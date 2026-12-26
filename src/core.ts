@@ -211,7 +211,11 @@ const wire = (node, table, depth) => {
 const render = async root => {
   const table = new Map(), wired = wire(root, table, 0), before = tables;
   tables = [table, ...before].slice(0, 8);
-  try { return await call('ui.render', '', { version: 1, root: wired }); }
+  try {
+    // The host drops larger messages without a reply, which would hang the call.
+    if (JSON.stringify(wired).length > 2900000) throw new Error('UI tree is too large (limit 2.9 MB). Use smaller images.');
+    return await call('ui.render', '', { version: 1, root: wired });
+  }
   catch (e) { tables = before; throw e; }
 };
 window.__ui = (id, value) => {

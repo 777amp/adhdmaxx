@@ -10,6 +10,8 @@ import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
 import { keyboardOverlap } from '../src/layout.ts';
 import { parseUi } from '../src/ui-schema.ts';
+import { outline, warnings } from '../src/ui-diagnostics.ts';
+import { highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
 import { echoed, popped } from '../src/ui-state.ts';
 import { granted, revoke } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
@@ -432,6 +434,23 @@ test('a tap outside a field closes the keyboard; a scroll does not', () => {
   assert.equal(blurred, 1);
 });
 
+const FORM_APP = `await host.ui.mount({ name: '', news: false, count: 1, color: '', saved: '' }, (s, set) => ({ type: 'column', gap: 12, children: [
+  { type: 'input', label: 'Name', placeholder: 'Your name', value: s.name, onChange: (name) => set({ name }) },
+  { type: 'toggle', title: 'News', value: s.news, onChange: (news) => set({ news }) },
+  { type: 'stepper', title: 'Count', value: s.count, min: 0, max: 5, onChange: (count) => set({ count }) },
+  { type: 'picker', title: 'Color', value: s.color, options: ['Red', 'Blue'], onChange: (color) => set({ color }) },
+  { type: 'button', title: 'Save', onPress: () => set({ saved: [s.name, s.news ? 'on' : 'off', s.count, s.color].join(', ') }) },
+  { type: 'text', value: s.saved },
+] }));
+return 'ready';`;
+const NAV_APP = `const names = ['Home', 'Detail', 'Deeper'];
+await host.ui.mount({ depth: 1 }, (s, set) => ({ type: 'navigation', onBack: () => set((now) => ({ depth: Math.max(1, now.depth - 1) })),
+  children: names.slice(0, s.depth).map((title, i) => ({ type: 'screen', title, children: [
+    { type: 'text', value: title, style: 'title' },
+    ...(i < 2 ? [{ type: 'button', title: i ? 'Deeper' : 'Open', onPress: () => set({ depth: i + 2 }) }] : []),
+  ] })) }));
+return 'ready';`;
+
 const guest = async (code: string) => {
   const sent: any[] = [];
   const window: any = {};
@@ -448,7 +467,7 @@ const guest = async (code: string) => {
 };
 
 test('the form test app collects every control value', async () => {
-  const g = await guest(CHECKS[0]!.app!.code);
+  const g = await guest(FORM_APP);
   const at = (i: number) => g.last().children[i];
   await g.fire(at(0).onChange, 'Ann');
   await g.fire(at(1).onChange, true);
@@ -459,7 +478,7 @@ test('the form test app collects every control value', async () => {
 });
 
 test('the screens test app pushes and pops', async () => {
-  const g = await guest(CHECKS[1]!.app!.code);
+  const g = await guest(NAV_APP);
   await g.fire(g.last().children[0].children[1].onPress);
   assert.deepEqual(g.last().children.map((s: any) => s.title), ['Home', 'Detail']);
   await g.fire(g.last().onBack);
@@ -491,4 +510,41 @@ test('echoes keep newer input, guest changes win, a pop counts once', () => {
   assert.equal(popped(3, 0, 2), 1);
   assert.equal(popped(3, 1, 2), 1); // already gone
   assert.equal(popped(3, 0, 2, 5), 2); // the first screen stays
+});
+
+test('diagnostics suggest names, warn and outline', () => {
+  const ui = (root: unknown) => parseUi({ version: 1, root });
+  assert.throws(() => ui({ type: 'buton' }), /did you mean 'button'/);
+  assert.throws(() => ui({ type: 'button', title: 'a', onpress: 'h1' }), /did you mean 'onPress'/);
+  assert.throws(() => ui({ type: 'zzzzzzzz' }), /Unknown component 'zzzzzzzz' at root/);
+  const tree = ui({ type: 'column', children: [
+    { type: 'input', value: 'a' },
+    { type: 'picker', title: 'p', value: 'c', options: ['a'], onChange: 'h1' },
+    { type: 'stepper', title: 's', value: 9, max: 5, onChange: 'h2' },
+  ] });
+  assert.equal(warnings(tree).length, 3);
+  assert.match(warnings(tree)[0]!, /onChange.*root\.children\[0\]/);
+  assert.match(outline(tree), /4\/500 components, depth 2\/10\ncolumn\n  input/);
+});
+
+test('an oversized tree rejects instead of hanging', async () => {
+  const logs: string[] = [];
+  const window: any = { ReactNativeWebView: { postMessage: (s: string) => { const m = JSON.parse(s); if (m.method === 'log') logs.push(m.text); } } };
+  const code = "await host.ui.render({ type: 'text', value: 'x'.repeat(3000000) }).catch((e) => console.log(e.message));";
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.match(logs.join(), /too large/);
+});
+
+test('highlighting keeps every character and colors by language', () => {
+  const code = 'const a: number = `x${1 + 2}y`; // note\n';
+  const spans = highlight(code, 'main.ts');
+  assert.equal(spans.map((s) => s.text).join(''), code);
+  for (const kind of ['keyword', 'string', 'number', 'comment']) assert.ok(spans.some((s) => s.kind === kind), kind);
+  for (const path of ['a.js', 'a.json', 'a.html', 'a.css']) {
+    const text = '<p class="a">{"b": 1} /* c */</p>';
+    assert.equal(highlight(text, path).map((s) => s.text).join(''), text);
+  }
+  assert.deepEqual(highlight('const', 'a.txt'), [{ text: 'const' }]);
+  assert.equal(highlight(' '.repeat(HIGHLIGHT_MAX + 1), 'a.js').length, 1);
 });

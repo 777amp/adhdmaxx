@@ -21,3 +21,4 @@ Guest page defaults are `PAGE_CSS` in `src/core.ts`. `src/keyboard.ts` pads the 
 `src/ui-schema.ts` validates guest UI trees; `src/render.tsx` maps each type to a native component. The runner draws it over the still-running WebView.
 UI handlers live in the guest; native controls send back only an id (`window.__ui`).
 - Navigation: the guest owns the screen list; `useScreens` hides a swiped screen and calls `onBack`. `src/ui-state.ts` holds the pure rules.
+- `src/highlight.ts` (prismjs) colors the editor; `src/ui-diagnostics.ts` holds warnings and the tree outline.

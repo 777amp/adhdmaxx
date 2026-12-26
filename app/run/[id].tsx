@@ -13,7 +13,8 @@ import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from
 import { deviceCall, type Native } from '../../src/device';
 import { createEvents } from '../../src/events';
 import { useKeyboardInset } from '../../src/keyboard';
-import { Rendered, Screens, Scroll, useScreens } from '../../src/render';
+import { Boundary, Rendered, Screens, Scroll, useScreens } from '../../src/render';
+import { outline, warnings } from '../../src/ui-diagnostics';
 import { parseUi, type UiNode } from '../../src/ui-schema';
 import { netFetch } from '../../src/net';
 import { notifyCall } from '../../src/notify';
@@ -84,7 +85,8 @@ export default function Run() {
     web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)},${JSON.stringify(value)});true;`);
   const nav = useScreens(ui, press);
   const nested = status !== 'Stopped' && nav.canBack;
-  const restart = () => { cancel(); busy.current = 0; setWaiting(0); setUi(null); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
+  const warned = useRef(new Set<string>());
+  const restart = () => { warned.current.clear(); cancel(); busy.current = 0; setWaiting(0); setUi(null); setLogs([]); setStatus('Running'); allow.current = limiter(); beat.current = 0; current.current += 1; setRun(current.current); };
   const stop = (reason?: string) => { cancel(); current.current += 1; setStatus('Stopped'); if (reason) log(reason, 'error'); };
   const built = useMemo(() => {
     if (!app) return;
@@ -141,7 +143,14 @@ export default function Run() {
     setWaiting((n) => n + 1);
     try {
       if (m.method === 'storage.get') reply(true, await getData(app.id, m.key));
-      else if (m.method === 'ui.render') { if (run === current.current) setUi(parseUi(m.value)); reply(true, null); }
+      else if (m.method === 'ui.render') {
+        if (run === current.current) {
+          const tree = parseUi(m.value);
+          setUi(tree);
+          for (const w of warnings(tree)) if (!warned.current.has(w)) { warned.current.add(w); log(w, 'warn'); }
+        }
+        reply(true, null);
+      }
       else if (m.method === 'storage.set') { await setData(app.id, m.key, m.value); reply(true, null); }
       else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
@@ -176,6 +185,7 @@ export default function Run() {
         gestureEnabled: !nested, headerBackVisible: !nested,
         headerLeft: nested ? () => <Action title="Back" icon="chevron.left" onPress={nav.back} /> : undefined,
         headerRight: () => <View style={{ flexDirection: 'row' }}>
+        {ui && status !== 'Stopped' ? <Action title="Inspect UI" icon="list.bullet.indent" onPress={() => log(outline(ui))} /> : null}
         {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
         {status === 'Stopped' || status === 'Failed'
           ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} />
@@ -195,8 +205,8 @@ export default function Run() {
               onContentProcessDidTerminate={() => stop('Guest process ended')}
               style={{ flex: 1, backgroundColor: 'transparent' }} />
           </View>
-          {ui?.type === 'navigation' ? <Screens nav={nav} press={press} bottom={logs.length ? 0 : bottom} /> : ui ? (
-            <Scroll overlay bottom={logs.length ? 0 : bottom}><Rendered node={ui} press={press} /></Scroll>
+          {ui?.type === 'navigation' ? <Screens nav={nav} press={press} bottom={logs.length ? 0 : bottom} onError={(m) => log(m, 'error')} /> : ui ? (
+            <Scroll overlay bottom={logs.length ? 0 : bottom}><Boundary node={ui} onError={(m) => log(m, 'error')}><Rendered node={ui} press={press} /></Boundary></Scroll>
           ) : null}
         </View>
       )}

@@ -9,6 +9,7 @@ import { parseHosts } from '../../src/net';
 import { clearNotifications } from '../../src/notify';
 import { load, remove, update } from '../../src/store';
 import { notifier } from '../../src/system';
+import { CodeField } from '../../src/code-field';
 import { Action, Field, Icon, Row, Section, size, space, State } from '../../src/ui';
 
 export default function Edit() {
@@ -142,7 +143,8 @@ export default function Edit() {
             ))}
             <Action title="Add file" onPress={newFile} />
           </Section>
-          <Field key={current} code accessibilityLabel={current} value={current === ENTRY ? app.code : app.files![current]} multiline
+          <CodeField key={current} accessibilityLabel={current} code={current === ENTRY ? app.code : app.files![current]!}
+            path={current === ENTRY ? (app.ts ? 'main.ts' : 'main.js') : current}
             onChangeText={(text) => save(current === ENTRY ? { code: text } : { files: { ...app.files, [current]: text } })}
             autoCapitalize="none" autoCorrect={false} spellCheck={false} smartInsertDelete={false}
             keyboardType="ascii-capable" scrollEnabled={false}
