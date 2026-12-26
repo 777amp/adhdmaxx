@@ -31,7 +31,7 @@ on:
         description: Optional comma-separated exclusions
         type: string
       rule:
-        description: Optional rule JSON path (blank uses shared defaults)
+        description: Optional rule JSON path (blank uses project rules and shared defaults)
         type: string
       fallback:
         description: 'Optional credit-exhaustion fallback, provider/model (e.g. vercel/openai/gpt-5-mini)'
