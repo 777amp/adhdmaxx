@@ -17,6 +17,21 @@ export function visibleApps(apps: MiniApp[], query: string, byName: boolean): Mi
   return byName ? found.sort((a, b) => a.name.localeCompare(b.name)) : found;
 }
 
+export const IMPORT_MAX = 100_000;
+
+/** A .js file, or a manifest v1 .json package. Declared permissions are never granted on import. */
+export function parseImport(file: string, text: string): { name: string; code: string } {
+  if (text.length > IMPORT_MAX) throw new Error('File is too large');
+  const [, base = '', ext = ''] = /^(.*)\.(js|json)$/i.exec(file) ?? [];
+  if (!ext) throw new Error('Choose a .js or .json file');
+  if (ext.toLowerCase() === 'js') return { name: base || 'Untitled', code: text };
+  const m = JSON.parse(text);
+  if (m?.manifest !== 1 || typeof m.name !== 'string' || !m.name.trim() || typeof m.code !== 'string') {
+    throw new Error('Not a manifest v1 package');
+  }
+  return { name: m.name.trim().slice(0, 80), code: m.code };
+}
+
 /** Allows `max` messages per one-second window. */
 export function limiter(max = 50) {
   let start = 0, count = 0;

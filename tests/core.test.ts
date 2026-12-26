@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { copyApp, guestHtml, limiter, parseEvent, visibleApps } from '../src/core.ts';
+import { copyApp, guestHtml, limiter, parseEvent, parseImport, visibleApps } from '../src/core.ts';
 
 test('bridge drops off-contract messages', () => {
   for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)])
@@ -29,4 +29,11 @@ test('search filters and sort leaves the stored order alone', () => {
   assert.deepEqual(visibleApps(apps, '', true).map((a) => a.name), ['Alpha', 'beta']);
   assert.deepEqual(visibleApps(apps, ' ALP', false).map((a) => a.name), ['Alpha']);
   assert.equal(apps[0]!.name, 'beta');
+});
+
+test('import accepts scripts and v1 packages only', () => {
+  assert.deepEqual(parseImport('a.js', '1'), { name: 'a', code: '1' });
+  assert.deepEqual(parseImport('p.json', '{"manifest":1,"name":"P","code":"2","storage":true}'), { name: 'P', code: '2' });
+  assert.throws(() => parseImport('p.json', '{"manifest":2,"name":"P","code":""}'));
+  assert.throws(() => parseImport('a.py', ''));
 });

@@ -1,4 +1,4 @@
-## 0.5.0
+## 0.6.0\nImport .js files and manifest v1 packages.\n\n## 0.5.0
 Search, sort by name, share code, editor keyboard fix.
 
 ## 0.4.0

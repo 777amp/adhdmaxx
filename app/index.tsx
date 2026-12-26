@@ -1,7 +1,9 @@
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActionSheetIOS, Alert, FlatList, Share } from 'react-native';
-import { copyApp, visibleApps, type MiniApp } from '../src/core';
+import { copyApp, IMPORT_MAX, parseImport, visibleApps, type MiniApp } from '../src/core';
 import { load, remove, update, type Library } from '../src/store';
 import { Action, Item, State } from '../src/ui';
 
@@ -13,11 +15,28 @@ export default function Home() {
   const refresh = useCallback(() => { load().then((l) => { setLib(l); setError(''); }, fail); }, []);
   useFocusEffect(refresh);
 
-  const create = () => {
+  const add = async (name: string, code: string) => {
     const id = Date.now().toString(36);
-    update((l) => ({ ...l, apps: [...l.apps, { id, name: 'Untitled', code: "console.log('Hello');", storage: false }] }))
-      .then(() => router.push(`/edit/${id}`), fail);
+    setLib(await update((l) => ({ ...l, apps: [...l.apps, { id, name, code, storage: false }] })));
+    router.push(`/edit/${id}`);
   };
+  const importFile = async () => {
+    const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
+    const file = picked.assets?.[0];
+    if (!file) return;
+    if ((file.size ?? 0) > IMPORT_MAX) throw new Error('File is too large');
+    const app = parseImport(file.name, await new File(file.uri).text());
+    await add(app.name, app.code);
+  };
+  const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
+  const create = () =>
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: ['Cancel', 'New script', 'Import file'], cancelButtonIndex: 0 },
+      (i) => {
+        if (i === 1) add('Untitled', "console.log('Hello');").catch(fail);
+        if (i === 2) importFile().catch(importFailed);
+      },
+    );
   const duplicate = (id: string) =>
     update((l) => ({ ...l, apps: copyApp(l.apps, id, Date.now().toString(36)) })).then(setLib, fail);
   const confirmDelete = (app: MiniApp) =>
@@ -45,7 +64,7 @@ export default function Home() {
           onChangeText: (e) => setQuery(e.nativeEvent.text), onCancelButtonPress: () => setQuery(''),
         },
         headerLeft: () => <Action title="Settings" onPress={() => router.push('/settings')} />,
-        headerRight: () => <Action title="New" onPress={create} />,
+        headerRight: () => <Action title="Add" onPress={create} />,
       }} />
       <FlatList
         key={lib?.grid ? 'grid' : 'list'}
