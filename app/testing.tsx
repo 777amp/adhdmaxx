@@ -72,7 +72,7 @@ export default function Testing() {
               onPress={() => open(check).catch(failed)}
               style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, backgroundColor: color.tint, borderRadius: size.radius, minHeight: size.touch, alignItems: 'center', justifyContent: 'center' })}
             >
-              <Text style={[font.body, { fontWeight: '600', color: 'white' }]}>
+              <Text style={[font.body, { fontWeight: '600', color: color.onTint }]}>
                 {check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : `Open ${check.open}`}
               </Text>
             </Pressable>

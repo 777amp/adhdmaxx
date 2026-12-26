@@ -2,7 +2,7 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.41.7';
+export const RELEASE = '0.42.0';
 
 type Extra = { files?: Record<string, string>; devMode?: boolean; topBar?: boolean; hosts?: string[] };
 const app = (id: string, name: string, code: string, extra: Extra = {}) => ({ id: `test-${id}`, name, code, storage: false, ...extra });
@@ -20,6 +20,29 @@ export type Check = {
 };
 
 export const CHECKS: Check[] = [
+  {
+    title: 'Dark and light colours',
+    open: 'run',
+    steps: [
+      'Before the first run: open Settings, Appearance, Theme, choose Dark, then return here.',
+      'Tap Run. Look at the background, the card and the filled Continue button.',
+      'Tap Exit app (or the back button), open Settings and the launcher, and look at rows, headers and icons.',
+      'Set Theme to Light and repeat. Set Theme back to what you use.',
+    ],
+    pass: 'Dark is warm charcoal with an orange accent and dark text on the Continue button. Light is standard iOS white and blue. All text is readable.',
+    app: app(
+      'colours-0420',
+      'Test 0.42.0 colours',
+      "await host.ui.render({ type: 'column', padding: 16, gap: 12, children: [{ type: 'text', value: 'Primary text' }, { type: 'text', value: 'Secondary text', style: 'caption' }, { type: 'section', title: 'Card', children: [{ type: 'text', value: 'Inside a card' }] }, { type: 'button', title: 'Continue', onPress: () => {} }, { type: 'button', title: 'Delete', style: 'danger', onPress: () => {} }] });",
+    ),
+  },
+  {
+    title: 'Editor colours',
+    open: 'edit',
+    steps: ['Tap Open editor, then Code.', 'Check it in Dark, then in Light (Settings, Appearance, Theme).'],
+    pass: 'Comment, string, number, keyword and function name are distinct and readable in both.',
+    app: app('syntax-0420', 'Test 0.42.0 syntax', "// comment\nconst total = 42;\nfunction greet(name) {\n  return 'Hello ' + name;\n}\nreturn greet('you');"),
+  },
   {
     title: 'Workspace redesign',
     open: 'home',

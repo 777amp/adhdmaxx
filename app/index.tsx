@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, Share, Text, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { copyApp, fromTemplate, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
 import { loadFromFolder, saveToFolder } from '../src/folder';
 import { inspect, rollback, updateApp, versionName } from '../src/install';
@@ -18,7 +18,7 @@ import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, She
 import { Icon, size, space, State, type IconName } from '../src/ui';
 import { activeWorkspace, arrange, FILE_MAX, importWorkspace, LAYOUTS, listGroups, members, moved, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
 
-import { launcherMetrics, palettes } from '../src/workspace-style';
+import { launcherMetrics } from '../src/workspace-style';
 
 type Panel = { type: 'spaces' | 'add' | 'templates' | 'order' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };
 
@@ -36,7 +36,6 @@ export default function Home() {
   const active = all.includes(group) ? group : '';
   const layout = ws?.layout ?? 'list';
   const { width, fontScale } = useWindowDimensions();
-  const palette = palettes[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const { columns, side, grid: icons } = launcherMetrics(width, layout, fontScale);
   const shown = ws ? arrange(visibleApps(inside, query, false, active), ws) : [];
   const circle = ws?.shape === 'circle';
@@ -266,8 +265,6 @@ export default function Home() {
             onChangeText: (e) => setQuery(e.nativeEvent.text),
             onCancelButtonPress: () => setQuery(''),
           },
-          headerStyle: { backgroundColor: palette.bg },
-          headerTintColor: palette.text,
           contentStyle: { backgroundColor: workspaceColor.bg },
           headerLeft: () => <WorkspaceButton label="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
           headerRight: () => <WorkspaceButton label="Add" icon="plus" onPress={() => setPanel({ type: 'add' })} />,

@@ -25,7 +25,7 @@ const flex = (node: Of<'column'> | Of<'row'>) => ({ gap: node.gap ?? space.s, pa
 
 function Button({ title, icon, style = 'filled', disabled, onPress }: { title: string; icon?: string; style?: 'filled' | 'plain' | 'danger'; disabled?: boolean; onPress: () => void }) {
   const filled = style === 'filled';
-  const tint = filled ? 'white' : style === 'danger' ? color.danger : color.tint;
+  const tint = filled ? color.onTint : style === 'danger' ? color.danger : color.tint;
   return (
     <Pressable
       accessibilityRole="button"

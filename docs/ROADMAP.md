@@ -5,9 +5,9 @@ Baseline: 0.41.7 workspace patch (implementation reported; device validation pen
 Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ] pending. Record automated and device validation separately. Complete 2–3 related checkpoints per batch, in order unless a dependency justifies otherwise.
 
 ## 0 — Transition and design foundation
-- [ ] R00 Archive the previous `docs/ROADMAP.md` verbatim in `docs/archive/ROADMAP-v1.md`; explicitly update AGENTS.md to authorize this one-time replacement and retain the new roadmap thereafter.
-- [ ] R01 Inventory current screens and inspect all images in `references/`, including workspace, settings, updates and terminal. Map each reference to its target screen; flag missing or ambiguous references.
-- [ ] R02 Establish `docs/DESIGN.md`: Apple-native interactions, system typography, SF Symbols, semantic colours, spacing, accessibility and reusable components. Claude influences dark colours only; preserve light/system appearance and customization.
+- [x] R00 Archive the previous `docs/ROADMAP.md` verbatim in `docs/archive/ROADMAP-v1.md`; explicitly update AGENTS.md to authorize this one-time replacement and retain the new roadmap thereafter.
+- [x] R01 Inventory current screens and inspect all images in `references/`, including workspace, settings, updates and terminal. Map each reference to its target screen; flag missing or ambiguous references.
+- [x] R02 Establish `docs/DESIGN.md`: Apple-native interactions, system typography, SF Symbols, semantic colours, spacing, accessibility and reusable components. Claude influences dark colours only; preserve light/system appearance and customization.
 
 ## 1 — Workspace and launcher
 - [~] R10 Validate 0.41.7 classic grid, compact grid, grouped list, compact list and wide tiles on iPhone; fix regressions before expanding.

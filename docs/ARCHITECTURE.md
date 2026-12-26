@@ -30,5 +30,5 @@ UI handlers live in the guest; native controls send back only an id (`window.__u
 - `runChrome` and `trackTap` in `src/layout.ts` decide the run screen bar. The tap is read by React Native, outside the guest.
 
 
-- Workspace-only visual tokens and adaptive grid metrics live in `src/workspace-style.ts`; `src/launcher.tsx` applies dynamic light/dark colours. Existing app-specific icons, colour choices and backgrounds are preserved. `src/workspaces.ts` owns the grouped list partition and existing persisted order, not the runtime.
+- Semantic colours live in `src/theme.ts`, resolved by `color` in `src/ui.tsx` (see docs/DESIGN.md). Adaptive grid metrics live in `src/workspace-style.ts`. Existing app-specific icons, colour choices and backgrounds are preserved. `src/workspaces.ts` owns the grouped list partition and existing persisted order, not the runtime.
 - Workspace edit mode updates the same collection and layout fields as customization; manual reorder disables alphabetical sorting and cannot cross pinned/unpinned boundaries. No SDK or package format changes are required.

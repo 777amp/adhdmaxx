@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  type ColorValue,
+  DynamicColorIOS,
   PlatformColor,
   ScrollView,
   Text,
@@ -31,15 +33,17 @@ import {
   type Sel,
 } from './editor';
 import { highlight, mark, type Kind } from './highlight';
+import { syntax } from './theme';
 import { Action, color, Field, font, size, space } from './ui';
 
-const TINT: Record<Kind, ReturnType<typeof PlatformColor>> = {
+const tone = (key: keyof typeof syntax.dark) => DynamicColorIOS({ light: PlatformColor(syntax.light[key]), dark: syntax.dark[key] });
+const TINT: Record<Kind, ColorValue> = {
   comment: color.dim,
-  string: PlatformColor('systemRed'),
-  keyword: PlatformColor('systemPink'),
-  number: PlatformColor('systemOrange'),
-  function: PlatformColor('systemIndigo'),
-  property: color.tint,
+  string: tone('string'),
+  keyword: tone('keyword'),
+  number: tone('number'),
+  function: tone('function'),
+  property: tone('property'),
 };
 const MARK = { match: PlatformColor('systemGray4'), current: PlatformColor('systemYellow') };
 // Wider lines wrap: a larger native text view may not draw.

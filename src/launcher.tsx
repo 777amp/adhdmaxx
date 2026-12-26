@@ -1,23 +1,11 @@
 import type { ReactNode } from 'react';
-import { DynamicColorIOS, Image, KeyboardAvoidingView, Modal, PlatformColor, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Modal, PlatformColor, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MiniApp } from './core';
 import { color, Field, font, Icon, size, space, type IconName } from './ui';
-import { palettes } from './workspace-style';
 import { ACCENTS, SYMBOLS, type Accent } from './workspaces';
 
-const tone = (key: keyof typeof palettes.dark) => DynamicColorIOS({ light: palettes.light[key], dark: palettes.dark[key] });
-export const workspaceColor = {
-  ...color,
-  bg: tone('bg'),
-  fill: tone('surface'),
-  elevated: tone('elevated'),
-  text: tone('text'),
-  dim: tone('secondary'),
-  line: tone('line'),
-  tint: tone('accent'),
-  onTint: tone('onAccent'),
-};
+export const workspaceColor = color;
 export const ACCENT = Object.fromEntries(Object.keys(ACCENTS).map((k) => [k, PlatformColor(`system${k[0]!.toUpperCase()}${k.slice(1)}`)])) as Record<Accent, ReturnType<typeof PlatformColor>>;
 const KEYS = Object.keys(ACCENTS) as Accent[];
 /** Apps without a chosen color get a stable one from their id. */

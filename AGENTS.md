@@ -47,11 +47,12 @@ Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALI
 - Before any work, read docs/STATUS.md and docs/ROADMAP.md.
 - Ship changes as adhdmaxx-X.Y.Z-patch.zip: changed files only, repo-relative paths, with exact unzip, apply and check commands.
 - Version-bump every change. Never ship package.json, the lockfile or app.json whole.
-- docs/ROADMAP.md is the permanent master roadmap: never replace or rewrite it; only tick supported items or append.
+- docs/ROADMAP.md (v2) is the permanent master roadmap. Its one-time replacement of v1 (archived in docs/archive/ROADMAP-v1.md) was authorized; from now on only tick supported items or append.
+- Read docs/DESIGN.md before any UI change.
 - PLAN.md holds only the current batch. Update docs/STATUS.md and docs/CHANGELOG.md in every patch.
 
 ## Patch Command
-- Give one line: unzip, test, check, apply, then delete apply.mjs and the patch zip.
+- Give one line, with the real version: `unzip -o adhdmaxx-X.Y.Z-patch.zip && node apply.mjs && npm test && npm run check && rm apply.mjs adhdmaxx-X.Y.Z-patch.zip`
 - No start command: an Expo service picks up updates.
 
 ## User Feedback (mandatory)

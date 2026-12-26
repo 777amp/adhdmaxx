@@ -447,6 +447,14 @@ test('pages get theme colors and safe areas; keyboard overlap is bounded', () =>
   for (const { app } of CHECKS) if (app) new Function(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code, app.files))![1]!);
 });
 
+test('colour check renders a valid native tree', () => {
+  const app = CHECKS.find((c) => c.app?.id === 'test-colours-0420')!.app!;
+  let tree: unknown;
+  new Function('host', `return (async () => { ${app.code} })()`)({ ui: { render: (root: unknown) => (tree = root) } });
+  const root = JSON.parse(JSON.stringify(tree, (_, v) => (typeof v === 'function' ? 'h1' : v)));
+  assert.doesNotThrow(() => parseUi({ version: 1, root }));
+});
+
 test('UI trees: known components and props only, within limits', () => {
   const ui = (root: unknown) => parseUi({ version: 1, root });
   const tree = { type: 'column', gap: 8, children: [{ type: 'text', value: 'a' }] };

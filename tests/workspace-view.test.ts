@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { launcherMetrics, palettes } from '../src/workspace-style.ts';
+import { launcherMetrics } from '../src/workspace-style.ts';
 import { arrange, exportWorkspace, importWorkspace, listGroups, moved, repair, tiles, type Workspace } from '../src/workspaces.ts';
 
 test('launcher adapts to width, density and larger text', () => {
@@ -32,23 +32,4 @@ test('grouped layout persists and manual order cannot cross pin boundary', () =>
   assert.equal(importWorkspace(lib, exportWorkspace(w, apps), 'new').lib.workspaces.at(-1)!.layout, 'grouped');
   assert.deepEqual(moved(arrange(apps, w), 'b', -1), ['a', 'b', 'c']);
   assert.deepEqual(moved(arrange(apps, w), 'b', 1), ['a', 'c', 'b']);
-});
-
-test('workspace text and action colours meet 4.5:1 contrast', () => {
-  const luminance = (hex: string) => {
-    const channels = hex
-      .slice(1)
-      .match(/../g)!
-      .map((x) => parseInt(x, 16) / 255)
-      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722;
-  };
-  const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
-  for (const p of Object.values(palettes)) {
-    for (const surface of [p.bg, p.surface, p.elevated]) {
-      assert.ok(contrast(p.text, surface) >= 4.5);
-      assert.ok(contrast(p.secondary, surface) >= 4.5);
-    }
-    assert.ok(contrast(p.onAccent, p.accent) >= 4.5);
-  }
 });

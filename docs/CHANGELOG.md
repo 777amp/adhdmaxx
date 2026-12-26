@@ -1,3 +1,9 @@
+## 0.42.0
+- R00: roadmap v1 archived verbatim; AGENTS.md records the replacement.
+- R01/R02: docs/DESIGN.md with screen inventory and reference map.
+- Dark mode uses Claude-inspired colours on every native screen, including the editor; light mode uses iOS system colours (the workspace alabaster palette is gone).
+- `npm run check` no longer lints References/.
+
 ## 0.41.7
 - Workspace-specific light and charcoal palettes, native system fonts and symbol icons.
 - Adaptive classic/compact grids; grouped and compact list modes; existing wide tiles retained.

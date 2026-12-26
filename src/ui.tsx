@@ -1,16 +1,20 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { Alert, ActivityIndicator, Appearance, useWindowDimensions, PlatformColor, Pressable, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
+import { Alert, ActivityIndicator, Appearance, DynamicColorIOS, useWindowDimensions, PlatformColor, Pressable, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
+import { dark, light } from './theme';
 
+const tone = (key: keyof typeof dark) => DynamicColorIOS({ light: key === 'onAccent' ? light[key] : PlatformColor(light[key]), dark: dark[key] });
 export const color = {
-  bg: PlatformColor('systemBackground'),
-  fill: PlatformColor('secondarySystemBackground'),
-  text: PlatformColor('label'),
-  dim: PlatformColor('secondaryLabel'),
-  line: PlatformColor('separator'),
-  tint: PlatformColor('systemBlue'),
-  danger: PlatformColor('systemRed'),
-  warn: PlatformColor('systemOrange'),
+  bg: tone('bg'),
+  fill: tone('surface'),
+  elevated: tone('elevated'),
+  text: tone('text'),
+  dim: tone('secondary'),
+  line: tone('line'),
+  tint: tone('accent'),
+  onTint: tone('onAccent'),
+  danger: tone('danger'),
+  warn: tone('warn'),
 };
 export const space = { xs: 4, s: 8, m: 16, l: 24 };
 export const size = { touch: 44, row: 52, tile: 96, editor: 240, console: 160, radius: 12 };

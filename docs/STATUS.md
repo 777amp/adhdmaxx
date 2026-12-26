@@ -1,1 +1,1 @@
-0.41.7: Workspace redesign (native grid/list, grouped view, neutral charcoal palette, dedicated reorder sheet). Four focused workspace tests pass; TS/TSX syntax parsed with TypeScript 6.0.3. Full lint, typecheck, Expo checks and iPhone validation pending. Runtime and SDK unchanged.
+0.42.0: R00–R02 done (roadmap v1 archived, docs/DESIGN.md, Claude dark / system light colours). R10 still awaits iPhone validation. Automated: npm test 83/83; npm run check passes with Expo dependency check offline only (api.expo.dev blocked in the build sandbox). Not run on a device.
