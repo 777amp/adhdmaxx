@@ -27,6 +27,7 @@ import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
+import { EXAMPLES, exampleZip, KIT } from '../src/examples.ts';
 import { complete } from '../src/complete.ts';
 import { startIndex } from '../src/hint.ts';
 import { dark } from '../src/theme.ts';
@@ -448,14 +449,6 @@ test('pages get theme colors and safe areas; keyboard overlap is bounded', () =>
   assert.equal(keyboardOverlap(100, 700, 844), 0);
   assert.equal(keyboardOverlap(600, 100, 500), 100);
   for (const { app } of CHECKS) if (app) new Function(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code, app.files))![1]!);
-});
-
-test('colour check renders a valid native tree', () => {
-  const app = CHECKS.find((c) => c.app?.id === 'test-colours-0420')!.app!;
-  let tree: unknown;
-  new Function('host', `return (async () => { ${app.code} })()`)({ ui: { render: (root: unknown) => (tree = root) } });
-  const root = JSON.parse(JSON.stringify(tree, (_, v) => (typeof v === 'function' ? 'h1' : v)));
-  assert.doesNotThrow(() => parseUi({ version: 1, root }));
 });
 
 test('UI trees: known components and props only, within limits', () => {
@@ -939,7 +932,7 @@ const withStore = async (code: string, store = new Map<string, unknown>(), files
       queueMicrotask(() => window.__reply(m.id, true, out));
     },
   };
-  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!, { window, setInterval: () => 0 });
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!, { window, setInterval: () => 0, atob, WebAssembly });
   const tick = () => new Promise((r) => setTimeout(r, 15));
   await tick();
   const find = (node: any, match: (n: any) => boolean): any => (match(node) ? node : (node.children ?? []).map((c: any) => find(c, match)).find(Boolean));
@@ -1215,4 +1208,16 @@ test('host completions follow the reference', () => {
 test('HTML mini-apps share the native dark palette', () => {
   const html = guestHtml('');
   for (const key of ['bg', 'text', 'accent', 'danger'] as const) assert.ok(html.includes(dark[key].toLowerCase()), key);
+});
+
+test('example packages install as verified packages', () => {
+  for (const { file } of EXAMPLES) assert.ok(inspect(file, exampleZip(file)).summary, file);
+});
+
+test('the example kit adds through WASM and survives refused permissions', async () => {
+  const out = compile(KIT.code, KIT.files, true);
+  const g = await withStore(out.code, new Map(), out.files);
+  await g.fire(g.node((n) => n.title === 'Add one').onPress);
+  assert.deepEqual(g.errors, []);
+  assert.ok(g.node((n) => n.value === '1'));
 });

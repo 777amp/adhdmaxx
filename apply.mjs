@@ -1,6 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-const [from, to] = ['0.46.0', '0.47.0'];
-const edits = [['package.json', (j) => [j]], ['package-lock.json', (j) => [j, j.packages['']]], ['app.json', (j) => [j.expo]]];
+const [from, to] = ['0.47.0', '0.48.0'];
+const edits = [
+  ['package.json', (j) => [j]],
+  ['package-lock.json', (j) => [j, j.packages['']]],
+  ['app.json', (j) => [j.expo]],
+];
 const out = edits.map(([file, targets]) => {
   const json = JSON.parse(readFileSync(file, 'utf8'));
   for (const t of targets(json)) {
