@@ -1,3 +1,8 @@
+## 0.48.0
+- R51: example packages (TypeScript kit, HTML page), saved as .zip from Testing.
+- R50: code audit found no further change; device check pending.
+- Testing lists only the current patch's checks.
+
 ## 0.47.0
 - Test hints: the current step floats over the screen being tested; drag, step, minimize, close.
 - R43: `host.` completions in the editor. Live static analysis rejected (see PLAN.md).
