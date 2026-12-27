@@ -34,10 +34,10 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 ## 5 — Mini-app experience and SDK
 - [~] R50 Audit native, HTML and React/TSX mini-app presentation for theme, navigation, keyboard, accessibility and fullscreen consistency; preserve existing contracts.
 - [x] R51 Build independent example packages covering JS/TS, WASM, native UI, HTML, storage, networking and reusable components; install without host changes.
-- [ ] R52 Use examples to identify real SDK gaps; prioritize demonstrated needs, update types/reference/docs and test backward compatibility for any SDK changes.
+- [x] R52 Use examples to identify real SDK gaps; prioritize demonstrated needs, update types/reference/docs and test backward compatibility for any SDK changes.
 
 ## 6 — Reliability and release
-- [ ] R60 Validate runtime isolation, permission enforcement, package integrity and resource limits; document unresolved limitations.
+- [~] R60 Validate runtime isolation, permission enforcement, package integrity and resource limits; document unresolved limitations.
 - [ ] R61 Measure startup, launch latency and memory; fix measured bottlenecks and lifecycle defects.
 - [ ] R62 Complete physical iPhone UX, accessibility and persistence regression checks; complete SDK and user documentation.
 - [ ] R63 Prepare standalone iOS build and SideStore installation; validate JS/TS/WASM, native capabilities and data across upgrades; retain Expo Go compatibility where practical.

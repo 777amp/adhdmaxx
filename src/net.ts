@@ -4,6 +4,8 @@ const BODY_MAX = 80_000;
 // Stops a streamed download early; UTF-8 needs at most 3 bytes per counted character.
 const BYTES_MAX = BODY_MAX * 3;
 const REDIRECTS = 5;
+/** Requests one run may have open together. */
+export const NET_OPEN_MAX = 8;
 const TOO_LARGE = 'Response is too large (limit 80 KB)';
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'];
 

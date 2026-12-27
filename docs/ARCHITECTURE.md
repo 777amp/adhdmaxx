@@ -32,3 +32,8 @@ UI handlers live in the guest; native controls send back only an id (`window.__u
 
 - Semantic colours live in `src/theme.ts`, resolved by `color` in `src/ui.tsx` (see docs/DESIGN.md). Adaptive grid metrics live in `src/workspace-style.ts`. Existing app-specific icons, colour choices and backgrounds are preserved. `src/workspaces.ts` owns the grouped list partition and existing persisted order, not the runtime.
 - Workspace edit mode updates the same collection and layout fields as customization; manual reorder disables alphabetical sorting and cannot cross pinned/unpinned boundaries. No SDK or package format changes are required.
+
+## Security limitations (R60, unresolved)
+- WebRTC, WebSocket and EventSource are removed from the main frame only. A guest-made child frame may still expose them, bypassing Allowed hosts. Device probe pending.
+- Redirect checks rely on the native fetch honouring `redirect: 'manual'`; not verified on a device.
+- Checksums detect damage, not authorship. An update keeps granted permissions.

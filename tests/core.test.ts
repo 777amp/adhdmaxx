@@ -1221,3 +1221,10 @@ test('the example kit adds through WASM and survives refused permissions', async
   assert.deepEqual(g.errors, []);
   assert.ok(g.node((n) => n.value === '1'));
 });
+
+test('declared needs are listed at install and never granted', () => {
+  const { pack, summary } = inspect('example-kit.zip', exampleZip('example-kit.zip'));
+  assert.match(summary!, /Asks for: storage, net:httpbin.org/);
+  const { apps } = installInto([], pack, 'new', 'x');
+  assert.deepEqual([apps[0]!.storage, apps[0]!.hosts], [false, undefined]);
+});

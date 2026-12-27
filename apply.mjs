@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-const [from, to] = ['0.47.0', '0.48.0'];
+const [from, to] = ['0.48.0', '0.49.0'];
 const edits = [
   ['package.json', (j) => [j]],
   ['package-lock.json', (j) => [j, j.packages['']]],

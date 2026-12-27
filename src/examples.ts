@@ -9,6 +9,7 @@ export const KIT = {
   packageId: 'example.kit',
   version: '1.0.0',
   ts: true,
+  needs: ['storage', 'net:httpbin.org'],
   code: `import { card } from './lib/card';
 const { add } = await host.wasm('add.wasm');
 const attempt = async (job: () => Promise<string>) => {

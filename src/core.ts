@@ -109,7 +109,8 @@ export const groups = (apps: MiniApp[]) => [...new Set([...apps.flatMap((a) => (
 export const IMPORT_MAX = 100_000;
 
 /** I-03: the manifest's own version, and the oldest host API it runs on. */
-export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown; changelog?: unknown }): {
+export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown; changelog?: unknown; needs?: unknown }): {
+  needs?: string[];
   changelog?: string;
   version?: string;
   sdk?: number;
@@ -117,7 +118,12 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   icon?: string;
   tint?: import('./workspaces').Accent;
 } {
+  // What the author says the app needs. Shown at install, never granted.
+  const needs = Array.isArray(m.needs)
+    ? m.needs.filter((n): n is string => typeof n === 'string' && /^(storage|secrets|clipboard|photos|notify|location|launcher|net:[a-z0-9.-]{1,80})$/.test(n)).slice(0, 10)
+    : [];
   const look = {
+    ...(needs.length && { needs }),
     // Release notes are optional text; anything else is ignored so older packages still install.
     ...(typeof m.changelog === 'string' && m.changelog.trim() && { changelog: m.changelog.trim().slice(0, 2000) }),
     ...(typeof m.icon === 'string' && m.icon && (m.icon.length <= 40 || m.icon.startsWith('data:image/')) && { icon: m.icon }),

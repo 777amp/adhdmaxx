@@ -53,6 +53,7 @@ export function inspect(name: string, bytes: Uint8Array): Inspection {
       `${all.length + 1} file${all.length ? 's' : ''}, ${Math.max(1, Math.round(size / 1000))} KB`,
       `Host API ${pack.sdk ?? API_VERSION}`,
       verified ? 'Checksums verified' : 'Not verified: no checksums',
+      ...(pack.needs ? [`Asks for: ${pack.needs.join(', ')}. Turn on in the app’s gear.`] : []),
       'No permissions are granted.',
     ].join('\n'),
   };

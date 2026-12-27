@@ -92,3 +92,6 @@ Optional `"id"` identifies the package: importing the same id with new code offe
 
 ## Built-in modules
 `require('sdk/store' | 'sdk/format' | 'sdk/ui')`, or `import` in TypeScript. Types: `sdk/modules.d.ts`.
+
+## Manifest `needs`
+Optional list shown at install: `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `net:<host>`. Never grants anything.

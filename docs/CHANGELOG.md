@@ -1,3 +1,8 @@
+## 0.49.0
+- Two-finger reveal shows the gear beside Stop.
+- R52: manifest `needs` is listed at install (the example kit needed manual grants).
+- R60: 8 open requests per run; limitations recorded in ARCHITECTURE.md.
+
 ## 0.48.0
 - R51: example packages (TypeScript kit, HTML page), saved as .zip from Testing.
 - R50: code audit found no further change; device check pending.

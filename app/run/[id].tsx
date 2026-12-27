@@ -22,7 +22,7 @@ import { Boundary, Rendered, Screens, Scroll, useScreens } from '../../src/rende
 import { outline, warnings } from '../../src/ui-diagnostics';
 import { parseUi, type UiNode } from '../../src/ui-schema';
 import { launcherCall } from '../../src/launcher-sdk';
-import { netFetch } from '../../src/net';
+import { NET_OPEN_MAX, netFetch } from '../../src/net';
 import { notifyCall } from '../../src/notify';
 import { currentLocation, notifier, sources } from '../../src/system';
 import { Action, color, size, State } from '../../src/ui';
@@ -288,6 +288,7 @@ export default function Run() {
       } else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
       else if (m.method === 'net.fetch') {
+        if (requests.current.size >= NET_OPEN_MAX) return reply(false, `Too many requests at once (limit ${NET_OPEN_MAX})`);
         const abort = new AbortController();
         requests.current.add(abort);
         try {
@@ -375,7 +376,12 @@ export default function Run() {
                 </View>
               )
             : chrome.exit
-              ? () => stopOrRestart
+              ? () => (
+                  <View style={{ flexDirection: 'row' }}>
+                    {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
+                    {stopOrRestart}
+                  </View>
+                )
               : undefined,
         }}
       />
