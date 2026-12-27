@@ -1,3 +1,8 @@
+## 0.47.0
+- Test hints: the current step floats over the screen being tested; drag, step, minimize, close.
+- R43: `host.` completions in the editor. Live static analysis rejected (see PLAN.md).
+- R50: HTML mini-apps use the app's dark palette; links and controls use the tint.
+
 ## 0.46.0
 - R30–R32: install/update sheet with version change, release notes, progress, retry and completion; rollback asks first. New optional manifest `changelog`.
 - R31: host releases show as What’s New in Testing.

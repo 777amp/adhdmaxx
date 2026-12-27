@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
+import { HintBar } from '../src/hint-bar';
 import { load } from '../src/store';
 import { dark } from '../src/theme';
 import { applyTheme } from '../src/ui';
@@ -31,6 +32,7 @@ export default function Layout() {
         <Stack.Screen name="edit/[id]" options={{ title: 'Edit' }} />
         <Stack.Screen name="run/[id]" options={{ title: '', headerShown: false }} />
       </Stack>
+      <HintBar />
     </ThemeProvider>
   );
 }

@@ -13,6 +13,7 @@ import {
   type ScrollViewInstance,
   type TextInputInstance,
 } from 'react-native';
+import { complete, type Completion } from './complete';
 import {
   autoIndent,
   changeEnd,
@@ -49,6 +50,17 @@ const MARK = { match: PlatformColor('systemGray4'), current: PlatformColor('syst
 // Wider lines wrap: a larger native text view may not draw.
 const MAX_WIDTH = 4000;
 
+function Completions({ items, onPick }: { items: Completion[]; onPick: (item: Completion) => void }) {
+  if (!items.length) return null;
+  return (
+    <ScrollView horizontal keyboardShouldPersistTaps="always">
+      {items.map((c) => (
+        <Action key={c.label} title={c.label} onPress={() => onPick(c)} />
+      ))}
+    </ScrollView>
+  );
+}
+
 /** The code editor: `field` goes in the screen's scroll view (spread `scroll` on it), `bar` below it. */
 export type Jump = { path: string; line: number; at: string };
 export function useCodeEditor(path: string, code: string, onChange: (text: string) => void, jump?: Jump, saved?: Partial<EditorPrefs>) {
@@ -69,6 +81,7 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
   const [replacement, setReplacement] = useState('');
   const [index, setIndex] = useState(0);
   const [flash, setFlash] = useState<Sel | null>(null);
+  const [cursor, setCursor] = useState(-1);
   const jumped = useRef('');
   const jumpTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(jumpTimer.current), []);
@@ -95,6 +108,7 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
     setPrevPath(path);
     setIndex(0);
     setFlash(null);
+    setCursor(-1);
   }
   // biome-ignore lint/correctness/useExhaustiveDependencies: path is the reset trigger, not read inside
   useEffect(() => {
@@ -162,6 +176,12 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
     const next = shift(code, sel.current, direction, prefs.indent);
     apply(next.text, next.sel);
   };
+  const completions = cursor < 0 || !/\.[jt]sx?$/i.test(path) ? [] : complete(code, cursor);
+  const accept = ({ insert, from }: Completion) => {
+    const at = from + insert.length;
+    setCursor(at);
+    apply(code.slice(0, from) + insert + code.slice(cursor), { start: at, end: at });
+  };
   const follow = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     view.current.y = e.nativeEvent.contentOffset.y;
   };
@@ -207,6 +227,7 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
           onChangeText={type}
           onSelectionChange={(e) => {
             sel.current = e.nativeEvent.selection;
+            setCursor(sel.current.start === sel.current.end ? sel.current.end : -1);
             if (input.current?.isFocused()) reveal(sel.current.end);
           }}
           style={[text, { color: color.text, padding: space.m, textAlignVertical: 'top', width, minWidth: '100%' }]}
@@ -266,6 +287,7 @@ export function useCodeEditor(path: string, code: string, onChange: (text: strin
           </View>
         </>
       )}
+      <Completions items={completions} onPick={accept} />
       <View style={row}>
         <Action title="Undo" icon="arrow.uturn.backward" onPress={() => step(undo)} />
         <Action title="Redo" icon="arrow.uturn.forward" onPress={() => step(redo)} />

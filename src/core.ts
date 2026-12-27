@@ -186,11 +186,11 @@ export function parseEvent(raw: string): Event | null {
 
 /** iOS system colors and safe-area insets for guest pages. Pages may override any of it. */
 const PAGE_CSS = `:root{color-scheme:light dark;--host-bg:#fff;--host-fill:#f2f2f7;--host-text:#000;--host-dim:#6c6c70;--host-line:#c6c6c8;--host-tint:#007aff;--host-danger:#ff3b30;--host-safe-top:env(safe-area-inset-top,0px);--host-safe-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--host-bg:#000;--host-fill:#1c1c1e;--host-text:#fff;--host-dim:#98989f;--host-line:#38383a;--host-tint:#0a84ff;--host-danger:#ff453a}}
+@media (prefers-color-scheme:dark){:root{--host-bg:#262624;--host-fill:#30302e;--host-text:#faf9f5;--host-dim:#b0aea5;--host-line:#41413d;--host-tint:#e08266;--host-danger:#ffb4ab}}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 body{font:-apple-system-body;font-family:-apple-system;color:var(--host-text);margin:16px;padding:0 env(safe-area-inset-right,0px) var(--host-safe-bottom) env(safe-area-inset-left,0px);overflow-wrap:break-word}
-img,video,canvas,svg{max-width:100%}pre{overflow-x:auto}
+img,video,canvas,svg{max-width:100%}pre{overflow-x:auto}a{color:var(--host-tint)}input,select,textarea{accent-color:var(--host-tint)}
 button,input,select,textarea{font:inherit;max-width:100%;min-height:44px;padding:0 16px}`;
 
 export function guestHtml(code: string, files: Record<string, string> = {}, packages: import('./npm').Packages = { mods: {}, alias: {} }): string {
