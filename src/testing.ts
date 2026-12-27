@@ -2,12 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.49.0';
+export const RELEASE = '0.51.0';
 
-export const NEWS = [
-  { icon: 'gearshape', title: 'Gear while running', body: 'A two-finger tap now shows the gear beside Stop.' },
-  { icon: 'lock.shield', title: 'Install and limits', body: 'Packages can say what they need. At most 8 requests run at once.' },
-] as const;
+export const NEWS = [{ icon: 'lock.shield', title: 'Tighter sandbox', body: 'Child frames can no longer be used to get around Allowed hosts.' }] as const;
 
 const app = (id: string, name: string, code: string) => ({ id: `test-${id}`, name, code, storage: false });
 
@@ -25,14 +22,24 @@ export type Check = {
 
 export const CHECKS: Check[] = [
   {
-    title: 'Gear and isolation probe',
+    title: 'Sandbox probe',
     open: 'run',
-    steps: ['Tap Run.', 'Tap the screen once with two fingers: the gear shows beside Stop.', 'Send me the line on screen, then tap the gear: the editor opens.'],
-    pass: 'The gear opens this app’s editor. The line says blocked or available: either result is useful.',
+    steps: ['Tap Run.', 'Send me the three lines.'],
+    pass: 'All three say blocked.',
     app: app(
-      'probe-0490',
-      'Test 0.49.0 probe',
-      "const f = document.body.appendChild(document.createElement('iframe'));\nf.style.display = 'none';\ndocument.body.append('Child frame WebRTC: ' + (typeof f.contentWindow?.RTCPeerConnection === 'function' ? 'available' : 'blocked'));",
+      'probe-0510',
+      'Test 0.51.0 probe',
+      `const seen = (name, get) => {
+  let open = false;
+  try { open = typeof get()?.RTCPeerConnection === 'function'; } catch {}
+  document.body.appendChild(document.createElement('p')).textContent = name + ': ' + (open ? 'available' : 'blocked');
+};
+const f = document.body.appendChild(document.createElement('iframe'));
+seen('element', () => f.contentWindow);
+seen('index', () => window.frames[0]);
+const box = document.body.appendChild(document.createElement('div'));
+box.innerHTML = '<iframe srcdoc="x"></iframe>';
+seen('markup', () => window.frames[1]);`,
     ),
   },
 ];

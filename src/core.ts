@@ -190,6 +190,21 @@ export function parseEvent(raw: string): Event | null {
   return null;
 }
 
+/**
+ * Removes network APIs that CSP does not cover. Runs in the page, and as a user script in every
+ * child frame. The frame getters are a second layer; `window[0]` cannot be overridden.
+ */
+export const LOCKDOWN = `for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebSocket', 'EventSource']) {
+  try { Object.defineProperty(window, k, { value: undefined }); } catch {}
+}
+if (window.top !== window.self) try { delete window.ReactNativeWebView; } catch {}
+for (const name of ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement']) {
+  for (const key of ['contentWindow', 'contentDocument']) {
+    try { Object.defineProperty(window[name].prototype, key, { get: () => null }); } catch {}
+  }
+}
+true;`;
+
 /** iOS system colors and safe-area insets for guest pages. Pages may override any of it. */
 const PAGE_CSS = `:root{color-scheme:light dark;--host-bg:#fff;--host-fill:#f2f2f7;--host-text:#000;--host-dim:#6c6c70;--host-line:#c6c6c8;--host-tint:#007aff;--host-danger:#ff3b30;--host-safe-top:env(safe-area-inset-top,0px);--host-safe-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root{--host-bg:#262624;--host-fill:#30302e;--host-text:#faf9f5;--host-dim:#b0aea5;--host-line:#41413d;--host-tint:#e08266;--host-danger:#ffb4ab}}
@@ -208,9 +223,7 @@ export function guestHtml(code: string, files: Record<string, string> = {}, pack
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>${PAGE_CSS}</style>
 <body><script>(()=>{
-for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebSocket', 'EventSource']) {
-  try { Object.defineProperty(window, k, { value: undefined }); } catch {}
-}
+${LOCKDOWN}
 const post = m => window.ReactNativeWebView.postMessage(JSON.stringify(m));
 const pending = new Map(); let next = 0;
 const call = (method, key, value) => new Promise((ok, no) => {

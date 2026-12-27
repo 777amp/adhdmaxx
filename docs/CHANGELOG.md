@@ -1,3 +1,10 @@
+## 0.51.0
+- R60: network lockdown runs in child frames (WebRTC bypass confirmed on a device).
+
+## 0.50.0
+- R61: development runs log their finish time; undo history is bounded by size.
+- R62: a test keeps docs/SDK.md in step with the SDK reference.
+
 ## 0.49.0
 - Two-finger reveal shows the gear beside Stop.
 - R52: manifest `needs` is listed at install (the example kit needed manual grants).

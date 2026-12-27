@@ -38,8 +38,8 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 
 ## 6 — Reliability and release
 - [~] R60 Validate runtime isolation, permission enforcement, package integrity and resource limits; document unresolved limitations.
-- [ ] R61 Measure startup, launch latency and memory; fix measured bottlenecks and lifecycle defects.
-- [ ] R62 Complete physical iPhone UX, accessibility and persistence regression checks; complete SDK and user documentation.
+- [~] R61 Measure startup, launch latency and memory; fix measured bottlenecks and lifecycle defects.
+- [~] R62 Complete physical iPhone UX, accessibility and persistence regression checks; complete SDK and user documentation.
 - [ ] R63 Prepare standalone iOS build and SideStore installation; validate JS/TS/WASM, native capabilities and data across upgrades; retain Expo Go compatibility where practical.
 - [ ] R64 Publish a stable baseline after validation.
 

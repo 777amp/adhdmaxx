@@ -18,6 +18,9 @@ export function editorPrefs(saved: Partial<EditorPrefs> = {}): EditorPrefs {
   };
 }
 
+/** Text kept for undo, per file. */
+export const HISTORY_CHARS = 2_000_000;
+
 export const newHistory = (): History => ({ past: [], future: [], at: 0 });
 
 /** Remembers `before`. Quick single-character typing becomes one step. */
@@ -25,7 +28,12 @@ export function record(h: History, before: string, after: string, now: number): 
   if (before === after) return h;
   const at = changeEnd(before, after);
   const typing = after.length - before.length === 1 && !/\s/.test(after[at - 1] ?? '') && now - h.at < 800 && h.past.length > 0;
-  return { past: typing ? h.past : [...h.past.slice(-99), before], future: [], at: now };
+  if (typing) return { past: h.past, future: [], at: now };
+  const past = [...h.past.slice(-99), before];
+  let size = past.reduce((n, t) => n + t.length, 0);
+  // The newest step is always kept.
+  while (past.length > 1 && size > HISTORY_CHARS) size -= past.shift()!.length;
+  return { past, future: [], at: now };
 }
 
 export function undo(h: History, text: string): [History, string] {

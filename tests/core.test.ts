@@ -1,4 +1,4 @@
-import { groups, patchApp, CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE } from '../src/core.ts';
+import { groups, patchApp, CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE, LOCKDOWN } from '../src/core.ts';
 import { MODULE, compile } from '../src/compile.ts';
 import { readCapped } from '../src/read-capped.ts';
 import { wasmName, copyFile, copyFolder, fileTree, renameFile, checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';
@@ -1227,4 +1227,32 @@ test('declared needs are listed at install and never granted', () => {
   assert.match(summary!, /Asks for: storage, net:httpbin.org/);
   const { apps } = installInto([], pack, 'new', 'x');
   assert.deepEqual([apps[0]!.storage, apps[0]!.hosts], [false, undefined]);
+});
+
+test('undo history is bounded by size and keeps the newest step', () => {
+  let h = newHistory();
+  const big = 'x'.repeat(900_000);
+  for (let i = 0; i < 5; i++) h = record(h, `${big}${i}`, `${big}${i + 1}`, i * 1000);
+  assert.equal(h.past.length, 2);
+  assert.equal(h.past.at(-1), `${big}4`);
+});
+
+test('the SDK document lists every reference call', () => {
+  const doc = readFileSync(new URL('../docs/SDK.md', import.meta.url), 'utf8');
+  const missing = REFERENCE.flatMap((g) => g.calls.map(([c]) => c)).filter((c) => !doc.includes(c.split('(')[0]!));
+  assert.deepEqual(missing, []);
+});
+
+test('the lockdown script removes network APIs and hides frame windows', () => {
+  class Frame {
+    get contentWindow() {
+      return {};
+    }
+  }
+  const window: Record<string, any> = { RTCPeerConnection: () => {}, HTMLIFrameElement: Frame, ReactNativeWebView: {} };
+  window.self = window;
+  window.top = {};
+  vm.runInNewContext(LOCKDOWN, { window });
+  assert.deepEqual([window.RTCPeerConnection, new Frame().contentWindow, window.ReactNativeWebView], [undefined, null, undefined]);
+  assert.ok(guestHtml('').includes(LOCKDOWN));
 });

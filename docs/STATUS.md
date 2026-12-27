@@ -1,3 +1,7 @@
+0.51.0: child-frame lockdown, device probe pending. Run times 147/126/120 ms: no speed fix needed. R63 deferred: Expo Go stays until the app behaves as wanted.
+
+0.50.0: R61 and R62 partial; waiting on device timings and the 0.49.0 frame probe. Next: frame gap, R63.
+
 0.49.0: R52 implemented, R60 partial (child-frame WebRTC open); device validation pending. Next: R61, R62.
 
 0.48.0: R51 implemented, R50 code-audited; device validation pending. Next: R52, R60.

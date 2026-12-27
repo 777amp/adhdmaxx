@@ -13,7 +13,7 @@ import { compilePlace, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
 import { packageSource, fsCall, getData, load, secrets, setData, update } from '../../src/store';
 import { compile } from '../../src/compile';
-import { denied, guestHtml, limiter, parseEvent, type Level, type MiniApp } from '../../src/core';
+import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, type Level, type MiniApp } from '../../src/core';
 import { deviceCall, type Native } from '../../src/device';
 import { createEvents } from '../../src/events';
 import { useKeyboardInset } from '../../src/keyboard';
@@ -86,6 +86,7 @@ export default function Run() {
   const [run, setRun] = useState(0);
   const allow = useRef(limiter());
   const current = useRef(0);
+  const began = useRef(0);
   const beat = useRef(0);
   const busy = useRef(0);
   const [waiting, setWaiting] = useState(0);
@@ -126,6 +127,7 @@ export default function Run() {
     setSearching(false);
     setStatus('Running');
     allow.current = limiter();
+    began.current = Date.now();
     beat.current = 0;
     current.current += 1;
     setRun(current.current);
@@ -255,6 +257,8 @@ export default function Run() {
       return;
     }
     if (m.method === 'done') {
+      // R61: build, load and first run, as the user feels it.
+      if (dev) log(`Finished in ${Date.now() - began.current} ms`);
       if (m.result !== undefined) log(`Result: ${m.result}`);
       return setStatus((s) => (s === 'Running' ? 'Done' : s));
     }
@@ -394,6 +398,8 @@ export default function Run() {
               key={run}
               ref={web}
               source={{ html }}
+              injectedJavaScriptBeforeContentLoaded={LOCKDOWN}
+              injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
               originWhitelist={['*']}
               onShouldStartLoadWithRequest={(r) => r.url === 'about:blank'}
               incognito

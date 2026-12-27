@@ -2,6 +2,14 @@
 Automated: four workspace-view tests pass (adaptive grid, grouping, persistence/reordering, semantic text contrast); TypeScript 6.0.3 parser found no TS/TSX syntax errors in changed files. Full npm check and Expo dependency validation not run: exact project dependencies unavailable in this environment.
 Device (pending): Settings > Testing > Workspace redesign. Check grid sizing, grouped folders, manual order, options, search, persistence and both appearances. No native rebuild required by the patch itself.
 
+## 0.51.0
+Automated: see STATUS.md. Device (pending): Settings > Testing, check 1.
+
+Device results so far: 0.49.0 probe “available”; 0.50.0 run times 147, 126, 120 ms.
+
+## 0.50.0
+Automated: see STATUS.md. Device (pending): Settings > Testing, check 1.
+
 ## 0.49.0
 Automated: see STATUS.md. Device (pending): Settings > Testing, check 1.
 

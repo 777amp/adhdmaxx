@@ -95,3 +95,14 @@ Optional `"id"` identifies the package: importing the same id with new code offe
 
 ## Manifest `needs`
 Optional list shown at install: `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `net:<host>`. Never grants anything.
+
+## More calls and UI nodes
+- `await host.launcher.get()`: The open workspace and its apps.
+- `await host.launcher.set({ layout, color, icon, shape, names, background })`: Changes the workspace. background: color name, small image data URI or null.
+- `await host.launcher.app(name, { icon, color, folder })`: Changes an app icon or folder.
+- `{ type: 'column' | 'row', gap, padding, align, children }`: Layouts.
+- `{ type: 'section', title, children }`: Grouped block.
+- `{ type: 'text', value, style, color, align }`: style: title, headline, body, caption, code.
+- `{ type: 'icon', name, size, color, label }`: SF Symbol.
+- `{ type: 'image', src, height, label }`: PNG or JPEG data: URL.
+- `{ type: 'spacer', size } and { type: 'divider' }`: Space and line.
