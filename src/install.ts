@@ -1,5 +1,5 @@
 import { transform } from 'sucrase';
-import { API_VERSION, parseImport, type MiniApp, type Release } from './core.ts';
+import { API_VERSION, HOSTS_WARNING, parseImport, type MiniApp, type Release } from './core.ts';
 import { binarySize, decodeText, isBinary, isZip, readPackage, type Pack } from './pack.ts';
 
 export type Inspection = { pack: Pick<Pack, 'name' | 'code'> & Partial<Pack>; summary?: string };
@@ -55,6 +55,7 @@ export function inspect(name: string, bytes: Uint8Array): Inspection {
       verified ? 'Checksums verified' : 'Not verified: no checksums',
       ...(pack.needs ? [`Asks for: ${pack.needs.join(', ')}. Turn on in the app’s gear.`] : []),
       'No permissions are granted.',
+      HOSTS_WARNING,
     ].join('\n'),
   };
 }

@@ -1,3 +1,5 @@
+0.52.0: child-frame bypass blocked (no complete fix in Expo Go); warning added. Next: fixes from use.
+
 0.51.0: child-frame lockdown, device probe pending. Run times 147/126/120 ms: no speed fix needed. R63 deferred: Expo Go stays until the app behaves as wanted.
 
 0.50.0: R61 and R62 partial; waiting on device timings and the 0.49.0 frame probe. Next: frame gap, R63.

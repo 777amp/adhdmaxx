@@ -190,9 +190,12 @@ export function parseEvent(raw: string): Event | null {
   return null;
 }
 
+/** Shown wherever network access is decided. */
+export const HOSTS_WARNING = 'Allowed hosts can be bypassed. Only install apps you trust.';
+
 /**
  * Removes network APIs that CSP does not cover. Runs in the page, and as a user script in every
- * child frame. The frame getters are a second layer; `window[0]` cannot be overridden.
+ * child frame. Not a hard boundary: a frame still loading `srcdoc` runs without it (seen on a device).
  */
 export const LOCKDOWN = `for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebSocket', 'EventSource']) {
   try { Object.defineProperty(window, k, { value: undefined }); } catch {}

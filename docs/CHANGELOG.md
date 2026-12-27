@@ -1,3 +1,6 @@
+## 0.52.0
+- R60: install sheet and app settings warn that Allowed hosts can be bypassed.
+
 ## 0.51.0
 - R60: network lockdown runs in child frames (WebRTC bypass confirmed on a device).
 

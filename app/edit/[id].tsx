@@ -2,8 +2,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View } from 'react-native';
-import { API_VERSION, IMPORT_MAX, patchApp, type MiniApp } from '../../src/core';
+import { ActionSheetIOS, Alert, Keyboard, ScrollView, Switch, View, Text } from 'react-native';
+import { API_VERSION, IMPORT_MAX, patchApp, type MiniApp, HOSTS_WARNING } from '../../src/core';
 import { inspect } from '../../src/install';
 import { installPicked } from '../../src/install-flow';
 import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, wasmName, ZIP_MAX } from '../../src/pack';
@@ -18,7 +18,7 @@ import { useCodeEditor } from '../../src/code-editor';
 import { useKeyboardInset } from '../../src/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips } from '../../src/launcher';
-import { Action, Field, Row, Section, space, State } from '../../src/ui';
+import { Action, Field, Row, Section, space, State, font, color } from '../../src/ui';
 
 export default function Edit() {
   const { id, from, file, line, at } = useLocalSearchParams<{ id: string; from?: string; file?: string; line?: string; at?: string }>();
@@ -325,6 +325,7 @@ export default function Edit() {
                 <Switch accessibilityLabel="Allow launcher changes" value={!!app.launcher} onValueChange={(launcher) => save({ launcher })} />
               </Row>
               <Row label="Allowed hosts" />
+              <Text style={[font.caption, { color: color.dim }]}>{HOSTS_WARNING}</Text>
               <Field
                 accessibilityLabel="Allowed hosts, comma separated"
                 placeholder="e.g. api.github.com, example.com"
