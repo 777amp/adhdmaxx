@@ -29,10 +29,10 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 - [x] R40 Inspect terminal reference; redesign the existing runtime console with compact monospaced output, status, filtering, search, copy and clear. Do not introduce a native shell merely to imitate its appearance.
 - [x] R41 Refine run/stop/restart, errors, source jumps, keyboard and safe-area behavior.
 - [x] R42 Refine file explorer and code editor navigation, save behavior, undo/redo and SDK reference access.
-- [ ] R43 Evaluate lightweight autocomplete and static analysis using maintained compatible libraries; implement only justified improvements.
+- [x] R43 Evaluate lightweight autocomplete and static analysis using maintained compatible libraries; implement only justified improvements.
 
 ## 5 — Mini-app experience and SDK
-- [ ] R50 Audit native, HTML and React/TSX mini-app presentation for theme, navigation, keyboard, accessibility and fullscreen consistency; preserve existing contracts.
+- [~] R50 Audit native, HTML and React/TSX mini-app presentation for theme, navigation, keyboard, accessibility and fullscreen consistency; preserve existing contracts.
 - [ ] R51 Build independent example packages covering JS/TS, WASM, native UI, HTML, storage, networking and reusable components; install without host changes.
 - [ ] R52 Use examples to identify real SDK gaps; prioritize demonstrated needs, update types/reference/docs and test backward compatibility for any SDK changes.
 

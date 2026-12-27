@@ -2,12 +2,12 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.46.0';
+export const RELEASE = '0.47.0';
 
 export const NEWS = [
-  { icon: 'square.and.arrow.down', title: 'Clearer installs', body: 'Review version, release notes and permissions before installing or updating.' },
-  { icon: 'terminal', title: 'New console', body: 'Filter, search, copy and restart from one panel.' },
-  { icon: 'book', title: 'Editor', body: 'Save status and a searchable SDK reference.' },
+  { icon: 'text.bubble', title: 'Test hints', body: 'The current step floats over the screen you are testing.' },
+  { icon: 'curlybraces', title: 'Autocomplete', body: 'Type host. in the editor and tap a suggestion.' },
+  { icon: 'paintpalette', title: 'Matching mini-apps', body: 'HTML mini-apps use the same dark colours as the app.' },
 ] as const;
 
 const UPDATE = { manifest: 1, id: 'test.update.0460', name: 'Test 0.46.0 update' };
@@ -28,6 +28,37 @@ export type Check = {
 };
 
 export const CHECKS: Check[] = [
+  {
+    title: 'Test hints',
+    open: 'edit',
+    steps: [
+      'Tap Open editor.',
+      'Drag this card by its title to the top, then back down.',
+      'Tap ‹ and ›, then minimize and expand the card.',
+      'Open the gear sheet or Files: the card stays on top. Go back.',
+      'Close the card with ✕.',
+    ],
+    pass: 'The card never blocks a tap outside itself and is hidden on the Testing screen.',
+    app: app('hint-0470', 'Test 0.47.0 hints', "return 'ok';"),
+  },
+  {
+    title: 'Autocomplete',
+    open: 'edit',
+    steps: ['Tap Open editor, then Code.', 'Tap at the end of the empty last line and type host. (with the dot).', 'Tap storage, then get.', 'Tap Undo twice.'],
+    pass: 'The line reads host.storage.get( with the cursor at the end; Undo removes the suggestions.',
+    app: app('complete-0470', 'Test 0.47.0 complete', '// type below\n'),
+  },
+  {
+    title: 'HTML colours',
+    open: 'run',
+    steps: ['Set Settings, Theme to Dark, then return to Testing.', 'Tap Run. Compare background, text, link and checkbox.', 'Set Theme back.'],
+    pass: 'Warm charcoal background, orange link and checkbox. In Light: white and blue.',
+    app: app(
+      'html-0470',
+      'Test 0.47.0 HTML',
+      "document.body.innerHTML = '<p>Primary text</p><p><a href=\\'#\\'>A link</a></p><label><input type=\\'checkbox\\' checked> Checkbox</label>'; document.body.style.background = 'var(--host-bg)';",
+    ),
+  },
   {
     title: 'Update and roll back',
     open: 'home',

@@ -1,6 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { endHint, startHint } from '../src/hint';
 import { load, remove, update } from '../src/store';
 import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
 import { CHECKS, NEWS, RELEASE, type Check } from '../src/testing';
@@ -12,6 +13,7 @@ export default function Testing() {
   const failed = (e: unknown) => Alert.alert('Test setup failed', e instanceof Error ? e.message : String(e));
   // Fixed ids, so opening a check again resets its app instead of adding another.
   const open = async (check: Check) => {
+    startHint(check);
     if (check.open === 'reference') return router.push('/reference');
     const added = [...(check.app ? [check.app] : []), ...(check.apps ?? [])];
     await update((l) => {
@@ -29,6 +31,7 @@ export default function Testing() {
     await Share.share({ url: out.uri });
   };
   const clean = async () => {
+    endHint();
     const apps = (await load()).apps.filter((a) => a.id.startsWith('test-') || a.name.startsWith('Test 0.'));
     // Imported test workspaces have new ids, so match by name too.
     for (const a of apps) await remove(a.id);

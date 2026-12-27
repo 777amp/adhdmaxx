@@ -27,6 +27,9 @@ import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
+import { complete } from '../src/complete.ts';
+import { startIndex } from '../src/hint.ts';
+import { dark } from '../src/theme.ts';
 
 test('bridge drops off-contract messages', () => {
   for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)]) assert.equal(parseEvent(bad), null);
@@ -1195,4 +1198,21 @@ test('SDK reference search', () => {
   assert.ok(filterReference('fetch').length > 0);
   assert.ok(filterReference('FETCH').every((e) => e.calls.length > 0));
   assert.deepEqual(filterReference('zzzz-nothing'), []);
+});
+
+test('hints skip a bare open step and stop at the pass page', () => {
+  assert.equal(startIndex(['Tap Open editor.', 'Type.']), 1);
+  assert.equal(startIndex(['Tap Open editor, then Code.', 'Type.']), 0);
+});
+
+test('host completions follow the reference', () => {
+  const labels = (code: string) => complete(code, code.length).map((c) => c.label);
+  assert.ok(labels('host.').includes('storage'));
+  assert.deepEqual(labels('await host.storage.g'), ['get']);
+  assert.deepEqual(labels('ghost.'), []);
+});
+
+test('HTML mini-apps share the native dark palette', () => {
+  const html = guestHtml('');
+  for (const key of ['bg', 'text', 'accent', 'danger'] as const) assert.ok(html.includes(dark[key].toLowerCase()), key);
 });
