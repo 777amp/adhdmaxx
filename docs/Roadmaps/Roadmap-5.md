@@ -10,9 +10,9 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 
 ## 4 — SDK testing and compatibility
 
-- [ ] S40 Establish an SDK capability matrix distinguishing implemented, partial, unsupported, experimental, and native-build-dependent capabilities.
-- [ ] S41 Add automated contract tests for every public SDK API, including invalid arguments, permission failures, unsupported operations, cancellation, and recovery.
-- [ ] S42 Add JavaScript, TypeScript, TSX, WebAssembly, module-loading, and runtime interoperability fixtures.
+- [x] S40 Establish an SDK capability matrix distinguishing implemented, partial, unsupported, experimental, and native-build-dependent capabilities.
+- [x] S41 Add automated contract tests for every public SDK API, including invalid arguments, permission failures, unsupported operations, cancellation, and recovery.
+- [x] S42 Add JavaScript, TypeScript, TSX, WebAssembly, module-loading, and runtime interoperability fixtures.
 - [ ] S43 Add independently installable reference scripts and micro-applications covering native UI, HTML, React/TSX, networking, storage, filesystem, secrets, events, and reusable components.
 - [ ] S44 Add package installation, update, rollback, uninstall, integrity, identity, permission, and data-preservation regression tests.
 - [ ] S45 Add runtime isolation, resource exhaustion, cancellation, lifecycle, and failure-recovery tests.

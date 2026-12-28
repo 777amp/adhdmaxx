@@ -1590,3 +1590,93 @@ test('errors carry a code and a trace through packaged files', async () => {
   assert.deepEqual(e!.trace, ['b.js:3', 'a.js:2']);
   assert.equal(errorText({ ...e!, file: 'b.js', line: 3 }), 'b.js:3: boom [invalid]\n  at a.js:2');
 });
+
+/** Every public call, from the guest side. A method added without a caller here fails the next test. */
+const EVERY_CALL = `const c = new AbortController();
+const jobs = [host.storage.get('k'), host.storage.set('k', 1), host.storage.remove('k'), host.storage.keys(),
+  host.fs.read('a'), host.fs.write('a', 'b'), host.fs.list(), host.fs.remove('a'),
+  host.secrets.get('n'), host.secrets.set('n', 'v'), host.secrets.remove('n'), host.secrets.list(),
+  host.fetch('https://a.com', { signal: c.signal }), host.run.call('s', { signal: c.signal }),
+  host.clipboard.read(), host.clipboard.write('t'), host.share('t'), host.device(), host.haptics('light'),
+  host.photos.pick(), host.photos.take(), host.notify.schedule('n', {}), host.notify.cancel('n'), host.notify.list(), host.location(),
+  host.launcher.get(), host.launcher.set({}), host.launcher.app('a', {}),
+  host.on('appstate', () => {}).then(off => off()),
+  host.ui.render({ type: 'divider' }), host.ui.alert('m'), host.ui.confirm('m'), host.ui.choose('t', ['a']), host.ui.prompt('t'), host.ui.announce('a'),
+  host.permissions.list(), host.permissions.request('storage'), host.run.progress(1), host.run.open('a'), host.run.save(1)];
+c.abort();
+await Promise.all(jobs);`;
+
+test('every capability method is reachable from the guest and gated by its permission', async () => {
+  const sent = new Set<string>();
+  const window: any = {
+    ReactNativeWebView: {
+      postMessage: (s: string) => {
+        const m = parseEvent(s);
+        if (!m || !('id' in m)) return;
+        sent.add(m.method);
+        setTimeout(() => window.__reply(m.id, true, null), 0);
+      },
+    },
+  };
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(EVERY_CALL))![1]!, { window, AbortController, setInterval: () => 0, setTimeout });
+  await new Promise((r) => setTimeout(r, 250));
+  const methods = Object.values(CAPABILITIES).flatMap((c) => [...c.methods] as string[]);
+  assert.deepEqual(
+    methods.filter((m) => !sent.has(m)),
+    [],
+  );
+  const none = { storage: false };
+  const all = { storage: true, secrets: true, hosts: ['a.com'], clipboard: true, photos: true, notify: true, location: true, launcher: true, scripts: true };
+  for (const c of Object.values(CAPABILITIES))
+    for (const m of c.methods) {
+      if (c.permission) assert.ok(denied(none, m), m);
+      assert.equal(denied(all, m), null, m);
+    }
+});
+
+test('bad arguments and cancellation reject with a documented code, and the next call works', async () => {
+  const code = (c: string) => (e: unknown) => (e as { code?: string }).code === c;
+  const native = {} as Native;
+  const notifier = notifierOf();
+  await assert.rejects(async () => fsApply({}, 'fs.read', '/x'), code('invalid'));
+  await assert.rejects(secretCall(vaultOf(), 'a', 'secrets.set', 'n', 1), code('invalid'));
+  await assert.rejects(async () => deviceCall(native, 'clipboard.write', '', ''), code('invalid'));
+  await assert.rejects(async () => deviceCall(native, 'haptics.play', 'x'), code('invalid'));
+  await assert.rejects(notifyCall(notifier, 'a', 'notify.schedule', 'n', {}), code('invalid'));
+  await assert.rejects(notifyCall(notifierOf(new Set(), false), 'a', 'notify.schedule', 'n', { title: 't', seconds: 5 }), code('permission'));
+  assert.throws(() => parseProgress({ value: 2 }), code('invalid'));
+  const abort = new AbortController();
+  const hang = () =>
+    new Promise<never>((_, no) => {
+      abort.signal.addEventListener('abort', () => no(new Error('aborted')));
+    });
+  const job = netFetch('https://a.com', {}, ['a.com'], hang, abort);
+  abort.abort();
+  await assert.rejects(job, code('cancelled'));
+  assert.equal((await netFetch('https://a.com', {}, ['a.com'], async () => reply('https://a.com'), new AbortController())).status, 200);
+  const dialogs = createDialogs(dialogsOf());
+  await assert.rejects(dialogs('ui.choose', { title: 't', options: [] }), code('invalid'));
+  assert.equal(await dialogs('ui.confirm', { message: 'm' }), true);
+  assert.equal((await runGuest("try { await host.wasm('no.wasm') } catch (e) { return e.code }")).result, 'invalid');
+});
+
+const LANGUAGES = CHECKS.find((c) => c.title === 'Languages together')!.app!;
+
+test('language fixtures run together: TS, folder index, JSON, WASM and TSX', async () => {
+  const built = compile(LANGUAGES.code, LANGUAGES.files, LANGUAGES.ts);
+  assert.deepEqual(await runGuest(built.code, built.files), { method: 'done', result: '10' });
+  const tsx = compile("const view = require('./v').default; return view();", { 'v.tsx': 'export default (): unknown => <text value="hi" />;' });
+  const stub = { alias: { 'react/jsx-runtime': 'jsx' }, mods: { jsx: 'exports.jsx = (type, props) => ({ type, ...props });' } };
+  const out: any[] = [];
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(tsx.code, tsx.files, stub))![1]!, {
+    window: { ReactNativeWebView: { postMessage: (s: string) => out.push(JSON.parse(s)) } },
+    setInterval: () => 0,
+  });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(JSON.parse(out.at(-1).result), { type: 'text', value: 'hi' });
+});
+
+test('the capability matrix lists every capability at its current version', () => {
+  const doc = readFileSync('docs/SDK.md', 'utf8');
+  for (const [name, c] of Object.entries(CAPABILITIES)) assert.match(doc, new RegExp(`\\| ${name} \\| ${c.version} \\| (implemented|partial|experimental) \\|`), name);
+});

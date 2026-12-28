@@ -165,3 +165,28 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 | Persisted | `run.save` until it succeeds | `run.save` until `save(null)` or uninstall |
 
 There is no termination callback and no resume of suspended JavaScript after iOS kills the process: save as you go, and continue from `host.run.saved`.
+
+## Capability matrix
+All run in Expo Go. Status is from code and automated tests; device results are in docs/VALIDATION.md.
+
+| Capability | Version | Status | Limit |
+|---|---|---|---|
+| storage | 2 | implemented | 1 MB per app |
+| fs | 1 | implemented | text files only |
+| secrets | 2 | implemented | Expo Go shares its keychain |
+| net | 2 | partial | redirect and frame limits unverified on device |
+| clipboard | 1 | implemented |  |
+| share | 1 | implemented |  |
+| device | 1 | implemented |  |
+| haptics | 1 | implemented |  |
+| photos | 1 | implemented | resized JPEG |
+| notify | 1 | implemented | local only |
+| location | 1 | implemented | foreground only |
+| launcher | 1 | implemented |  |
+| events | 1 | implemented | apps only |
+| ui | 4 | implemented | apps only |
+| permissions | 1 | implemented |  |
+| wasm | 2 | partial | memory uncapped |
+| run | 2 | experimental | script calls not device-tested |
+
+Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code, Web Workers.

@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.16';
+export const RELEASE = '0.55.17';
 
-export const NEWS = [{ icon: 'terminal', title: 'Better diagnostics', body: 'Errors show their code and the files they passed through; the console shows build time.' }] as const;
+export const NEWS = [{ icon: 'checkmark.seal', title: 'SDK checks', body: 'A missing .wasm file now rejects with the code invalid.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -22,24 +22,27 @@ export type Check = {
 
 export const CHECKS: Check[] = [
   {
-    title: 'Error trace',
+    title: 'Languages together',
     app: {
-      id: 'test-05516-trace',
-      name: 'Test 0.55.16 trace',
+      id: 'test-05517-languages',
+      name: 'Test 0.55.17 languages',
       kind: 'script',
       storage: false,
-      code: "require('./a')();",
-      files: { 'a.js': "module.exports = () =>\n  require('./b')();", 'b.js': "module.exports = () => {\n  throw new Error('boom');\n};" },
+      ts: true,
+      code: "import { two } from './lib';\nimport data from './data.json';\nconst wasm: any = await host.wasm('add.wasm');\nreturn wasm.add(two, data.n);",
+      files: { 'lib/index.ts': 'export const two: number = 2;', 'data.json': '{"n":8}', 'add.wasm': 'AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FkZAAACgkBBwAgACABags=' },
     },
     open: 'run',
-    steps: ['Tap Run.', 'Read the console.'],
-    pass: 'The error starts b.js:2: boom, with a line at a.js:2 under it.',
+    steps: ['Tap Run.'],
+    pass: 'Result: 10.',
+    expect: '10',
   },
   {
-    title: 'Timing',
-    app: { id: 'test-05516-time', name: 'Test 0.55.16 time', kind: 'script', storage: false, code: "return 'ok';" },
+    title: 'Missing WASM code',
+    app: { id: 'test-05517-code', name: 'Test 0.55.17 code', kind: 'script', storage: false, code: "try { await host.wasm('no.wasm') } catch (e) { return e.code }" },
     open: 'run',
-    steps: ['Tap Run.', 'Note both numbers on the Finished line and send them back.'],
-    pass: 'Finished in N ms (build M ms), then Result: ok.',
+    steps: ['Tap Run.'],
+    pass: 'Result: invalid.',
+    expect: 'invalid',
   },
 ];

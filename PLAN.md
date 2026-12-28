@@ -1,8 +1,10 @@
-# Plan: 0.55.16 — Roadmap 4 batch 3 (S36–S38)
-Goal: readable failures and measured speed. Accept: errors name code and source files; timings visible on device.
+# Plan: 0.55.17 — Roadmap 5 batch 1 (S40–S42)
+Goal: every public capability listed, tested and reproducible. Accept: a new method without a test or matrix row fails CI.
 
-1. [x] S36 — src/core.ts, src/logs.ts: code and trace; called scripts report the same text.
-2. [x] S37 — docs/ARCHITECTURE.md: workers rejected (CSP; guests already off the UI thread).
-3. [ ] S38 — host compile measured, build time logged; phone launch and memory numbers still needed.
+1. [x] S40 — docs/SDK.md: capability matrix, checked by test.
+2. [x] S41 — tests/core.test.ts: reachability, permission gate, error codes, cancellation, recovery. Fixed: missing .wasm had no code.
+3. [x] S42 — src/testing.ts, tests: TS, folder index, JSON, WASM (device) and TSX (stubbed React).
 
-Next: Roadmap 5, S40–S42 (not blocked by S38).
+- Fixtures live in the device check so one copy serves both.
+- Active roadmap pointer stays on 4 until S38 has phone numbers.
+Next: S43–S45.

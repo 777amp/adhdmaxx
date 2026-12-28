@@ -356,7 +356,7 @@ for (const path of Object.keys(files).sort()) {
 }
 const wasm = async (name, imports) => {
   const path = resolve('', name);
-  if (!(files[path] instanceof Uint8Array)) throw new Error('No .wasm file: ' + name);
+  if (!(files[path] instanceof Uint8Array)) throw bad('invalid', 'No .wasm file: ' + name);
   try { return (await WebAssembly.instantiate(files[path], imports)).instance.exports; }
   catch (e) { if (e && typeof e === 'object') e.message = path + ': ' + e.message; throw e; }
 };
