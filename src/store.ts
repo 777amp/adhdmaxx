@@ -1,8 +1,7 @@
-import { HostError } from './errors.ts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import { QUOTA, type MiniApp } from './core';
-import { fsApply, type Files } from './fs';
+import type { MiniApp } from './core';
+import { fsApply, storageApply, type Files } from './fs';
 import { clearNotifications } from './notify';
 import { notifier } from './system';
 import type { EditorPrefs } from './editor';
@@ -67,17 +66,11 @@ const fetchSource = async (url: string) => {
   return text;
 };
 
-export const getData = (app: string, key: string) =>
+export const storageCall = (app: string, method: string, key: string, value?: unknown) =>
   serial(async () => {
-    const data = await read<Record<string, unknown>>(`data:${app}`, {});
-    return Object.hasOwn(data, key) ? data[key] : null;
-  });
-export const setData = (app: string, key: string, value: unknown) =>
-  serial(async () => {
-    const data = await read<Record<string, unknown>>(`data:${app}`, {});
-    const next = { ...data, [key]: value };
-    if (JSON.stringify(next).length > QUOTA) throw new HostError('limit', 'Storage quota exceeded');
-    await write(`data:${app}`, next);
+    const { result, next } = storageApply(await read<Record<string, unknown>>(`data:${app}`, {}), method, key, value);
+    if (next) await write(`data:${app}`, next);
+    return result;
   });
 export const fsCall = (app: string, method: string, path: string, value?: unknown) =>
   serial(async () => {

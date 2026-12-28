@@ -10,13 +10,15 @@ export type Vault = {
 const key = (app: string, name: string) => `secret.${app}.${name}`;
 
 export async function secretCall(vault: Vault, app: string, method: string, name: string, value?: unknown) {
+  if (method === 'secrets.list') return (await vault.names(app)).sort();
   if (!/^[\w-]{1,64}$/.test(name)) throw new HostError('invalid', 'Secret names use letters, digits, _ and -');
   if (method === 'secrets.get') return vault.get(key(app, name));
-  const others = (await vault.names(app)).filter((n) => n !== name);
+  const names = await vault.names(app);
+  const others = names.filter((n) => n !== name);
   if (method === 'secrets.remove') {
     await vault.remove(key(app, name));
     await vault.saveNames(app, others);
-    return null;
+    return names.includes(name);
   }
   if (typeof value !== 'string' || value.length > 1000) throw new HostError('invalid', 'A secret is text of at most 1000 characters');
   if (others.length >= 20) throw new HostError('limit', 'Too many secrets (limit 20)');

@@ -13,6 +13,8 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 ## storage (needs Allow storage)
 - `await host.storage.get(key)`: Saved value or null.
 - `await host.storage.set(key, value)`: Saves a JSON value.
+- `await host.storage.remove(key)`: True if a value was removed (`capabilities.storage` 2).
+- `await host.storage.keys()`: All saved keys (`capabilities.storage` 2).
 
 ## fs (needs Allow storage)
 - `await host.fs.read(path)`: File text or null.
@@ -23,7 +25,8 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 ## secrets (needs Allow secrets)
 - `await host.secrets.get(name)`: Secret text or null.
 - `await host.secrets.set(name, text)`: Saves to the iOS keychain.
-- `await host.secrets.remove(name)`: Deletes a secret.
+- `await host.secrets.remove(name)`: True if a secret was removed (null before `capabilities.secrets` 2).
+- `await host.secrets.list()`: Secret names, never values (`capabilities.secrets` 2).
 
 ## net (needs Allowed hosts)
 - `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text.

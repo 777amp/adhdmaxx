@@ -37,9 +37,9 @@ export type MiniApp = {
 export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number; changelog?: string; needs?: string[] };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
 export const CAPABILITIES = {
-  storage: { version: 1, permission: 'storage', methods: ['storage.get', 'storage.set'] },
+  storage: { version: 2, permission: 'storage', methods: ['storage.get', 'storage.set', 'storage.remove', 'storage.keys'] },
   fs: { version: 1, permission: 'storage', methods: ['fs.read', 'fs.write', 'fs.list', 'fs.remove'] },
-  secrets: { version: 1, permission: 'secrets', methods: ['secrets.get', 'secrets.set', 'secrets.remove'] },
+  secrets: { version: 2, permission: 'secrets', methods: ['secrets.get', 'secrets.set', 'secrets.remove', 'secrets.list'] },
   net: { version: 1, permission: 'network', methods: ['net.fetch'] },
   clipboard: { version: 1, permission: 'clipboard', methods: ['clipboard.read', 'clipboard.write'] },
   share: { version: 1, permission: null, methods: ['share.text'] },
@@ -331,10 +331,11 @@ const mount = async (initial, view) => {
 const small = (method, key, v) => JSON.stringify(v).length > 90000 ? Promise.reject(bad('limit', 'Image is too large (limit 90 KB)')) : call(method, key, v);
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).map(([n, c]) => [n, c.version])))}),
-  storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }),
+  storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
+    remove: k => call('storage.remove', k), keys: () => call('storage.keys', '') }),
   fs: Object.freeze({ read: p => call('fs.read', p), write: (p, t) => call('fs.write', p, t),
     list: () => call('fs.list', ''), remove: p => call('fs.remove', p) }),
-  secrets: Object.freeze({ get: n => call('secrets.get', n), set: (n, v) => call('secrets.set', n, v), remove: n => call('secrets.remove', n) }),
+  secrets: Object.freeze({ get: n => call('secrets.get', n), set: (n, v) => call('secrets.set', n, v), remove: n => call('secrets.remove', n), list: () => call('secrets.list', '') }),
   fetch: (url, init) => call('net.fetch', String(url), init),
   clipboard: Object.freeze({ read: () => call('clipboard.read', ''), write: t => call('clipboard.write', '', t) }),
   share: t => call('share.text', '', t), device: () => call('device.info', ''), haptics: type => call('haptics.play', String(type)),

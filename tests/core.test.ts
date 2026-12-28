@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary, permissionReview } from '../src/install.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
-import { fsApply } from '../src/fs.ts';
+import { fsApply, storageApply } from '../src/fs.ts';
 import { filterReference, REFERENCE } from '../src/reference.ts';
 import { createEvents, type Sources } from '../src/events.ts';
 import { clearNotifications, notifyCall, type Notifier } from '../src/notify.ts';
@@ -197,6 +197,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
   const out: any[] = [];
   const window: any = {};
   const vault = vaultOf();
+  let saved: Record<string, unknown> = {};
   let copied = '';
   const notifier = notifierOf();
   const none = () => () => {};
@@ -221,6 +222,11 @@ const runHost = async (app: NonNullable<Check['app']>) => {
           const refused = denied(app, m.method, m.key);
           if (refused) throw new Error(refused);
           if (m.method === 'ui.render') parseUi(m.value);
+          if (m.method.startsWith('storage.')) {
+            const { result, next } = storageApply(saved, m.method, m.key, m.value);
+            saved = next ?? saved;
+            return window.__reply(m.id, true, result);
+          }
           const result =
             m.method === 'net.fetch'
               ? await netFetch(m.key, m.value, app.hosts ?? [], async (url) => reply(url), new AbortController())
@@ -1314,4 +1320,14 @@ test('rejected host calls carry a code', () => {
   assert.throws(() => fsApply({}, 'fs.read', '../x'), { code: 'invalid' });
   assert.throws(() => fsApply({}, 'fs.write', 'a', 'x'.repeat(2_000_000)), { code: 'limit' });
   assert.ok(guestHtml('').includes("code: code || 'failed'"));
+});
+
+test('storage and secrets can be listed and removed', async () => {
+  assert.deepEqual(storageApply({ b: 1, a: 2 }, 'storage.keys', '').result, ['a', 'b']);
+  assert.equal(storageApply({}, 'storage.remove', 'a').result, false);
+  const vault = vaultOf();
+  await secretCall(vault, 'x', 'secrets.set', 'k', 'v');
+  assert.deepEqual(await secretCall(vault, 'x', 'secrets.list', ''), ['k']);
+  assert.equal(await secretCall(vault, 'x', 'secrets.remove', 'k'), true);
+  assert.equal(await secretCall(vault, 'x', 'secrets.remove', 'k'), false);
 });
