@@ -3,7 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, Share, Text } from 'react-native';
-import { asText, expandFileSelection, exportName, level, quoteName, zipFiles } from '../../src/data-browse';
+import { asText, expandFileSelection, exportName, level, quoteName, readWhole, zipFiles } from '../../src/data-browse';
 import { dbCall, type Result } from '../../src/db';
 import { sqlBridge } from '../../src/db-native';
 import { clearState, fsCall, load, loadState, secrets, storageCall } from '../../src/store';
@@ -21,7 +21,7 @@ const sql = (app: string, text: string, params: unknown[] = []) => dbCall(sqlBri
 
 async function read(app: string, item?: Item) {
   if (item?.type === 'storage') return storageCall(app, 'storage.get', item.name);
-  if (item?.type === 'file') return fsCall(app, 'fs.read', item.name);
+  if (item?.type === 'file') return readWhole((method, value) => fsCall(app, method, item.name, value));
   if (item?.type === 'kv') return dbCall(sqlBridge, app, 'kv.get', item.name);
   if (item?.type === 'table') return (await sql(app, `SELECT * FROM ${quoteName(item.name)}`)).rows;
   return loadState(app);
@@ -30,7 +30,13 @@ async function read(app: string, item?: Item) {
 async function gather(app: string, item?: Item): Promise<View> {
   const view: View = { files: [], keys: [], tables: [], kv: [], secrets: [], state: null, text: '' };
   if (item && item.type !== 'folder') {
-    const value = item.type === 'table' ? (await sql(app, `SELECT * FROM ${quoteName(item.name)} LIMIT 50`)).rows : await read(app, item);
+    // A preview reads only the start of a file, however large it is.
+    const value =
+      item.type === 'table'
+        ? (await sql(app, `SELECT * FROM ${quoteName(item.name)} LIMIT 50`)).rows
+        : item.type === 'file'
+          ? await fsCall(app, 'fs.read', item.name, { offset: 0, length: PREVIEW + 1 })
+          : await read(app, item);
     return { ...view, text: asText(value) };
   }
   view.files = (await fsCall(app, 'fs.list', '')) as string[];

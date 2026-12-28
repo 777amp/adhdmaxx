@@ -1643,7 +1643,7 @@ test('errors carry a code and a trace through packaged files', async () => {
 /** Every public call, from the guest side. A method added without a caller here fails the next test. */
 const EVERY_CALL = `const c = new AbortController();
 const jobs = [host.storage.get('k'), host.storage.set('k', 1), host.storage.remove('k'), host.storage.keys(),
-  host.fs.read('a'), host.fs.write('a', 'b'), host.fs.list(), host.fs.remove('a'),
+  host.fs.read('a'), host.fs.write('a', 'b'), host.fs.list(), host.fs.remove('a'), host.fs.append('a', 'b'), host.fs.size('a'),
   host.secrets.get('n'), host.secrets.set('n', 'v'), host.secrets.remove('n'), host.secrets.list(),
   host.fetch('https://a.com', { signal: c.signal }), host.run.call('s', { signal: c.signal }),
   host.clipboard.read(), host.clipboard.write('t'), host.share('t'), host.device(), host.haptics('light'),
@@ -2394,4 +2394,27 @@ test('guests may start workers from packaged files only, and test apps show thei
   assert.match(guestHtml(''), /worker-src blob:;/);
   assert.match(guestHtml(''), /files, wasm, worker,/);
   for (const { app } of CHECKS) if (app && app.kind !== 'script') assert.ok(app.devMode, app.id);
+});
+
+test('appended files read in pieces and past the call limit', async () => {
+  const db = await memoryDb();
+  await prepare(db, 'fs', async () => ({ 'old.txt': 'abc' }));
+  const fs = (method: string, path: string, value?: unknown) => dataCall(db, 'fs', method, path, value);
+  await fs('fs.append', 'old.txt', 'def');
+  assert.equal(await fs('fs.read', 'old.txt'), 'abcdef');
+  assert.equal(await fs('fs.read', 'old.txt', { offset: 2, length: 3 }), 'cde');
+  for (let i = 0; i < 3; i++) await fs('fs.append', 'big', 'x'.repeat(4_000_000) + i);
+  assert.equal(await fs('fs.size', 'big'), 12_000_003);
+  await assert.rejects(fs('fs.read', 'big'), { code: 'limit' });
+  assert.equal(await fs('fs.read', 'big', { offset: 3_999_999, length: 4 }), 'x0xx');
+  // A character split across two appends survives.
+  await fs('fs.append', 'u', 'a\ud83d');
+  await fs('fs.append', 'u', '\ude00');
+  assert.equal(await fs('fs.read', 'u'), 'a\u{1f600}');
+  await fs('fs.write', 'big', 'new');
+  assert.equal(await fs('fs.read', 'big'), 'new');
+  assert.equal(await fs('fs.remove', 'old.txt'), true);
+  assert.equal(await fs('fs.size', 'old.txt'), null);
+  await assert.rejects(fs('fs.read', 'u', { offset: -1 }), { code: 'invalid' });
+  assert.equal(fsApply({ a: 'ab' }, 'fs.append', 'a', 'c').next?.a, 'abc');
 });

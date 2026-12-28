@@ -17,7 +17,7 @@ Storage plan, in order:
 - [~] P-D1 Saved data: `host.storage` and `host.fs` as SQLite rows (200 MB and 500 MB per app), 10 MB per data call, SQL about 1 GB. Device checks pending.
 - [~] P-D2 Library: split the single `library` record so each app's code and files are stored and loaded on their own. Needed before package limits rise again.
 - [~] P-D3 Large and binary data: blobs and chunked or streamed reads and writes past 10 MB; raise the other small caps (network body, folder, device and crypto 80 KB; `run.save` 100 KB; script result 45 KB).
-- [ ] P-L01 (part) Raise package limits again after P-D2. 0.63.2 values passed on iPhone.
+- [~] P-L01 (part) Raise package limits again after P-D2. 0.63.2 values passed on iPhone; 0.63.11 raises them again, device check pending.
 - [x] P-L02 Runtime npm limit 30 MB / 500 files (the limit itself has no device check).
 - [~] P-L03 Access data stored by mini apps: browse, view, export and delete (`host.storage`, files, SQLite). Keep isolation between mini apps. Secrets: names only unless Jericho asks.
 - [ ] P-L04 Packaged GLB assets: binary import/export, validation, offline loading.
