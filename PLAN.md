@@ -1,10 +1,7 @@
-# Plan: 0.55.17 — Roadmap 5 batch 1 (S40–S42)
-Goal: every public capability listed, tested and reproducible. Accept: a new method without a test or matrix row fails CI.
+# Plan: 0.55.20 — Roadmap 5 batch 4 (S47)
+Goal: old packages, saved apps and SDK methods keep working.
 
-1. [x] S40 — docs/SDK.md: capability matrix, checked by test.
-2. [x] S41 — tests/core.test.ts: reachability, permission gate, error codes, cancellation, recovery. Fixed: missing .wasm had no code.
-3. [x] S42 — src/testing.ts, tests: TS, folder index, JSON, WASM (device) and TSX (stubbed React).
+1. [x] S47 — tests: old manifests, pre-0.54.0 rollback, old library, frozen method list.
+2. [~] S48 — blocked: needs iPhone results. Run Settings > Testing, Export report, paste it back.
 
-- Fixtures live in the device check so one copy serves both.
-- Active roadmap pointer stays on 4 until S38 has phone numbers.
-Next: S43–S45.
+Next: record the report, close S48 (and S38 timings), then Roadmap 6.

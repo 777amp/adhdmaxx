@@ -93,6 +93,14 @@ export function rollback(app: MiniApp): MiniApp {
   return without({ ...app, changelog: undefined, ...release(app.previous), previous: release(app) }, gone);
 }
 
+/** Every data cleanup is tried; the app is forgotten only when all of them worked, so a failure can be retried. */
+export async function uninstall(cleanups: (() => Promise<unknown>)[], forget: () => Promise<unknown>) {
+  const done = await Promise.allSettled(cleanups.map(async (job) => job()));
+  const failed = done.find((r) => r.status === 'rejected');
+  if (failed) throw failed.reason;
+  await forget();
+}
+
 export const versionName = (v?: string) => v ?? 'unversioned';
 
 export function updateSummary(app: MiniApp, pack: { version?: string }, summary: string): string {

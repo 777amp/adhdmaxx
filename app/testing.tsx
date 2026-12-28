@@ -1,16 +1,30 @@
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { endHint, startHint } from '../src/hint';
-import { load, remove, update } from '../src/store';
+import { byArea, report, toggleMark, type Mark, type Marks } from '../src/report';
+import { load, loadMarks, remove, saveMarks, update } from '../src/store';
 import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
-import { CHECKS, type Check } from '../src/testing';
+import { CHECKS, RELEASE, type Check } from '../src/testing';
 import { Action, color, confirmDestructive, font, Icon, size, space } from '../src/ui';
 
 const row = { flexDirection: 'row', gap: space.s, alignItems: 'flex-start' } as const;
 
 export default function Testing() {
   const failed = (e: unknown) => Alert.alert('Test setup failed', e instanceof Error ? e.message : String(e));
+  const [marks, setMarks] = useState<Marks>({});
+  useEffect(() => {
+    loadMarks(RELEASE)
+      .then(setMarks)
+      .catch((e) => Alert.alert('Could not load results', String(e)));
+  }, []);
+  const mark = (title: string, value: Mark) => {
+    const next = toggleMark(marks, title, value);
+    setMarks(next);
+    saveMarks(RELEASE, next).catch(failed);
+  };
+  const exportReport = () => Share.share({ message: report(RELEASE, `${Platform.OS} ${Platform.Version}`, CHECKS, marks) });
   // Fixed ids, so opening a check again resets its app instead of adding another.
   const open = async (check: Check) => {
     startHint(check);
@@ -46,37 +60,62 @@ export default function Testing() {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.m, gap: space.m }}>
       {CHECKS.length ? null : <Text style={[font.body, { color: color.dim }]}>Nothing to test in this update.</Text>}
-      {CHECKS.map((check, i) => (
-        <View key={check.title} style={{ backgroundColor: color.fill, borderRadius: size.radius, padding: space.m, gap: space.s }}>
-          <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text }]}>
-            {i + 1}. {check.title}
+      {byArea(CHECKS).map((group) => (
+        <View key={group.area} style={{ gap: space.s }}>
+          <Text accessibilityRole="header" style={[font.caption, { color: color.dim, fontWeight: '600', paddingHorizontal: space.m }]}>
+            {group.area}
           </Text>
-          {check.steps.map((step) => (
-            <View key={step} style={row}>
-              <Icon name="circle.fill" size={6} tint={color.dim} />
-              <Text style={[font.body, { color: color.text, flex: 1 }]}>{step}</Text>
+          {group.checks.map(({ check, number }) => (
+            <View key={check.title} style={{ backgroundColor: color.fill, borderRadius: size.radius, padding: space.m, gap: space.s }}>
+              <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text }]}>
+                {number}. {check.title}
+              </Text>
+              {check.steps.map((step) => (
+                <View key={step} style={row}>
+                  <Icon name="circle.fill" size={6} tint={color.dim} />
+                  <Text style={[font.body, { color: color.text, flex: 1 }]}>{step}</Text>
+                </View>
+              ))}
+              <View style={[row, { borderTopWidth: 0.5, borderColor: color.line, paddingTop: space.s }]}>
+                <Icon name="checkmark.circle.fill" size={18} />
+                <Text style={[font.body, { color: color.dim, flex: 1 }]}>{check.pass}</Text>
+              </View>
+              {check.saves?.map((f) => (
+                <Action key={f.file} title={`Save ${f.file}`} onPress={() => saveFile(f).catch(failed)} />
+              ))}
+              {check.open ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => open(check).catch(failed)}
+                  style={({ pressed }) => ({
+                    opacity: pressed ? 0.6 : 1,
+                    backgroundColor: color.tint,
+                    borderRadius: size.radius,
+                    minHeight: size.touch,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  })}
+                >
+                  <Text style={[font.body, { fontWeight: '600', color: color.onTint }]}>
+                    {check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : `Open ${check.open}`}
+                  </Text>
+                </Pressable>
+              ) : null}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+                {(['pass', 'fail'] as const).map((value) => (
+                  <Action
+                    key={value}
+                    title={`${marks[check.title] === value ? '✓ ' : ''}${value === 'pass' ? 'Passed' : 'Failed'}`}
+                    danger={value === 'fail'}
+                    onPress={() => mark(check.title, value)}
+                  />
+                ))}
+              </View>
             </View>
           ))}
-          <View style={[row, { borderTopWidth: 0.5, borderColor: color.line, paddingTop: space.s }]}>
-            <Icon name="checkmark.circle.fill" size={18} />
-            <Text style={[font.body, { color: color.dim, flex: 1 }]}>{check.pass}</Text>
-          </View>
-          {check.saves?.map((f) => (
-            <Action key={f.file} title={`Save ${f.file}`} onPress={() => saveFile(f).catch(failed)} />
-          ))}
-          {check.open ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => open(check).catch(failed)}
-              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, backgroundColor: color.tint, borderRadius: size.radius, minHeight: size.touch, alignItems: 'center', justifyContent: 'center' })}
-            >
-              <Text style={[font.body, { fontWeight: '600', color: color.onTint }]}>
-                {check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : `Open ${check.open}`}
-              </Text>
-            </Pressable>
-          ) : null}
         </View>
       ))}
+      {CHECKS.length ? <Action title="Export report" onPress={() => exportReport().catch(failed)} /> : null}
       <Action title="Remove test apps" danger onPress={() => confirmDestructive('Remove test apps?', 'Also removes test workspaces and their data.', 'Remove', () => clean().catch(failed))} />
     </ScrollView>
   );
