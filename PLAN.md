@@ -8,6 +8,11 @@ Goal: external file editing, ZIP, watching/streaming/hashing, crypto/SQLite/KV, 
 4. [x] 0.60.0 S65d: CryptoKit ops, per-app SQLite + KV (expo-sqlite).
 5. [x] 0.60.0 S65e: compute jobs (PBKDF2), job limits/cleanup, device benchmark.
 
+6. [x] 0.60.3 S65f: plain-word results; check 2 treats lost access as pass; SQL migrate error names step/version (root cause open).
+7. [x] 0.60.3 S65g: numbered steps, `after` link note. src/testing.ts, app/testing.tsx.
+8. [ ] S65h: bubble hints. src/hint*.ts(x): targets register their frame (ref + measureInWindow); bubble sits beside it, falls back to bottom.
+9. [ ] S65i: move What’s New, What to test, Version to top of app/settings.tsx.
+
 ## Acceptance
 Automated checks pass per batch; native items stay [~] until S68-B device test.
 
