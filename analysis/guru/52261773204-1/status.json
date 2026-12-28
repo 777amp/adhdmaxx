@@ -1,0 +1,13 @@
+{
+  "tool": "Code Review",
+  "mode": "live",
+  "status": "incomplete",
+  "commit": "ba23cc163b454503bd97aba645f56cf5172f7a5c",
+  "snapshot_files": 135,
+  "planned_requests": 31,
+  "max_requests_per_segment": 80,
+  "max_segments": 2,
+  "reviewer_files": 94,
+  "segments_used": 1,
+  "exit_code": 2
+}
