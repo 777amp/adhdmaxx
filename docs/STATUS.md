@@ -1,3 +1,5 @@
+0.55.0: date and time control; test app syntax error fixed. Device check pending.
+
 0.54.2: runs survive leaving the app; device check pending.
 
 0.54.1: patch command no longer stops on lint; no app change. 0.54.0 device checks still pending.

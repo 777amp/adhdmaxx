@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.54.2';
+export const RELEASE = '0.55.0';
 
-export const NEWS = [{ icon: 'play.circle', title: 'Apps stay open', body: 'Leaving ADHDMaxx no longer ends the running mini-app.' }] as const;
+export const NEWS = [{ icon: 'calendar', title: 'Date and time picker', body: 'Mini-apps can show the native iOS date and time control.' }] as const;
 
 export type Check = {
   title: string;
@@ -18,12 +18,35 @@ export type Check = {
   expect?: string;
 };
 
-const ALIVE = "const began = Date.now();\\nconst show = () => (document.body.textContent = 'Alive for ' + Math.round((Date.now() - began) / 1000) + ' s');\\nshow();\\nsetInterval(show, 1000);";
+const ALIVE = `const began = Date.now();
+const show = () => (document.body.textContent = 'Alive for ' + Math.round((Date.now() - began) / 1000) + ' s');
+show();
+setInterval(show, 1000);`;
 
-export const CHECKS: Check[] = [false, true].map((devMode) => ({
-  title: devMode ? 'Stays alive in Development mode' : 'Stays alive',
-  app: { id: `test-0542-${devMode ? 'dev' : 'run'}`, name: `Test 0.54.2 ${devMode ? 'dev' : 'run'}`, code: ALIVE, storage: false, devMode },
-  open: 'run',
-  steps: ['Tap Run and wait until it reads 5 s.', 'Go to the Home Screen, wait 10 seconds, then return to Expo Go.'],
-  pass: 'The count is about 15 s or more, not back at 0, and no Restart button appears.',
-}));
+const PICKER = `await host.ui.mount({ at: Date.now() }, (s, set) => ({
+  type: 'column',
+  padding: 16,
+  children: [
+    { type: 'datetime', title: 'Resets', value: s.at, onChange: (at) => set({ at }) },
+    { type: 'text', value: new Date(s.at).toLocaleString() },
+  ],
+}));`;
+
+export const CHECKS: Check[] = [
+  {
+    title: 'Date and time picker',
+    app: { id: 'test-055-date', name: 'Test 0.55.0 date', code: PICKER, storage: false },
+    open: 'run',
+    steps: ['Tap Run.', 'Tap the date and pick another day.', 'Tap the time and pick another time.'],
+    pass: 'The line below shows the day and time you picked.',
+  },
+  ...[false, true].map(
+    (devMode): Check => ({
+      title: devMode ? 'Stays alive in Development mode' : 'Stays alive',
+      app: { id: `test-055-${devMode ? 'dev' : 'run'}`, name: `Test 0.55.0 ${devMode ? 'dev' : 'run'}`, code: ALIVE, storage: false, devMode },
+      open: 'run',
+      steps: ['Tap Run and wait until it reads 5 s.', 'Go to the Home Screen, wait 10 seconds, then return to Expo Go.'],
+      pass: 'The count is about 15 s or more, not back at 0, and no Restart button appears.',
+    }),
+  ),
+];

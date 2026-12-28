@@ -1,4 +1,5 @@
 /** Native component registry. A schema type without an entry here fails the typecheck. */
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Component, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActionSheetIOS, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';
 import { CONTROL_LABEL } from './layout';
@@ -217,6 +218,27 @@ function Picker({ node, press }: { node: Of<'picker'>; press: Press }) {
   );
 }
 
+/** Values are milliseconds since 1970, shown in the phone's time zone. */
+function DateTime({ node, press }: { node: Of<'datetime'>; press: Press }) {
+  const [value, setValue] = useSynced(node.value, 0);
+  return (
+    <View style={[line, { flexWrap: 'wrap' }]}>
+      <Text style={grow}>{node.title}</Text>
+      <DateTimePicker
+        accessibilityLabel={node.title}
+        value={new Date(value)}
+        mode="datetime"
+        display="compact"
+        minimumDate={node.min === undefined ? undefined : new Date(node.min)}
+        onValueChange={(_, date) => {
+          setValue(date.getTime());
+          press(node.onChange, date.getTime());
+        }}
+      />
+    </View>
+  );
+}
+
 /** The screens on show. The guest owns the list; a native swipe hides the top one at once. */
 export function useScreens(root: UiNode | null, press: Press) {
   const all = root?.type === 'navigation' ? (root.children ?? []) : [];
@@ -297,6 +319,7 @@ const REGISTRY: Registry = {
   toggle: (node, _, press) => <Toggle node={node} press={press} />,
   stepper: (node, _, press) => <Stepper node={node} press={press} />,
   picker: (node, _, press) => <Picker node={node} press={press} />,
+  datetime: (node, _, press) => <DateTime node={node} press={press} />,
   // The run screen draws navigation with Screens; only its screens reach here.
   navigation: () => null,
   screen: (_, children) => <View style={{ gap: space.s }}>{children}</View>,

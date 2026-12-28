@@ -44,6 +44,8 @@ export type UiNode =
   | { type: 'toggle'; title: string; value: boolean; onChange: Handler<boolean> }
   | { type: 'stepper'; title: string; value: number; min?: number; max?: number; step?: number; onChange: Handler<number> }
   | { type: 'picker'; title: string; value?: string; options: string[]; onChange: Handler<string> }
+  /** value and min are milliseconds since 1970. */
+  | { type: 'datetime'; title: string; value: number; min?: number; onChange: Handler<number> }
   /** Root only. The last screen shows; remove it in onBack. */
   | { type: 'navigation'; onBack: Handler; children: Extract<UiNode, { type: 'screen' }>[] }
   | { type: 'screen'; title?: string; children?: UiNode[] };

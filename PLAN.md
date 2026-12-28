@@ -1,5 +1,5 @@
-# Plan: 0.54.2 — Keep runs alive
-1. [x] Do not stop on background; pause the 5 s and 10 s limits; restart if iOS drops the page.
-- Rejected: real background execution (iOS suspends Expo Go).
-- app/run/[id].tsx — lifecycle. src/testing.ts — two device checks.
-- docs/CHANGELOG, STATUS, VALIDATION, ARCHITECTURE, versions — 0.54.2.
+# Plan: 0.55.0 — Date and time control
+1. [x] datetime node in schema, renderer, types, reference.  2. [x] Fix test app escaping, add parse test.
+- Chose @react-native-community/datetimepicker (in Expo Go); rejected typed text and a custom picker.
+- src/{ui-schema.ts,render.tsx,reference.ts,core.ts}, sdk/host.d.ts — the control.
+- src/testing.ts, tests/core.test.ts — checks. docs/*, versions — 0.55.0.

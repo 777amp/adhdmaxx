@@ -67,6 +67,7 @@ export const SCHEMA = {
   toggle: { props: { title: str(100), value: flag, onChange: action }, required: ['title', 'value', 'onChange'], children: false },
   stepper: { props: { title: str(100), value: amount, min: amount, max: amount, step: num(0.000001, 1e6), onChange: action }, required: ['title', 'value', 'onChange'], children: false },
   picker: { props: { title: str(100), value: str(100), options, onChange: action }, required: ['title', 'options', 'onChange'], children: false },
+  datetime: { props: { title: str(100), value: num(0, 8.64e15), min: num(0, 8.64e15), onChange: action }, required: ['title', 'value', 'onChange'], children: false },
   navigation: { props: { onBack: action }, required: ['onBack'], children: true },
   screen: { props: { title: str(100) }, required: [], children: true },
 } satisfies Record<string, { props: Record<string, Spec>; required: string[]; children: boolean }>;
@@ -99,6 +100,7 @@ export type UiNode =
   | { type: 'toggle'; title: string; value: boolean; onChange: string }
   | { type: 'stepper'; title: string; value: number; min?: number; max?: number; step?: number; onChange: string }
   | { type: 'picker'; title: string; value?: string; options: string[]; onChange: string }
+  | { type: 'datetime'; title: string; value: number; min?: number; onChange: string }
   | { type: 'navigation'; onBack: string; children?: UiNode[] }
   | { type: 'screen'; title?: string; children?: UiNode[] };
 

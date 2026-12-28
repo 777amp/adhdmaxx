@@ -1283,3 +1283,10 @@ test('a dragged point maps to a slot inside the list', () => {
   assert.equal(slotAt(-20, -20, 100, 104, 4, 6), 0);
   assert.equal(slotAt(999, 999, 100, 104, 4, 6), 5);
 });
+
+test('every test app parses, and the date control is validated', () => {
+  for (const { app, apps } of CHECKS) for (const a of [...(app ? [app] : []), ...(apps ?? [])]) validateSources('main.js', a.code, a.files);
+  const root = (value: unknown) => ({ version: 1, root: { type: 'datetime', title: 'At', value, onChange: 'h1' } });
+  assert.equal(parseUi(root(0)).type, 'datetime');
+  assert.throws(() => parseUi(root('now')), /value must be/);
+});

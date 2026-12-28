@@ -81,6 +81,7 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - `{ type: 'toggle', title, value, onChange }`: onChange gets true or false. Store it with set().
 - `{ type: 'stepper', title, value, min, max, step, onChange }`: onChange gets the number.
 - `{ type: 'picker', title, value, options, onChange }`: options: up to 50 texts. onChange gets the choice.
+- `{ type: 'datetime', title, value, min, onChange }`: Native date and time. Values are milliseconds since 1970. Needs host.capabilities.ui 3.
 - `{ type: 'navigation', onBack, children }`: Root only. 1 to 10 screens, last one shows. Remove the last in onBack.
 - `{ type: 'screen', title, children }`: One page of a navigation.
 

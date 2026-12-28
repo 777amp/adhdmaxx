@@ -50,7 +50,7 @@ export const CAPABILITIES = {
   location: { version: 1, permission: 'location', methods: ['location.get'] },
   launcher: { version: 1, permission: 'launcher', methods: ['launcher.get', 'launcher.set', 'launcher.app'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
-  ui: { version: 2, permission: null, methods: ['ui.render'] },
+  ui: { version: 3, permission: null, methods: ['ui.render'] },
   wasm: { version: 1, permission: null, methods: [] },
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
