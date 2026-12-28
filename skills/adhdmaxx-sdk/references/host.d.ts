@@ -1,0 +1,209 @@
+/** Types for the `host` object inside a mini-app (API version 1). */
+export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'failed';
+/** What a rejected host call throws. */
+export interface HostError extends Error {
+  code: ErrorCode;
+}
+
+export interface Photo {
+  uri: string;
+  width: number;
+  height: number;
+}
+
+/** How a called script ended. */
+export interface Outcome {
+  status: 'ok' | 'error' | 'cancelled' | 'timeout';
+  result: unknown;
+  error: string | null;
+  logs: string[];
+  ms: number;
+}
+
+export interface Position {
+  latitude: number;
+  longitude: number;
+  accuracy: number | null;
+}
+export interface Events {
+  appstate: 'active' | 'inactive';
+  theme: 'light' | 'dark';
+  location: Position;
+  notification: { name: string; title: string | null; body: string | null };
+}
+
+export type Tone = 'text' | 'dim' | 'tint' | 'danger' | 'warn';
+export type Align = 'start' | 'center' | 'end' | 'stretch';
+export type UiNode =
+  | { type: 'column' | 'row'; gap?: number; padding?: number; align?: Align; children?: UiNode[] }
+  | { type: 'section'; title?: string; children?: UiNode[] }
+  | { type: 'spacer'; size?: number }
+  | { type: 'divider' }
+  | { type: 'text'; value: string; style?: 'title' | 'headline' | 'body' | 'caption' | 'code'; color?: Tone; align?: 'left' | 'center' | 'right' }
+  | { type: 'icon'; name: string; size?: number; color?: Tone; label?: string }
+  | { type: 'image'; src: string; height?: number; label?: string }
+  | { type: 'button'; title: string; onPress: Handler; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean; label?: string }
+  | { type: 'menu'; title: string; items: { title: string; onPress: Handler; destructive?: boolean }[] }
+  | { type: 'sheet'; title?: string; open: boolean; onClose: Handler; children?: UiNode[] }
+  | {
+      type: 'input';
+      value?: string;
+      label?: string;
+      placeholder?: string;
+      keyboard?: 'default' | 'number' | 'decimal' | 'email' | 'url';
+      secure?: boolean;
+      multiline?: boolean;
+      onChange?: Handler<string>;
+      onSubmit?: Handler<string>;
+    }
+  | { type: 'toggle'; title: string; value: boolean; onChange: Handler<boolean> }
+  | { type: 'stepper'; title: string; value: number; min?: number; max?: number; step?: number; onChange: Handler<number> }
+  | { type: 'picker'; title: string; value?: string; options: string[]; onChange: Handler<string> }
+  /** value and min are milliseconds since 1970. */
+  | { type: 'datetime'; title: string; value: number; min?: number; onChange: Handler<number> }
+  /** Root only. The last screen shows; remove it in onBack. */
+  | { type: 'navigation'; onBack: Handler; children: Extract<UiNode, { type: 'screen' }>[] }
+  | { type: 'screen'; title?: string; children?: UiNode[] };
+export type Handler<T = void> = (value: T) => unknown;
+export type SetState<S> = (patch?: Partial<S> | ((state: S) => Partial<S>)) => Promise<null>;
+
+export interface Host {
+  readonly version: 1;
+  readonly capabilities: Readonly<Record<string, number>>;
+  /** Packaged text files; .wasm files are bytes. */
+  readonly files: Readonly<Record<string, string | Uint8Array>>;
+  /** imports needs capabilities.wasm 2. */
+  wasm(path: string, imports?: Record<string, Record<string, unknown>>): Promise<Record<string, unknown>>;
+  /** A Web Worker from a packaged .js file. No host, require or network inside; it ends when the app stops. */
+  worker(path: string): Worker;
+  storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<null>; remove(key: string): Promise<boolean>; keys(): Promise<string[]> };
+  fs: {
+    read(path: string): Promise<string | null>;
+    write(path: string, text: string): Promise<null>;
+    list(): Promise<string[]>;
+    remove(path: string): Promise<boolean>;
+  };
+  secrets: { get(name: string): Promise<string | null>; set(name: string, text: string): Promise<null>; remove(name: string): Promise<boolean>; list(): Promise<string[]> };
+  fetch(
+    url: string,
+    init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal },
+  ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string; json(): unknown }>;
+  clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
+  share(text: string): Promise<boolean>;
+  device(): Promise<{ os: string; version: string; width: number; height: number; fontScale: number; theme: 'light' | 'dark'; locale: string; app: string }>;
+  haptics(type: 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error' | 'selection'): Promise<null>;
+  photos: { pick(): Promise<Photo | null>; take(): Promise<Photo | null> };
+  notify: {
+    schedule(name: string, options: { title: string; body?: string; seconds: number }): Promise<null>;
+    cancel(name: string): Promise<null>;
+    list(): Promise<string[]>;
+  };
+  location(): Promise<Position>;
+  /** Needs Allow folders and capabilities.folders (development build). Paths are relative to the folder; a picked file takes ''. */
+  folders: {
+    /** Null when cancelled. Access is kept across restarts. */
+    pick(): Promise<{ id: string; name: string } | null>;
+    /** One file, edited where it is (iCloud Drive or another provider). Use path '' with it. */
+    pickFile(): Promise<{ id: string; name: string; file: true } | null>;
+    list(): Promise<{ id: string; name: string; file?: boolean }[]>;
+    remove(id: string): Promise<boolean>;
+    entries(id: string, path?: string): Promise<{ name: string; dir: boolean; size: number }[]>;
+    /** UTF-8, up to 500 KB. Null if there is no such file. */
+    read(id: string, path: string): Promise<string | null>;
+    /** Up to 10 MB of characters. Gives the new version. With ifVersion, a changed file rejects `conflict`. */
+    write(id: string, path: string, text: string, options?: { ifVersion?: string }): Promise<string>;
+    stat(id: string, path?: string): Promise<{ dir: boolean; size: number; modified: number; version: string; conflicts: number } | null>;
+    mkdir(id: string, path: string): Promise<null>;
+    /** Rejects `conflict` if the destination exists. */
+    move(id: string, path: string, to: string): Promise<null>;
+    delete(id: string, path: string, options?: { recursive?: boolean }): Promise<boolean>;
+    /** Starts a job; poll job(). The destination must not exist. Up to 1 GB and 10000 files. */
+    zip(id: string, path: string, to: string): Promise<string>;
+    unzip(id: string, path: string, to: string): Promise<string>;
+    job(job: string): Promise<{ state: 'running' | 'done' | 'failed' | 'cancelled'; done: number; total: number; result?: unknown; code?: string; error?: string }>;
+    cancel(job: string): Promise<null>;
+    /** Base64 of up to 262144 bytes (default 65536) from offset. */
+    readChunk(id: string, path: string, options?: { offset?: number; length?: number }): Promise<{ data: string; size: number; eof: boolean }>;
+    /** Writes base64 (up to 10 MB of characters) at offset and drops what followed; offset 0 starts over. Not atomic. Gives the new version. */
+    writeChunk(id: string, path: string, data: string, options?: { offset?: number }): Promise<string>;
+    /** A job whose result is { sha256, bytes }. */
+    hash(id: string, path: string): Promise<string>;
+    /** Poll with changes(). Up to 4; closing the mini-app stops them. */
+    watch(id: string, path?: string): Promise<string>;
+    changes(watch: string): Promise<{ changed: boolean; version: string }>;
+    unwatch(watch: string): Promise<null>;
+  };
+  /** capabilities.crypto (0.60.0+ build). Data and keys are base64; hashes are hex. */
+  crypto: {
+    hash(data: string, algorithm?: 'sha256' | 'sha384' | 'sha512'): Promise<string>;
+    hmac(key: string, data: string, algorithm?: 'sha256' | 'sha384' | 'sha512'): Promise<string>;
+    /** AES-256-GCM. Gives nonce, ciphertext and tag together. */
+    encrypt(key: string, data: string): Promise<string>;
+    decrypt(key: string, data: string): Promise<string>;
+    random(length?: number): Promise<string>;
+    /** PBKDF2-SHA256 job; its result is { key }. */
+    derive(password: string, salt: string, options?: { iterations?: number; length?: number }): Promise<string>;
+    job(job: string): Promise<{ state: 'running' | 'done' | 'failed' | 'cancelled'; done: number; total: number; result?: { key: string }; code?: string; error?: string }>;
+    cancel(job: string): Promise<null>;
+  };
+  /** Needs Allow storage and capabilities.kv. */
+  kv: {
+    get(key: string): Promise<unknown>;
+    set(key: string, value: unknown): Promise<null>;
+    remove(key: string): Promise<boolean>;
+    keys(): Promise<string[]>;
+  };
+  /** Needs Allow storage and capabilities.sql. One database per mini-app. */
+  sql: {
+    query(sql: string, params?: (string | number | boolean | null)[]): Promise<{ rows: Record<string, unknown>[]; changes: number; lastId: number }>;
+    /** All or nothing. */
+    batch(statements: (string | [string, (string | number | boolean | null)[]?])[]): Promise<{ changes: number }>;
+    /** Runs the steps not yet applied; gives the schema version. */
+    migrate(steps: string[]): Promise<number>;
+  };
+  /** Needs Allow launcher changes. */
+  launcher: {
+    get(): Promise<{ workspace: Record<string, unknown>; apps: { id: string; name: string; folder?: string; icon?: string; color?: string }[] }>;
+    set(patch: { layout?: 'list' | 'grid' | 'compact' | 'dashboard'; color?: string; icon?: string | null; shape?: 'squircle' | 'circle'; names?: boolean; background?: string | null }): Promise<null>;
+    app(name: string, patch: { icon?: string | null; color?: string; folder?: string | null }): Promise<null>;
+  };
+  /** Draws a native screen in place of the page. Call again to update it. Apps only: scripts have no screen. */
+  ui: {
+    render(root: UiNode): Promise<null>;
+    /** Draws view(state) again after each set(). */
+    mount<S extends object>(initial: S, view: (state: S, set: SetState<S>) => UiNode): Promise<{ state: S; set: SetState<S> }>;
+    /** Dialogs need capabilities.ui 4. One at a time, 5 back to back at most. */
+    alert(message: string, options?: { title?: string }): Promise<null>;
+    confirm(message: string, options?: { title?: string; ok?: string; destructive?: boolean }): Promise<boolean>;
+    /** The chosen option, or null when cancelled. */
+    choose(title: string, options: string[]): Promise<string | null>;
+    /** The entered text, or null when cancelled. */
+    prompt(title: string, options?: { message?: string; value?: string; secure?: boolean }): Promise<string | null>;
+    /** Read aloud by VoiceOver. */
+    announce(text: string): Promise<null>;
+  };
+  /** Needs capabilities.permissions. */
+  permissions: {
+    /** Granted names: "storage", "clipboard", "net:example.com". */
+    list(): Promise<string[]>;
+    /** Asks the user. With manifest `needs`, only listed names. */
+    request(name: string): Promise<boolean>;
+  };
+  /** Needs capabilities.run. */
+  run: {
+    /** What the opening mini-app passed to open(), else null. */
+    readonly input: unknown;
+    /** 0 to 1 shows a bar; null hides it. */
+    progress(value: number | null, label?: string): Promise<null>;
+    /** Asks the user, then replaces this run with the named mini-app. False if declined. */
+    open(name: string, input?: unknown): Promise<boolean>;
+    /** Needs capabilities.run 2 and Allow running scripts. Runs a script with its own grants and no screen. */
+    call(name: string, options?: { input?: unknown; timeout?: number; signal?: AbortSignal }): Promise<Outcome>;
+    /** What the last unfinished run kept with save(), else null. */
+    readonly saved: unknown;
+    /** Keeps up to 10 MB for recovery; null clears it. A script that succeeds clears it. */
+    save(value: unknown): Promise<null>;
+  };
+  /** Resolves to a function that unsubscribes. */
+  on<K extends keyof Events>(name: K, handler: (data: Events[K]) => void): Promise<() => Promise<void>>;
+}
