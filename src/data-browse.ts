@@ -1,4 +1,5 @@
 /** Pure parts of the saved-data browser (P-L03). */
+import { strToU8, zipSync } from 'fflate';
 
 /** One level of `host.fs` paths: its folders with file counts, then its files. */
 export function level(paths: string[], dir: string) {
@@ -19,3 +20,8 @@ export const quoteName = (name: string) => `"${name.replace(/"/g, '""')}"`;
 export const asText = (value: unknown) => (typeof value === 'string' ? value : (JSON.stringify(value, null, 2) ?? 'null'));
 
 export const exportName = (name: string) => name.replace(/[^\w.-]+/g, '_').slice(-100) || 'data';
+
+/** Keep each selected file at its original path when downloading several as one archive. */
+export function zipFiles(files: Record<string, string>) {
+  return zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])));
+}

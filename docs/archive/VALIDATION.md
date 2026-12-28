@@ -1,5 +1,8 @@
 # Validation archive
 
+## 0.63.6
+Automated: focused library test. Screens not typechecked in the sandbox. Device: checks pending. iOS 27.2.1 report for 0.63.4: PASS 66 MB survives restart, older data kept, apps survive the move.
+
 ## 0.63.5
 Automated: focused browse-logic test. Screen not typechecked in the sandbox. Device: Testing checks pending, including those of 0.63.4.
 

@@ -1,8 +1,9 @@
+import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, Share, Text } from 'react-native';
-import { asText, exportName, level, quoteName } from '../../src/data-browse';
+import { asText, exportName, level, quoteName, zipFiles } from '../../src/data-browse';
 import { dbCall, type Result } from '../../src/db';
 import { sqlBridge } from '../../src/db-native';
 import { clearState, fsCall, load, loadState, secrets, storageCall } from '../../src/store';
@@ -65,10 +66,13 @@ async function dropAll(app: string) {
 export default function Data() {
   const { id, at } = useLocalSearchParams<{ id: string; at?: string }>();
   const item = at === undefined ? undefined : picks[Number(at)];
+  const folder = item?.type === 'folder' ? item.name : '';
   const [view, setView] = useState<View>();
   const [error, setError] = useState('');
   const [name, setName] = useState('');
   const [all, setAll] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
   const fail = useCallback((e: unknown) => Alert.alert('Data', e instanceof Error ? e.message : String(e)), []);
   const refresh = useCallback(() => {
     load().then((l) => setName(l.apps.find((a) => a.id === id)?.name ?? ''), fail);
@@ -81,6 +85,10 @@ export default function Data() {
     );
   }, [id, item, fail]);
   useFocusEffect(refresh);
+  useEffect(() => {
+    setSelecting(false);
+    setSelected([]);
+  }, [id, folder]);
 
   const open = (next: Item) => router.push({ pathname: '/data/[id]', params: { id, at: String(picks.push(next) - 1) } });
   const save = async (target: Item) => {
@@ -90,6 +98,26 @@ export default function Data() {
     out.write(target.type === 'file' ? asText(value) : (JSON.stringify(value, null, 2) ?? 'null'));
     await Share.share({ url: out.uri });
   };
+  const copy = async (target: Item) => {
+    // Read again so Copy contents includes everything omitted by the preview.
+    await Clipboard.setStringAsync(asText(await read(id, target)));
+  };
+  const download = async (paths: string[]) => {
+    if (!paths.length) return;
+    if (paths.length === 1) {
+      await save({ type: 'file', name: paths[0]! });
+    } else {
+      const contents: Record<string, string> = {};
+      for (const path of paths) contents[path] = asText(await read(id, { type: 'file', name: path }));
+      const out = new File(Paths.cache, `${exportName(`${name || 'app'}-files`)}.zip`);
+      out.create({ overwrite: true });
+      out.write(zipFiles(contents));
+      await Share.share({ url: out.uri });
+    }
+    setSelected([]);
+    setSelecting(false);
+  };
+  const toggle = (path: string) => setSelected((current) => (current.includes(path) ? current.filter((p) => p !== path) : [...current, path]));
   const remove = (target: Item) =>
     confirmDestructive(`Delete ${target.name}?`, 'This cannot be undone.', 'Delete', () => {
       drop(id, target).then(() => router.back(), fail);
@@ -103,7 +131,6 @@ export default function Data() {
       </Section>
     ) : null;
 
-  const folder = item?.type === 'folder' ? item.name : '';
   const files = level(view?.files ?? [], folder);
   const hidden = view && !all && [view.keys, view.kv, view.tables, files.files].some((l) => l.length > SHOWN);
   const empty = view && ![view.files, view.keys, view.tables, view.kv, view.secrets].some((l) => l.length) && view.state === null;
@@ -118,24 +145,41 @@ export default function Data() {
             {view.text.slice(0, PREVIEW)}
           </Text>
           {view.text.length > PREVIEW || item.type === 'table' ? (
-            <Text style={[font.caption, { color: color.dim }]}>{item.type === 'table' ? 'First 50 rows. Export has all of them.' : 'Preview cut. Export has all of it.'}</Text>
+            <Text style={[font.caption, { color: color.dim }]}>{item.type === 'table' ? 'First 50 rows. Export and Copy contents have all of them.' : 'Preview cut. Export and Copy contents have all of it.'}</Text>
           ) : null}
-          <Action title="Export" onPress={() => save(item).catch(fail)} />
+          <Action title="Copy contents" onPress={() => copy(item).catch(fail)} />
+          <Action title={item.type === 'file' ? 'Download' : 'Export'} onPress={() => save(item).catch(fail)} />
           <Action title="Delete" danger onPress={() => remove(item)} />
         </>
       ) : null}
       {view && (!item || item.type === 'folder') ? (
         <>
           {files.folders.length || files.files.length ? (
-            <Section title="Files">
+            <Section title="Files" footer={selecting ? 'Tap files to select them. Multiple files download as a ZIP.' : undefined}>
               {files.folders.map((f) => (
                 <Row key={f.path} label={f.name} icon="folder.fill" tile="systemBlue" value={String(f.count)} onPress={() => open({ type: 'folder', name: f.path })} />
               ))}
               {(all ? files.files : files.files.slice(0, SHOWN)).map((f) => (
-                <Row key={f.path} label={f.name} icon="doc.fill" onPress={() => open({ type: 'file', name: f.path })} />
+                <Row
+                  key={f.path}
+                  label={f.name}
+                  icon="doc.fill"
+                  selected={selecting ? selected.includes(f.path) : undefined}
+                  onPress={() => (selecting ? toggle(f.path) : open({ type: 'file', name: f.path }))}
+                />
               ))}
             </Section>
           ) : null}
+          {files.files.length ? (
+            <Action
+              title={selecting ? 'Cancel selection' : 'Select files'}
+              onPress={() => {
+                setSelecting((current) => !current);
+                setSelected([]);
+              }}
+            />
+          ) : null}
+          {selecting && selected.length ? <Action title={`Download ${selected.length} file${selected.length === 1 ? '' : 's'}`} onPress={() => download(selected).catch(fail)} /> : null}
           {item ? (
             <Action title="Delete folder" danger onPress={() => remove(item)} />
           ) : (

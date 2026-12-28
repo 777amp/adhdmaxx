@@ -7,6 +7,7 @@
 
 3. [~] P-L03 Browse, export and delete an app's saved data (moved ahead of P-D3 by Jericho).
    - `app/data/[id].tsx`, `src/data-browse.ts`: host-only screen from the app's long-press menu; secrets by name only. No new dependency. Device checks pending.
+   - 0.63.9: select multiple files, download one or a ZIP, and copy full contents to the clipboard. Device checks pending.
    - Rejected: export-all as one JSON (can reach hundreds of MB).
 
 4. [~] P-D3 Past 10 MB and small caps.

@@ -56,7 +56,7 @@ import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
 import { shelf } from '../src/library.ts';
-import { asText, exportName, level, quoteName } from '../src/data-browse.ts';
+import { asText, exportName, level, quoteName, zipFiles } from '../src/data-browse.ts';
 import { FILE_COUNT_MAX, UNPACKED_MAX } from '../src/limits.ts';
 import { shortcutScripts } from '../src/shortcuts.ts';
 import { incoming, LINK_INPUT_MAX, linkTarget, parseLink, parseShare, runLink } from '../src/links.ts';
@@ -2382,6 +2382,9 @@ test('saved files are browsed one folder level at a time', () => {
   assert.equal(quoteName('a"b'), '"a""b"');
   assert.equal(exportName('a/b c.json'), 'a_b_c.json');
   assert.equal(asText(undefined), 'null');
+  const archive = unzipSync(zipFiles({ 'a.txt': 'hello', 'n/b.txt': 'world' }));
+  assert.deepEqual(archive['a.txt'], strToU8('hello'));
+  assert.deepEqual(archive['n/b.txt'], strToU8('world'));
 });
 
 test('guests may start workers from packaged files only, and test apps show their console', () => {

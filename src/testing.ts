@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.8';
+export const RELEASE = '0.63.9';
 
-export const NEWS = [{ icon: 'cpu', title: 'Web Workers', body: 'Apps can run heavy work in a worker with host.worker(path), so the screen stays responsive.' }] as const;
+export const NEWS = [{ icon: 'doc.on.doc', title: 'Saved-data downloads', body: 'Select multiple files to download a ZIP, or copy the full contents of a viewed item.' }] as const;
 
 export type Check = {
   area: string;
@@ -30,10 +30,11 @@ export type Check = {
 
 const browseTest: MiniApp = {
   id: 'test-browse',
-  name: 'Test 0.63.8 Browse',
+  name: 'Test 0.63.9 Browse',
   storage: true,
   devMode: true,
   code: `await host.fs.write('notes/hello.txt', 'hello');
+await host.fs.write('notes/second.txt', 'second');
 await host.fs.write('top.txt', 'top');
 await host.storage.set('greeting', { hi: true });
 await host.sql.query('CREATE TABLE IF NOT EXISTS pets (name TEXT)');
@@ -137,9 +138,15 @@ export const CHECKS: Check[] = [
     area: 'Saved data',
     after: 'Uses what the check above saved.',
     vital: true,
-    title: 'Browse, export and delete',
-    steps: ['Tap Open data. Open notes, then hello.txt, and tap Export.', 'Go back and open greeting and pets.', 'Delete top.txt, then leave and open the data again.'],
-    pass: 'The file, key and row are shown, the export holds hello, and top.txt stays deleted.',
+    title: 'Browse, download, copy and delete',
+    steps: [
+      'Tap Open data. Open notes.',
+      'Tap Select files, select hello.txt and second.txt, then tap Download 2 files. Save the ZIP to Files.',
+      'Open hello.txt and tap Copy contents. Paste into Notes and confirm hello.',
+      'Go back to the app data list and open greeting and pets.',
+      'Delete top.txt, then leave and open the data again.',
+    ],
+    pass: 'The ZIP contains both files, the clipboard contains hello, the key and row are shown, and top.txt stays deleted.',
     app: browseTest,
     open: 'data',
   },

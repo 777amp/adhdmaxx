@@ -81,7 +81,7 @@ export function Section({ title, footer, separators = true, children }: { title?
   );
 }
 
-/** A settings row. `onPress` makes it a button with a chevron; `icon` adds a coloured symbol tile. */
+/** A settings row. `onPress` makes it a button with a chevron; `selected` makes it a checkbox. */
 export function Row(props: Parameters<typeof RowView>[0]) {
   return (
     <HintTarget label={props.label}>
@@ -90,7 +90,7 @@ export function Row(props: Parameters<typeof RowView>[0]) {
   );
 }
 
-function RowView({ label, value, icon, tile = 'systemGray', onPress, children }: { label: string; value?: string; icon?: IconName; tile?: string; onPress?: () => void; children?: ReactNode }) {
+function RowView({ label, value, icon, tile = 'systemGray', onPress, children, selected }: { label: string; value?: string; icon?: IconName; tile?: string; onPress?: () => void; children?: ReactNode; selected?: boolean }) {
   const body = (
     <View
       accessible={!children && !onPress}
@@ -105,12 +105,22 @@ function RowView({ label, value, icon, tile = 'systemGray', onPress, children }:
       ) : null}
       <Text style={[font.body, { color: color.text, flexGrow: 1, flexShrink: 1 }]}>{label}</Text>
       {value === undefined ? children : <Text style={[font.body, { color: color.dim }]}>{value}</Text>}
-      {onPress ? <Icon name="chevron.right" size={13} tint={color.dim} /> : null}
+      {selected === undefined ? (
+        onPress ? <Icon name="chevron.right" size={13} tint={color.dim} /> : null
+      ) : (
+        <Icon name={selected ? 'checkmark.circle.fill' : 'circle'} size={20} tint={selected ? color.tint : color.dim} />
+      )}
     </View>
   );
   if (!onPress) return body;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
+    <Pressable
+      accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
+      accessibilityLabel={selected === undefined ? (value ? `${label}, ${value}` : label) : `${selected ? 'Deselect' : 'Select'} ${label}`}
+      accessibilityState={selected === undefined ? undefined : { checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+    >
       {body}
     </Pressable>
   );
