@@ -1,0 +1,70 @@
+{
+  "label": "baseline",
+  "taken_at": "2026-12-28T13:01:01",
+  "project": "/home/bool/dexxx/adhdmaxx",
+  "chars_per_token": 4.0,
+  "chars_per_token_note": "4.00 chars/token (default, for running English prose; dense technical markdown measures closer to 2.10, so these estimates are a floor). Calibrate with: measure.py calibrate",
+  "agents": {
+    "claude-code": {
+      "always_on_est_tokens": 3244,
+      "conditional_est_tokens": 0,
+      "always_on_files": 2,
+      "top_always_on": [
+        {
+          "path": "AGENTS.md",
+          "kind": "import",
+          "lines": 146,
+          "bytes": 12882,
+          "est_tokens": 3216,
+          "note": "imported by CLAUDE.md (loads at launch)",
+          "external": false
+        },
+        {
+          "path": "CLAUDE.md",
+          "kind": "memory-file",
+          "lines": 4,
+          "bytes": 112,
+          "est_tokens": 28
+        }
+      ]
+    },
+    "codex": {
+      "always_on_est_tokens": 3216,
+      "conditional_est_tokens": 0,
+      "always_on_files": 1,
+      "top_always_on": [
+        {
+          "path": "AGENTS.md",
+          "kind": "project-doc",
+          "lines": 146,
+          "bytes": 12882,
+          "est_tokens": 3216
+        }
+      ]
+    }
+  },
+  "on_demand": {
+    "docs_count": 28,
+    "docs_est_tokens": 41809,
+    "vault_count": 0,
+    "vault_est_tokens": 0
+  },
+  "lint": {
+    "error": 30,
+    "H001": 1,
+    "H007": 28,
+    "warn": 30,
+    "H010": 28,
+    "H008": 1,
+    "H024": 2
+  },
+  "runtime": {
+    "claude-code": {
+      "sessions": 0
+    },
+    "codex": {
+      "sessions": 0
+    }
+  },
+  "manual": {}
+}

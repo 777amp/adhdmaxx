@@ -1,0 +1,179 @@
+{
+  "project": "/home/bool/dexxx/adhdmaxx",
+  "agents": {
+    "claude-code": {
+      "always_on": [
+        {
+          "path": "CLAUDE.md",
+          "kind": "memory-file",
+          "lines": 4,
+          "bytes": 112,
+          "est_tokens": 28
+        },
+        {
+          "path": "AGENTS.md",
+          "kind": "import",
+          "lines": 146,
+          "bytes": 12882,
+          "est_tokens": 3216,
+          "note": "imported by CLAUDE.md (loads at launch)",
+          "external": false
+        }
+      ],
+      "conditional": [],
+      "manual_only": [],
+      "notes": [
+        "Plugin skills, MCP server instructions and output styles also load; confirm with /context.",
+        "Instruction files resolved as: undetermined for AGENTS.md. CLAUDE.md loads either way; AGENTS.md is skipped under the default value and loaded after it under claude-md-and-agents-md. What is undetermined cannot be read from disk: the Project instructions value (user and managed settings not read: rerun with --include-user); the Claude Code version, which must be v2.1.277 or later (no readable claude binary on PATH); the provider and whether the session fetches feature flags (Amazon Bedrock, another third-party provider or telemetry disabled never read AGENTS.md directly); whether this is the first session after installing or upgrading Claude Code; whether the built-in agents-md plugin is enabled, and whether disableAllHooks or allowManagedHooksOnly is set for the session. Confirm with /config in the session: the Project instructions value, and its absence means this session cannot read AGENTS.md at all and the session line: no CLAUDE.md found; AGENTS.md loaded: <path> (Project instructions: claude-md-or-agents-md, from not read (rerun with --include-user))."
+      ],
+      "always_on_est_tokens": 3244,
+      "conditional_est_tokens": 0
+    },
+    "codex": {
+      "always_on": [
+        {
+          "path": "AGENTS.md",
+          "kind": "project-doc",
+          "lines": 146,
+          "bytes": 12882,
+          "est_tokens": 3216
+        }
+      ],
+      "conditional": [],
+      "manual_only": [],
+      "notes": [
+        "Codex caps the combined AGENTS.md chain at project_doc_max_bytes (32768 bytes) and truncates silently.",
+        "Codex has no @import: pointers must be plain paths the agent reads on demand."
+      ],
+      "always_on_est_tokens": 3216,
+      "conditional_est_tokens": 0
+    }
+  },
+  "include_user": false,
+  "instruction_resolution": {
+    "instruction_files": "claude-md-or-agents-md",
+    "instruction_files_source": "not read (rerun with --include-user)",
+    "claude_code_version": null,
+    "claude_md_files": [
+      "CLAUDE.md"
+    ],
+    "claude_local_md": [],
+    "agents_md_files": [
+      "AGENTS.md"
+    ],
+    "agents_md_imported_by": [
+      "CLAUDE.md"
+    ],
+    "agents_override_md": null,
+    "claude_md_excludes": [],
+    "agents_md_read": "undetermined",
+    "ruled_out_because": [],
+    "undetermined_because": [
+      "the Project instructions value (user and managed settings not read: rerun with --include-user)",
+      "the Claude Code version, which must be v2.1.277 or later (no readable claude binary on PATH)",
+      "the provider and whether the session fetches feature flags (Amazon Bedrock, another third-party provider or telemetry disabled never read AGENTS.md directly)",
+      "whether this is the first session after installing or upgrading Claude Code",
+      "whether the built-in agents-md plugin is enabled, and whether disableAllHooks or allowManagedHooksOnly is set for the session"
+    ],
+    "confirm_with": [
+      "/config in the session: the Project instructions value, and its absence means this session cannot read AGENTS.md at all",
+      "the session line: no CLAUDE.md found; AGENTS.md loaded: <path>"
+    ],
+    "effective": {
+      "claude-code": "undetermined for AGENTS.md. CLAUDE.md loads either way; AGENTS.md is skipped under the default value and loaded after it under claude-md-and-agents-md. What is undetermined cannot be read from disk: the Project instructions value (user and managed settings not read: rerun with --include-user); the Claude Code version, which must be v2.1.277 or later (no readable claude binary on PATH); the provider and whether the session fetches feature flags (Amazon Bedrock, another third-party provider or telemetry disabled never read AGENTS.md directly); whether this is the first session after installing or upgrading Claude Code; whether the built-in agents-md plugin is enabled, and whether disableAllHooks or allowManagedHooksOnly is set for the session. Confirm with /config in the session: the Project instructions value, and its absence means this session cannot read AGENTS.md at all and the session line: no CLAUDE.md found; AGENTS.md loaded: <path>",
+      "codex": "AGENTS.md"
+    },
+    "notes": [
+      "instructionFiles is honored in user, managed and --settings files only: a value in project or local settings has no effect and is not read here.",
+      "Server-managed settings come from the claude.ai console and cannot be read from disk: a value deployed that way is not visible in this report, so a 'no' that rests on the setting can still be wrong.",
+      "claudeMdExcludes is recorded, not applied to the estimates below; it also applies inside an AGENTS.md that Claude reads directly.",
+      "An AGENTS.md read directly is NOT listed in /memory or under Memory files in /context, so /context understates the always-on total by its size. InstructionsLoaded hooks do not fire for it either. It is reported as conditional here and left out of always_on_est_tokens: a total that moves with an assumption is worse than two numbers with their reason."
+    ]
+  },
+  "always_on_floor": true,
+  "git_environment": {
+    "git_bin": "/usr/bin/git",
+    "path_git": "/usr/sbin/git",
+    "wrapper_suspected": false,
+    "note": ""
+  },
+  "measurement_note": "est_tokens counts files only and is a LOWER BOUND on always-on context. Plugins, MCP servers, custom agents and SessionStart hook output are not measurable from disk. The authoritative number is /context in a fresh session.",
+  "on_demand": {
+    "docs_count": 28,
+    "docs_est_tokens": 41809,
+    "vault_count": 0,
+    "vault_est_tokens": 0,
+    "largest_docs": [
+      {
+        "path": "docs/CODEBASE_CONTEXT.md",
+        "kind": "doc",
+        "lines": 655,
+        "bytes": 28539,
+        "est_tokens": 7119
+      },
+      {
+        "path": "docs/archive/ROADMAP-v1.md",
+        "kind": "doc",
+        "lines": 569,
+        "bytes": 23653,
+        "est_tokens": 5904
+      },
+      {
+        "path": "docs/archive/CHANGELOG.md",
+        "kind": "doc",
+        "lines": 400,
+        "bytes": 16400,
+        "est_tokens": 4098
+      },
+      {
+        "path": "docs/SDK.md",
+        "kind": "doc",
+        "lines": 238,
+        "bytes": 16220,
+        "est_tokens": 4054
+      },
+      {
+        "path": "docs/archive/VALIDATION.md",
+        "kind": "doc",
+        "lines": 377,
+        "bytes": 15940,
+        "est_tokens": 3983
+      },
+      {
+        "path": "docs/ARCHITECTURE.md",
+        "kind": "doc",
+        "lines": 88,
+        "bytes": 8866,
+        "est_tokens": 2216
+      },
+      {
+        "path": "docs/Roadmaps/Roadmap-7.md",
+        "kind": "doc",
+        "lines": 78,
+        "bytes": 8172,
+        "est_tokens": 2036
+      },
+      {
+        "path": "docs/archive/ROADMAP-v2.md",
+        "kind": "doc",
+        "lines": 53,
+        "bytes": 5866,
+        "est_tokens": 1462
+      },
+      {
+        "path": "docs/archive/STATUS.md",
+        "kind": "doc",
+        "lines": 96,
+        "bytes": 5714,
+        "est_tokens": 1426
+      },
+      {
+        "path": "docs/tools/DX.md",
+        "kind": "doc",
+        "lines": 48,
+        "bytes": 4954,
+        "est_tokens": 1238
+      }
+    ]
+  }
+}
