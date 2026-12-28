@@ -67,8 +67,60 @@ export const PAGE = {
   },
 };
 
+/** A script: files and secrets, no screen. */
+export const VAULT = {
+  name: 'Example vault',
+  packageId: 'example.vault',
+  version: '1.0.0',
+  kind: 'script' as const,
+  needs: ['storage', 'secrets'],
+  code: `await host.fs.write('notes/hello.txt', 'hello');
+if ((await host.secrets.get('token')) === null) await host.secrets.set('token', 'demo-' + Date.now());
+const text = await host.fs.read('notes/hello.txt');
+const files = (await host.fs.list()).length;
+const secrets = (await host.secrets.list()).join();
+return text + ', files ' + files + ', secrets ' + secrets;
+`,
+};
+
+/** React and TSX from npm (downloaded once), with host events. */
+export const REACT = {
+  name: 'Example React',
+  packageId: 'example.react',
+  version: '1.0.0',
+  ts: true,
+  code: "import './app';",
+  files: {
+    'app.tsx': `import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+
+function App() {
+  const [count, setCount] = useState(0);
+  const [theme, setTheme] = useState('unchanged');
+  useEffect(() => {
+    const stop = host.on('theme', setTheme);
+    return () => void stop.then((off: () => void) => off());
+  }, []);
+  return (
+    <main>
+      <h1>Count: {count}</h1>
+      <button onClick={() => setCount(count + 1)}>Add one</button>
+      <p>Theme: {theme}</p>
+    </main>
+  );
+}
+
+const root = document.createElement('div');
+document.body.append(root);
+createRoot(root).render(<App />);
+`,
+  },
+};
+
 export const EXAMPLES = [
   { file: 'example-kit.zip', pack: KIT },
   { file: 'example-page.zip', pack: PAGE },
+  { file: 'example-vault.zip', pack: VAULT },
+  { file: 'example-react.zip', pack: REACT },
 ];
 export const exampleZip = (file: string) => zipApp(EXAMPLES.find((e) => e.file === file)!.pack);

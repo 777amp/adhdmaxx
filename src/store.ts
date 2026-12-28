@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import type { MiniApp } from './core';
+import type { Marks } from './report';
+import { uninstall } from './install';
 import { fsApply, storageApply, type Files } from './fs';
 import { clearNotifications } from './notify';
 import { notifier } from './system';
@@ -86,6 +88,9 @@ export const saveState = (app: string, value: unknown) =>
     return null;
   });
 export const clearState = (app: string) => serial(() => AsyncStorage.removeItem(`state:${app}`));
+/** Device test results. They belong to one release, so an update starts clean. */
+export const loadMarks = (release: string) => serial(async () => (await read<Record<string, Marks>>('testmarks', {}))[release] ?? {});
+export const saveMarks = (release: string, marks: Marks) => serial(() => write('testmarks', { [release]: marks }));
 const vault: Vault = {
   get: (k) => SecureStore.getItemAsync(k),
   set: (k, v) => SecureStore.setItemAsync(k, v),
@@ -94,16 +99,14 @@ const vault: Vault = {
   saveNames: (app, names) => write(`secrets:${app}`, names),
 };
 export const secrets = (app: string, method: string, name: string, value?: unknown) => serial(() => secretCall(vault, app, method, name, value));
-export const remove = async (id: string) => {
-  // Everything is tried, and the app stays listed until all of it worked, so it can be retried.
-  const done = await Promise.allSettled([
-    serial(() => AsyncStorage.removeItem(`data:${id}`)),
-    serial(() => AsyncStorage.removeItem(`fs:${id}`)),
-    clearState(id),
-    serial(() => clearSecrets(vault, id)),
-    serial(() => clearNotifications(notifier, id)),
-  ]);
-  const failed = done.find((r) => r.status === 'rejected');
-  if (failed) throw failed.reason;
-  await update((l) => ({ ...l, apps: l.apps.filter((a) => a.id !== id) }));
-};
+export const remove = (id: string) =>
+  uninstall(
+    [
+      () => serial(() => AsyncStorage.removeItem(`data:${id}`)),
+      () => serial(() => AsyncStorage.removeItem(`fs:${id}`)),
+      () => clearState(id),
+      () => serial(() => clearSecrets(vault, id)),
+      () => serial(() => clearNotifications(notifier, id)),
+    ],
+    () => update((l) => ({ ...l, apps: l.apps.filter((a) => a.id !== id) })),
+  );

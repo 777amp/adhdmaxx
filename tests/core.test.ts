@@ -26,7 +26,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary, permissionReview } from '../src/install.ts';
+import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary, permissionReview, uninstall } from '../src/install.ts';
+import { byArea, report, toggleMark } from '../src/report.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { fsApply, storageApply } from '../src/fs.ts';
 import { filterReference, REFERENCE } from '../src/reference.ts';
@@ -48,7 +49,7 @@ import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
-import { EXAMPLES, exampleZip, KIT } from '../src/examples.ts';
+import { EXAMPLES, exampleZip, KIT, REACT, VAULT } from '../src/examples.ts';
 import { complete } from '../src/complete.ts';
 import { startIndex } from '../src/hint.ts';
 import { dark } from '../src/theme.ts';
@@ -232,6 +233,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
   const window: any = {};
   const vault = vaultOf();
   let saved: Record<string, unknown> = {};
+  let disk: Record<string, string> = {};
   let copied = '';
   const aborts = new Map<string, AbortController>();
   const notifier = notifierOf();
@@ -263,6 +265,11 @@ const runHost = async (app: NonNullable<Check['app']>) => {
           if (m.method.startsWith('storage.')) {
             const { result, next } = storageApply(saved, m.method, m.key, m.value);
             saved = next ?? saved;
+            return window.__reply(m.id, true, result);
+          }
+          if (m.method.startsWith('fs.')) {
+            const { result, next } = fsApply(disk, m.method, m.key, m.value);
+            disk = next ?? disk;
             return window.__reply(m.id, true, result);
           }
           if (m.method === 'net.abort') {
@@ -1660,7 +1667,15 @@ test('bad arguments and cancellation reject with a documented code, and the next
   assert.equal((await runGuest("try { await host.wasm('no.wasm') } catch (e) { return e.code }")).result, 'invalid');
 });
 
-const LANGUAGES = CHECKS.find((c) => c.title === 'Languages together')!.app!;
+const LANGUAGES = {
+  id: 'test-05517-languages',
+  name: 'Test 0.55.17 languages',
+  kind: 'script',
+  storage: false,
+  ts: true,
+  code: "import { two } from './lib';\nimport data from './data.json';\nconst wasm: any = await host.wasm('add.wasm');\nreturn wasm.add(two, data.n);",
+  files: { 'lib/index.ts': 'export const two: number = 2;', 'data.json': '{"n":8}', 'add.wasm': 'AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FkZAAACgkBBwAgACABags=' },
+};
 
 test('language fixtures run together: TS, folder index, JSON, WASM and TSX', async () => {
   const built = compile(LANGUAGES.code, LANGUAGES.files, LANGUAGES.ts);
@@ -1679,4 +1694,187 @@ test('language fixtures run together: TS, folder index, JSON, WASM and TSX', asy
 test('the capability matrix lists every capability at its current version', () => {
   const doc = readFileSync('docs/SDK.md', 'utf8');
   for (const [name, c] of Object.entries(CAPABILITIES)) assert.match(doc, new RegExp(`\\| ${name} \\| ${c.version} \\| (implemented|partial|experimental) \\|`), name);
+});
+
+test('reference examples cover every area and keep their manifest', () => {
+  const source = EXAMPLES.map(({ pack }) => `${pack.code} ${Object.values('files' in pack ? pack.files : {}).join(' ')}`).join(' ');
+  for (const api of ['host.ui.', '<h1>', 'react-dom/client', 'host.fetch', 'host.storage.', 'host.fs.', 'host.secrets.', 'host.on(', './lib/card']) assert.ok(source.includes(api), api);
+  assert.equal(new Set(EXAMPLES.map((e) => e.pack.packageId)).size, EXAMPLES.length);
+  assert.equal(inspect('v.zip', exampleZip('example-vault.zip')).pack.kind, 'script');
+});
+
+test('the vault example runs against the real file and secret rules', async () => {
+  let files: Record<string, string> = {};
+  const vault = vaultOf();
+  const window: any = {};
+  let result: unknown;
+  window.ReactNativeWebView = {
+    postMessage: async (raw: string) => {
+      const m = JSON.parse(raw);
+      if (m.method === 'done') result = m.result;
+      if (!m.id) return;
+      let out: unknown;
+      if (m.method.startsWith('fs.')) {
+        const r = fsApply(files, m.method, m.key, m.value);
+        files = r.next ?? files;
+        out = r.result;
+      } else out = await secretCall(vault, 'v', m.method, m.key, m.value);
+      window.__reply(m.id, true, out);
+    },
+  };
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(VAULT.code))![1]!, { window, setInterval: () => 0 });
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(result, 'hello, files 1, secrets token');
+});
+
+test('the React example compiles and asks only for pinned React packages', async () => {
+  const built = compile(REACT.code, REACT.files, true);
+  const asked: string[] = [];
+  await collect(built.code, built.files, async (url) => {
+    asked.push(url);
+    return 'export default 1;';
+  });
+  assert.deepEqual(asked.map((u) => u.split('?')[0]).sort(), ['react-dom@19.2.0/client', 'react@19.2.0', 'react@19.2.0/jsx-runtime'].map((p) => `${CDN}/${p}`).sort());
+});
+
+test('a package lifecycle keeps identity and data, and never widens grants', () => {
+  const v1 = { name: 'L', packageId: 'life', version: '1.0.0', code: '1', needs: ['storage'] };
+  const v2 = { ...v1, version: '2.0.0', code: '2', needs: ['storage', 'secrets'] };
+  const first = installInto([], parseZip(zipApp(v1)), 'new', 'id1', ['storage']).apps;
+  const named = [{ ...first[0]!, name: 'Renamed', folder: 'Mine' }];
+  const updated = installInto(named, parseZip(zipApp(v2)), 'update', 'unused');
+  const app = updated.apps[0]!;
+  assert.deepEqual([updated.id, app.name, app.folder, app.version, app.storage, app.secrets], ['id1', 'Renamed', 'Mine', '2.0.0', true, false]);
+  const back = rollback(app);
+  assert.deepEqual([back.id, back.code, back.packageId, back.storage, back.secrets], ['id1', '1', 'life', true, false]);
+  assert.equal(rollback(back).code, '2');
+  const copy = installInto(updated.apps, v2, 'new', 'id2').apps[1]!;
+  assert.deepEqual([copy.name, copy.packageId, copy.storage], ['L copy', undefined, false]);
+  assert.equal(findInstalled([copy], v2), undefined);
+  assert.throws(() => installInto([], v2, 'update', 'x'), /no longer installed/);
+});
+
+test('an edited, added or missing file fails integrity', () => {
+  const raw = unzipSync(zipApp({ name: 'I', code: '1', files: { 'a.js': '2' } }));
+  const { 'a.js': _, ...missing } = raw;
+  for (const [files, why] of [
+    [{ ...raw, 'a.js': strToU8('3') }, /a\.js changed/],
+    [{ ...raw, 'b.js': strToU8('3') }, /unlisted file b\.js/],
+    [missing, /a\.js is missing/],
+  ] as const)
+    assert.throws(() => inspect('i.zip', zipSync(files)), why);
+});
+
+test('uninstall forgets the app only after every cleanup worked', async () => {
+  const done: string[] = [];
+  const ok = (name: string) => async () => done.push(name);
+  const bad = () => Promise.reject(new Error('keychain locked'));
+  await assert.rejects(uninstall([bad, ok('data')], ok('forget')), /keychain locked/);
+  assert.deepEqual(done, ['data']);
+  await uninstall([ok('secrets')], ok('forget'));
+  assert.deepEqual(done, ['data', 'secrets', 'forget']);
+});
+
+const coded = (c: string) => (e: unknown) => (e as { code?: string }).code === c;
+
+test('quotas refuse the write, keep the old data and allow the next one', async () => {
+  const kept = { a: 'x' };
+  assert.throws(() => fsApply(kept, 'fs.write', 'b', 'x'.repeat(1_100_000)), coded('limit'));
+  assert.throws(() => storageApply(kept, 'storage.set', 'b', 'x'.repeat(1_100_000)), coded('limit'));
+  assert.deepEqual(kept, { a: 'x' });
+  assert.equal(fsApply(kept, 'fs.write', 'b', 'y').next?.b, 'y');
+  const vault = vaultOf();
+  for (let i = 0; i < 20; i++) await secretCall(vault, 'a', 'secrets.set', `n${i}`, 'v');
+  await assert.rejects(secretCall(vault, 'a', 'secrets.set', 'more', 'v'), coded('limit'));
+  await secretCall(vault, 'a', 'secrets.set', 'n0', 'w');
+  assert.equal(await secretCall(vault, 'b', 'secrets.get', 'n0'), null);
+});
+
+test('a failed or cleared event source can be opened again', async () => {
+  let starts = 0,
+    stops = 0;
+  const source = () => {
+    if (++starts === 1) throw new Error('unavailable');
+    return () => void stops++;
+  };
+  const events = createEvents({ appstate: source, theme: source, location: source, notification: source }, () => {});
+  await assert.rejects(events.on('theme'), /unavailable/);
+  await events.on('theme');
+  events.clear();
+  events.clear();
+  await events.on('theme');
+  assert.deepEqual([starts, stops], [3, 1]);
+});
+
+test('a hung request times out and the next one works', async () => {
+  const abort = new AbortController();
+  const hang = () => new Promise<never>((_, no) => abort.signal.addEventListener('abort', () => no(new Error('aborted'))));
+  await assert.rejects(netFetch('https://a.com', { timeout: 1000 }, ['a.com'], hang, abort), coded('timeout'));
+  assert.equal((await netFetch('https://a.com', {}, ['a.com'], async () => reply('https://a.com'), new AbortController())).status, 200);
+});
+
+test('runs share no globals and cannot replace the host', async () => {
+  await runGuest('globalThis.leak = 1');
+  assert.equal((await runGuest('return typeof globalThis.leak')).result, 'undefined');
+  assert.equal((await runGuest('try { host.fs.read = 1 } catch {} return typeof host.fs.read')).result, 'function');
+});
+
+test('device results group by area, toggle and export', () => {
+  assert.deepEqual(
+    byArea(CHECKS).flatMap((g) => g.checks.map((c) => c.number)),
+    CHECKS.map((_, i) => i + 1),
+  );
+  const title = CHECKS[0]!.title;
+  const marks = toggleMark({}, title, 'fail');
+  assert.deepEqual(toggleMark(marks, title, 'fail'), {});
+  const text = report('1.0.0', 'ios 26', CHECKS, marks);
+  assert.match(text, new RegExp(`1\\. FAIL: ${title}`));
+  assert.match(text, /not run/);
+});
+
+// S47: frozen shapes from earlier releases. Never edit these to make a change pass.
+test('S47: packages from earlier releases still install', () => {
+  const bytes = (v: unknown) => strToU8(JSON.stringify(v));
+  // No version, id, type, needs or checksums.
+  const json = inspect('old.json', bytes({ manifest: 1, name: 'Old', code: 'return 1' }));
+  assert.deepEqual([json.pack.name, json.pack.code, json.pack.version], ['Old', 'return 1', undefined]);
+  const zip = inspect('old.zip', zipSync({ 'old/manifest.json': bytes({ manifest: 1, name: 'Old', sdk: 1, requires: { storage: 1, ui: 1 } }), 'old/main.js': strToU8('return 2') }));
+  assert.equal(zip.pack.code, 'return 2');
+  assert.match(zip.summary!, /No version/);
+  assert.throws(() => inspect('new.json', bytes({ manifest: 1, name: 'New', code: '1', sdk: 2 })), /Needs host API 2/);
+});
+
+test('S47: apps and libraries saved by earlier releases still load', () => {
+  // A release kept before 0.54.0 has no needs list, so a rollback takes no grants.
+  const old = { id: 'a', name: 'A', code: '2', storage: true, previous: { code: '1' } };
+  assert.deepEqual([rollback(old).code, rollback(old).storage], ['1', true]);
+  const library = { apps: [old], grid: true };
+  assert.deepEqual(repair(library), library);
+});
+
+test('S47: no public method or capability version goes away', () => {
+  const frozen: Record<string, [number, string]> = {
+    storage: [2, 'get set remove keys'],
+    fs: [1, 'read write list remove'],
+    secrets: [2, 'get set remove list'],
+    net: [2, 'fetch abort'],
+    clipboard: [1, 'read write'],
+    share: [1, 'text'],
+    device: [1, 'info'],
+    haptics: [1, 'play'],
+    photos: [1, 'pick take'],
+    notify: [1, 'schedule cancel list'],
+    location: [1, 'get'],
+    launcher: [1, 'get set app'],
+    events: [1, 'on off'],
+    ui: [4, 'render alert confirm choose prompt announce'],
+    permissions: [1, 'list request'],
+    wasm: [2, ''],
+    run: [2, 'progress open call abort save'],
+  };
+  for (const [name, [version, methods]] of Object.entries(frozen)) {
+    const now = CAPABILITIES[name as keyof typeof CAPABILITIES];
+    assert.ok(now.version >= version, name);
+    for (const m of methods.split(' ').filter(Boolean)) assert.ok((now.methods as readonly string[]).includes(`${name}.${m}`), `${name}.${m}`);
+  }
 });
