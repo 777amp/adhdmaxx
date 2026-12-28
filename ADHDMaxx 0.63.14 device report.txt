@@ -1,0 +1,12 @@
+ADHDMaxx 0.63.14 device report
+ios 27.2.1
+
+Automatic
+1. PASS: Textured 3D model (expected: GLB OK)
+   run 1 ok: GLB OK
+2. PASS: Files, large storage and worker (expected: FILES OK)
+   run 1 ok: FILES OK
+
+Timings
+Test 0.63.14 Model: build 1152 ms, total 1278 ms, longest stall 678 ms, host JS heap 70.6 MB
+Test 0.63.14 Files: build 11 ms, total 347 ms, longest stall 36 ms, host JS heap 25.7 MB
