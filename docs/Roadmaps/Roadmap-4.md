@@ -13,9 +13,9 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 - [x] S30 Audit JavaScript execution, module resolution, asynchronous operations, execution contexts, and runtime error propagation.
 - [x] S31 Validate TypeScript transpilation, TSX compilation, module imports, diagnostics, and source mapping. Clearly distinguish transpilation from native execution.
 - [x] S32 Validate WebAssembly loading, compilation, instantiation, memory handling, imports, exports, and JavaScript interoperability.
-- [ ] S33 Improve runtime isolation, resource ownership, execution limits, cancellation, cleanup, and protection against unresponsive scripts.
-- [ ] S34 Audit application switching, suspended sessions, retained views, runtime disposal, memory pressure, and restoration behavior.
-- [ ] S35 Implement reliable execution-state persistence and recovery where technically supported. Do not claim arbitrary suspended JavaScript can always resume after process termination.
+- [x] S33 Improve runtime isolation, resource ownership, execution limits, cancellation, cleanup, and protection against unresponsive scripts.
+- [x] S34 Audit application switching, suspended sessions, retained views, runtime disposal, memory pressure, and restoration behavior.
+- [x] S35 Implement reliable execution-state persistence and recovery where technically supported. Do not claim arbitrary suspended JavaScript can always resume after process termination.
 - [ ] S36 Establish consistent runtime diagnostics, structured errors, stack traces, source locations, and execution logs.
 - [ ] S37 Evaluate worker-based execution and cooperative asynchronous processing for expensive operations. Implement only where supported and beneficial.
 - [ ] S38 Measure execution startup, compilation overhead, launch latency, memory consumption, and responsiveness. Optimize measured bottlenecks.
