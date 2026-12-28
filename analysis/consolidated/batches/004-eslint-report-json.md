@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-609aee7c445d6b8c57ce — P2 — Embedded app/edit/[id].tsx:47 reads `file` and `app` inside the effect but depends only on `[at, !!app]`. If the route's `file` parameter changes whil
 
-Status: pending; origin: guru (model)
+Status: needs_device_test; origin: guru (model)
 File: eslint-report.json · line: 116
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -16,7 +16,7 @@ Extract a boolean such as `const hasApp = Boolean(app);` and depend on `[at, fil
 
 ## F-c223f0da72c73a803398 — P2 — Embedded app/edit/[id].tsx:44 passes a callback that closes over `save`, but `save` is declared later at line 56. The identifier is in the temporal de
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: eslint-report.json · line: 116
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -28,7 +28,7 @@ Move the `const save = ...` declaration above the `useCodeEditor` call, or pass 
 
 ## F-fa4a0ccf94d7bed248b6 — P2 — Embedded app/edit/[id].tsx reloads `app` on focus but does not clear the local `tags`, `hosts`, or `version` state. Because the fields render `tags ??
 
-Status: pending; origin: guru (model)
+Status: fixed; origin: guru (model)
 File: eslint-report.json · line: 116
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

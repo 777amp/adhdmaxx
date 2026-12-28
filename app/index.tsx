@@ -159,12 +159,22 @@ export default function Home() {
       { text: 'Uninstall', style: 'destructive', onPress: () => remove(app.id).then(refresh, fail) },
     ]);
   const pin = (id: string) => update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? { ...a, pinned: !a.pinned } : a)) })).then(setLib, fail);
-  const replace = (id: string, next: (a: MiniApp) => MiniApp) => update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? next(a) : a)) })).then(setLib, fail);
+  const replace = (id: string, next: (a: MiniApp) => MiniApp) => update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? next(a) : a)) })).then(
+      (l) => {
+        setLib(l);
+        return true;
+      },
+      (e) => {
+        fail(e);
+        return false;
+      },
+    );
   // An update or rollback can remove Notifications; its scheduled ones go too.
-  const swap = (app: MiniApp, next: (a: MiniApp) => MiniApp) => replace(app.id, next).then(() => (app.notify && !next(app).notify ? clearNotifications(notifier, app.id).catch(fail) : undefined));
+  const swap = (app: MiniApp, next: (a: MiniApp) => MiniApp) => replace(app.id, next).then((ok) => (ok && app.notify && !next(app).notify ? clearNotifications(notifier, app.id).catch(fail) : undefined));
   const setActive = (app: MiniApp) => {
-    replace(app.id, (a) => ({ ...a, disabled: !a.disabled }));
-    if (!app.disabled) clearNotifications(notifier, app.id).catch(fail);
+    replace(app.id, (a) => ({ ...a, disabled: !a.disabled })).then((ok) => {
+      if (ok && !app.disabled) clearNotifications(notifier, app.id).catch(fail);
+    });
   };
   const exportZip = async (app: MiniApp) => {
     const out = new File(Paths.cache, `${app.name.replace(/[^\w .-]/g, '_') || 'app'}.zip`);

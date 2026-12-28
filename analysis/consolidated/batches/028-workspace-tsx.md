@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-2701dd45af579b88fdc9 — P2 — The background picker passes the literal `'photo'` asserted as `'none'`, which is an invalid TypeScript literal assertion (TS2352). At runtime `'photo
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: app/workspace.tsx · line: 82-86
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -16,7 +16,7 @@ Add an explicit `photo` option/value and handle it in `onPick`, or pass a correc
 
 ## F-913eea48554273c0488b — P2 — Appearance.setColorScheme does not accept the string 'unspecified'; React Native expects 'light', 'dark', or null. When theme is undefined (follow sys
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/ui.tsx · line: 28
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

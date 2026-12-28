@@ -1900,3 +1900,31 @@ test('a blocked host shows as a stall, and timings say when the heap is unknown'
   assert.match(report('1', 'd', CHECKS, {}, [{ name: 'T', build: 1, total: 2, stall: 3, heap: 4_500_000 }]), /longest stall 3 ms, host JS heap 4\.5 MB/);
   assert.match(report('1', 'd', CHECKS, {}, [{ name: 'T', build: 1, total: 2 }]), /heap not reported/);
 });
+
+test('a workspace export keeps a typed icon', () => {
+  const text = exportWorkspace({ id: 'x', name: 'X', icon: '🚀' }, []);
+  assert.equal(importWorkspace({ apps: [] as any[] }, text, 'y').lib.workspaces!.at(-1)!.icon, '🚀');
+});
+
+test('a failed render keeps the handlers of a newer one', async () => {
+  const sent: any[] = [];
+  const window: any = {};
+  window.ReactNativeWebView = {
+    postMessage: (s: string) => {
+      const m = JSON.parse(s);
+      if (m.id) sent.push(m);
+    },
+  };
+  const code = `const tree = () => ({ type: 'button', title: 'b', onPress: () => host.haptics('light') });
+host.ui.render(tree()).catch(() => {});
+host.ui.render(tree());`;
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, setInterval: () => 0 });
+  const tick = () => new Promise((r) => setTimeout(r, 10));
+  await tick();
+  const [first, second] = sent;
+  window.__reply(first.id, false, 'no', 'invalid');
+  await tick();
+  window.__ui(second.value.root.onPress);
+  await tick();
+  assert.equal(sent.at(-1).method, 'haptics.play');
+});

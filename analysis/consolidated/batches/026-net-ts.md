@@ -28,7 +28,7 @@ Do not treat an unknown size as 0. When `file.size` is null, either reject outri
 
 ## F-918801ed4f380a305284 — P2 — parseUi enforces only a node-count limit and a per-image length limit, with no aggregate payload budget. A guest can submit 500 image nodes, each just
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/ui-schema.ts · line: 4
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

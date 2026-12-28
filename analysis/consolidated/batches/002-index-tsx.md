@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-e8ad1089496cf9a1564c — P2 — Uninstalling an app never clears its scheduled local notifications. The update/rollback and deactivation paths call clearNotifications, but the destru
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: app/index.tsx · line: 156-160
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -16,7 +16,7 @@ After remove(app.id) succeeds, clear notifications for app.id when app.notify is
 
 ## F-28f564cdbb9dcaf8d1d9 — P2 — replace() consumes update failures with fail and resolves, so setActive clears scheduled notifications immediately even if the disable update fails; s
 
-Status: pending; origin: guru (model)
+Status: fixed; origin: guru (model)
 File: app/index.tsx · line: 162-168
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

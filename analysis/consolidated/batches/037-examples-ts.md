@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-14b288c6ffe0b6e405f1 — P2 — The VAULT example declares only 'storage' and 'secrets' permissions, but its script calls host.fs.write/read/list and never uses host.storage. Under t
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/examples.ts · line: 76-80
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -16,7 +16,7 @@ Declare the filesystem permission required by host.fs (e.g. 'fs' or 'files' as s
 
 ## F-32c6e0de3fd75771b7a7 — P2 — Setting injectedJavaScriptBeforeContentLoadedForMainFrameOnly to false injects the host script into every subframe, not just the top-level guest docum
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/guest.ts · line: 3
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

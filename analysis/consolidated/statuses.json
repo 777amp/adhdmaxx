@@ -3,471 +3,471 @@
   "records": {
     "F-8ce194cc39826008d66b": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-ce2db08669d897f5b614": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-a35868f6200f424149c9": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Dev-mode broken apps intentionally differ; the test passes."
     },
     "F-e8ad1089496cf9a1564c": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "uninstall() in src/store.ts already clears notifications."
     },
     "F-28f564cdbb9dcaf8d1d9": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.55.25: notifications cleared only after the update is stored."
     },
     "F-fcf4bb6458ca2775d990": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-5bb04ba93a9407f68023": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-f904fc1ddefbf9f00ad6": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-c223f0da72c73a803398": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "save is declared before useCodeEditor."
     },
     "F-609aee7c445d6b8c57ce": {
-      "state": "pending",
-      "note": ""
+      "state": "needs_device_test",
+      "note": "0.55.25: editor follows a new jump. Testing > Error jump opens its file."
     },
     "F-fa4a0ccf94d7bed248b6": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.55.25: drafts reset when the app is reloaded."
     },
     "F-79a76f6b22576e6cb113": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-00692b00941d14cde13f": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.55.25: non-object JSON handled."
     },
     "F-3fbcbdb2531b68affe45": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-214c414ccfd9d4379299": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-4575f244954f4b88a843": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-fc60cc1389dfb77f7462": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-84829a114e241dab1359": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-25c85a5d47f0c60aaae2": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: minor editor behaviour."
     },
     "F-12e3746e300eb9a383a7": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: minor editor behaviour."
     },
     "F-92cd79d06751f7d085db": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: minor editor behaviour."
     },
     "F-138a12e2ebd0a3822f02": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-dc31f2b77d8e1f41b6b3": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-08dab8420fe807fe70a0": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.55.25: failed render removes only its own handler table; test added."
     },
     "F-23158da969b0ebeebd81": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-ee90704fffe807317fcd": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-febfb07b02869c454f63": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: design mockups, not shipped."
     },
     "F-d6a7059b62562f7ba9ec": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-89885abe976add1b8e31": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-4b5dbad1b4c6985db67a": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-760c340cf1c91122bb01": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-9e8114d5b4c85727a73a": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: render-time refs and lint style."
     },
     "F-e809e7946a0ee612e503": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: render-time refs and lint style."
     },
     "F-5c8f361ecadca05e13d9": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "echoed() consumes matched values, so later guest values are applied."
     },
     "F-ee9a0bc23a3e22a0316a": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: design mockups, not shipped."
     },
     "F-5e7b4764c42d0c745ea2": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-da952da41d4e6f389442": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-4214c57c42b428693da5": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: render-time refs and lint style."
     },
     "F-dbf0373384fbe9d24e1c": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-fa66b30e4a0b69a4a8e1": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.55.25: stale build returns before writing shared state."
     },
     "F-9170625c30276e992ffd": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.55.25: a late grant goes to the list of the screen that asked."
     },
     "F-a1c76f55fd773cf7a6f4": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: status display after a failure; permissions are still enforced."
     },
     "F-309722567311ac2d9160": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: status display after a failure; permissions are still enforced."
     },
     "F-38bf348d62fee02dec90": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Manifest id is packageId only; routes use newId()."
     },
     "F-5339ca4046ca7f67eecd": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-3e591fcef23d65c53f51": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: design mockups, not shipped."
     },
     "F-2da4f5ffa3ecbb292344": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-fa4edb5eafe9e32a0390": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-308add1b9a92fa8dc110": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-c3c685c4b1cfbfbd494d": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-d51ec234c8286b63785d": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: design mockups, not shipped."
     },
     "F-f2a83f26b4007042981c": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: design mockups, not shipped."
     },
     "F-447aa14ddf25f8566c44": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: design mockups, not shipped."
     },
     "F-e3b426c9bf74facd537d": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-4f25d265bf7fd9514a5c": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-98311bd06bc70cb0d9a1": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-9efe16725a48e99367d5": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: design mockups, not shipped."
     },
     "F-d8319dadb096263a8779": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: design mockups, not shipped."
     },
     "F-dc459cb5881c4cf28b73": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-975235472d5cd20f78c9": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "10 s startup limit is documented and intended (docs/ARCHITECTURE.md)."
     },
     "F-65611787ba716347f64e": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: Android is not targeted."
     },
     "F-8776545624e01dfbd269": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-a4d90fa5987c82bcbabe": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-4cb85ffca79451ac7511": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: fallback for missing stream or size; needs a device check."
     },
     "F-927738e0138c5ef9cdaf": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-b7dc101f4edbf14a771a": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-c7f3405cf8c8af9974e3": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.55.25: write() refuses symlinked paths; test added."
     },
     "F-55d3c1f7deb9841406d0": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: review tool backlog freshness."
     },
     "F-463b7f9cec34d2dc97d8": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.55.25: non-object JSON handled."
     },
     "F-2701dd45af579b88fdc9": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Type claim contradicts the passing typecheck in docs/STATUS.md; runtime behaviour is as intended."
     },
     "F-f9391dd3f710f945d2cd": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Type claim contradicts the passing typecheck in docs/STATUS.md; runtime behaviour is as intended."
     },
     "F-7a4a508b32a535109bc9": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Native screen headers are hidden, so one dismissal removes one screen."
     },
     "F-5fd8a53fc718313040f6": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-61846a6c33162db0a57b": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-d4d9e196c8a798b7aad6": {
-      "state": "pending",
-      "note": ""
+      "state": "fixed",
+      "note": "0.55.25: imported workspace keeps emoji/typed icon; test added."
     },
     "F-165896bbd2c1f180d7d8": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Every creation path sets apps on non-Home workspaces."
     },
     "F-b77725dc36e4d6a81f2e": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-39cc1f8704ce37ea35a0": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-985c14f4c1606ee19d27": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-7890c642c45b1b69923b": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-40e6324f46024b7819c6": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: minor editor behaviour."
     },
     "F-b77d7826c3e0d63f19fa": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-3ebc7f4a18953ce4bb5a": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: render-time refs and lint style."
     },
     "F-a7f39379025bdb0db89e": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: render-time refs and lint style."
     },
     "F-918801ed4f380a305284": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "parseEvent caps a whole message at 3 MB."
     },
     "F-61d40aac41f89c899689": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: fallback for missing stream or size; needs a device check."
     },
     "F-5baf5986e6d12ea30096": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-49c2a7e2eb668cc354d5": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: cannot tell legacy releases from releases without needs."
     },
     "F-df16765ab6ff99479488": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-5b094ee5651dcd2f12d5": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Module requires are rewritten to URLs in src/npm.ts."
     },
     "F-1a96ae573b7ea7fbd768": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-913eea48554273c0488b": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Type claim contradicts the passing typecheck in docs/STATUS.md; runtime behaviour is as intended."
     },
     "F-aea38b5c15d741cc5dff": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Call keys are unique per run and guest id; never reused."
     },
     "F-eece992797a25666f111": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-03ad76095e43dbb1cd2f": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: edge-case validation or behaviour, outside this scope."
     },
     "F-8ec2e6eb641cd94fbeae": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-3da99b631ef20206452c": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-330525ce8d421b470e78": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: minor editor behaviour."
     },
     "F-bfd7c82dcfc3aad13f12": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-84fc6d72855d536596cc": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Modal without header and with gesture off; iOS has no other exit."
     },
     "F-c7ed5781e22faab5203d": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "bark-server accepts a form POST to /<key>."
     },
     "F-599adc774b912a296722": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "list[-1] is undefined in JavaScript, so cancel returns null."
     },
     "F-55cb30374562ff0a0d5c": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-c23e26c4317bef4f8d80": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Both analysis runs that used these workflows published results, so the actions resolve."
     },
     "F-14b288c6ffe0b6e405f1": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "storage permission covers host.fs."
     },
     "F-fed74c46fef2f30c868a": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-89829bb79ac6f1f8758e": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: Android is not targeted."
     },
     "F-fb33a0c9c90c2bf895c9": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: Android is not targeted."
     },
     "F-29be332861fdef75f8fa": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "parseEvent accepts only registered methods."
     },
     "F-97d821380c47739ae46e": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-a6a207b24a34ca7b3d7a": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     },
     "F-3e702bae65b41c5889e8": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "docs/STATUS.md records a passing typecheck with this import; SDK 58 expo-router exports these."
     },
     "F-e544b2c9508510d8b3e9": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Expo prebuild applies the image-picker plugin automatically; docs/NATIVE-AUDIT.md lists the texts as generated."
     },
     "F-158c8b5cc0780c3eae66": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: Android is not targeted."
     },
     "F-32c6e0de3fd75771b7a7": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "Intentional: LOCKDOWN must run in child frames to remove the bridge."
     },
     "F-77e87bb2c42c750b852e": {
-      "state": "pending",
-      "note": ""
+      "state": "rejected",
+      "note": "biome.json says \"off\"; the value was redacted in the review snapshot."
     },
     "F-4740651577e8461c3475": {
       "state": "pending",
-      "note": ""
+      "note": "Deferred: P3."
     }
   }
 }

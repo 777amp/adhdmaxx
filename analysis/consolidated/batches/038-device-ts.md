@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-29be332861fdef75f8fa — P2 — deviceCall has no method whitelist: any method not matching the earlier branches is treated as a haptic request keyed by `key`. An unknown or misspell
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/device.ts · line: 37-39
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

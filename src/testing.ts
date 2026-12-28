@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.24';
+export const RELEASE = '0.55.25';
 
-export const NEWS = [{ icon: 'memorychip', title: 'Memory and stalls', body: 'Test timings now include the host memory heap and the longest stall.' }] as const;
+export const NEWS = [{ icon: 'wrench.and.screwdriver', title: 'Fixes', body: 'Permission, saved state, notification and editor fixes from the code review.' }] as const;
 
 export type Check = {
   area: string;
@@ -23,25 +23,18 @@ export type Check = {
 
 export const CHECKS: Check[] = [
   {
-    area: 'Performance',
-    title: 'Startup timing',
+    area: 'Editor',
+    title: 'Error jump opens its file',
     app: {
-      id: 'test-05524-timing',
-      name: 'Test 0.55.24 timing',
+      id: 'test-05525-jump',
+      name: 'Test 0.55.25 jump',
       kind: 'script',
       storage: false,
-      ts: true,
-      code: 'const n: number = 2;\nreturn n + 3;',
+      code: "require('./lib.js');",
+      files: { 'lib.js': "throw new Error('jump here');" },
     },
-    open: 'run',
-    steps: ['Tap Run.', 'Go back and tap Run on this check once more.'],
-    pass: 'Result: 5 both times.',
-    expect: '5',
-  },
-  {
-    area: 'Performance',
-    title: 'Export timings',
-    steps: ['Run Startup timing twice first.', 'Tap Export report at the bottom and send it.'],
-    pass: 'Each Timings line shows a stall and a heap reading.',
+    open: 'edit',
+    steps: ['Open the Code tab (main.js).', 'Tap Run.', 'In the console, tap the error’s file and line.'],
+    pass: 'The editor returns showing lib.js with the throw line highlighted.',
   },
 ];

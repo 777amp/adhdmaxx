@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-a35868f6200f424149c9 — P2 — The test 'a running app has no chrome unless chosen, revealed or broken' asserts that a broken app with dev tools enabled has exit:false, while two li
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: eslint-report.json · line: 1443-1449
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

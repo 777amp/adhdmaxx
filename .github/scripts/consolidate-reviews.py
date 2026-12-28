@@ -9,6 +9,8 @@ import urllib.request
 
 
 def write(path, value):
+    if any(part.is_symlink() for part in (path, *path.parents)):
+        raise ValueError(f"Refusing to write through a symlink: {path.name}")
     path.parent.mkdir(parents=True, exist_ok=True)
     data = value if isinstance(value, str) else json.dumps(value, indent=2, ensure_ascii=False) + "\n"
     if not path.exists() or path.read_text(encoding="utf-8") != data:
@@ -19,7 +21,8 @@ def read(path):
     if not path.is_file() or path.is_symlink() or path.stat().st_size > 3_000_000:
         return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
     except (ValueError, OSError, UnicodeError):
         return {}
 

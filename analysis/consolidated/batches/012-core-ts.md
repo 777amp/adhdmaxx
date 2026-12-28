@@ -16,7 +16,7 @@ Use the same replacer as `text()`, e.g. `JSON.stringify(v, plain)`, and apply th
 
 ## F-5b094ee5651dcd2f12d5 — P2 — NPM modules are executed with `require` bound to an empty base path (`load('', r)`), unlike packaged modules which pass their own path. A relative `re
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/core.ts · line: 504
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

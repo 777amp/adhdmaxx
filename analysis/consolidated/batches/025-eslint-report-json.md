@@ -16,7 +16,7 @@ Branch on Platform.OS: keep ActionSheetIOS/Alert.prompt for iOS and use Alert.al
 
 ## F-599adc774b912a296722 — P2 — The native choose() contract documented at the top of the file says it returns -1 when the dialog is cancelled, but the result is used directly as an 
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/dialogs.ts · line: 59-65
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-84fc6d72855d536596cc — P2 — While phase is 'working', only the swipe gesture is disabled. Android hardware back or a header back action can still unmount the screen; cleanup then
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: app/install.tsx · line: 24-50
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

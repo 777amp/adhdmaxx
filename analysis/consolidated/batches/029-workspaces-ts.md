@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-d4d9e196c8a798b7aad6 — P2 — exportWorkspace keeps any non-data icon, including emoji or typed text that IconPicker accepts, but importWorkspace restores an icon only when it is o
 
-Status: pending; origin: guru (model)
+Status: fixed; origin: guru (model)
 File: src/workspaces.ts · line: 157,202
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -28,7 +28,7 @@ Derive the synthesized Home layout from lib.grid (for example, lib.grid === fals
 
 ## F-165896bbd2c1f180d7d8 — P2 — members() treats a missing apps field as 'all apps' (w.apps ? ... : apps), but repair() rewrites a missing or non-array apps field on a non-Home works
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/workspaces.ts · line: 84,126
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

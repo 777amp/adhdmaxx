@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-c23e26c4317bef4f8d80 — P1 — Both checkout steps and the artifact upload step reference major tags that are not published (actions/checkout@v7 and actions/upload-artifact@v7). Git
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: .github/workflows/repolens.yml · line: 41-79
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -16,7 +16,7 @@ Pin checkout to a published major such as actions/checkout@v4 or v5 and upload-a
 
 ## F-c7ed5781e22faab5203d — P2 — The Bark notification sends a form-urlencoded POST to https://api.day.app/<device_key>. Bark's POST API is https://api.day.app/push and expects JSON i
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: .github/workflows/consolidate-reviews.yml · line: 122-129
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -28,7 +28,7 @@ POST a JSON body containing device_key, title, body, url, group, and ttl to http
 
 ## F-77e87bb2c42c750b852e — P2 — The noArrayIndexKey rule is configured with the invalid severity value "[REDACTED]". Biome expects off, warn, error/info, or a rule options object, so
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: biome.json · line: 34
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

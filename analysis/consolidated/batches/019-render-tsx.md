@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-f9391dd3f710f945d2cd — P2 — DateTimePicker is given `onValueChange`, but @react-native-community/datetimepicker uses `onChange`; the current prop is not part of the native compon
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/render.tsx · line: 248-251
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -16,7 +16,7 @@ Use `onChange={(event, date) => { if (!date) return; setValue(date.getTime()); p
 
 ## F-7a4a508b32a535109bc9 — P2 — `dismiss` computes the new hidden count using `dismissCount`, but notifies the guest with only one `press(root.onBack)`. The navigation schema exposes
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/render.tsx · line: 269-274
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

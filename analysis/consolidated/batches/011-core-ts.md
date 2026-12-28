@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-08dab8420fe807fe70a0 — P2 — The guest render path rolls the handler-table stack back to a snapshot captured before the render started: `before = tables` then, on failure, `tables
 
-Status: pending; origin: guru (model)
+Status: fixed; origin: guru (model)
 File: src/core.ts · line: 386-394
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

@@ -266,7 +266,8 @@ def repolens_partial(source, reports):
 def guru_markdown(reports):
     result = read_json(reports / "review.json")
     recovered = read_json(reports / "recovered-findings.json")
-    rows = (result.get("parsed") or {}).get("findings") or recovered.get("findings") or []
+    parsed = result.get("parsed")
+    rows = (parsed.get("findings") if isinstance(parsed, dict) else None) or recovered.get("findings") or []
     if not result and not recovered:
         return
     lines = ["# Code Review", "", f"Complete: {result.get('complete') is True}", "", f"Findings: {len(rows)}"]

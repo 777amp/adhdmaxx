@@ -108,6 +108,18 @@ class ConsolidationTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "BATCH_SIZE must be a whole number"):
                         mod.consolidate(root)
 
+    def test_write_refuses_symlinks_and_read_wants_objects(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            target = root / "target.txt"
+            target.write_text("keep", encoding="utf-8")
+            (root / "link.json").symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                mod.write(root / "link.json", {})
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep")
+            (root / "list.json").write_text("[]", encoding="utf-8")
+            self.assertEqual(mod.read(root / "list.json"), {})
+
     def test_empty_reports_skip(self):
         with tempfile.TemporaryDirectory() as directory:
             self.assertIsNone(mod.consolidate(Path(directory)))

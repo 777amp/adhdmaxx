@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-aea38b5c15d741cc5dff — P2 — abort always records the key in aborted.current, even when it is aborting an already-running job. The key is never removed after the job finishes, so 
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: src/calls.tsx · line: 66-70
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

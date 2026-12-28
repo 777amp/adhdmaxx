@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-00692b00941d14cde13f — P2 — guru_markdown() assumes result["parsed"] is a dict and calls .get() on it, while guru_partial() explicitly guards the same field with isinstance(parse
 
-Status: pending; origin: guru (model)
+Status: fixed; origin: guru (model)
 File: .github/scripts/codebase-review.py · line: 266-271
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-c7f3405cf8c8af9974e3 — P1 — `write()` follows an existing symlink because it uses `Path.exists()`/`read_text()` and then `Path.write_text()` without checking `is_symlink()` (unli
 
-Status: pending; origin: guru (model)
+Status: fixed; origin: guru (model)
 File: .github/scripts/consolidate-reviews.py · line: 14-15
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -16,7 +16,7 @@ Reject or unlink output paths when `path.is_symlink()` before reading/writing, a
 
 ## F-463b7f9cec34d2dc97d8 — P2 — `read()` returns whatever JSON type is stored, but callers assume an object and call `.get()` directly (for example `previous.get("fingerprint")` and 
 
-Status: pending; origin: guru (model)
+Status: fixed; origin: guru (model)
 File: .github/scripts/consolidate-reviews.py · line: 18-24
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

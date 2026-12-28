@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-3e702bae65b41c5889e8 — P1 — DarkTheme, DefaultTheme, and ThemeProvider are imported from expo-router, which does not export these React Navigation values. The root layout fails t
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: app/_layout.tsx · line: 1
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -16,7 +16,7 @@ Import Stack from 'expo-router' and import DarkTheme, DefaultTheme, and ThemePro
 
 ## F-e544b2c9508510d8b3e9 — P2 — The app uses expo-image-picker in src/pick-image.ts but the config plugin is absent and no iOS photo-library usage description is configured. Prebuilt
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: app.json · line: 12
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

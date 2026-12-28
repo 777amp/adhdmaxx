@@ -174,8 +174,11 @@ export default function Run() {
     (async () => {
       const out = compile(app.code, app.files, app.ts);
       const packages = await collect(out.code, out.files, packageSource);
-      saved.current = await loadState(app.id);
-      if (!left) setKeep(saved.current);
+      const state = await loadState(app.id);
+      // A stale build must not hand its state to the app now open.
+      if (left) return;
+      saved.current = state;
+      setKeep(state);
       buildMs.current = Date.now() - since;
       if (!left) setBuilt({ for: app, html: guestHtml(out.code, out.files, packages, input.current, { saved: saved.current }) });
     })().catch((e) => {
@@ -316,10 +319,12 @@ export default function Run() {
       else if (m.method === 'permissions.request') {
         requestable(app, m.key);
         if (grantKeys(held).includes(m.key)) return reply(true, true);
+        // Replaced when the screen reloads, so a late grant cannot reach another app.
+        const mine = grants.current;
         const ok = await dialogs('ui.confirm', { message: `Allow ${app.name} to use ${needLabel(m.key)}?`, ok: 'Allow' });
         if (!ok || run !== current.current) return reply(true, false);
         await update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === app.id ? withGrants(a, [...new Set([...grantKeys(a), m.key])]) : a)) }));
-        grants.current.push(m.key);
+        mine.push(m.key);
         reply(true, true);
       } else if (m.method === 'run.progress') {
         if (run === current.current) setProgress(parseProgress(m.value));

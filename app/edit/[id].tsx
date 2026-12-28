@@ -30,6 +30,15 @@ export default function Edit() {
   const [tags, setTags] = useState<string>();
   const [tab, setTab] = useState<'settings' | 'files' | 'code'>(at ? 'code' : 'settings');
   const options = tab === 'settings';
+  // A later error jump reuses this screen: follow it to its file.
+  const [jump, setJump] = useState(at);
+  if (at !== jump) {
+    setJump(at);
+    if (at) {
+      setOpen(file || ENTRY);
+      setTab('code');
+    }
+  }
   const show = (path: string) => {
     setOpen(path);
     setTab('code');
@@ -83,7 +92,13 @@ export default function Edit() {
   // Reloaded on every return: permissions or a rollback may have changed the app meanwhile.
   useFocusEffect(
     useCallback(() => {
-      load().then((l) => setApp(l.apps.find((a) => a.id === id) ?? null), fail);
+      load().then((l) => {
+        setApp(l.apps.find((a) => a.id === id) ?? null);
+        // Typed drafts are older than what was just read.
+        setTags(undefined);
+        setHosts(undefined);
+        setVersion(undefined);
+      }, fail);
     }, [id, fail]),
   );
 

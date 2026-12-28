@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-975235472d5cd20f78c9 — P1 — The 10-second startup guard is armed as soon as built?.html exists and is only cleared/recomputed when status/run/app/built?.html/waiting change. Ping
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: eslint-report.json · line: 322
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -16,7 +16,7 @@ Disarm the startup timer once the guest proves it is alive, e.g. track the first
 
 ## F-fa66b30e4a0b69a4a8e1 — P2 — The compile effect's success path commits shared refs after awaits without rechecking the cleanup flag. If the app or screen changes while collect/loa
 
-Status: pending; origin: guru (model)
+Status: fixed; origin: guru (model)
 File: app/run/[id].tsx · line: 174-180
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
@@ -52,7 +52,7 @@ Make failure terminal: call `cancel()` and clear pending work when handling an e
 
 ## F-9170625c30276e992ffd — P2 — After waiting for `update(...)`, the permission handler unconditionally pushes the granted key into the shared `grants` ref without rechecking the cur
 
-Status: pending; origin: guru (model)
+Status: fixed; origin: guru (model)
 File: app/run/[id].tsx · line: 316-323
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

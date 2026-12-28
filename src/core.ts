@@ -384,14 +384,14 @@ const wire = (node, table, depth) => {
   return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, wire(v, table, depth + 1)]));
 };
 const render = async root => {
-  const table = new Map(), wired = wire(root, table, 0), before = tables;
-  tables = [table, ...before].slice(0, 8);
+  const table = new Map(), wired = wire(root, table, 0);
+  tables = [table, ...tables].slice(0, 8);
   try {
     // The host drops larger messages without a reply, which would hang the call.
     if (JSON.stringify(wired).length > 2900000) throw bad('limit', 'UI tree is too large (limit 2.9 MB). Use smaller images.');
     return await call('ui.render', '', { version: 1, root: wired });
   }
-  catch (e) { tables = before; throw e; }
+  catch (e) { tables = tables.filter(t => t !== table); throw e; }
 };
 window.__ui = (id, value) => {
   const fn = tables.find(t => t.has(id))?.get(id);

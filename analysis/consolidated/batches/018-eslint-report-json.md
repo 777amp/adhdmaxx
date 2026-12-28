@@ -28,7 +28,7 @@ Remove the render-time ref write. Either read `count` directly in `dismiss` (`co
 
 ## F-5c8f361ecadca05e13d9 — P2 — src/render.tsx:60-65 (useSynced) detects guest echoes by keeping the last 50 values ever sent and skipping any remote value that appears anywhere in t
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: eslint-report.json · line: 777
 Original: [JSON](../../guru/52261773204-1/findings.json)
 

@@ -4,7 +4,7 @@ Review each reported issue against current source before fixing. Preserve unrela
 
 ## F-38bf348d62fee02dec90 — P2 — The id pattern accepts path-special values such as `.` and `..` because `.` is allowed anywhere. IDs are interpolated into route paths like `/run/${ta
 
-Status: pending; origin: guru (model)
+Status: rejected; origin: guru (model)
 File: sdk/manifest.schema.json · line: 11
 Original: [JSON](../../guru/52261773204-1/findings.json)
 
