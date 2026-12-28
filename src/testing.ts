@@ -3,7 +3,7 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.0';
+export const RELEASE = '0.63.1';
 
 export const NEWS = [{ icon: 'square.and.arrow.up', title: 'Share text to ADHDMaxx', body: 'A first test: share text from another app and ADHDMaxx shows it. Needs the new IPA.' }] as const;
 

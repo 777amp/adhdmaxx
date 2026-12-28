@@ -1,5 +1,8 @@
 # Validation archive
 
+## 0.61.2
+Automated: tests and typecheck pass (author sandbox). Device: Testing checks 1-4 pending.
+
 ## 0.61.1
 Automated: tests and typecheck pass (author sandbox). Device: nothing to test.
 
