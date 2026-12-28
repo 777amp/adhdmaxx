@@ -1,3 +1,6 @@
+## 0.53.1
+- Fix: Edit mode no longer hides apps under the top bar; the title is the workspace name.
+
 ## 0.53.0
 - Rearrange by dragging in an Edit mode on the launcher; the up/down order sheet is gone.
 

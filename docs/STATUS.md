@@ -1,3 +1,5 @@
+0.53.1: Edit mode header overlap fixed; device check pending.
+
 0.53.0: drag-to-arrange (R13 drag part); device feel unverified.
 
 0.52.0: child-frame bypass blocked (no complete fix in Expo Go); warning added. Next: fixes from use.
