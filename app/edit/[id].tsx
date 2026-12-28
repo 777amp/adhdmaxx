@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -11,6 +12,7 @@ import { parseHosts } from '../../src/net';
 import { readCapped } from '../../src/read-capped';
 import { clearNotifications } from '../../src/notify';
 import { shortcuts } from '../../src/shortcuts-native';
+import { runLink } from '../../src/links';
 import { load, remove, update } from '../../src/store';
 import { notifier } from '../../src/system';
 import type { EditorPrefs } from '../../src/editor';
@@ -313,6 +315,14 @@ export default function Edit() {
               {shortcuts && app.kind === 'script' ? (
                 <Row label="Allow in Shortcuts">
                   <Switch accessibilityLabel="Allow in Shortcuts" value={!!app.shortcuts} onValueChange={(on) => save({ shortcuts: on })} />
+                </Row>
+              ) : null}
+              <Row label="Allow links">
+                <Switch accessibilityLabel="Allow links" value={!!app.links} onValueChange={(links) => save({ links })} />
+              </Row>
+              {app.links ? (
+                <Row label="Link">
+                  <Action title="Copy link" onPress={() => Clipboard.setStringAsync(runLink(app.id)).catch(fail)} />
                 </Row>
               ) : null}
               <Row label="Development mode">

@@ -54,6 +54,8 @@ import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
 import { shortcutScripts } from '../src/shortcuts.ts';
+import { incoming, LINK_INPUT_MAX, linkTarget, parseLink, runLink } from '../src/links.ts';
+import { redirectSystemPath } from '../app/+native-intent.ts';
 import { EXAMPLES, exampleZip, KIT, REACT, VAULT } from '../src/examples.ts';
 import { complete } from '../src/complete.ts';
 import { placeBubble, startIndex, targetFor } from '../src/hint.ts';
@@ -95,6 +97,7 @@ test('a copy gets a new id and no storage permission', () => {
     launcher: false,
     scripts: false,
     shortcuts: false,
+    links: false,
   });
 });
 
@@ -2185,4 +2188,41 @@ test('recorded runs mark device checks and appear in the report', () => {
   assert.deepEqual(judged([sql], { [sql.title]: [{ ...run('boom'), status: 'error' }] }), { [sql.title]: 'fail' });
   assert.deepEqual(judged([restart], { [restart.title]: [run('(picked now) ✅'), run('(remembered) ✅', 'b')] }), { [restart.title]: 'pass' });
   assert.match(report('1', 'd', [sql], {}, [], { [sql.title]: [run('a\nb')] }), /run 1 ok: a \| b/);
+});
+
+test('only an exact run link is accepted', () => {
+  assert.deepEqual(parseLink(runLink('abc-1')), { id: 'abc-1', input: null });
+  assert.deepEqual(parseLink('adhdmaxx://run/abc?input=a%20b%26c'), { id: 'abc', input: 'a b&c' });
+  for (const bad of [
+    'adhdmaxx://permissions',
+    'adhdmaxx://edit/abc',
+    'adhdmaxx://run/abc?shortcut=1',
+    'adhdmaxx://run/abc?input=1&check=x',
+    'adhdmaxx://run/abc#x',
+    'adhdmaxx://run/a/b',
+    'adhdmaxx://run/abc?input=%E0%A4%A',
+    `adhdmaxx://run/abc?input=${'a'.repeat(LINK_INPUT_MAX + 1)}`,
+    'https://run/abc',
+    'exp://10.0.0.1:8081/--/run/abc',
+    null,
+  ])
+    assert.equal(parseLink(bad), null, String(bad));
+});
+
+test('a link runs only an app with Allow links on, and a copy starts without it', () => {
+  const app = (id: string, patch: object) => ({ id, name: id, code: '', storage: false, ...patch });
+  const apps = [app('on', { links: true }), app('off', {}), app('gone', { links: true, disabled: true })];
+  assert.equal(linkTarget(apps, 'on')?.id, 'on');
+  assert.equal(linkTarget(apps, 'off'), undefined);
+  assert.equal(linkTarget(apps, 'gone'), undefined);
+  assert.equal(copyApp(apps, 'on', 'next').at(-1)!.links, false);
+});
+
+test('outside URLs never navigate by path; a valid link is set aside once', () => {
+  assert.equal(redirectSystemPath({ path: 'adhdmaxx://permissions', initial: true }), '/');
+  assert.equal(redirectSystemPath({ path: 'adhdmaxx://edit/abc', initial: false }), null);
+  assert.equal(incoming.take(), null);
+  assert.equal(redirectSystemPath({ path: 'adhdmaxx://run/abc?input=hi', initial: false }), null);
+  assert.deepEqual(incoming.take(), { id: 'abc', input: 'hi' });
+  assert.equal(incoming.take(), null);
 });

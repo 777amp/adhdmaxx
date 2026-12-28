@@ -1,6 +1,8 @@
-# Plan: 0.61.1 (close S66)
-1. [x] S66 passed on iPhone; clear its device checks.
-Next: S67. Read the note under S67 in docs/Roadmaps/Roadmap-7.md first; not approved yet.
+# Plan: 0.61.2 (S67a deep links)
+1. [x] Block external URLs from navigating by path.
+2. [x] `adhdmaxx://run/<id>` with Allow links, confirmation and capped input.
+3. [ ] Device checks in Settings > Testing.
+Next: 0.62.0 minimal share extension test (approved 2026-12-28).
 
 ## Acceptance
-`npm test`, `npm run typecheck`.
+`npm test`, `npm run typecheck`, device checks.

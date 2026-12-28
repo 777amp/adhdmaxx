@@ -1,7 +1,8 @@
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert, useColorScheme } from 'react-native';
 import { HintBar } from '../src/hint-bar';
+import { incoming, linkTarget } from '../src/links';
 import { handoff } from '../src/run-sdk';
 import { shortcutScripts } from '../src/shortcuts';
 import { publishScripts, shortcuts } from '../src/shortcuts-native';
@@ -44,6 +45,40 @@ export default function Layout() {
     const sub = native.addListener('onRequest', start);
     start();
     return () => sub.remove();
+  }, []);
+  // S67a: a link accepted by +native-intent. One question at a time; later links are dropped while it shows.
+  const asking = useRef(false);
+  useEffect(() => {
+    const open = async () => {
+      const request = incoming.take();
+      if (!request || asking.current) return;
+      asking.current = true;
+      const done = () => {
+        asking.current = false;
+      };
+      try {
+        const app = linkTarget((await load()).apps, request.id);
+        if (!app) return Alert.alert('Link not allowed', 'No mini-app with Allow links on matches this link.', [{ text: 'OK', onPress: done }]);
+        const preview = request.input === null ? '' : `\n\nInput: ${request.input.length > 200 ? `${request.input.slice(0, 200)}…` : request.input}`;
+        Alert.alert(`Open ${app.name}?`, `A link asked to run it.${preview}`, [
+          { text: 'Cancel', style: 'cancel', onPress: done },
+          {
+            text: 'Open',
+            onPress: () => {
+              done();
+              handoff.set(app.id, request.input);
+              router.push(`/run/${app.id}`);
+            },
+          },
+        ]);
+      } catch (e) {
+        done();
+        Alert.alert('Link failed', String(e));
+      }
+    };
+    const stop = incoming.listen(open);
+    open();
+    return stop;
   }, []);
   return (
     <ThemeProvider value={scheme === 'dark' ? darkTheme : DefaultTheme}>

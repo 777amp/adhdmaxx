@@ -4,6 +4,9 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 ## Shortcuts
 A script with Allow in Shortcuts on can be run by the Run Script action: its text Input is `host.run.input`, its return value is the result. See docs/SHORTCUTS.md.
 
+## Links
+With Allow links on (mini-app or script), `adhdmaxx://run/<id>?input=<percent-encoded text>` opens it after the user taps Open. `host.run.input` is the text (at most 2000 characters), else null. Any web page or app can send a link: treat the input as untrusted. The editor's Copy link gives the address. Every other URL is ignored.
+
 ## Basics
 - `host.version`: API version number.
 - `host.capabilities`: Available capabilities and their versions.

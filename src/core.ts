@@ -25,6 +25,8 @@ export type MiniApp = {
   scripts?: boolean;
   /** A script the Shortcuts app may run. */
   shortcuts?: boolean;
+  /** An adhdmaxx:// link may run it, after the user confirms. */
+  links?: boolean;
   needs?: string[];
   pinned?: boolean;
   files?: Record<string, string>;
@@ -173,6 +175,7 @@ export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
       launcher: false,
       scripts: false,
       shortcuts: false,
+      links: false,
     },
   ];
 }

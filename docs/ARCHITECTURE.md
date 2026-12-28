@@ -86,3 +86,6 @@ Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `sr
 ## Local native modules
 `adhd-shortcuts` passes Run Script requests to JS through UserDefaults and notifications. The intent itself is `plugins/shortcuts/ScriptIntents.swift`, added to the app target by `plugins/withShortcuts.js`.
 They live in `modules/`, load with `requireOptionalNativeModule`, and a missing one is dropped from `host.capabilities`. `adhd-folders`: folder picker, bookmarks and coordinated file access; grants are stored per mini-app in JS. The same module holds CryptoKit and PBKDF2 jobs. `host.sql` and `host.kv` use expo-sqlite, one file per mini-app, loaded only when the build has it.
+
+## Incoming links
+`app/+native-intent.ts` receives every external URL and never lets one navigate by path. `src/links.ts` accepts `adhdmaxx://run/<id>[?input=]` only; the root layout checks Allow links, asks, then hands the input over in memory. In-app navigation does not pass through it.

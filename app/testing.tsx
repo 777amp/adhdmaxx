@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -104,6 +105,7 @@ export default function Testing() {
                 {check.saves?.map((f) => (
                   <Action key={f.file} title={`Save ${f.file}`} onPress={() => saveFile(f).catch(failed)} />
                 ))}
+                {check.link ? <Action title="Copy link" onPress={() => Clipboard.setStringAsync(check.link!).catch(failed)} /> : null}
                 {check.open ? (
                   <Pressable
                     accessibilityRole="button"

@@ -1,5 +1,8 @@
 # Changelog archive
 
+## 0.60.8
+- Restored the remaining Phase B device checks.
+
 ## 0.60.7
 - Restored the database migration device check.
 
