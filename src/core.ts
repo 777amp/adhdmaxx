@@ -23,6 +23,7 @@ export type MiniApp = {
   ts?: boolean;
   version?: string;
   sdk?: number;
+  requires?: Record<string, number>;
   packageId?: string;
   disabled?: boolean;
   previous?: Release;
@@ -34,7 +35,7 @@ export type MiniApp = {
   tint?: import('./workspaces').Accent;
 };
 /** The parts of a mini-app a package update replaces. */
-export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number; changelog?: string; needs?: string[] };
+export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number; requires?: Record<string, number>; changelog?: string; needs?: string[] };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
 export const CAPABILITIES = {
   storage: { version: 2, permission: 'storage', methods: ['storage.get', 'storage.set', 'storage.remove', 'storage.keys'] },
@@ -51,6 +52,7 @@ export const CAPABILITIES = {
   launcher: { version: 1, permission: 'launcher', methods: ['launcher.get', 'launcher.set', 'launcher.app'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
   ui: { version: 4, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
+  permissions: { version: 1, permission: null, methods: ['permissions.list', 'permissions.request'] },
   wasm: { version: 2, permission: null, methods: [] },
   run: { version: 1, permission: null, methods: ['run.progress', 'run.open'] },
 } as const;
@@ -111,7 +113,8 @@ export const groups = (apps: MiniApp[]) => [...new Set([...apps.flatMap((a) => (
 export const IMPORT_MAX = 100_000;
 
 /** I-03: the manifest's own version, and the oldest host API it runs on. */
-export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown; changelog?: unknown; needs?: unknown }): {
+export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown; changelog?: unknown; needs?: unknown; requires?: unknown }): {
+  requires?: Record<string, number>;
   needs?: string[];
   changelog?: string;
   version?: string;
@@ -136,11 +139,29 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   if (version !== undefined && (typeof version !== 'string' || !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version))) throw new Error('manifest "version" must look like 1.0.0');
   if (sdk !== undefined && (!Number.isInteger(sdk) || (sdk as number) < 1)) throw new Error('manifest "sdk" must be a whole number, 1 or higher');
   if ((sdk as number) > API_VERSION) throw new Error(`Needs host API ${sdk}; this ADHDMaxx has ${API_VERSION}. Update ADHDMaxx.`);
-  return { ...look, ...(version !== undefined && { version: version as string }), ...(sdk !== undefined && { sdk: sdk as number }), ...(id !== undefined && { packageId: id as string }) };
+  const { requires } = m;
+  if (requires !== undefined) {
+    if (!requires || typeof requires !== 'object' || Array.isArray(requires)) throw new Error('manifest "requires" must look like {"ui": 4}');
+    for (const [name, least] of Object.entries(requires)) {
+      const has = Object.hasOwn(CAPABILITIES, name) ? CAPABILITIES[name as keyof typeof CAPABILITIES].version : 0;
+      if (!Number.isInteger(least) || (least as number) < 1) throw new Error('manifest "requires" versions must be whole numbers, 1 or higher');
+      if ((least as number) > has) throw new Error(`Needs ${name} ${least}; this ADHDMaxx has ${has || 'none'}. Update ADHDMaxx.`);
+    }
+  }
+  return {
+    ...look,
+    ...(requires !== undefined && { requires: requires as Record<string, number> }),
+    ...(version !== undefined && { version: version as string }),
+    ...(sdk !== undefined && { sdk: sdk as number }),
+    ...(id !== undefined && { packageId: id as string }),
+  };
 }
 
 /** A .js file, or a manifest v1 .json package. Declared permissions need the user’s Allow. */
-export function parseImport(file: string, text: string): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string; changelog?: string; needs?: string[] } {
+export function parseImport(
+  file: string,
+  text: string,
+): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string; changelog?: string; needs?: string[]; requires?: Record<string, number> } {
   if (text.length > IMPORT_MAX) throw new Error('File is too large');
   const [, base = '', ext = ''] = /^(.*)\.(js|ts|json)$/i.exec(file) ?? [];
   if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file. For .wasm, open a mini-app and use Add file.');
@@ -361,6 +382,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   notify: Object.freeze({ schedule: (n, o) => call('notify.schedule', String(n), o), cancel: n => call('notify.cancel', String(n)), list: () => call('notify.list', '') }),
   location: () => call('location.get', ''), on,
   launcher: Object.freeze({ get: () => call('launcher.get', ''), set: patch => small('launcher.set', '', patch), app: (name, patch) => small('launcher.app', String(name), patch) }),
+  permissions: Object.freeze({ list: () => call('permissions.list', ''), request: name => call('permissions.request', String(name)) }),
   run: Object.freeze({ input: ${given}, progress, open: (name, input) => call('run.open', String(name), input) }),
   ui: Object.freeze({ render, mount,
     alert: (message, o) => call('ui.alert', '', { ...o, message }), confirm: (message, o) => call('ui.confirm', '', { ...o, message }),

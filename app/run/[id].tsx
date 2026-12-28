@@ -25,6 +25,7 @@ import { outline, warnings } from '../../src/ui-diagnostics';
 import { parseUi, type UiNode } from '../../src/ui-schema';
 import { launcherCall } from '../../src/launcher-sdk';
 import { NET_OPEN_MAX, netFetch } from '../../src/net';
+import { grantKeys, needLabel, requestable, withGrants } from '../../src/permissions';
 import { findTarget, handoff, parseProgress, type Progress } from '../../src/run-sdk';
 import { notifyCall } from '../../src/notify';
 import { currentLocation, notifier, sources } from '../../src/system';
@@ -116,6 +117,8 @@ export default function Run() {
   const [progress, setProgress] = useState<Progress | null>(null);
   // Survives Restart and a trip to the editor.
   const input = useRef<unknown>(null);
+  // Granted during this run: added without reloading the guest.
+  const grants = useRef<string[]>([]);
   const [loadError, setLoadError] = useState('');
   const [run, setRun] = useState(0);
   const allow = useRef(limiter());
@@ -213,6 +216,7 @@ export default function Run() {
           if (!left) {
             const found = l.apps.find((a) => a.id === id);
             setLoadError('');
+            grants.current = [];
             input.current = handoff.take(id) ?? input.current;
             setOff(!!found?.disabled);
             setApp(found && !found.disabled ? found : null);
@@ -295,7 +299,8 @@ export default function Run() {
     const target = web.current;
     const reply = (ok: boolean, v: unknown, code?: ErrorCode) =>
       run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)},${JSON.stringify(code)});true;`);
-    const refused = denied(app, m.method, m.key);
+    const held = grants.current.length ? withGrants(app, [...grantKeys(app), ...grants.current]) : app;
+    const refused = denied(held, m.method, m.key);
     if (refused) return reply(false, refused, 'permission');
     busy.current += 1;
     setWaiting((n) => n + 1);
@@ -312,6 +317,15 @@ export default function Run() {
             }
         }
         reply(true, null);
+      } else if (m.method === 'permissions.list') reply(true, grantKeys(held));
+      else if (m.method === 'permissions.request') {
+        requestable(app, m.key);
+        if (grantKeys(held).includes(m.key)) return reply(true, true);
+        const ok = await dialogs('ui.confirm', { message: `Allow ${app.name} to use ${needLabel(m.key)}?`, ok: 'Allow' });
+        if (!ok || run !== current.current) return reply(true, false);
+        await update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === app.id ? withGrants(a, [...new Set([...grantKeys(a), m.key])]) : a)) }));
+        grants.current.push(m.key);
+        reply(true, true);
       } else if (m.method === 'run.progress') {
         if (run === current.current) setProgress(parseProgress(m.value));
         reply(true, null);
@@ -333,7 +347,7 @@ export default function Run() {
         const abort = new AbortController();
         requests.current.set(m.id, abort);
         try {
-          reply(true, await netFetch(m.key, m.value, app.hosts ?? [], fetch, abort));
+          reply(true, await netFetch(m.key, m.value, held.hosts ?? [], fetch, abort));
         } finally {
           requests.current.delete(m.id);
         }

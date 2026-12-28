@@ -1,5 +1,6 @@
 /** What a mini-app has been granted, and how to take it back. */
 import type { MiniApp } from './core';
+import { HostError } from './errors.ts';
 
 export const PERMISSIONS = [
   { key: 'storage', label: 'Storage' },
@@ -41,3 +42,9 @@ export const revoke = (app: MiniApp, keys: readonly Permission[]): MiniApp => {
   }
   return next;
 };
+
+/** Throws unless a running mini-app may ask the user for this grant. */
+export function requestable(app: Pick<MiniApp, 'needs'>, name: string): void {
+  if (!/^(storage|secrets|clipboard|photos|notify|location|launcher|net:[a-z0-9.-]{1,80})$/.test(name)) throw new HostError('invalid', `Unknown permission: ${name.slice(0, 80)}`);
+  if (app.needs?.length && !app.needs.includes(name)) throw new HostError('permission', `${name} is not listed in the manifest needs`);
+}
