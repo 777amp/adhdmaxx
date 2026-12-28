@@ -1,9 +1,7 @@
-# Plan: 0.55.3 — Roadmap 1 batch 2
-Goal: close S03, S04; fix what the audit can prove.
-Accept: findings and boundaries documented; fix covered by a test.
-1. [x] S03 — docs/ARCHITECTURE.md — findings.
-2. [x] S04 — docs/ARCHITECTURE.md — public boundary, versioning, migration.
-3. [x] src/npm.ts — require() in comments/strings ignored (not inside `${}` of templates).
-4. [x] src/testing.ts, app/{testing,settings,index}.tsx — no stale or empty test prompts.
-- Rejected a full parser: a token regex covers the failing case.
+# Plan: 0.55.4 — update screen
+Goal: What’s New sheet separate from Tests. User request.
+Accept: sheet shows once per release; tests on one page; link only for vital checks; no footer text.
+1. [x] app/whatsnew.tsx, _layout, index, settings — new sheet.
+2. [x] app/testing.tsx, src/testing.ts — tests only; no checks this release.
+- Rejected one combined screen: the user wants them apart.
 Open: S01 device evidence, then Roadmap 2.

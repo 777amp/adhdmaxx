@@ -2,11 +2,16 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.3';
+export const RELEASE = '0.55.4';
 
-export const NEWS = [{ icon: 'shippingbox', title: 'npm import fix', body: 'A require() written in a comment or text no longer stops a mini-app.' }] as const;
+export const NEWS = [
+  { icon: 'sparkles', title: 'New update screen', body: 'Each update now opens with a short summary of what changed.' },
+  { icon: 'checklist', title: 'Tests have their own page', body: 'Find them in Settings. This screen links to them only when an update needs checking.' },
+] as const;
 
 export type Check = {
+  /** The update may not work without this check: What’s New links to the tests. */
+  vital?: boolean;
   title: string;
   steps: string[];
   pass: string;
@@ -18,16 +23,4 @@ export type Check = {
   expect?: string;
 };
 
-const COMMENTED = `// require('adhdmaxx-no-such-package')
-const note = "require('adhdmaxx-also-missing')";
-return 'Started';`;
-
-export const CHECKS: Check[] = [
-  {
-    title: 'Commented imports',
-    app: { id: 'test-0553-require', name: 'Test 0.55.3 require', code: COMMENTED, storage: false, devMode: true },
-    open: 'run',
-    steps: ['Tap Run.', 'Read the console.'],
-    pass: 'It shows Result: Started and no package download error.',
-  },
-];
+export const CHECKS: Check[] = [];

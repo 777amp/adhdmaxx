@@ -1303,3 +1303,9 @@ test('require() in comments and strings downloads nothing', async () => {
   const out = await collect(code, {}, async () => '');
   assert.deepEqual(Object.keys(out.alias), ['real']);
 });
+
+test('updates open What\u2019s New, which links to tests only for vital checks', () => {
+  assert.ok(readFileSync('app/index.tsx', 'utf8').includes("router.push('/whatsnew')"));
+  assert.match(readFileSync('app/whatsnew.tsx', 'utf8'), /CHECKS\.some\(\(c\) => c\.vital\)/);
+  assert.doesNotMatch(readFileSync('app/testing.tsx', 'utf8'), /NEWS/);
+});

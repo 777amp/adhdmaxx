@@ -111,6 +111,7 @@ Report affected files, actual checks, what remains untested and blockers. No inv
 
 ## User Feedback Log
 - Settings > Testing shows only the current patch's checks. A patch with nothing to test ships `CHECKS = []`; never carry old checks over.
+- What’s New is its own sheet without boilerplate footer text; it links to Tests only when a check is `vital`.
 - A patch must change something useful; do not ship a docs-only patch on its own.
 
 ## Architecture
