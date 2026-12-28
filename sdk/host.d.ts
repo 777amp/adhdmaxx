@@ -63,7 +63,8 @@ export interface Host {
   readonly capabilities: Readonly<Record<string, number>>;
   /** Packaged text files; .wasm files are bytes. */
   readonly files: Readonly<Record<string, string | Uint8Array>>;
-  wasm(path: string): Promise<Record<string, unknown>>;
+  /** imports needs capabilities.wasm 2. */
+  wasm(path: string, imports?: Record<string, Record<string, unknown>>): Promise<Record<string, unknown>>;
   storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<null>; remove(key: string): Promise<boolean>; keys(): Promise<string[]> };
   fs: {
     read(path: string): Promise<string | null>;

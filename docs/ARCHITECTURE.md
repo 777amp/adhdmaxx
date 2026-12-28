@@ -56,7 +56,7 @@ Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `sr
 | launcher | 1 | launcher | `src/launcher-sdk.ts` |
 | ui | 4 | none | `src/ui-schema.ts`, `src/render.tsx`, `src/dialogs.ts` |
 | run | 1 | user confirms open | `src/run-sdk.ts`, `app/run/[id].tsx` |
-| wasm | 1 | none | guest runtime, `src/core.ts` |
+| wasm | 2 | none | guest runtime, `src/core.ts` |
 
 - Modules: `sdk/store`, `sdk/format`, `sdk/ui` (`src/sdk-modules.ts`); npm via esm.sh (`src/npm.ts`, cached by `src/store.ts`).
 - Runtime: one WebView per run; JS, TS, JSX (`src/compile.ts`), WASM, packaged HTML/CSS. Native modules: Expo Go set only.

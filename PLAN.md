@@ -1,8 +1,7 @@
-# Plan: 0.55.9 — Roadmap 3 batch 5
-Goal: consistent execution, progress, inter-script and logging APIs.
-Accept: a script can show progress and hand input to another after the user confirms; old scripts unchanged.
-1. [x] S25 — src/run-sdk.ts, core.ts, app/run/[id].tsx — host.run.progress/open/input, console.info/debug.
-- Rejected return values from the opened app: needs two live guests.
-- Rejected an on('stop') event: the WebView unmounts before cleanup could run.
-- Rejected passing input in the URL: a deep link could inject it.
-Next: S26 (JS, TS, modules, WASM).
+# Plan: 0.55.10 — Roadmap 3 batch 6
+Goal: consistent JS/TS, module loading and WASM interop.
+Accept: `import()` works in .js and .ts; WASM with imports loads; old scripts unchanged.
+1. [x] S26 — src/compile.ts, core.ts — `import()` compiled like `import`, host.wasm(path, imports).
+- Rejected native ES modules: the guest CSP and packaged files need CommonJS.
+- Rejected pinning more npm packages: authors pin with name@version.
+Next: S27 (permissions).

@@ -6,7 +6,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ['host.version', 'API version number.'],
       ['host.capabilities', 'Available capabilities and their versions.'],
       ['host.files[path]', 'Text of a packaged file; bytes for .wasm.'],
-      ['await host.wasm(path)', 'Exports of a packaged .wasm module.'],
+      ['await host.wasm(path, imports)', 'Exports of a packaged .wasm module.'],
       ['error.code', 'On a rejected host call: permission, invalid, limit, unsupported, network, timeout, cancelled or failed.'],
     ],
   },
@@ -128,6 +128,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
   {
     group: 'modules',
     calls: [
+      ["await import('./file.js')", 'Packaged files and npm packages, like require.'],
       ["require('sdk/store')", 'value(key, initial) and collection(key) over storage. Needs Allow storage.'],
       ["require('sdk/format')", 'plural(n, word), bytes(n), ago(time).'],
       ["require('sdk/ui')", 'column, row, section, text, title, caption, button, field, stat, list, confirm.'],

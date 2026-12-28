@@ -265,7 +265,9 @@ const runHost = async (app: NonNullable<Check['app']>) => {
       });
     },
   };
-  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code, app.files))![1]!, {
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(compile(app.code, app.files, app.ts).code, compile(app.code, app.files, app.ts).files))![1]!, {
+    atob,
+    WebAssembly,
     window,
     AbortController,
     document: { createElement: () => ({ style: {} }), body: { append: () => {} } },
@@ -1406,4 +1408,9 @@ test('progress coalesces, input reaches the guest, targets are exact', async () 
   assert.throws(() => findTarget(apps, 'One', 'a'), { code: 'invalid' });
   handoff.set('b', 'x');
   assert.deepEqual([handoff.take('b'), handoff.take('b')], ['x', null]);
+});
+
+test('import() is compiled, members named import are not', () => {
+  assert.match(compile("return await import('./a.js')").code, /require\('\.\/a\.js'\)/);
+  assert.equal(compile('return host.import(1)').code, 'return host.import(1)');
 });

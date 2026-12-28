@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.9';
+export const RELEASE = '0.55.10';
 
-export const NEWS = [{ icon: 'arrow.right.circle', title: 'Scripts work together', body: 'Mini-apps can show progress and open each other with data.' }] as const;
+export const NEWS = [{ icon: 'shippingbox', title: 'Better modules', body: 'Scripts can use import() and load WebAssembly that needs imports.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -20,18 +20,20 @@ export type Check = {
   expect?: string;
 };
 
-const SENDER = `await host.run.progress(0.5, 'Sending');
-await new Promise((done) => setTimeout(done, 2000));
-await host.run.open('Test 0.55.9 receiver', 'hello');`;
+const MODULES = `const two = await import('./two.js');
+const wasm = await host.wasm('g.wasm', { env: { f: () => 40 } });
+return two.default + wasm.g();`;
+/** g() returns what the imported env.f returns. */
+const G_WASM = 'AGFzbQEAAAABBQFgAAF/AgkBA2VudgFmAAADAgEABwUBAWcAAQoGAQQAEAAL';
 
 export const CHECKS: Check[] = [
   {
-    title: 'Progress and hand-off',
+    title: 'Modules and WebAssembly',
     vital: true,
-    apps: [{ id: 'test-0559-receiver', name: 'Test 0.55.9 receiver', code: 'return host.run.input;', storage: false, devMode: true }],
-    app: { id: 'test-0559-sender', name: 'Test 0.55.9 sender', code: SENDER, storage: false, devMode: true },
+    app: { id: 'test-05510-modules', name: 'Test 0.55.10 modules', code: MODULES, files: { 'two.js': 'export default 2;', 'g.wasm': G_WASM }, storage: false, devMode: true },
     open: 'run',
-    steps: ['Tap Run and watch for a half-filled bar.', 'Tap Open when asked.'],
-    pass: 'A bar labelled Sending shows for 2 s, then the receiver logs Result: hello.',
+    steps: ['Tap Run.'],
+    pass: 'The console shows Result: 42.',
+    expect: '42',
   },
 ];
