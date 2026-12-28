@@ -99,7 +99,7 @@ export type Event =
   | { method: 'log'; level: Level; text: string }
   | { method: 'ping' }
   | { method: 'done'; result?: string; json?: string }
-  | { method: 'error'; text: string; name?: string; line?: number; file?: string };
+  | { method: 'error'; text: string; name?: string; line?: number; file?: string; code?: string; trace?: string[] };
 
 const MAX = 100_000;
 const UI_MAX = 3_000_000;
@@ -238,7 +238,16 @@ export function parseEvent(raw: string): Event | null {
     }
     if (m?.method === 'error' && typeof m.text === 'string') {
       const str = (v: unknown) => (typeof v === 'string' && v ? v.slice(0, 200) : undefined);
-      return { method: 'error', text: m.text.slice(0, 2000), name: str(m.name), file: str(m.file), line: Number.isInteger(m.line) && m.line > 0 ? m.line : undefined };
+      const trace = Array.isArray(m.trace) ? m.trace.slice(0, 8).flatMap((t: unknown) => str(t) ?? []) : [];
+      return {
+        method: 'error',
+        text: m.text.slice(0, 2000),
+        name: str(m.name),
+        file: str(m.file),
+        line: Number.isInteger(m.line) && m.line > 0 ? m.line : undefined,
+        ...(str(m.code) && { code: str(m.code) }),
+        ...(trace.length && { trace }),
+      };
     }
     if (typeof m?.method === 'string' && capability(m.method) && Number.isInteger(m.id) && typeof m.key === 'string' && m.key.length <= (m.method === 'net.fetch' ? 2000 : 200)) {
       return { id: m.id, method: m.method, key: m.key, value: m.value };
@@ -457,7 +466,13 @@ const fail = e => {
   const own = file && e.sourceURL === file && Object.hasOwn(files, file) ? e.line - (scripts.some(s => s.path === file) ? 0 : base) : 0;
   const line = base < 0 ? 0 : file ? own : at(e) - base;
   const last = file ? (own ? String(files[file]).split('\\n').length : 0) : ${code.split('\n').length};
-  post({ method: 'error', name: e && e.name, file, text: String(e && e.message || e), line: line > 0 && line <= last ? line : undefined });
+  // Frames in packaged files only: the rest is the host's own wrapper.
+  const trace = [];
+  for (const [, path, n] of String(e && e.stack || '').matchAll(/(?:@|\\(|at )([\\w ./-]+):(\\d+):\\d+/g)) {
+    const at = Number(n) - (scripts.some(s => s.path === path) ? 0 : base);
+    if (trace.length < 8 && Object.hasOwn(files, path) && at > 0) trace.push(path + ':' + at);
+  }
+  post({ method: 'error', name: e && e.name, code: e && e.code, trace, file, text: String(e && e.message || e), line: line > 0 && line <= last ? line : undefined });
 };
 onerror = (m, u, l, c, e) => fail(e || m); onunhandledrejection = e => fail(e.reason);
 // JSON alone would print errors, maps and sets as {} and drop undefined.

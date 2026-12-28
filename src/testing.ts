@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.15';
+export const RELEASE = '0.55.16';
 
-export const NEWS = [{ icon: 'shield', title: 'Safer script runs', body: 'Called scripts cannot open photos or the share sheet, and saved state survives restarts.' }] as const;
+export const NEWS = [{ icon: 'terminal', title: 'Better diagnostics', body: 'Errors show their code and the files they passed through; the console shows build time.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -20,35 +20,26 @@ export type Check = {
   expect?: string;
 };
 
-const SHARER: MiniApp = { id: 'test-05515-sharer', name: 'Test 0.55.15 sharer', kind: 'script', storage: false, code: "await host.share('x');" };
-
 export const CHECKS: Check[] = [
   {
-    title: 'A called script opens nothing',
+    title: 'Error trace',
     app: {
-      id: 'test-05515-caller',
-      name: 'Test 0.55.15 caller',
-      storage: false,
-      scripts: true,
-      devMode: true,
-      code: "const o = await host.run.call('Test 0.55.15 sharer'); return o.status + ': ' + o.error;",
-    },
-    apps: [SHARER],
-    open: 'run',
-    steps: ['Tap Run.'],
-    pass: 'No share sheet; Result: error: Not available in a called script.',
-  },
-  {
-    title: 'Recovery after a force quit',
-    app: {
-      id: 'test-05515-recover',
-      name: 'Test 0.55.15 recover',
+      id: 'test-05516-trace',
+      name: 'Test 0.55.16 trace',
       kind: 'script',
       storage: false,
-      code: "if (host.run.saved) return 'recovered ' + host.run.saved; await host.run.save('step 1'); console.log('saved'); await new Promise(() => {});",
+      code: "require('./a')();",
+      files: { 'a.js': "module.exports = () =>\n  require('./b')();", 'b.js': "module.exports = () => {\n  throw new Error('boom');\n};" },
     },
     open: 'run',
-    steps: ['Tap Run.', 'When saved appears, swipe Expo Go away within 10 seconds.', 'Reopen ADHDMaxx and tap Test 0.55.15 recover in the launcher.'],
-    pass: 'Result: recovered step 1.',
+    steps: ['Tap Run.', 'Read the console.'],
+    pass: 'The error starts b.js:2: boom, with a line at a.js:2 under it.',
+  },
+  {
+    title: 'Timing',
+    app: { id: 'test-05516-time', name: 'Test 0.55.16 time', kind: 'script', storage: false, code: "return 'ok';" },
+    open: 'run',
+    steps: ['Tap Run.', 'Note both numbers on the Finished line and send them back.'],
+    pass: 'Finished in N ms (build M ms), then Result: ok.',
   },
 ];

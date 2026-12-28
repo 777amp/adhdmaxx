@@ -5,7 +5,7 @@ import { AccessibilityInfo, ActionSheetIOS, Alert, AppState, type GestureRespond
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { Console } from '../../src/console';
-import { compilePlace, type Entry, type Place } from '../../src/logs';
+import { compilePlace, errorText, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
 import { clearState, load, loadState, packageSource, update } from '../../src/store';
 import { compile } from '../../src/compile';
@@ -150,6 +150,7 @@ export default function Run() {
   const script = app?.kind === 'script';
   // A script's output is its point, so its console is always available.
   const dev = !!app?.devMode || script;
+  const buildMs = useRef(0);
   const [built, setBuilt] = useState<{ for: MiniApp; html: string }>();
   const html = built && built.for === app ? built.html : undefined;
   // One page per run, so a save during a run does not reload it.
@@ -158,11 +159,13 @@ export default function Run() {
     compileError.current = undefined;
     if (!app) return;
     let left = false;
+    const since = Date.now();
     (async () => {
       const out = compile(app.code, app.files, app.ts);
       const packages = await collect(out.code, out.files, packageSource);
       saved.current = await loadState(app.id);
       if (!left) setKeep(saved.current);
+      buildMs.current = Date.now() - since;
       if (!left) setBuilt({ for: app, html: guestHtml(out.code, out.files, packages, input.current, { saved: saved.current }) });
     })().catch((e) => {
       if (left) return;
@@ -257,7 +260,7 @@ export default function Run() {
     }
     if (m.method === 'done') {
       // R61: build, load and first run, as the user feels it.
-      if (dev) log(exitLine('ok', Date.now() - began.current));
+      if (dev) log(`${exitLine('ok', Date.now() - began.current)} (build ${buildMs.current} ms)`);
       if (m.result !== undefined) log(`Result: ${m.result}`);
       if (script) {
         // Finished work needs no recovery.
@@ -271,8 +274,7 @@ export default function Run() {
     if (m.method === 'error') {
       if (script) log(exitLine('error', Date.now() - began.current), 'error');
       setStatus('Failed');
-      const at = m.file ? `${m.file}${m.line ? `:${m.line}` : ''}: ` : m.line ? `Line ${m.line}: ` : '';
-      return log(`${at}${m.name && m.name !== 'Error' ? `${m.name}: ` : ''}${m.text}`, 'error', m.file || m.line ? { file: m.file, line: m.line } : undefined);
+      return log(errorText(m), 'error', m.file || m.line ? { file: m.file, line: m.line } : undefined);
     }
     const target = web.current;
     const reply = (ok: boolean, v: unknown, code?: ErrorCode) =>
