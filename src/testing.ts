@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.5';
+export const RELEASE = '0.55.6';
 
-export const NEWS = [{ icon: 'exclamationmark.triangle', title: 'SDK error codes', body: 'Failed host calls now say why with error.code.' }] as const;
+export const NEWS = [{ icon: 'externaldrive', title: 'Storage and secrets', body: 'Mini-apps can now list and remove saved values and secret names.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -20,20 +20,20 @@ export type Check = {
   expect?: string;
 };
 
-const CODES = `const codes = [];
-for (const call of [() => host.clipboard.read(), () => host.haptics('loud')]) {
-  try { await call(); } catch (e) { codes.push(e.code); }
-}
-return codes.join(' ');`;
+const DATA = `await host.storage.set('a', 1);
+await host.secrets.set('k', 'v');
+const out = [await host.storage.keys(), await host.storage.remove('a'), await host.storage.remove('a')];
+out.push(await host.secrets.list(), await host.secrets.remove('k'));
+return out.join(' ');`;
 
 export const CHECKS: Check[] = [
   {
-    title: 'Error codes',
+    title: 'Saved data and secrets',
     vital: true,
-    app: { id: 'test-0555-codes', name: 'Test 0.55.5 codes', code: CODES, storage: false, devMode: true },
+    app: { id: 'test-0556-data', name: 'Test 0.55.6 data', code: DATA, storage: true, secrets: true, devMode: true },
     open: 'run',
     steps: ['Tap Run.'],
-    pass: 'The console shows Result: permission invalid.',
-    expect: 'permission invalid',
+    pass: 'The console shows Result: a true false k true.',
+    expect: 'a true false k true',
   },
 ];

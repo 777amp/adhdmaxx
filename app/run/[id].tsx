@@ -12,7 +12,7 @@ import { WebView } from 'react-native-webview';
 import { Console } from '../../src/console';
 import { compilePlace, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
-import { packageSource, fsCall, getData, load, secrets, setData, update } from '../../src/store';
+import { packageSource, fsCall, load, secrets, update, storageCall } from '../../src/store';
 import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, type Level, type MiniApp } from '../../src/core';
 import { deviceCall, type Native } from '../../src/device';
@@ -267,7 +267,7 @@ export default function Run() {
     busy.current += 1;
     setWaiting((n) => n + 1);
     try {
-      if (m.method === 'storage.get') reply(true, await getData(app.id, m.key));
+      if (m.method.startsWith('storage.')) reply(true, await storageCall(app.id, m.method, m.key, m.value));
       else if (m.method === 'ui.render') {
         if (run === current.current) {
           const tree = parseUi(m.value);
@@ -278,9 +278,6 @@ export default function Run() {
               log(w, 'warn');
             }
         }
-        reply(true, null);
-      } else if (m.method === 'storage.set') {
-        await setData(app.id, m.key, m.value);
         reply(true, null);
       } else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));

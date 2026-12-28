@@ -64,14 +64,14 @@ export interface Host {
   /** Packaged text files; .wasm files are bytes. */
   readonly files: Readonly<Record<string, string | Uint8Array>>;
   wasm(path: string): Promise<Record<string, unknown>>;
-  storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<null> };
+  storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<null>; remove(key: string): Promise<boolean>; keys(): Promise<string[]> };
   fs: {
     read(path: string): Promise<string | null>;
     write(path: string, text: string): Promise<null>;
     list(): Promise<string[]>;
     remove(path: string): Promise<boolean>;
   };
-  secrets: { get(name: string): Promise<string | null>; set(name: string, text: string): Promise<null>; remove(name: string): Promise<null> };
+  secrets: { get(name: string): Promise<string | null>; set(name: string, text: string): Promise<null>; remove(name: string): Promise<boolean>; list(): Promise<string[]> };
   fetch(
     url: string,
     init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string },

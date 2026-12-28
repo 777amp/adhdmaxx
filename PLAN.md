@@ -1,8 +1,8 @@
-# Plan: 0.55.5 — Roadmap 3 batch 1
-Goal: one error contract for the SDK. Scripts wait until the SDK is consolidated.
-Accept: every rejected host call has a code; messages unchanged; typed and documented.
-1. [x] src/errors.ts and throw sites — five codes.
-2. [x] src/core.ts, app/run/[id].tsx — code reaches the guest.
-3. [~] S21 — sdk/host.d.ts, docs — errors done, launcher return types fixed; other return values still to align.
-- Rejected matching on message text: breaks when wording changes.
-Next: S20, S22 (storage and fs), S28.
+# Plan: 0.55.6 — Roadmap 3 batch 2
+Goal: consistent persistence APIs.
+Accept: each store can read, write, list and remove; old calls unchanged except secrets.remove returning a boolean.
+1. [x] S22 — src/fs.ts, store.ts, secrets.ts, core.ts — storage remove/keys, secrets list.
+2. [x] S21 — removes return a boolean, writes null.
+- No separate preferences API: storage covers it.
+- Rejected renaming fs.list: breaks existing apps.
+Next: S23 (network and cancellation).
