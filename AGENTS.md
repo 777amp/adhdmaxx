@@ -70,7 +70,7 @@ Report affected files, actual checks, what remains untested and blockers. No inv
 ## Patch Delivery
 - Ship changes as adhdmaxx-X.Y.Z-patch.zip.
 - Include changed files only, using repository-relative paths and a guarded apply.mjs.
-- Version-bump every patch.
+- Version-bump every patch: 0.x.0 when a new IPA is needed (native dependencies, config or entitlements), 0.x.y otherwise.
 - Modify package.json, app.json and lockfiles through targeted changes; never ship wholesale replacements.
 - PLAN.md contains only the current implementation batch, checkpoint IDs and acceptance criteria.
 - Update docs/STATUS.md and docs/CHANGELOG.md every patch.

@@ -1,0 +1,80 @@
+name: Build iOS IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-ios
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          wanted=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$wanted" ]; then sudo xcode-select -s "$wanted"; fi
+          xcodebuild -version
+      - run: npm ci
+      - name: Fingerprint native inputs
+        run: |
+          node -e "require('@expo/fingerprint').createFingerprintAsync('.', { platforms: ['ios'] }).then((f) => require('fs').writeFileSync(process.env.RUNNER_TEMP + '/fingerprint', f.hash))"
+      - name: Generate the native project
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Compile for device, unsigned
+        run: |
+          set -euo pipefail
+          workspace=$(ls -d ios/*.xcworkspace)
+          scheme=$(basename "$workspace" .xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Debug \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
+            || { grep -E 'error:|BUILD FAILED' "$RUNNER_TEMP/xcodebuild.log" | head -60; tail -60 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+      - name: Package and verify the IPA
+        run: |
+          set -euo pipefail
+          app=$(ls -d "$RUNNER_TEMP"/build/Build/Products/Debug-iphoneos/*.app)
+          version=$(node -p "require('./app.json').expo.version")
+          bundle=$(node -p "require('./app.json').expo.ios.bundleIdentifier")
+          built=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          [ "$built" = "$bundle" ] || { echo "Bundle id is $built, expected $bundle"; exit 1; }
+          mkdir -p out "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          ipa="ADHDMaxx-$version-unsigned.ipa"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/out/$ipa" Payload)
+          unzip -l "out/$ipa" | grep -q 'Payload/[^/]*\.app/Info.plist'
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "version: $version"
+            echo "bundle: $bundle"
+            echo "fingerprint: $(cat "$RUNNER_TEMP/fingerprint")"
+            xcodebuild -version | tr '\n' ' '; echo
+            echo "node: $(node -v)"
+            (cd out && shasum -a 256 "$ipa")
+          } > out/build.txt
+          cat out/build.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adhdmaxx-ipa-${{ github.run_number }}
+          path: out
+          if-no-files-found: error
+          retention-days: 14
+      - name: Notify completion
+        if: always()
+        env:
+          BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          RESULT: ${{ job.status }}
+        run: |
+          [ -n "$BARK_KEY" ] || exit 0
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Build $RESULT" > /dev/null || true

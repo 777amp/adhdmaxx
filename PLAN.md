@@ -1,5 +1,6 @@
-# Plan: 0.55.27 — close S50a
-1. [ ] Device check: Testing > Error jump opens its file.
+# Plan: 0.56.0 — S51a unsigned IPA workflow
+1. [x] `.github/workflows/build-ios.yml`: manual, xcode-27, Debug, unsigned, IPA + build.txt, Bark on completion.
+2. [ ] First successful run (`npm run check` first). Then S52: SideStore install, Metro over Tailscale.
 
-Done: S51 dev client; Expo Go loads 0.55.26 (iOS 27.2.1).
-Next: S51a as 0.56.0.
+Decisions: no Pods cache until build time is measured (rejected: caching blind).
+Risk for S52: expo-notifications adds aps-environment, which a free Apple ID cannot sign.

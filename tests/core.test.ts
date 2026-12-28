@@ -1928,3 +1928,10 @@ host.ui.render(tree());`;
   await tick();
   assert.equal(sent.at(-1).method, 'haptics.play');
 });
+
+test('the IPA workflow is manual, unsigned and least-privileged', () => {
+  const yml = readFileSync('.github/workflows/build-ios.yml', 'utf8');
+  assert.match(yml, /on:\n {2}workflow_dispatch:\npermissions:\n {2}contents: read\n/);
+  assert.match(yml, /CODE_SIGNING_ALLOWED=NO/);
+  assert.deepEqual(yml.match(/secrets\.\w+/g), ['secrets.BARK_DEVICE_KEY']);
+});
