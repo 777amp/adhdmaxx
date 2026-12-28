@@ -95,6 +95,7 @@ export default function Layout() {
         <Stack.Screen name="permissions" options={{ title: 'Permissions' }} />
         <Stack.Screen name="workspace" options={{ title: 'Workspace' }} />
         <Stack.Screen name="reference" options={{ title: 'SDK reference' }} />
+        <Stack.Screen name="data/[id]" options={{ title: 'Data' }} />
         <Stack.Screen name="edit/[id]" options={{ title: 'Edit' }} />
         <Stack.Screen name="run/[id]" options={{ title: '', headerShown: false }} />
       </Stack>

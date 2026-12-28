@@ -19,7 +19,7 @@ Storage plan, in order:
 - [ ] P-D3 Large and binary data: blobs and chunked or streamed reads and writes past 10 MB; raise the other small caps (network body, folder, device and crypto 80 KB; `run.save` 100 KB; script result 45 KB).
 - [ ] P-L01 (part) Raise package limits again after P-D2. 0.63.2 values passed on iPhone.
 - [x] P-L02 Runtime npm limit 30 MB / 500 files (the limit itself has no device check).
-- [ ] P-L03 Access data stored by mini apps: browse, view, export and delete (`host.storage`, files, SQLite). Keep isolation between mini apps. Secrets: names only unless Jericho asks.
+- [~] P-L03 Access data stored by mini apps: browse, view, export and delete (`host.storage`, files, SQLite). Keep isolation between mini apps. Secrets: names only unless Jericho asks.
 - [ ] P-L04 Packaged GLB assets: binary import/export, validation, offline loading.
 - [ ] P-L05 Web Workers. Reverses S37 (`docs/ARCHITECTURE.md`); keep network and permission limits inside workers, and make Stop end them.
 

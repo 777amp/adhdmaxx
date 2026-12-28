@@ -51,6 +51,7 @@ export default function Testing() {
     });
     if (check.open === 'home') return router.dismissAll();
     if (check.open === 'settings') return router.push('/settings');
+    if (check.open === 'data') return router.push(`/data/${check.app!.id}`);
     router.push(check.open === 'permissions' ? '/permissions' : check.open === 'edit' ? `/edit/${check.app!.id}` : `/run/${check.app!.id}?check=${encodeURIComponent(check.title)}`);
   };
   const saveFile = async ({ file, text }: NonNullable<Check['saves']>[number]) => {
@@ -120,7 +121,7 @@ export default function Testing() {
                     })}
                   >
                     <Text style={[font.body, { fontWeight: '600', color: color.onTint }]}>
-                      {check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : `Open ${check.open}`}
+                      {check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : check.open === 'data' ? 'Open data' : `Open ${check.open}`}
                     </Text>
                   </Pressable>
                 ) : null}

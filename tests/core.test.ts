@@ -56,6 +56,7 @@ import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
 import { shelf } from '../src/library.ts';
+import { asText, exportName, level, quoteName } from '../src/data-browse.ts';
 import { FILE_COUNT_MAX, UNPACKED_MAX } from '../src/limits.ts';
 import { shortcutScripts } from '../src/shortcuts.ts';
 import { incoming, LINK_INPUT_MAX, linkTarget, parseLink, parseShare, runLink } from '../src/links.ts';
@@ -2351,4 +2352,16 @@ test('the library is stored one record per app and only changes are written', as
   assert.deepEqual(await shelf<L>(records).read(initial), { grid: true, apps: [{ id: 'b', code: '3' }] });
   data.delete('app:b');
   await assert.rejects(shelf<L>(records).read(initial), /could not be read/);
+});
+
+test('saved files are browsed one folder level at a time', () => {
+  const paths = ['a.txt', 'n/b.txt', 'n/deep/c.txt', 'nn/d.txt'];
+  assert.deepEqual(level(paths, ''), {
+    folders: [{ name: 'n', path: 'n', count: 2 }, { name: 'nn', path: 'nn', count: 1 }],
+    files: [{ name: 'a.txt', path: 'a.txt' }],
+  });
+  assert.deepEqual(level(paths, 'n'), { folders: [{ name: 'deep', path: 'n/deep', count: 1 }], files: [{ name: 'b.txt', path: 'n/b.txt' }] });
+  assert.equal(quoteName('a"b'), '"a""b"');
+  assert.equal(exportName('a/b c.json'), 'a_b_c.json');
+  assert.equal(asText(undefined), 'null');
 });

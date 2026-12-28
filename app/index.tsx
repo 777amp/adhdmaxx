@@ -190,6 +190,7 @@ export default function Home() {
     const choices: [string, () => void][] = [
       ['Rearrange apps', () => setEditing(true)],
       ['Edit', () => router.push(`/edit/${app.id}`)],
+      ['Data', () => router.push(`/data/${app.id}`)],
       ['Duplicate', () => duplicate(app.id)],
       [
         'Share code',
@@ -588,6 +589,7 @@ export default function Home() {
 
 const ACTION_ICONS: Record<string, IconName> = {
   Edit: 'pencil',
+  Data: 'externaldrive',
   'Rearrange apps': 'arrow.up.arrow.down',
   Duplicate: 'plus.square.on.square',
   'Share code': 'square.and.arrow.up',
