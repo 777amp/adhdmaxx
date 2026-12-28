@@ -12,13 +12,18 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 
 Requested by Jericho, 2026-12-28. Complete and device-validate these before any other checkpoint, including the rest of S67. Expected to be JS-only; confirm per item and get approval before anything needs a new IPA.
 
-- [~] P-L01 Raise the package limits (`src/pack.ts`): mini-app ZIP 1 MB, unpacked 500 KB, 50 files. Also review the single-file asset limit (500 KB). Import, export, editor messages, SDK docs and tests must agree.
-- [~] P-L02 Raise the runtime npm download limit (`src/npm.ts`): 6 MB / 80 files.
-- [ ] P-L03 Access data stored by mini apps: browse, view, export and delete each app's stored data from the host (`host.storage`, its files and SQLite database, and any other per-app store). Keep per-app isolation between mini apps. Secrets: list names only unless Jericho asks to show values.
-- [ ] P-L04 Support packaged GLB assets: binary import/export, validation and loading inside the guest, offline.
-- [ ] P-L05 Allow Web Workers in mini apps. This reverses the S37 decision (`docs/ARCHITECTURE.md`) and covers the worker part of N-E02. Keep the network and permission limits inside workers, and make Stop end them.
+Storage plan, in order:
 
-0.63.2: provisional P-L01/P-L02 values are in `src/limits.ts`; device checks pending. If launch or saving slows, split the single `library` record per app. Script storage (1 MB) and script file (1 MB, 100 files) quotas are unchanged. For P-L03 to P-L05, measure memory, start time and stalls on iPhone first, then set bounded limits.
+- [~] P-D1 Saved data: `host.storage` and `host.fs` as SQLite rows (200 MB and 500 MB per app), 10 MB per data call, SQL about 1 GB. Device checks pending.
+- [ ] P-D2 Library: split the single `library` record so each app's code and files are stored and loaded on their own. Needed before package limits rise again.
+- [ ] P-D3 Large and binary data: blobs and chunked or streamed reads and writes past 10 MB; raise the other small caps (network body, folder, device and crypto 80 KB; `run.save` 100 KB; script result 45 KB).
+- [ ] P-L01 (part) Raise package limits again after P-D2. 0.63.2 values passed on iPhone.
+- [x] P-L02 Runtime npm limit 30 MB / 500 files (the limit itself has no device check).
+- [ ] P-L03 Access data stored by mini apps: browse, view, export and delete (`host.storage`, files, SQLite). Keep isolation between mini apps. Secrets: names only unless Jericho asks.
+- [ ] P-L04 Packaged GLB assets: binary import/export, validation, offline loading.
+- [ ] P-L05 Web Workers. Reverses S37 (`docs/ARCHITECTURE.md`); keep network and permission limits inside workers, and make Stop end them.
+
+Device checks record their own results and timings; do not ask Jericho to time or note things the app can measure.
 
 ## Native phases B–E
 

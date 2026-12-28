@@ -4,10 +4,10 @@ import { unavailable } from './core';
 import { firstRun, inTurn, type Db, type SqlBridge } from './db';
 import { HostError } from './errors';
 
-const MAX_ROWS = 1000;
-const MAX_RESULT = 500_000;
-/** 4 KB pages: about 20 MB per mini-app. */
-const MAX_PAGES = 5000;
+const MAX_ROWS = 100_000;
+const MAX_RESULT = 25_000_000;
+/** 4 KB pages: about 1 GB per database. */
+const MAX_PAGES = 262_144;
 
 const present = !!requireOptionalNativeModule('ExpoSQLite');
 if (!present) {

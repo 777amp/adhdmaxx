@@ -5,9 +5,13 @@ export type Files = Record<string, string>;
 export const FS_QUOTA = 1_000_000;
 const FS_COUNT = 100;
 
+export function checkPath(path: string) {
+  if (!/^[\w .-]+(\/[\w .-]+)*$/.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) throw new HostError('invalid', `Bad file path: ${path}`);
+}
+
 export function fsApply(files: Files, method: string, path: string, value?: unknown): { result: unknown; next?: Files } {
   if (method === 'fs.list') return { result: Object.keys(files).sort() };
-  if (!/^[\w .-]+(\/[\w .-]+)*$/.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) throw new HostError('invalid', `Bad file path: ${path}`);
+  checkPath(path);
   const found = Object.hasOwn(files, path);
   if (method === 'fs.read') return { result: found ? files[path] : null };
   if (method === 'fs.remove') {

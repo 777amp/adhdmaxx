@@ -1,8 +1,8 @@
-# Plan: package limits (Roadmap-7 priority)
-1. [~] P-L01 Mini-app ZIP, unpacked size and file count.
-2. [~] P-L02 Runtime npm download limit.
+# Plan: storage (Roadmap-7 priority)
+1. [~] P-D1 Saved data in SQLite with much larger limits.
+2. [ ] P-D2 Each app stored on its own.
 
-Then P-L03, P-L04 and P-L05. No other checkpoint starts until all five pass on device.
+Then P-D3, P-L01 (again), P-L03, P-L04, P-L05.
 
 ## Acceptance
-Larger packages and npm dependencies import, run and export again; over-limit input is still refused with a clear message. `npm test`, `npm run typecheck`, device checks.
+Existing data survives the move; large values persist across restart; one app cannot reach another's data. `npm test`, `npm run typecheck`, device checks.

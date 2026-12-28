@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import type { MiniApp } from './core';
+import { dataCall, prepare, type Space } from './data-store';
+import { inTurn } from './db';
 import { sqlBridge } from './db-native';
 import { keepRun, keepTiming, type Marks, type Run, type Runs, type Timing } from './report';
 import { uninstall } from './install';
@@ -72,18 +74,39 @@ const fetchSource = async (url: string) => {
   return text;
 };
 
+/** A database apart from host.sql's, so an app's own SQL cannot reach it. */
+const dataDb = (app: string) => `data:${app}`;
+/** Moved in this session; cleared when an app is removed. */
+const ready = new Set<string>();
+const rows = (app: string, space: Space, method: string, key: string, value?: unknown) =>
+  inTurn(dataDb(app), async () => {
+    const db = await sqlBridge!.open(dataDb(app));
+    const old = `${space === 'fs' ? 'fs' : 'data'}:${app}`;
+    if (!ready.has(old)) {
+      await prepare(db, space, () => read<Record<string, unknown>>(old, {}));
+      await AsyncStorage.removeItem(old);
+      ready.add(old);
+    }
+    return dataCall(db, space, method, key, value);
+  });
+
+// The AsyncStorage paths remain for Expo Go and builds without SQLite.
 export const storageCall = (app: string, method: string, key: string, value?: unknown) =>
-  serial(async () => {
-    const { result, next } = storageApply(await read<Record<string, unknown>>(`data:${app}`, {}), method, key, value);
-    if (next) await write(`data:${app}`, next);
-    return result;
-  });
+  sqlBridge
+    ? rows(app, 'storage', method, key, value)
+    : serial(async () => {
+        const { result, next } = storageApply(await read<Record<string, unknown>>(`data:${app}`, {}), method, key, value);
+        if (next) await write(`data:${app}`, next);
+        return result;
+      });
 export const fsCall = (app: string, method: string, path: string, value?: unknown) =>
-  serial(async () => {
-    const { result, next } = fsApply(await read<Files>(`fs:${app}`, {}), method, path, value);
-    if (next) await write(`fs:${app}`, next);
-    return result;
-  });
+  sqlBridge
+    ? rows(app, 'fs', method, path, value)
+    : serial(async () => {
+        const { result, next } = fsApply(await read<Files>(`fs:${app}`, {}), method, path, value);
+        if (next) await write(`fs:${app}`, next);
+        return result;
+      });
 export const folderGrants: GrantStore = {
   load: (app) => serial(() => read<Grant[]>(`folders:${app}`, [])),
   change: (app, fn) => serial(async () => write(`folders:${app}`, fn(await read<Grant[]>(`folders:${app}`, [])))),
@@ -124,6 +147,11 @@ export const remove = (id: string) =>
       () => serial(() => AsyncStorage.removeItem(`fs:${id}`)),
       () => clearState(id),
       async () => sqlBridge?.remove(id),
+      async () => {
+        ready.delete(`data:${id}`);
+        ready.delete(`fs:${id}`);
+        await sqlBridge?.remove(dataDb(id));
+      },
       () => serial(() => AsyncStorage.removeItem(`folders:${id}`)),
       () => serial(() => clearSecrets(vault, id)),
       () => serial(() => clearNotifications(notifier, id)),

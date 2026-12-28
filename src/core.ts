@@ -1,4 +1,4 @@
-import { IMPORT_MAX } from './limits.ts';
+import { CALL_MAX, IMPORT_MAX, mb } from './limits.ts';
 import { ACCENTS } from './workspaces.ts';
 import { verify } from './integrity.ts';
 import { SDK_MODULES } from './sdk-modules.ts';
@@ -147,6 +147,9 @@ export type Event =
 
 const MAX = 100_000;
 const UI_MAX = 3_000_000;
+/** Calls that carry an app's data may be far larger than other messages. */
+const DATA_METHOD = /^(storage|fs|kv|sql)\./;
+const DATA_MAX = CALL_MAX + 1000;
 
 /** Assigned once; data is keyed by it, so renaming or editing never changes it. */
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -283,11 +286,11 @@ export const QUOTA = 1_000_000;
 
 /** Guest messages are untrusted: anything off-contract is dropped. */
 export function parseEvent(raw: string): Event | null {
-  if (raw.length > UI_MAX) return null;
+  if (raw.length > Math.max(UI_MAX, DATA_MAX)) return null;
   try {
     const m = JSON.parse(raw);
-    // Only a UI tree may be large: it can carry photos.
-    if (raw.length > MAX && m?.method !== 'ui.render') return null;
+    const most = m?.method === 'ui.render' ? UI_MAX : DATA_METHOD.test(String(m?.method)) ? DATA_MAX : MAX;
+    if (raw.length > most) return null;
     if (m?.method === 'ping') return { method: 'ping' };
     if (m?.method === 'done') {
       const result = typeof m.result === 'string' ? m.result.slice(0, 2000) : undefined;
@@ -371,7 +374,8 @@ const call = (method, key, value) => new Promise((ok, no) => {
   // The host drops off-contract messages without a reply, so refuse them here.
   if (typeof key !== 'string') return no(bad('invalid', 'Key or name must be text'));
   if (key.length > (method === 'net.fetch' ? 2000 : 200)) return no(bad('limit', 'Key, name or URL is too long'));
-  if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > ${MAX}) return no(bad('limit', 'Message is too large (limit 100 KB)'));
+  const data = /^(storage|fs|kv|sql)[.]/.test(method);
+  if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > (data ? ${DATA_MAX} : ${MAX})) return no(bad('limit', 'Message is too large (limit ' + (data ? '${mb(CALL_MAX)}' : '100 KB') + ')'));
   pending.set(++next, { ok, no }); post({ id: next, method, key, value });
 });
 window.__reply = (id, good, v, code) => { const p = pending.get(id); pending.delete(id); p && (good ? p.ok(v) : p.no(Object.assign(new Error(v), { host: true, code: code || 'failed' }))); };

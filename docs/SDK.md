@@ -76,8 +76,8 @@ Works in Expo Go and 0.60.0+ builds. Separate from `host.storage`; nothing is mi
 - `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 80000 characters; `keys` gives the first 1000.
 
 ## sql (needs Allow storage)
-Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 20 MB), deleted with it and not copied with it.
-- `await host.sql.query(sql, params)`: `{ rows, changes, lastId }`. One statement; up to 1000 rows; no blobs.
+Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), deleted with it and not copied with it.
+- `await host.sql.query(sql, params)`: `{ rows, changes, lastId }`. One statement; up to 100,000 rows or 25 MB; no blobs.
 - `await host.sql.batch(statements)`: up to 100 `[sql, params]` in one transaction.
 - `await host.sql.migrate(steps)`: runs the steps after the stored version; a newer database rejects `conflict`.
 
@@ -185,7 +185,10 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 `require('name')` or `require('name@1.2.3')` downloads from esm.sh on first run, then works offline. Pin a version; only react, react-dom and three are pinned for you. Limits: 500 files, 30 MB.
 
 ## Package limits
-ZIP 10 MB, 25 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script import (`src/limits.ts`). Stored data quotas are separate.
+ZIP 10 MB, 25 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script import (`src/limits.ts`). 
+
+## Data limits
+`host.storage`: 200 MB per app. `host.fs`: 500 MB per app. 100,000 entries each. One storage, file, key-value or SQL call: 10 MB. In Expo Go, storage and files stay at 1 MB.
 
 ## Manifest schema and compatibility
 - Schema: `sdk/manifest.schema.json`.
@@ -221,7 +224,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 
 | Capability | Version | Status | Limit |
 |---|---|---|---|
-| storage | 2 | implemented | 1 MB per app |
+| storage | 2 | implemented | 200 MB per app, 10 MB per call |
 | fs | 1 | implemented | text files only |
 | secrets | 2 | implemented | Expo Go shares its keychain |
 | net | 2 | partial | redirect and frame limits unverified on device |

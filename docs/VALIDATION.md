@@ -1,8 +1,12 @@
+## 0.63.3
+Automated: tests and typecheck pass (author sandbox). Move and quota logic tested against Node SQLite, not expo-sqlite. Device: Testing checks 1-2 pending.
+
+## Device reports, iPhone on iOS 27.2.1
+- 0.63.0: PASS share text from Notes; PASS share while closed.
+- 0.63.2: PASS 6 MB app with 150 data files; PASS survives restart and export; PASS import and edit a 1 MB script. Jericho reported nothing notable about speed.
+
 ## 0.63.2
 Automated: tests and typecheck pass (author sandbox). Device: Testing checks 1-3 pending. The npm limit has no device check.
 
 ## 0.63.1
 Roadmap only. 0.63.0 reported working by Jericho, without a per-check report.
-
-## 0.63.0
-Automated: tests, typecheck and iOS project generation pass (author sandbox). Swift not compiled. Device: Testing checks 1-2 pending.

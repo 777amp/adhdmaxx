@@ -29,6 +29,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
+import { dataCall, prepare } from '../src/data-store.ts';
+import { CALL_MAX } from '../src/limits.ts';
 import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary, permissionReview, uninstall } from '../src/install.ts';
 import { byArea, judged, keepTiming, report, toggleMark, watchStall, type Timing } from '../src/report.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
@@ -53,7 +55,7 @@ import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
-import { FILE_COUNT_MAX, IMPORT_MAX as SCRIPT_MAX, UNPACKED_MAX, ZIP_MAX } from '../src/limits.ts';
+import { FILE_COUNT_MAX, UNPACKED_MAX } from '../src/limits.ts';
 import { shortcutScripts } from '../src/shortcuts.ts';
 import { incoming, LINK_INPUT_MAX, linkTarget, parseLink, parseShare, runLink } from '../src/links.ts';
 import { redirectSystemPath } from '../app/+native-intent.ts';
@@ -2253,9 +2255,70 @@ test('packages far past the old limits import, and the new ones still hold', () 
   const files = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`d/${i}.json`, '1']));
   assert.equal(Object.keys(parseZip(zipApp({ name: 'n', code: '1', files: files(FILE_COUNT_MAX) })).files).length, FILE_COUNT_MAX);
   assert.throws(() => zipApp({ name: 'n', code: '1', files: files(FILE_COUNT_MAX + 1) }), /Too many files/);
-  for (const f of CHECKS.flatMap((c) => c.saves ?? []).filter((f) => f.file.startsWith('limits-'))) {
-    const bytes = typeof f.text === 'string' ? new TextEncoder().encode(f.text) : f.text;
-    assert.ok(bytes.length > 1_000_000 && bytes.length <= (f.file.endsWith('.zip') ? ZIP_MAX : SCRIPT_MAX), f.file);
-    inspect(f.file, bytes);
-  }
+});
+
+const memoryDb = async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const sql = new DatabaseSync(':memory:');
+  return {
+    async run(text: string, params: unknown[]) {
+      const statement = sql.prepare(text);
+      if (/^SELECT/.test(text)) return { rows: statement.all(...(params as string[])) as Record<string, unknown>[], changes: 0, lastId: 0 };
+      return { rows: [], changes: Number(statement.run(...(params as string[])).changes), lastId: 0 };
+    },
+    async transaction(work: () => Promise<void>) {
+      sql.exec('BEGIN');
+      try {
+        await work();
+        sql.exec('COMMIT');
+      } catch (e) {
+        sql.exec('ROLLBACK');
+        throw e;
+      }
+    },
+  };
+};
+
+test('saved data moves to rows once and is not brought back', async () => {
+  const db = await memoryDb();
+  const old = async () => ({ a: { n: 1 }, 'nul\0key': 'x\0y' });
+  await prepare(db, 'storage', old);
+  assert.deepEqual(await dataCall(db, 'storage', 'storage.keys', ''), ['a', 'nul\0key']);
+  assert.equal(await dataCall(db, 'storage', 'storage.get', 'nul\0key'), 'x\0y');
+  assert.equal(await dataCall(db, 'storage', 'storage.remove', 'a'), true);
+  await prepare(db, 'storage', old);
+  assert.equal(await dataCall(db, 'storage', 'storage.get', 'a'), null);
+  // The two spaces are apart.
+  await prepare(db, 'fs', async () => ({ 'n.txt': 'old' }));
+  assert.equal(await dataCall(db, 'fs', 'fs.read', 'n.txt'), 'old');
+  assert.equal(await dataCall(db, 'storage', 'storage.get', 'n.txt'), null);
+  await assert.rejects(dataCall(db, 'fs', 'fs.write', '../x', 'y'), { code: 'invalid' });
+});
+
+test('a failed move keeps nothing, so it is tried again', async () => {
+  const db = await memoryDb();
+  const run = db.run;
+  db.run = async (text, params) => {
+    if (text.startsWith('INSERT INTO moved')) throw new Error('killed');
+    return run(text, params);
+  };
+  await assert.rejects(
+    prepare(db, 'storage', async () => ({ a: 1 })),
+    /killed/,
+  );
+  db.run = run;
+  await prepare(db, 'storage', async () => ({ a: 2 }));
+  assert.equal(await dataCall(db, 'storage', 'storage.get', 'a'), 2);
+});
+
+test('data calls may be large, other messages may not', async () => {
+  const db = await memoryDb();
+  await prepare(db, 'storage', async () => ({}));
+  const big = 'x'.repeat(5_000_000);
+  await dataCall(db, 'storage', 'storage.set', 'big', big);
+  assert.equal(await dataCall(db, 'storage', 'storage.get', 'big'), big);
+  const message = (method: string, length: number) => JSON.stringify({ id: 1, method, key: 'k', value: 'x'.repeat(length) });
+  assert.ok(parseEvent(message('storage.set', 5_000_000)));
+  assert.equal(parseEvent(message('clipboard.write', 200_000)), null);
+  assert.equal(parseEvent(message('storage.set', CALL_MAX + 2000)), null);
 });

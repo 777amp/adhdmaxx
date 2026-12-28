@@ -1,12 +1,11 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Only this patch's checks: replace them every time, [] if none. */
 import type { MiniApp } from './core';
-import { zipApp } from './pack.ts';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.2';
+export const RELEASE = '0.63.3';
 
-export const NEWS = [{ icon: 'archivebox', title: 'Much larger apps and scripts', body: 'ZIP 10 MB, 25 MB unpacked, 1000 files, 5 MB scripts and 30 MB of npm packages.' }] as const;
+export const NEWS = [{ icon: 'externaldrive', title: 'Room for real data', body: 'Apps can save 200 MB, plus 500 MB of files, up to 10 MB per call. Saved data moves over by itself.' }] as const;
 
 export type Check = {
   area: string;
@@ -29,58 +28,42 @@ export type Check = {
   judge?: (runs: Run[]) => Mark | undefined;
 };
 
-/** Made only when saved. Pseudo-random text, so the ZIP stays large. */
-const noise = (length: number, seed: number) => {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-';
-  let out = '',
-    n = seed + 1;
-  for (let i = 0; i < length; i++) {
-    n = (n * 48271) % 2147483647;
-    out += chars[n >>> 25];
-  }
-  return out;
-};
-const bigZip = () => {
-  const names = Array.from({ length: 150 }, (_, i) => `data/${i}.json`);
-  const code = `const all = [\n${names.map((n) => `  require('./${n}'),`).join('\n')}\n];\nconsole.log(all.length + ' files loaded');\n`;
-  return zipApp({ name: 'Test 0.63.2 Big app', code, files: Object.fromEntries(names.map((n, i) => [n, JSON.stringify(noise(40_000, i))])) });
+const dataTest: MiniApp = {
+  id: 'test-data',
+  name: 'Test 0.63.3 Data',
+  storage: true,
+  code: `const MB = 'x'.repeat(1000000);
+const start = Date.now();
+const took = () => Date.now() - start + ' ms';
+if (!(await host.storage.get('saved'))) {
+  for (let i = 0; i < 50; i++) await host.storage.set('part' + i, i + MB);
+  const parts = took();
+  await host.storage.set('big', MB.repeat(8));
+  await host.fs.write('big.txt', MB.repeat(8));
+  await host.storage.set('saved', true);
+  return 'SAVED 66 MB: 50 writes of 1 MB in ' + parts + ', all in ' + took();
+}
+let ok = true;
+for (let i = 0; i < 50; i++) ok = (await host.storage.get('part' + i)) === i + MB && ok;
+ok = (await host.storage.get('big'))?.length === 8000000 && (await host.fs.read('big.txt'))?.length === 8000000 && ok;
+return (ok ? 'KEPT' : 'FAILED') + ' 66 MB read in ' + took();`,
 };
 
 export const CHECKS: Check[] = [
   {
-    area: 'Limits',
+    area: 'Data',
     vital: true,
-    title: 'Import a 6 MB app with 150 data files',
-    steps: ['Tap Save limits-app.zip and wait, then choose Save to Files.', 'On Home, import that ZIP and install it.', 'Run Test 0.63.2 Big app.'],
-    pass: 'It installs and logs 150 files loaded. Note any step that takes more than 5 seconds.',
-    saves: [
-      {
-        file: 'limits-app.zip',
-        get text() {
-          return bigZip();
-        },
-      },
-    ],
+    title: '66 MB is saved and survives a restart',
+    steps: ['Tap Run and wait for SAVED.', 'Force-quit ADHDMaxx, open it again and tap Run here once more.'],
+    pass: 'It returns KEPT. The result and timings are recorded for you.',
+    app: dataTest,
+    judge: (runs) => (runs.some((r) => r.output.startsWith('KEPT') && runs.some((s) => s.output.startsWith('SAVED') && s.session !== r.session)) ? 'pass' : undefined),
   },
   {
-    after: 'Only worth running if the test above passed.',
-    area: 'Limits',
-    title: 'The big app survives a restart and export',
-    steps: ['Force-quit and reopen ADHDMaxx.', 'Export Test 0.63.2 Big app from Home, save it to Files and import it again.'],
-    pass: 'Home opens normally and the exported ZIP installs. Note any new lag.',
-  },
-  {
-    area: 'Limits',
-    title: 'Import and edit a 1 MB script',
-    steps: ['Tap Save limits-script.js, then choose Save to Files.', 'On Home, import it and run it.', 'Open it in the editor and type a few characters on line 1.'],
-    pass: 'It logs 1000000. Note how much typing lags, if at all.',
-    saves: [
-      {
-        file: 'limits-script.js',
-        get text() {
-          return `\nconst data = '${noise(1_000_000, 7)}';\nconsole.log(data.length);\n`;
-        },
-      },
-    ],
+    area: 'Data',
+    vital: true,
+    title: 'Data saved before this update is still there',
+    steps: ['Open an app or script of yours that had saved something before this update.'],
+    pass: 'Everything it saved is still there.',
   },
 ];

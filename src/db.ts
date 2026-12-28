@@ -1,5 +1,6 @@
 /** host.sql and host.kv: one SQLite database per mini-app. The engine is injected. */
 import { HostError } from './errors.ts';
+import { CALL_MAX } from './limits.ts';
 
 export type Result = { rows: Record<string, unknown>[]; changes: number; lastId: number };
 export type Db = {
@@ -10,7 +11,6 @@ export type SqlBridge = { open(app: string): Promise<Db>; remove(app: string): P
 
 const MAX_SQL = 20_000;
 const MAX_STATEMENTS = 100;
-const MAX_VALUE = 80_000;
 
 /** One operation at a time per database, so nothing lands inside another call's transaction. */
 const queues = new Map<string, Promise<unknown>>();
@@ -95,7 +95,7 @@ export async function dbCall(bridge: SqlBridge | null, app: string, method: stri
       return steps.length;
     }
     await run(db, 'CREATE TABLE IF NOT EXISTS _kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)', []);
-    if (method === 'kv.keys') return (await run(db, 'SELECT key FROM _kv ORDER BY key LIMIT 1000', [])).rows.map((r) => r.key);
+    if (method === 'kv.keys') return (await run(db, 'SELECT key FROM _kv ORDER BY key LIMIT 100000', [])).rows.map((r) => r.key);
     if (!key) throw new HostError('invalid', 'Expected a key');
     if (method === 'kv.get') {
       const row = (await run(db, 'SELECT value FROM _kv WHERE key = ?', [key])).rows[0];
@@ -103,7 +103,7 @@ export async function dbCall(bridge: SqlBridge | null, app: string, method: stri
     }
     if (method === 'kv.remove') return (await run(db, 'DELETE FROM _kv WHERE key = ?', [key])).changes > 0;
     const text = JSON.stringify(value ?? null);
-    if (text.length > MAX_VALUE) throw new HostError('limit', `A value is at most ${MAX_VALUE} characters of JSON`);
+    if (text.length > CALL_MAX) throw new HostError('limit', `A value is at most ${CALL_MAX} characters of JSON`);
     await run(db, 'INSERT INTO _kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, text]);
     return null;
   });
