@@ -11,9 +11,7 @@
   },
   "issues": [],
   "suppressedIssues": [],
-  "durabilityGaps": [
-    "dry-run: no LLM call"
-  ],
+  "durabilityGaps": ["dry-run: no LLM call"],
   "scores": null,
   "scannerRuns": [],
   "coverage": null,
