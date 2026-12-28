@@ -2,10 +2,7 @@
 import json
 import os
 from pathlib import Path
-import re
-import shutil
 import signal
-import stat
 import subprocess
 import sys
 import threading
@@ -23,9 +20,9 @@ BASE_URLS = {
     "openai": "https://api.openai.com/v1",
 }
 EXCLUDED_DIRS = {
-    ".git", ".github", ".reviews", ".opencodereview", ".repolens", ".code-review",
+    ".git", ".reviews", ".opencodereview", ".repolens", ".code-review",
     "node_modules", "vendor", ".expo", ".cache", ".turbo", "dist", "web-build",
-    "coverage", "build", "Pods", ".gradle", "__snapshots__", "fixtures",
+    "coverage", "build", "Pods", ".gradle", "__snapshots__",
 }
 EXCLUDED_NAMES = {"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml",
                   "yarn.lock", "bun.lock", "bun.lockb", ".npmrc", ".netrc"}
@@ -49,45 +46,63 @@ def read_json(path):
 
 
 def env_without_keys():
-    return {k: v for k, v in os.environ.items()
-            if k not in {"REVIEW_API_KEY", "BARK_KEY", "REPOLENS_API_KEY",
-                         "CODE_REVIEW_API_KEY"}}
+    # Review subprocesses do not inherit arbitrary Actions credentials or tokens.
+    allowed = {"PATH", "LANG", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR", "TMP", "TEMP",
+               "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"}
+    env = {k: v for k, v in os.environ.items() if k in allowed}
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null",
+               GIT_TERMINAL_PROMPT="0")
+    return env
 
 
 def snapshot(root, target, folder):
     root = root.resolve()
-    scope = (root / folder).resolve()
-    if not scope.is_relative_to(root) or not scope.is_dir():
-        raise ValueError("Folder must be an existing directory inside the checkout")
+    scope = Path(folder)
+    if scope.is_absolute() or ".." in scope.parts:
+        raise ValueError("Folder must be repository-relative")
+    commit = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"],
+                                     text=True).strip()
+    expected = os.getenv("GITHUB_SHA", "")
+    if expected and commit != expected:
+        raise ValueError("Checked-out commit does not match GITHUB_SHA")
+    if scope != Path("."):
+        kind = subprocess.run(["git", "-C", str(root), "cat-file", "-t",
+                               f"{commit}:{scope.as_posix()}"], capture_output=True, text=True)
+        if kind.returncode or kind.stdout.strip() != "tree":
+            raise ValueError("Folder must be a tracked directory in the reviewed commit")
     target.mkdir(parents=True, exist_ok=False)
-    raw = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"])
-    paths = sorted(set(os.fsdecode(x) for x in raw.split(b"\0") if x))
+    raw = subprocess.check_output(["git", "-C", str(root), "ls-tree", "-r", "-l", "-z", commit])
     selected = []
-    for name in paths:
-        rel = Path(name)
-        src = root / rel
-        if not src.is_relative_to(scope) or any(p in EXCLUDED_DIRS for p in rel.parts):
+    for entry in raw.split(b"\0"):
+        if not entry:
+            continue
+        metadata, name_bytes = entry.split(b"\t", 1)
+        mode, kind, oid, size = metadata.split()
+        if kind != b"blob" or mode not in {b"100644", b"100755"}:
+            continue
+        rel = Path(os.fsdecode(name_bytes))
+        if not rel.is_relative_to(scope) or any(p in EXCLUDED_DIRS for p in rel.parts):
+            continue
+        # Review first-party GitHub automation but avoid vendored catalogue copies.
+        if rel.parts[:2] == (".github", "actions") and scope == Path("."):
             continue
         if (rel.name in EXCLUDED_NAMES or rel.name.startswith(".env")
                 or rel.suffix.lower() in EXCLUDED_SUFFIXES
-                or rel.name.endswith((".min.js", ".min.css"))):
+                or rel.name.endswith((".min.js", ".min.css"))
+                or int(size) > MAX_FILE):
             continue
-        # Keep source/configuration and small documentation for context; never follow links.
+        contents = subprocess.check_output(["git", "-C", str(root), "cat-file",
+                                            "blob", oid.decode("ascii")])
         try:
-            if not stat.S_ISREG(src.lstat().st_mode) or src.resolve() != src:
-                continue
-            if src.stat().st_size > MAX_FILE:
-                continue
-            contents = src.read_bytes()
             if b"\0" in contents or not contents:
                 continue
             contents.decode("utf-8")
-        except (OSError, UnicodeError):
+        except UnicodeError:
             continue
         dest = target / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(contents)
-        selected.append(name)
+        selected.append(rel.as_posix())
     if not selected:
         raise ValueError("No eligible tracked files in requested folder")
     env = env_without_keys()
@@ -298,11 +313,16 @@ def main():
             raise ValueError("Model must be a single gateway model ID")
         selected = snapshot(root, source, folder)
         status["snapshot_files"] = len(selected)
-        write_json(reports / "selection.json", {"files": selected, "count": len(selected)})
+        write_json(reports / "selection.json", {"files": selected, "count": len(selected),
+                                                "commit": subprocess.check_output(
+                                                    ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()})
         print(f"{label}: {len(selected)} eligible tracked files in snapshot.", flush=True)
         bark(f"{label} started", f"{status['mode']} · {len(selected)} eligible files")
         env = env_without_keys()
         env["PYTHONUNBUFFERED"] = "1"
+        home = work / "home"
+        home.mkdir(exist_ok=True)
+        env["HOME"] = str(home)
         env["XDG_CONFIG_HOME"] = str(work / "config")
         env["XDG_CACHE_HOME"] = str(work / "cache")
         if tool == "repolens":
@@ -318,7 +338,8 @@ def main():
             if not preview:
                 init = [cli, "init", "--provider", "openai_compatible", "--model", model,
                         "--base-url", BASE_URLS[provider], "--force"]
-            subprocess.run(init, cwd=work, env=env, check=True)
+            if run_command(init, work, env, reports / "init.log", deadline=60):
+                raise ValueError("RepoLens initialization failed")
             args = [cli, "review", "--path", str(source), "--format", "both", "--full",
                     "--full-audit", "--deep", "--scanners", "off", "--no-fallback", "--verbose",
                     "--timeout", "180", "--heartbeat", "15", "--sarif"]
@@ -361,6 +382,8 @@ def main():
             if not plan.get("files"):
                 raise ValueError("Code Review selected no files")
             status["planned_requests"] = plan.get("initial_requests")
+            if not preview and isinstance(status["planned_requests"], int) and status["planned_requests"] > 80:
+                raise ValueError("Guru plan exceeds the 80-request budget; narrow the folder before reviewing")
             status["reviewer_files"] = len(plan["files"])
             print(f"Code Review: {status['reviewer_files']} reviewer files; {status['planned_requests']} initial requests.", flush=True)
             if not preview:
