@@ -5,7 +5,6 @@
 Boundary: WebView guest, CSP blocks fetch, navigation denied, host validates messages and checks permission.
 Limits: not a hardened sandbox (WebRTC not covered by CSP); 1 MB storage quota per app; 50 guest messages/s; 10 s startup limit.
 Distribution stays on Expo Go until the app behaves as wanted (R63 deferred).
-Not built: workspaces, import, packages, WASM.
 Theme: `Library.theme` applied with `Appearance.setColorScheme`; icons via `expo-symbols`.
 `src/pack.ts`: ZIP packages (fflate), path and size validation. Assets reach the guest as `host.files`.
 Heartbeat: 5 s silence stops the guest; time in the background does not count. A run is kept when the app is left. `require` is CommonJS over app files.
@@ -39,3 +38,41 @@ UI handlers live in the guest; native controls send back only an id (`window.__u
 - A device confirmed child frames exposed WebRTC (0.49.0). 0.51.0 runs the lockdown in every frame and hides frame windows. Device: createElement and index paths blocked, `srcdoc` markup still exposes WebRTC. Open; no complete fix found in Expo Go. Treat Allowed hosts as advisory.
 - Redirect checks rely on the native fetch honouring `redirect: 'manual'`; not verified on a device.
 - Checksums detect damage, not authorship. An update or rollback removes grants the release no longer lists in `needs`.
+
+## SDK inventory (S02, 0.55.1 code)
+Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `src/` is internal. Permission gate: `denied` in `src/core.ts`.
+
+| Capability | Ver | Grant | Implementation |
+|---|---|---|---|
+| storage | 1 | storage | `src/store.ts` |
+| fs | 1 | storage | `src/fs.ts` |
+| secrets | 1 | secrets | `src/secrets.ts` |
+| net | 1 | listed hosts | `src/net.ts` |
+| clipboard, share, device, haptics | 1 | clipboard only | `src/device.ts` |
+| photos | 1 | photos | `src/device.ts`, `src/pick-image.ts` |
+| location | 1 | location | `src/device.ts`, `src/system.ts` |
+| notify | 1 | notify | `src/notify.ts`, `src/system.ts` |
+| events | 1 | per event | `src/events.ts` |
+| launcher | 1 | launcher | `src/launcher-sdk.ts` |
+| ui | 3 | none | `src/ui-schema.ts`, `src/render.tsx` |
+| wasm | 1 | none | guest runtime, `src/core.ts` |
+
+- Modules: `sdk/store`, `sdk/format`, `sdk/ui` (`src/sdk-modules.ts`); npm via esm.sh (`src/npm.ts`, cached by `src/store.ts`).
+- Runtime: one WebView per run; JS, TS, JSX (`src/compile.ts`), WASM, packaged HTML/CSS. Native modules: Expo Go set only.
+- Packages: `.js`, `.json` manifest, ZIP (`src/pack.ts`, `src/install.ts`, `src/integrity.ts`).
+
+## Gaps found (input to S03)
+- npm downloads from esm.sh need no permission and are outside Allowed hosts.
+- Only react, react-dom and three are version-pinned; other unversioned imports can resolve differently per device.
+- npm imports are untyped in `sdk/modules.d.ts`.
+- No test renders the native screens; `app/` is checked by source assertions and on device.
+- Errors are message strings with no codes (S21).
+- `denied` repeats the permission list in `src/permissions.ts`.
+- Guest runtime is one untyped template string in `src/core.ts`.
+- Large screens: `app/index.tsx`, `app/run/[id].tsx`.
+
+## SDK boundaries and compatibility (S04)
+- Public contract: `host.*`, UI node types, `sdk/*` modules, manifest fields. `src/` may change freely behind it.
+- Additions keep host API 1 and raise that capability's version. Removing or changing a call needs a new `API_VERSION`.
+- Migration: keep the old name as an adapter for one host API version; stored app data is never rewritten by an SDK change.
+- Native modules stay in the Expo Go set until Roadmap 6.

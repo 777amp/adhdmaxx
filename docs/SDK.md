@@ -107,3 +107,6 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 - `{ type: 'icon', name, size, color, label }`: SF Symbol.
 - `{ type: 'image', src, height, label }`: PNG or JPEG data: URL.
 - `{ type: 'spacer', size } and { type: 'divider' }`: Space and line.
+
+## npm packages
+`require('name')` or `require('name@1.2.3')` downloads from esm.sh on first run, then works offline. Pin a version; only react, react-dom and three are pinned for you. Limits: 80 files, 6 MB.

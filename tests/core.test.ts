@@ -4,7 +4,7 @@ import { readCapped } from '../src/read-capped.ts';
 import { wasmName, copyFile, copyFolder, fileTree, renameFile, checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';
 import { setMember, activeWorkspace, arrange, members, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary, permissionReview } from '../src/install.ts';
@@ -296,6 +296,13 @@ test('device calls validate input', async () => {
   await assert.rejects(deviceCall(native, 'haptics.play', 'boom'), /Haptic types/);
   await assert.rejects(deviceCall(native, 'clipboard.write', '', 1), /text/);
   await assert.rejects(deviceCall(native, 'share.text', '', ''), /text/);
+});
+
+test('the active roadmap pointer matches a file, case included', () => {
+  const path = /Active roadmap: (\S+\.md)/.exec(readFileSync('AGENTS.md', 'utf8'))?.[1] ?? '';
+  const [dir, name] = [path.slice(0, path.lastIndexOf('/')), path.slice(path.lastIndexOf('/') + 1)];
+  assert.ok(readdirSync('docs').includes(dir.slice('docs/'.length)));
+  assert.ok(readdirSync(dir).includes(name), path);
 });
 
 test('every capability is typed and in the reference', () => {
@@ -1289,4 +1296,10 @@ test('every test app parses, and the date control is validated', () => {
   const root = (value: unknown) => ({ version: 1, root: { type: 'datetime', title: 'At', value, onChange: 'h1' } });
   assert.equal(parseUi(root(0)).type, 'datetime');
   assert.throws(() => parseUi(root('now')), /value must be/);
+});
+
+test('require() in comments and strings downloads nothing', async () => {
+  const code = `// require('a')\n/* require('b') */\nconst s = "require('c')", t = \`require('d')\`, u = 'http://x'; require('real')`;
+  const out = await collect(code, {}, async () => '');
+  assert.deepEqual(Object.keys(out.alias), ['real']);
 });

@@ -73,7 +73,7 @@ export default function Settings() {
         <Row icon="hand.raised.fill" tile="systemBlue" label="Permissions" onPress={() => router.push('/permissions')} />
       </Section>
       <Section title="Development">
-        <Row icon="checklist" tile="systemGreen" label="What to test" value={`${CHECKS.length} checks`} onPress={() => router.push('/testing')} />
+        <Row icon="checklist" tile="systemGreen" label="What to test" value={CHECKS.length ? `${CHECKS.length}` : 'None'} onPress={() => router.push('/testing')} />
         <Row icon="book.fill" tile="systemPurple" label="SDK reference" onPress={() => router.push('/reference')} />
       </Section>
       <Section title="About">
