@@ -2,7 +2,7 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.53.2';
+export const RELEASE = '0.53.3';
 
 export const NEWS = [{ icon: 'plus', title: 'Cleaner Add menu', body: 'The leftover WASM test button is gone.' }] as const;
 

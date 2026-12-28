@@ -1,3 +1,6 @@
+## 0.53.3
+- AGENTS.md: patch one-liner now pulls, applies, checks, runs `giddy -y` and pushes.
+
 ## 0.53.2
 - Removed the leftover "WASM test" button from the Add menu. An app already created from it stays; uninstall it from its options.
 

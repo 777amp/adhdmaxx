@@ -1,3 +1,5 @@
+0.53.3: patch command updated; no app change.
+
 0.53.2: WASM test button removed; device check pending.
 
 0.53.1: Edit mode header overlap fixed; device check pending.
