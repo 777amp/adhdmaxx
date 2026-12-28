@@ -819,6 +819,25 @@ test('undo groups quick typing and redo restores', () => {
   assert.equal(record(h, text, 'z', 9000).future.length, 0);
 });
 
+test('undo keeps typing apart from a deletion, paste or move just before it', () => {
+  // Delete, then type at once: one undo removes only the typing.
+  let h = record(newHistory(), 'ab;', 'ab', 1000);
+  h = record(h, 'ab', 'abx', 1100);
+  h = record(h, 'abx', 'abxy', 1200);
+  assert.equal(undo(h, 'abxy')[1], 'ab');
+  h = record(newHistory(), '', 'pasted', 1000);
+  h = record(h, 'pasted', 'pasted!', 1100);
+  assert.equal(undo(h, 'pasted!')[1], 'pasted');
+  h = record(newHistory(), 'one two', 'onex two', 1000);
+  h = record(h, 'onex two', 'onex twoy', 1100);
+  assert.equal(undo(h, 'onex twoy')[1], 'onex two');
+});
+
+test('outdent moves a selection end only by what was removed before it', () => {
+  assert.deepEqual(shift('  abc\n  x', { start: 0, end: 7 }, -1), { text: 'abc\nx', sel: { start: 0, end: 4 } });
+  assert.deepEqual(shift('  abc\n  x', { start: 0, end: 9 }, -1), { text: 'abc\nx', sel: { start: 0, end: 5 } });
+});
+
 test('search is literal, replace keeps the rest, marks keep the text', () => {
   const code = 'A.a a*a a.A';
   assert.equal(findAll(code, 'a.a').length, 2);
@@ -2146,11 +2165,13 @@ test('a statement without columns is never iterated, so it runs once', async () 
 
 test('recorded runs mark device checks and appear in the report', () => {
   const run = (output: string, session = 'a') => ({ status: 'ok' as const, output, session });
-  const sql = CHECKS.find((c) => c.title === 'SQLite and key-value')!;
-  const restart = CHECKS.find((c) => c.title === 'Folder access survives a restart')!;
+  // Fixtures, not this release's checks, which are replaced every patch.
+  const base = { area: 'A', steps: [], pass: 'p' };
+  const sql: Check = { ...base, title: 'Twice', judge: (runs) => (runs.length > 1 ? 'pass' : undefined) };
+  const restart: Check = { ...base, title: 'Restart', judge: (runs) => (runs.some((r) => r.session !== runs.at(-1)!.session) ? 'pass' : undefined) };
   assert.deepEqual(judged([sql], { [sql.title]: [run('✅')] }), {});
   assert.deepEqual(judged([sql], { [sql.title]: [run('✅'), run('✅')] }), { [sql.title]: 'pass' });
   assert.deepEqual(judged([sql], { [sql.title]: [{ ...run('boom'), status: 'error' }] }), { [sql.title]: 'fail' });
   assert.deepEqual(judged([restart], { [restart.title]: [run('(picked now) ✅'), run('(remembered) ✅', 'b')] }), { [restart.title]: 'pass' });
-  assert.match(report('1', 'd', CHECKS, {}, [], { [sql.title]: [run('a\nb')] }), /run 1 ok: a \| b/);
+  assert.match(report('1', 'd', [sql], {}, [], { [sql.title]: [run('a\nb')] }), /run 1 ok: a \| b/);
 });

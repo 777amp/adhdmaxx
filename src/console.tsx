@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Chips } from './launcher';
 import { filterLogs, type Entry, type Filter, type Place } from './logs';
@@ -26,6 +26,12 @@ export function Console({ logs, status, height, bottom, onClear, onClose, onRest
   const [error, setError] = useState('');
   const scroll = useRef<ScrollViewInstance>(null);
   const shown = filterLogs(logs, filter, query);
+  // New output is followed only while the newest line is in view.
+  const following = useRef(true);
+  useEffect(() => {
+    // Cleared or restarted: start at the end again.
+    if (!logs.length) following.current = true;
+  }, [logs.length]);
   const icon = status === 'Done' ? 'checkmark.circle' : status === 'Failed' ? 'exclamationmark.triangle' : status === 'Stopped' ? 'stop.circle' : 'circle.dotted';
   const tone = status === 'Failed' ? color.danger : color.dim;
   return (
@@ -42,7 +48,14 @@ export function Console({ logs, status, height, bottom, onClear, onClose, onRest
       </View>
       {logs.length ? (
         <>
-          <Chips options={FILTERS} value={filter} onPick={setFilter} />
+          <Chips
+            options={FILTERS}
+            value={filter}
+            onPick={(next) => {
+              following.current = true;
+              setFilter(next);
+            }}
+          />
           <TextInput
             accessibilityLabel="Search console"
             placeholder="Search"
@@ -63,7 +76,13 @@ export function Console({ logs, status, height, bottom, onClear, onClose, onRest
       <ScrollView
         ref={scroll}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+        scrollEventThrottle={16}
+        onScroll={({ nativeEvent: e }) => {
+          following.current = e.contentSize.height - e.layoutMeasurement.height - e.contentOffset.y < 24;
+        }}
+        onContentSizeChange={() => {
+          if (following.current) scroll.current?.scrollToEnd({ animated: false });
+        }}
         contentContainerStyle={{ flexGrow: 1, paddingTop: space.s, paddingBottom: space.s + bottom }}
       >
         {shown.length === 0 ? (

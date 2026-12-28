@@ -1,7 +1,7 @@
-# Plan: 0.60.5 (S68-B fixes)
-1. [x] Fix `sql.migrate` failing with "table t already exists": writes ran twice (src/db.ts, src/db-native.ts).
-2. [x] Test runs record output and pass/fail for Export report.
-Stop before S66 (native).
+# Plan: 0.60.6 (audit fixes, JS only)
+1. [x] Editor: undo keeps typing separate from a preceding edit; outdent keeps the selection end (F-330525, F-bfd7c8).
+2. [x] Console follows new output only while at the bottom (F-55cb30).
+S66 (native) waits for the S68-B gate and approval.
 
 ## Acceptance
 `npm test`, `npm run typecheck`; device checks in Settings > What to test.

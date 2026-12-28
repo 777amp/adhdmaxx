@@ -1,7 +1,8 @@
 /** Pure editing rules for the code editor. */
 export type Sel = { start: number; end: number };
 export type Edit = { text: string; sel: Sel };
-export type History = { past: string[]; future: string[]; at: number };
+/** `end` is where the last typed character finished; only typing that carries on from there joins its step. */
+export type History = { past: string[]; future: string[]; at: number; end?: number };
 const UNIT = '  ';
 
 export const FONT_SIZES = { small: 12, medium: 14, large: 17 } as const;
@@ -23,17 +24,17 @@ export const HISTORY_CHARS = 2_000_000;
 
 export const newHistory = (): History => ({ past: [], future: [], at: 0 });
 
-/** Remembers `before`. Quick single-character typing becomes one step. */
+/** Remembers `before`. Quick typing in one place becomes one step. */
 export function record(h: History, before: string, after: string, now: number): History {
   if (before === after) return h;
   const at = changeEnd(before, after);
-  const typing = after.length - before.length === 1 && !/\s/.test(after[at - 1] ?? '') && now - h.at < 800 && h.past.length > 0;
-  if (typing) return { past: h.past, future: [], at: now };
+  const typed = after.length - before.length === 1 && !/\s/.test(after[at - 1] ?? '') ? at : undefined;
+  if (typed !== undefined && h.end === typed - 1 && now - h.at < 800) return { past: h.past, future: [], at: now, end: typed };
   const past = [...h.past.slice(-99), before];
   let size = past.reduce((n, t) => n + t.length, 0);
   // The newest step is always kept.
   while (past.length > 1 && size > HISTORY_CHARS) size -= past.shift()!.length;
-  return { past, future: [], at: now };
+  return { past, future: [], at: now, end: typed };
 }
 
 export function undo(h: History, text: string): [History, string] {
@@ -80,7 +81,10 @@ export function shift(text: string, { start, end }: Sel, direction: 1 | -1, unit
   const block = next.join('\n');
   const delta = block.length - (to - from);
   const a = Math.max(from, start + first);
-  return { text: text.slice(0, from) + block + text.slice(to), sel: { start: a, end: start === end ? a : Math.max(a, end + delta) } };
+  // Only what changed before the end moves it: an end inside removed indentation stops at its line's start.
+  const head = next.at(-1)!;
+  const b = end > to ? end + delta : Math.max(from + block.length - head.length, end + delta);
+  return { text: text.slice(0, from) + block + text.slice(to), sel: { start: a, end: start === end ? a : Math.max(a, b) } };
 }
 
 /** Plain-text matches, ignoring case. */

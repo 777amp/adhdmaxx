@@ -22,8 +22,8 @@
       "note": "0.55.25: notifications cleared only after the update is stored."
     },
     "F-fcf4bb6458ca2775d990": {
-      "state": "pending",
-      "note": "Deferred: P3."
+      "state": "rejected",
+      "note": "Tag chips come from the workspace members, so a chip always matches."
     },
     "F-5bb04ba93a9407f68023": {
       "state": "pending",
@@ -390,12 +390,12 @@
       "note": "Deferred: P3."
     },
     "F-330525ce8d421b470e78": {
-      "state": "pending",
-      "note": "Deferred: minor editor behaviour."
+      "state": "needs_device_test",
+      "note": "0.60.6: typing joins an undo step only when it continues the last typed character."
     },
     "F-bfd7c82dcfc3aad13f12": {
-      "state": "pending",
-      "note": "Deferred: P3."
+      "state": "fixed",
+      "note": "0.60.6: selection end stops at its line start."
     },
     "F-84fc6d72855d536596cc": {
       "state": "rejected",
@@ -410,8 +410,8 @@
       "note": "list[-1] is undefined in JavaScript, so cancel returns null."
     },
     "F-55cb30374562ff0a0d5c": {
-      "state": "pending",
-      "note": "Deferred: P3."
+      "state": "needs_device_test",
+      "note": "0.60.6: console follows only while at the bottom."
     },
     "F-c23e26c4317bef4f8d80": {
       "state": "rejected",

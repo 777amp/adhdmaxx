@@ -1,5 +1,8 @@
 # Validation archive
 
+## 0.60.3
+Automated: tests and typecheck not run. Device: Testing checks 1-4 pending.
+
 ## 0.60.2
 Device: Testing checks 1-8 (pending S68-B IPA).
 
