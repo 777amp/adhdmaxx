@@ -1,5 +1,6 @@
 /** Clipboard, share sheet, device facts and haptics. The native side is injected by the runner. */
 import { HostError } from './errors.ts';
+import { CALL_MAX } from './limits.ts';
 export const HAPTICS = ['light', 'medium', 'heavy', 'success', 'warning', 'error', 'selection'] as const;
 export type Haptic = (typeof HAPTICS)[number];
 export type Native = {
@@ -13,10 +14,10 @@ export type Native = {
   /** A JPEG data URL, or null when cancelled. */
   photo(source: 'pick' | 'take'): Promise<{ uri: string; width: number; height: number } | null>;
 };
-const MAX = 80_000;
+const MAX = CALL_MAX;
 
 const text = (value: unknown) => {
-  if (typeof value !== 'string' || !value || value.length > MAX) throw new HostError('invalid', 'Expected text of 1 to 80000 characters');
+  if (typeof value !== 'string' || !value || value.length > MAX) throw new HostError('invalid', `Expected text of 1 to ${MAX} characters`);
   return value;
 };
 

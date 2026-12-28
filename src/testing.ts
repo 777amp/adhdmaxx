@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.6';
+export const RELEASE = '0.63.7';
 
-export const NEWS = [{ icon: 'bolt', title: 'Lighter launcher', body: 'App code and files are now loaded only when an app is opened.' }] as const;
+export const NEWS = [{ icon: 'arrow.up.left.and.arrow.down.right', title: 'Bigger calls', body: 'Network responses, clipboard, folders, run state and script results can now be up to 10 MB.' }] as const;
 
 export type Check = {
   area: string;
@@ -30,7 +30,7 @@ export type Check = {
 
 const browseTest: MiniApp = {
   id: 'test-browse',
-  name: 'Test 0.63.6 Browse',
+  name: 'Test 0.63.7 Browse',
   storage: true,
   code: `await host.fs.write('notes/hello.txt', 'hello');
 await host.fs.write('top.txt', 'top');
@@ -40,7 +40,29 @@ await host.sql.query('INSERT INTO pets (name) SELECT ? WHERE NOT EXISTS (SELECT 
 return 'READY';`,
 };
 
+const bigTest: MiniApp = {
+  id: 'test-big',
+  name: 'Test 0.63.7 Big',
+  storage: true,
+  clipboard: true,
+  code: `const big = 'x'.repeat(2000000);
+await host.clipboard.write(big);
+if ((await host.clipboard.read()).length !== big.length) throw new Error('clipboard cut');
+await host.run.save(big);
+await host.run.save(null);
+return 'BIG OK';`,
+};
+
 export const CHECKS: Check[] = [
+  {
+    area: 'Limits',
+    title: '2 MB calls go through',
+    steps: ['Tap Run and wait for BIG OK.'],
+    pass: 'It returns BIG OK.',
+    app: bigTest,
+    open: 'run',
+    judge: (runs) => (runs.some((r) => r.output.startsWith('BIG OK')) ? 'pass' : undefined),
+  },
   {
     area: 'Apps',
     vital: true,

@@ -49,20 +49,20 @@ Needs the development build. Elsewhere `capabilities.folders` is absent and call
 - `await host.folders.remove(id)`: Forgets the folder; files are untouched.
 - `await host.folders.entries(id, path)`: `{ name, dir, size }` items, up to 1000.
 - `await host.folders.read(id, path)`: UTF-8 text up to 500 KB, or null if missing.
-- `await host.folders.write(id, path, text, { ifVersion })`: Up to 80000 characters; gives the new version. A changed file rejects `conflict`.
+- `await host.folders.write(id, path, text, { ifVersion })`: Up to 10 MB of characters; gives the new version. A changed file rejects `conflict`.
 - `await host.folders.pickFile()`: `{ id, name, file: true }`, edited in place; use path `''` with read, write and stat.
 - `await host.folders.stat(id, path)`: `{ dir, size, modified, version, conflicts }` or null. `conflicts` counts unresolved provider versions.
 - `await host.folders.mkdir(id, path)`, `move(id, path, to)`, `delete(id, path, { recursive })`: never overwrite; the granted item cannot be deleted.
 - `await host.folders.zip(id, path, to)`, `unzip(id, path, to)`: a job id. Destination must be new. 1 GB, 10000 entries; no ZIP64, encryption or links.
 - `await host.folders.job(job)`, `cancel(job)`: `{ state, done, total, result, code, error }`. Closing the mini-app cancels its jobs.
 - `await host.folders.readChunk(id, path, { offset, length })`: `{ data, size, eof }`; base64, up to 262144 bytes per call.
-- `await host.folders.writeChunk(id, path, data, { offset })`: base64 up to 80000 characters at `offset`, dropping what followed; offset 0 starts over. Not atomic.
+- `await host.folders.writeChunk(id, path, data, { offset })`: base64 up to 10 MB of characters at `offset`, dropping what followed; offset 0 starts over. Not atomic.
 - `await host.folders.hash(id, path)`: a job; its result is `{ sha256, bytes }`.
 - `await host.folders.watch(id, path)`, `changes(watch)`, `unwatch(watch)`: `changes` gives `{ changed, version }` since the last poll. 4 per mini-app, stopped on close. Providers that send no events are detected by size and time.
 - A moved, deleted or revoked folder rejects with `permission`: remove it and pick again.
 
 ## crypto
-Needs a 0.60.0+ development build. Elsewhere `capabilities.crypto` is absent and calls reject `unsupported`. Data and keys are base64, at most 80000 characters.
+Needs a 0.60.0+ development build. Elsewhere `capabilities.crypto` is absent and calls reject `unsupported`. Data and keys are base64, at most 10 MB of characters.
 - `await host.crypto.hash(data, algorithm)`, `hmac(key, data, algorithm)`: hex; sha256 (default), sha384, sha512.
 - `await host.crypto.encrypt(key, data)`, `decrypt(key, data)`: AES-256-GCM, 32-byte key; output is nonce, ciphertext, tag.
 - `await host.crypto.random(length)`: up to 1024 secure random bytes.
@@ -73,7 +73,7 @@ Keep keys and passwords in `host.secrets`, not in kv or sql.
 
 ## kv (needs Allow storage)
 Works in Expo Go and 0.60.0+ builds. Separate from `host.storage`; nothing is migrated automatically.
-- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 80000 characters; `keys` gives the first 1000.
+- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 10 MB of characters; `keys` gives the first 1000.
 
 ## sql (needs Allow storage)
 Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), deleted with it and not copied with it.
@@ -204,7 +204,7 @@ ZIP 10 MB, 25 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script imp
 ## Script calls (`capabilities.run` 2)
 - `await host.run.call(name, { input, timeout, signal })` resolves to `{ status: 'ok' | 'error' | 'cancelled' | 'timeout', result, error, logs, ms }`. It rejects only when the call cannot start: `permission`, `invalid` (no such name), `unsupported` (not a script), `limit`.
 - Needs `needs: ["scripts"]` / Allow running scripts. The script uses its own grants, so this grant lets the caller use whatever the scripts here can do.
-- Limits: 3 deep, no cycles, 4 at once, 20 per run, timeout 100-30000 ms (default 10000), result 45 KB, last 100 log lines.
+- Limits: 3 deep, no cycles, 4 at once, 20 per run, timeout 100-30000 ms (default 10000), result 10 MB, last 100 log lines.
 - A called script has no screen: `ui.*`, `events.*`, `photos.*`, `share`, `permissions.request` and `run.open` are `unsupported`.
 - `await host.run.save(value)` and `host.run.saved`: see below.
 - Arguments are `host.run.input`; the result is the returned value (JSON). Progress from a called script is checked but not shown.

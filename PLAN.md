@@ -9,7 +9,11 @@
    - `app/data/[id].tsx`, `src/data-browse.ts`: host-only screen from the app's long-press menu; secrets by name only. No new dependency. Device checks pending.
    - Rejected: export-all as one JSON (can reach hundreds of MB).
 
-Then P-D3, P-L01 (again), P-L04, P-L05.
+4. [~] P-D3 Past 10 MB and small caps.
+   - 0.63.7: network body, folder, device, crypto, run.save and script result up to 10 MB (`src/core.ts`, `net.ts`, `device.ts`, `crypto.ts`, `folders.ts`). Device check pending.
+   - Next (0.63.8): chunked and binary data past 10 MB. Kept apart so a failure is easy to place.
+
+Then P-L01 (again), P-L04, P-L05.
 
 ## Acceptance
 Existing data survives the move; large values persist across restart; one app cannot reach another's data. `npm test`, `npm run typecheck`, device checks.
