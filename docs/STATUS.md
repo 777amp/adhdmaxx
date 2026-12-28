@@ -1,5 +1,5 @@
+0.60.1: SDK document fix for 0.60.0; tests not run by the author. Device checks pending S68-B.
+
+0.60.0: S65d, S65e implemented; source checks only, tests not run. Swift not compiled; device checks pending S68-B.
+
 0.59.0: S65c implemented; automated checks only. Swift not compiled.
-
-0.58.0: S65a, S65b implemented; automated checks only. Swift not compiled; device checks pending S68-B.
-
-0.57.0: Roadmap 7 S60, S65 implemented; automated checks only. Needs a new IPA; Swift not compiled yet.

@@ -55,6 +55,28 @@ Needs the development build. Elsewhere `capabilities.folders` is absent and call
 - `await host.folders.watch(id, path)`, `changes(watch)`, `unwatch(watch)`: `changes` gives `{ changed, version }` since the last poll. 4 per mini-app, stopped on close. Providers that send no events are detected by size and time.
 - A moved, deleted or revoked folder rejects with `permission`: remove it and pick again.
 
+## crypto
+Needs a 0.60.0+ development build. Elsewhere `capabilities.crypto` is absent and calls reject `unsupported`. Data and keys are base64, at most 80000 characters.
+- `await host.crypto.hash(data, algorithm)`, `hmac(key, data, algorithm)`: hex; sha256 (default), sha384, sha512.
+- `await host.crypto.encrypt(key, data)`, `decrypt(key, data)`: AES-256-GCM, 32-byte key; output is nonce, ciphertext, tag.
+- `await host.crypto.random(length)`: up to 1024 secure random bytes.
+- `await host.crypto.derive(password, salt, { iterations, length })`: a PBKDF2-SHA256 job. Default 600000 iterations (max 2000000), 32 bytes (max 64).
+- `await host.crypto.job(job)`, `cancel(job)`: `{ state, done, total, result: { key } }`. 4 running per mini-app, cancelled on close.
+
+Keep keys and passwords in `host.secrets`, not in kv or sql.
+
+## kv (needs Allow storage)
+Works in Expo Go and 0.60.0+ builds. Separate from `host.storage`; nothing is migrated automatically.
+- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 80000 characters; `keys` gives the first 1000.
+
+## sql (needs Allow storage)
+Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 20 MB), deleted with it and not copied with it.
+- `await host.sql.query(sql, params)`: `{ rows, changes, lastId }`. One statement; up to 1000 rows; no blobs.
+- `await host.sql.batch(statements)`: up to 100 `[sql, params]` in one transaction.
+- `await host.sql.migrate(steps)`: runs the steps after the stored version; a newer database rejects `conflict`.
+
+`ATTACH`, `DETACH`, `VACUUM`, `PRAGMA` and extensions are refused. Triggers are not supported. The `_kv` table belongs to kv.
+
 ## clipboard (needs Allow clipboard)
 - `await host.clipboard.read()`: Clipboard text.
 - `await host.clipboard.write(text)`: Copies text.
@@ -202,6 +224,9 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | notify | 1 | implemented | local only |
 | location | 1 | implemented | foreground only |
 | folders | 3 | experimental | development build only; not device-tested |
+| crypto | 1 | experimental | development build only; not device-tested |
+| kv | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
+| sql | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
 | launcher | 1 | implemented |  |
 | events | 1 | implemented | apps only |
 | ui | 4 | implemented | apps only |

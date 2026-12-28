@@ -21,8 +21,8 @@ Build gate B — filesystem and compute IPA.
 - [~] S65a Expand external file/directory editing and file/folder pickers; support user-selected iCloud Drive and other Files providers without private iCloud containers. Validate coordinated reads/writes, conflicts, cancellation and persistence across relaunch.
 - [~] S65b Native ZIP compression/extraction: asynchronous work, progress, cancellation, safe paths and resource limits, verified outputs.
 - [~] S65c File change monitoring and large-file streaming/hashing; handle unsupported providers and avoid reading entire large files into memory.
-- [ ] S65d Native cryptographic operations, SQLite and high-performance key-value storage, with per-app data isolation, credential rules and migration compatibility.
-- [ ] S65e Off-thread native computation and resource/progress management; benchmark against existing implementations before replacing them.
+- [~] S65d Native cryptographic operations, SQLite and high-performance key-value storage, with per-app data isolation, credential rules and migration compatibility.
+- [~] S65e Off-thread native computation and resource/progress management; benchmark against existing implementations before replacing them.
 - [ ] S68-B Build/validate gate B: combine native changes into one IPA, verify installation, persistent directory access after restart, external edits, providers, archive safety, streaming, storage and computation on physical iPhone.
 
 ### Phase C — iOS system integration

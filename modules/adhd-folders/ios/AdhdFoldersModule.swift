@@ -62,6 +62,14 @@ public class AdhdFoldersModule: Module {
       }
     }
 
+    AsyncFunction("crypto") { (op: String, args: [String: String]) throws -> String in try cryptoOp(op, args) }
+    AsyncFunction("derive") { (password: String, salt: String, iterations: Int, length: Int) throws -> String in
+      guard let salt = Data(base64Encoded: salt), (1...2_000_000).contains(iterations), (1...64).contains(length) else {
+        throw fail("invalid", "Bad key derivation arguments")
+      }
+      return try self.jobs.start { job in try pbkdf2(password: password, salt: salt, iterations: iterations, length: length, job: job) }
+    }
+
     AsyncFunction("job") { (id: String) throws -> [String: Any] in try self.jobs.status(id) }
     AsyncFunction("cancel") { (id: String) in self.jobs.cancel(id) }
 

@@ -22,6 +22,8 @@ import { parseUi, type UiNode } from '../../src/ui-schema';
 import { grantKeys, needLabel, requestable, withGrants } from '../../src/permissions';
 import { useCalls } from '../../src/calls';
 import { GUEST_PROPS } from '../../src/guest';
+import { releaseCrypto } from '../../src/crypto';
+import { cryptoBridge } from '../../src/crypto-native';
 import { releaseFolders } from '../../src/folders';
 import { folderBridge } from '../../src/folders-native';
 import { serviceCall } from '../../src/host-call';
@@ -101,6 +103,7 @@ export default function Run() {
     });
     requests.current.clear();
     releaseFolders(folderBridge, id);
+    releaseCrypto(cryptoBridge, id);
   }, [cancelAll, id]);
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
   const [logs, setLogs] = useState<Entry[]>([]);

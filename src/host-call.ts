@@ -1,5 +1,9 @@
 /** Host calls that need no screen: shared by the run screen and called scripts. */
 import type { MiniApp, Request } from './core';
+import { cryptoCall } from './crypto';
+import { cryptoBridge } from './crypto-native';
+import { dbCall } from './db';
+import { sqlBridge } from './db-native';
 import { deviceCall } from './device';
 import { HostError } from './errors';
 import { folderCall } from './folders';
@@ -15,6 +19,8 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
   if (m.method.startsWith('storage.')) return storageCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('fs.')) return fsCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('folders.')) return folderCall(folderBridge, folderGrants, app.id, m.method, m.key, m.value);
+  if (m.method.startsWith('crypto.')) return cryptoCall(cryptoBridge, app.id, m.method, m.key, m.value);
+  if (m.method.startsWith('sql.') || m.method.startsWith('kv.')) return dbCall(sqlBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('secrets.')) return secrets(app.id, m.method, m.key, m.value);
   if (m.method === 'run.save') return saveState(app.id, m.value);
   if (m.method === 'net.abort') {
