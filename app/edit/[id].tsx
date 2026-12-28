@@ -14,7 +14,7 @@ import { readCapped } from '../../src/read-capped';
 import { clearNotifications } from '../../src/notify';
 import { shortcuts } from '../../src/shortcuts-native';
 import { runLink } from '../../src/links';
-import { load, remove, update } from '../../src/store';
+import { load, loadApp, remove, update } from '../../src/store';
 import { notifier } from '../../src/system';
 import type { EditorPrefs } from '../../src/editor';
 import { FileExplorer } from '../../src/file-explorer';
@@ -71,7 +71,7 @@ export default function Edit() {
     // Only the edited fields are written, over the latest stored app.
     const mine = ++writes.current;
     setSaved('Saving…');
-    update((l) => ({ ...l, apps: patchApp(l.apps, id, patch) })).then(
+    update((l) => ({ ...l, apps: patchApp(l.apps, id, patch) }), [id]).then(
       () => mine === writes.current && setSaved('Saved'),
       (e) => {
         setSaved('Not saved');
@@ -97,8 +97,8 @@ export default function Edit() {
   // Reloaded on every return: permissions or a rollback may have changed the app meanwhile.
   useFocusEffect(
     useCallback(() => {
-      load().then((l) => {
-        setApp(l.apps.find((a) => a.id === id) ?? null);
+      loadApp(id).then((found) => {
+        setApp(found ?? null);
         // Typed drafts are older than what was just read.
         setTags(undefined);
         setHosts(undefined);

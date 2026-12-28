@@ -48,12 +48,20 @@ const initial: Library = { apps: [sample], grid: false };
 const apps = shelf<Library>(AsyncStorage);
 const library = async () => repair(await apps.read(initial));
 export const load = () => serial(library);
-export const update = (change: (l: Library) => Library) =>
+/** One app with its code and files. `load` lists apps without them. */
+export const loadApp = (id: string) =>
   serial(async () => {
-    const next = change(await library());
+    const found = (await library()).apps.find((a) => a.id === id);
+    return found && apps.full(found);
+  });
+/** `full` names the apps whose code or files `change` reads or writes. */
+export const update = (change: (l: Library) => Library, full: string[] = []) =>
+  serial(async () => {
+    const l = await library();
+    const next = change(full.length ? { ...l, apps: await Promise.all(l.apps.map((a) => (full.includes(a.id) ? apps.full(a) : a))) } : l);
     await apps.save(next);
     publishScripts(next.apps);
-    return next;
+    return library();
   });
 
 const downloads = new Map<string, Promise<string>>();

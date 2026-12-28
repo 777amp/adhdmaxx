@@ -1,9 +1,9 @@
 # Plan: storage (Roadmap-7 priority)
 0.63.4 also adds the missing Run button to the 0.63.3 data check.
-1. [~] P-D1 Saved data in SQLite with much larger limits.
-2. [~] P-D2 Each app stored on its own.
+1. [x] P-D1 Saved data in SQLite with much larger limits.
+2. [~] P-D2 (0.63.6: lazy load; device check pending) Each app stored on its own.
    - `src/library.ts`, `src/store.ts`: one `app:<id>` record each; only changed apps are written. Device checks pending.
-   - Open: all apps still load into memory at start. Lazy loading of code/files comes before P-L01. Rejected for now: changing every `load()` caller in the same patch as the data move.
+   - 0.63.6: `src:<id>` holds code, files, previous; lists are light; `loadApp(id)` and `update(change, ids)` load them. Rejected: throwing getters (spread drops them).
 
 3. [~] P-L03 Browse, export and delete an app's saved data (moved ahead of P-D3 by Jericho).
    - `app/data/[id].tsx`, `src/data-browse.ts`: host-only screen from the app's long-press menu; secrets by name only. No new dependency. Device checks pending.
