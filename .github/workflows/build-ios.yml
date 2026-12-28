@@ -10,50 +10,108 @@ jobs:
   build:
     runs-on: xcode-27
     timeout-minutes: 60
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      COCOAPODS_DISABLE_STATS: 'true'
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 1
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
-      - name: Select Xcode
+      - name: Select Xcode and verify toolchain
+        id: toolchain
         run: |
           set -euo pipefail
-          wanted=$(ls -d /Applications/Xcode_27.2*.app 2>/dev/null | sort -V | tail -1 || true)
-          if [ -n "$wanted" ]; then sudo xcode-select -s "$wanted"; fi
+          test "$(uname -m)" = arm64
+          wanted=/Applications/Xcode_27.2.app/Contents/Developer
+          if [ ! -d "$wanted" ]; then
+            echo "::error::Xcode 27.2 is not installed on this runner."
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$wanted"
           xcodebuild -version
-      - run: npm ci
+          xcodebuild -version | grep -Fx 'Xcode 27.2'
+          echo "pods=$(pod --version)" >> "$GITHUB_OUTPUT"
+          df -h "$RUNNER_TEMP"
+      - name: Install locked npm dependencies
+        timeout-minutes: 10
+        run: npm ci --prefer-offline --no-audit --no-fund
       - name: Fingerprint native inputs
         run: |
+          set -euo pipefail
           node -e "require('@expo/fingerprint').createFingerprintAsync('.', { platforms: ['ios'] }).then((f) => require('fs').writeFileSync(process.env.RUNNER_TEMP + '/fingerprint', f.hash))"
+          echo "Native fingerprint: $(cat "$RUNNER_TEMP/fingerprint")"
       - name: Generate the native project
-        run: |
-          npx expo prebuild --platform ios --no-install
-          cd ios && pod install
-      - name: Compile for device, unsigned
+        timeout-minutes: 5
+        run: npx --no-install expo prebuild --platform ios --no-install
+      # SDK 58 uses precompiled Expo modules by default where supported.
+      # Cache downloads only; always generate and compile the current native project.
+      - name: Restore CocoaPods downloads
+        id: pods-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ios-pod-downloads-v1-arm64-xcode27.2-${{ steps.toolchain.outputs.pods }}-${{ hashFiles('package-lock.json', 'ios/Podfile', 'ios/Podfile.properties.json', 'ios/Podfile.lock') }}
+      - name: Install native dependencies
+        timeout-minutes: 20
+        working-directory: ios
         run: |
           set -euo pipefail
-          workspace=$(ls -d ios/*.xcworkspace)
+          pod install 2>&1 | tee "$RUNNER_TEMP/pod-install.log"
+      - name: Save CocoaPods downloads
+        if: steps.pods-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ steps.pods-cache.outputs.cache-primary-key }}
+      - name: Compile for device, unsigned
+        timeout-minutes: 35
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          workspaces=(ios/*.xcworkspace)
+          if [ "${#workspaces[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one generated iOS workspace."
+            exit 1
+          fi
+          workspace="${workspaces[0]}"
           scheme=$(basename "$workspace" .xcworkspace)
           xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Debug \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/build" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
-            || { grep -E 'error:|BUILD FAILED' "$RUNNER_TEMP/xcodebuild.log" | head -60; tail -60 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+            -showBuildTimingSummary \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
       - name: Package and verify the IPA
+        id: package
         run: |
           set -euo pipefail
-          app=$(ls -d "$RUNNER_TEMP"/build/Build/Products/Debug-iphoneos/*.app)
+          shopt -s nullglob
+          apps=("$RUNNER_TEMP"/build/Build/Products/Debug-iphoneos/*.app)
+          if [ "${#apps[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one built iOS application."
+            exit 1
+          fi
+          app="${apps[0]}"
           version=$(node -p "require('./app.json').expo.version")
           bundle=$(node -p "require('./app.json').expo.ios.bundleIdentifier")
           built=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
           [ "$built" = "$bundle" ] || { echo "Bundle id is $built, expected $bundle"; exit 1; }
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")
+          [ "$(lipo -archs "$app/$executable")" = arm64 ] || { echo "::error::App is not device ARM64."; exit 1; }
           mkdir -p out "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
-          ipa="ADHDMaxx-$version-unsigned.ipa"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/out/$ipa" Payload)
-          unzip -l "out/$ipa" | grep -q 'Payload/[^/]*\.app/Info.plist'
+          ditto "$app" "$RUNNER_TEMP/ipa/Payload/$(basename "$app")"
+          ipa="ADHDMaxx-$version-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT.ipa"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry -3 "$GITHUB_WORKSPACE/out/$ipa" Payload)
+          unzip -tq "out/$ipa"
+          unzip -Z1 "out/$ipa" > "$RUNNER_TEMP/ipa-entries"
+          grep -Eq '^Payload/[^/]+\.app/Info\.plist$' "$RUNNER_TEMP/ipa-entries"
+          grep -Fx "Payload/$(basename "$app")/$executable" "$RUNNER_TEMP/ipa-entries"
           {
             echo "commit: $GITHUB_SHA"
             echo "version: $version"
@@ -61,20 +119,50 @@ jobs:
             echo "fingerprint: $(cat "$RUNNER_TEMP/fingerprint")"
             xcodebuild -version | tr '\n' ' '; echo
             echo "node: $(node -v)"
+            echo "architecture: arm64"
+            echo "cocoapods: $(pod --version)"
+            shasum -a 256 ios/Podfile.lock
             (cd out && shasum -a 256 "$ipa")
           } > out/build.txt
           cat out/build.txt
-      - uses: actions/upload-artifact@v7
+          echo "ipa=out/$ipa" >> "$GITHUB_OUTPUT"
+          {
+            echo '## Build metadata'
+            echo '~~~text'
+            cat out/build.txt
+            echo '~~~'
+            echo 'Download the IPA directly from Artifacts and sign it with SideStore.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload IPA directly
+        uses: actions/upload-artifact@v7
         with:
-          name: adhdmaxx-ipa-${{ github.run_number }}
-          path: out
+          path: ${{ steps.package.outputs.ipa }}
+          archive: false
           if-no-files-found: error
           retention-days: 14
+      - name: Upload build metadata
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-metadata-${{ github.run_number }}-${{ github.run_attempt }}
+          path: out/build.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-build-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/pod-install.log
+            ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Notify completion
         if: always()
         env:
           BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
           RESULT: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           [ -n "$BARK_KEY" ] || exit 0
-          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Build $RESULT" > /dev/null || true
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Build $RESULT" --data-urlencode "url=$RUN_URL" > /dev/null || true
