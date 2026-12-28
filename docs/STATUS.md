@@ -1,3 +1,5 @@
+0.54.0: permissions and hosts allowed at install, updates remove dropped ones, run screen chrome follows its switches. Automated: npm test 101/101, typecheck, lint and biome pass. Device check pending.
+
 0.53.3: patch command updated; no app change.
 
 0.53.2: WASM test button removed; device check pending.

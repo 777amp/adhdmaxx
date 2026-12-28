@@ -157,6 +157,8 @@ export default function Home() {
     ]);
   const pin = (id: string) => update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? { ...a, pinned: !a.pinned } : a)) })).then(setLib, fail);
   const replace = (id: string, next: (a: MiniApp) => MiniApp) => update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? next(a) : a)) })).then(setLib, fail);
+  // An update or rollback can remove Notifications; its scheduled ones go too.
+  const swap = (app: MiniApp, next: (a: MiniApp) => MiniApp) => replace(app.id, next).then(() => (app.notify && !next(app).notify ? clearNotifications(notifier, app.id).catch(fail) : undefined));
   const setActive = (app: MiniApp) => {
     replace(app.id, (a) => ({ ...a, disabled: !a.disabled }));
     if (!app.disabled) clearNotifications(notifier, app.id).catch(fail);
@@ -203,7 +205,7 @@ export default function Home() {
       'Reload from folder',
       () => {
         loadFromFolder()
-          .then((pack) => replace(app.id, (a) => updateApp(a, pack)))
+          .then((pack) => swap(app, (a) => updateApp(a, pack)))
           .catch(failed);
       },
     ]);
@@ -225,7 +227,7 @@ export default function Home() {
       choices.push([
         `Roll back to ${versionName(app.previous.version)}`,
         () => {
-          confirmDestructive(`Roll back ${app.name}?`, 'Code returns to the earlier version. Stored data is not rolled back.', 'Roll back', () => replace(app.id, rollback));
+          confirmDestructive(`Roll back ${app.name}?`, 'Code returns to the earlier version. Stored data is not rolled back.', 'Roll back', () => swap(app, rollback));
         },
       ]);
     choices.push([

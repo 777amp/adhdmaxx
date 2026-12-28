@@ -10,10 +10,10 @@ type Job = Inspection & { installed?: MiniApp; join: Join; done: (result: Instal
 let job: Job | undefined;
 export const pendingInstall = () => job;
 
-export async function commit({ pack }: Inspection, choice: 'update' | 'new', join: Join): Promise<Installed> {
+export async function commit({ pack }: Inspection, choice: 'update' | 'new', join: Join, allowed?: string[]): Promise<Installed> {
   let id = '';
   const library = await update((l) => {
-    const next = installInto(l.apps, pack, choice, newId());
+    const next = installInto(l.apps, pack, choice, newId(), allowed);
     id = next.id;
     return choice === 'update' ? { ...l, apps: next.apps } : join({ ...l, apps: next.apps }, id);
   });

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary } from '../src/install.ts';
+import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary, permissionReview } from '../src/install.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { fsApply } from '../src/fs.ts';
 import { filterReference, REFERENCE } from '../src/reference.ts';
@@ -908,7 +908,7 @@ test('a package updates its own app, keeps data and permissions, and rolls back'
   const back = rollback(next);
   assert.deepEqual([back.version, back.code, back.previous!.version], ['1.0.0', app.code, '2.0.0']);
   assert.throws(() => rollback(app), /No earlier version/);
-  assert.match(updateSummary(next, v1.pack, v1.summary!), /2\.0\.0 → 1\.0\.0 \(older\)[\s\S]*storage, network \(a\.com\)/);
+  assert.match(updateSummary(next, v1.pack, v1.summary!), /2\.0\.0 → 1\.0\.0 \(older\)[\s\S]*Keeps data/);
 });
 
 test('exports carry the package id, and bad ids are refused', () => {
@@ -1006,9 +1006,10 @@ test('a template makes a clean copy under the same name', () => {
 test('a running app has no chrome unless chosen, revealed or broken', () => {
   assert.deepEqual(runChrome({}), { header: false, tools: false, exit: false });
   assert.deepEqual(runChrome({ topBar: true }), { header: true, tools: false, exit: false });
-  assert.deepEqual(runChrome({ dev: true, broken: true }), { header: true, tools: true, exit: false });
+  assert.equal(runChrome({ dev: true, broken: true }).header, false);
+  assert.equal(runChrome({ broken: true }).header, false);
+  assert.deepEqual(runChrome({ dev: true, revealed: true }), { header: true, tools: true, exit: false });
   assert.equal(runChrome({ revealed: true }).exit, true);
-  assert.equal(runChrome({ broken: true }).exit, true);
 });
 
 test('only a short two-finger tap reveals the bar', () => {
@@ -1225,11 +1226,28 @@ test('the example kit adds through WASM and survives refused permissions', async
   assert.ok(g.node((n) => n.value === '1'));
 });
 
-test('declared needs are listed at install and never granted', () => {
+test('declared needs are granted only when allowed', () => {
   const { pack, summary } = inspect('example-kit.zip', exampleZip('example-kit.zip'));
-  assert.match(summary!, /Asks for: storage, net:httpbin.org/);
+  assert.doesNotMatch(summary!, /permission|bypass|Not verified/i);
   const { apps } = installInto([], pack, 'new', 'x');
-  assert.deepEqual([apps[0]!.storage, apps[0]!.hosts], [false, undefined]);
+  assert.deepEqual([apps[0]!.storage, apps[0]!.hosts], [false, []]);
+  const yes = installInto([], pack, 'new', 'y', permissionReview(undefined, pack).asked).apps[0]!;
+  assert.deepEqual([yes.storage, yes.hosts], [true, ['httpbin.org']]);
+});
+
+test('an update and a rollback remove what a release stops asking for', () => {
+  const one = { name: 'P', packageId: 'p', code: '1', needs: ['storage', 'net:a.com'] };
+  const old = { ...installInto([], one, 'new', 'x', one.needs).apps[0]!, clipboard: true };
+  const two = { ...one, code: '2', needs: ['net:b.com'] };
+  assert.deepEqual(permissionReview(old, two), { asked: ['net:b.com', 'clipboard'], allowed: ['clipboard'], removed: ['storage', 'net:a.com'], added: ['net:b.com'] });
+  const up = updateApp(old, two);
+  assert.deepEqual([up.storage, up.hosts, up.clipboard], [false, [], true]);
+  const allowed = installInto([old], two, 'update', 'n', ['net:b.com']).apps[0]!;
+  assert.deepEqual([allowed.hosts, allowed.clipboard], [['b.com'], false]);
+  assert.deepEqual(rollback(allowed).hosts, []);
+  // A package without a list takes back what the old one asked for.
+  assert.equal(updateApp(old, { code: '3', packageId: 'p' }).storage, false);
+  assert.deepEqual(parseZip(zipApp({ name: 'Mine', code: '', storage: true, hosts: ['a.com'] })).needs, ['storage', 'net:a.com']);
 });
 
 test('undo history is bounded by size and keeps the newest step', () => {

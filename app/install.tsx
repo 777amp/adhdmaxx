@@ -1,10 +1,13 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { updateSummary, versionChange, versionName } from '../src/install';
+import { permissionReview, updateSummary, versionChange, versionName } from '../src/install';
 import { commit, pendingInstall, type Installed } from '../src/install-flow';
-import { Action, color, Feature, PrimaryButton, space, State } from '../src/ui';
+import { clearNotifications } from '../src/notify';
+import { needLabel } from '../src/permissions';
+import { notifier } from '../src/system';
+import { Action, color, Feature, PrimaryButton, Row, Section, space, State } from '../src/ui';
 
 const CHANGE = { upgrade: 'Newer version', downgrade: 'Older version', reinstall: 'Same version', unversioned: 'Version not comparable' } as const;
 
@@ -14,6 +17,8 @@ export default function Install() {
   const [error, setError] = useState('');
   const [ready, setReady] = useState('');
   const [choice, setChoice] = useState<'update' | 'new'>('new');
+  const [review] = useState(() => (job ? permissionReview(job.installed, job.pack) : { asked: [], allowed: [], removed: [], added: [] }));
+  const [allowed, setAllowed] = useState<string[]>(review.allowed);
   const result = useRef<Installed | null>(null);
   const { bottom } = useSafeAreaInsets();
   // Leaving by button or swipe answers the caller once.
@@ -24,9 +29,12 @@ export default function Install() {
     setChoice(next);
     setError('');
     setPhase('working');
-    commit(job, next, job.join).then(
+    commit(job, next, job.join, allowed).then(
       (done) => {
         result.current = done;
+        if (next === 'update' && job.installed?.notify && !done.app.notify) {
+          clearNotifications(notifier, done.app.id).catch(() => Alert.alert('Permission removed', 'Its scheduled notifications could not be cancelled.'));
+        }
         setReady(done.app.name);
         setPhase('done');
       },
@@ -45,7 +53,11 @@ export default function Install() {
           {phase === 'done' ? (choice === 'update' ? 'Updated' : 'Installed') : `${installed ? 'Update' : 'Install'} ${installed?.name ?? pack.name}`}
         </Text>
         {phase === 'done' ? (
-          <Feature icon="checkmark.circle.fill" title={`${ready} is ready`} body={choice === 'update' ? 'Data and permissions were kept.' : 'No permissions are granted.'} />
+          <Feature
+            icon="checkmark.circle.fill"
+            title={`${ready} is ready`}
+            body={allowed.length ? `Allowed: ${allowed.map(needLabel).join(', ')}` : choice === 'update' ? 'Data was kept.' : 'Added to your apps.'}
+          />
         ) : (
           <>
             <Feature
@@ -55,6 +67,25 @@ export default function Install() {
             />
             <Feature icon="sparkles" title="What’s new" body={pack.changelog ?? 'This package has no release notes.'} />
             <Feature icon="checkmark.shield" title="Details" body={installed ? updateSummary(installed, pack, summary) : summary} />
+            {review.asked.length ? (
+              <Section title="Allow">
+                {review.asked.map((need) => {
+                  const label = `${needLabel(need)}${review.added.includes(need) ? ' (new)' : ''}`;
+                  return (
+                    <Row key={need} label={label}>
+                      <Switch
+                        accessibilityLabel={`Allow ${label}`}
+                        disabled={phase === 'working'}
+                        value={allowed.includes(need)}
+                        onValueChange={(on) => setAllowed((list) => (on ? [...list, need] : list.filter((n) => n !== need)))}
+                      />
+                    </Row>
+                  );
+                })}
+                {allowed.length < review.asked.length ? <Action title="Allow all" onPress={() => setAllowed(review.asked)} /> : null}
+              </Section>
+            ) : null}
+            {review.removed.length ? <Feature icon="minus.circle" title="Removed by this update" body={review.removed.map(needLabel).join(', ')} /> : null}
             {error ? <Feature icon="exclamationmark.triangle" title="Nothing was changed" body={error} danger /> : null}
           </>
         )}

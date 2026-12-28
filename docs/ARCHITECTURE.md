@@ -36,4 +36,4 @@ UI handlers live in the guest; native controls send back only an id (`window.__u
 ## Security limitations (R60, unresolved)
 - A device confirmed child frames exposed WebRTC (0.49.0). 0.51.0 runs the lockdown in every frame and hides frame windows. Device: createElement and index paths blocked, `srcdoc` markup still exposes WebRTC. Open; no complete fix found in Expo Go. Treat Allowed hosts as advisory.
 - Redirect checks rely on the native fetch honouring `redirect: 'manual'`; not verified on a device.
-- Checksums detect damage, not authorship. An update keeps granted permissions.
+- Checksums detect damage, not authorship. An update or rollback removes grants the release no longer lists in `needs`.
