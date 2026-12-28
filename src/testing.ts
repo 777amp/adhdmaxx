@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.9';
+export const RELEASE = '0.63.10';
 
-export const NEWS = [{ icon: 'doc.on.doc', title: 'Saved-data downloads', body: 'Select multiple files to download a ZIP, or copy the full contents of a viewed item.' }] as const;
+export const NEWS = [{ icon: 'doc.on.doc', title: 'Saved-data downloads', body: 'Select files or folders to download a ZIP, or copy the full contents of a viewed item.' }] as const;
 
 export type Check = {
   area: string;
@@ -30,7 +30,7 @@ export type Check = {
 
 const browseTest: MiniApp = {
   id: 'test-browse',
-  name: 'Test 0.63.9 Browse',
+  name: 'Test 0.63.10 Browse',
   storage: true,
   devMode: true,
   code: `await host.fs.write('notes/hello.txt', 'hello');
@@ -140,13 +140,13 @@ export const CHECKS: Check[] = [
     vital: true,
     title: 'Browse, download, copy and delete',
     steps: [
-      'Tap Open data. Open notes.',
-      'Tap Select files, select hello.txt and second.txt, then tap Download 2 files. Save the ZIP to Files.',
-      'Open hello.txt and tap Copy contents. Paste into Notes and confirm hello.',
+      'Tap Open data. Open notes and tap Download folder. Save the ZIP to Files.',
+      'Go back to the app data list. Tap Select files, select notes, then tap Download 2 files. Save the ZIP to Files.',
+      'Open notes, then hello.txt. Tap Copy contents. Paste into Notes and confirm hello.',
       'Go back to the app data list and open greeting and pets.',
       'Delete top.txt, then leave and open the data again.',
     ],
-    pass: 'The ZIP contains both files, the clipboard contains hello, the key and row are shown, and top.txt stays deleted.',
+    pass: 'Both ZIPs contain hello and second, the clipboard contains hello, the key and row are shown, and top.txt stays deleted.',
     app: browseTest,
     open: 'data',
   },

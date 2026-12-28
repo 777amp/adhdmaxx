@@ -25,3 +25,8 @@ export const exportName = (name: string) => name.replace(/[^\w.-]+/g, '_').slice
 export function zipFiles(files: Record<string, string>) {
   return zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])));
 }
+
+/** Expand selected files and folders to the concrete files that should be downloaded. */
+export function expandFileSelection(paths: string[], files: string[]) {
+  return files.filter((file) => paths.some((path) => file === path || file.startsWith(`${path}/`)));
+}
