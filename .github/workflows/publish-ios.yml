@@ -1,0 +1,74 @@
+name: Publish iOS IPA
+on:
+  workflow_run:
+    workflows: ['Build iOS IPA']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Build iOS IPA run ID
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-ios-${{ github.event.workflow_run.id || inputs.run_id }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+    steps:
+      - name: Verify source run and download IPA
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")
+          jq -e '.conclusion == "success" and .head_branch == "main" and .path == ".github/workflows/build-ios.yml" and .head_repository.full_name == .repository.full_name' <<< "$run" >/dev/null
+          sha=$(jq -r '.head_sha' <<< "$run")
+          attempt=$(jq -r '.run_attempt' <<< "$run")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tag=ios-build-$RUN_ID-$attempt" >> "$GITHUB_OUTPUT"
+          mkdir -p assets
+          gh run download "$RUN_ID" --pattern '*.ipa' --dir assets
+          mapfile -d '' files < <(find assets -type f -name '*.ipa' -print0)
+          test "${#files[@]}" -eq 1
+          mv "${files[0]}" ./app.ipa
+          unzip -tq app.ipa
+          unzip -Z1 app.ipa > entries.txt
+          grep -Eq '^Payload/[^/]+\.app/Info\.plist$' entries.txt
+          name=$(basename "${files[0]}")
+          [[ "$name" =~ ^ADHDMaxx-[a-zA-Z0-9._-]+\.ipa$ ]]
+          mv app.ipa "$name"
+          sha256sum "$name" > SHA256SUMS
+          echo "ipa=$name" >> "$GITHUB_OUTPUT"
+      - name: Publish prerelease
+        id: release
+        env:
+          TAG: ${{ steps.source.outputs.tag }}
+          SHA: ${{ steps.source.outputs.sha }}
+          IPA: ${{ steps.source.outputs.ipa }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA" SHA256SUMS --clobber
+          else
+            gh release create "$TAG" "$IPA" SHA256SUMS --target "$SHA" --prerelease --title "ADHDMaxx $TAG" --notes "Unsigned iOS development build. Sign and install with SideStore. Source run: https://github.com/$GH_REPO/actions/runs/$RUN_ID"
+          fi
+          echo "url=$(gh release view "$TAG" --json url --jq .url)" >> "$GITHUB_OUTPUT"
+      - name: Notify release published
+        env:
+          BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          RELEASE_URL: ${{ steps.release.outputs.url }}
+        run: |
+          [ -n "$BARK_KEY" ] || exit 0
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=IPA release ready to download" --data-urlencode "url=$RELEASE_URL" > /dev/null || true
