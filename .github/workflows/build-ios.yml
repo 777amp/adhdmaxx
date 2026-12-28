@@ -15,6 +15,13 @@ jobs:
       EXPO_NO_TELEMETRY: '1'
       COCOAPODS_DISABLE_STATS: 'true'
     steps:
+      - name: Notify runner allocated
+        env:
+          BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$BARK_KEY" ] || exit 0
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Queue finished; build runner allocated" --data-urlencode "url=$RUN_URL" > /dev/null || true
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
@@ -42,6 +49,13 @@ jobs:
       - name: Install locked npm dependencies
         timeout-minutes: 10
         run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Notify npm dependencies installed
+        env:
+          BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$BARK_KEY" ] || exit 0
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=npm dependencies installed" --data-urlencode "url=$RUN_URL" > /dev/null || true
       - name: Fingerprint native inputs
         run: |
           set -euo pipefail
@@ -50,6 +64,13 @@ jobs:
       - name: Generate the native project
         timeout-minutes: 5
         run: npx --no-install expo prebuild --platform ios --no-install
+      - name: Notify native project generated
+        env:
+          BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$BARK_KEY" ] || exit 0
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Expo prebuild completed" --data-urlencode "url=$RUN_URL" > /dev/null || true
       # SDK 58 uses precompiled Expo modules by default where supported.
       # Cache downloads only; always generate and compile the current native project.
       - name: Restore CocoaPods downloads
@@ -64,12 +85,26 @@ jobs:
         run: |
           set -euo pipefail
           pod install 2>&1 | tee "$RUNNER_TEMP/pod-install.log"
+      - name: Notify CocoaPods installed
+        env:
+          BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$BARK_KEY" ] || exit 0
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=CocoaPods installed" --data-urlencode "url=$RUN_URL" > /dev/null || true
       - name: Save CocoaPods downloads
         if: steps.pods-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: ~/Library/Caches/CocoaPods
           key: ${{ steps.pods-cache.outputs.cache-primary-key }}
+      - name: Notify compilation started
+        env:
+          BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$BARK_KEY" ] || exit 0
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Xcode compilation starting" --data-urlencode "url=$RUN_URL" > /dev/null || true
       - name: Compile for device, unsigned
         timeout-minutes: 35
         run: |
@@ -87,6 +122,13 @@ jobs:
             -showBuildTimingSummary \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+      - name: Notify packaging started
+        env:
+          BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$BARK_KEY" ] || exit 0
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Compilation succeeded; packaging IPA" --data-urlencode "url=$RUN_URL" > /dev/null || true
       - name: Package and verify the IPA
         id: package
         run: |
