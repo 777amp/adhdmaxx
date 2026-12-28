@@ -28,6 +28,19 @@ Develop a maintainable, iPhone-first Expo / React Native platform for independen
 - Record actual changes, validation evidence and unresolved limitations concisely.
 
 
+## Issue Tracking (mandatory)
+
+- This workflow is agent-owned: execute the issue CLI and maintain records yourself as part of development, investigation and delivery. Do not delegate routine issue-management commands or setup to the user. Escalate only genuine blockers and decisions requiring user authority.
+- At batch start, read `docs/ISSUES.md` (compact generated index) and `docs/tools/DX.md`; use `npx --no-install tsx tools/dx.ts issues open` and search/show to inspect only relevant issue records.
+- `docs/ISSUES.md` is the compact issue tracker/index, not the database. `docs/issues/ISSUE-XXXX.md` files are the canonical issue database. Each distinct issue has one permanent ID and one Markdown record with YAML frontmatter, following the schema and sections in `docs/tools/DX.md`.
+- Claude and every implementing agent must create or update individual records as failures, regressions, environmental limitations or unresolved risks arise during each batch. Use the CLI new/update commands whenever available; preserve the same schema if direct Markdown editing is required. Never append detailed issues to the index, combine unrelated failures in one record, or defer routine issue logging to the user.
+- Other investigating agents use the tracker to select specific issue IDs, then read and update those individual files. Preserve the original ID and history through investigation, resolution and recurrence.
+- Search before creating; update the existing issue and dated history for recurrence, or reopen when previously resolved. Include actual failure, environment/version, reproduction, cause (or unknown), fix, prevention and verification. Keep distinct root causes separate.
+- Investigating agents should select an individual outstanding issue by ID, read its record, reproduce and diagnose it, implement a scoped fix, and record the evidence and remaining risks. Use fix-proposed or blocked when validation cannot be performed; never claim uncompiled native code or device tests passed.
+- Run a baseline before edits. Distinguish baseline failures, tool/sandbox problems and application defects. Promote verified recurring lessons to tooling or AGENTS.md, not unrelated roadmap work.
+- The CLI regenerates the index on writes. Before delivery run `npx --no-install tsx tools/dx.ts issues index` and `npx --no-install tsx tools/dx.ts issues validate`; include changed issue files and index in patches. If CLI cannot run in the sandbox, preserve existing YAML schema and unique IDs in manual edits, record pending validation, and regenerate on a host with the dependencies.
+- Preserve the archived legacy log; do not rewrite or delete issue history. Full command reference: [DX guide](docs/tools/DX.md).
+
 ## Platform, Performance and Security
 - Expo / React Native / TypeScript, iPhone-first.
 - Maintain and validate supported JavaScript, TypeScript, TSX and WebAssembly execution capabilities.
@@ -69,7 +82,7 @@ Report affected files, actual checks, what remains untested and blockers. No inv
 
 ## Patch Delivery
 - Ship changes as adhdmaxx-X.Y.Z-patch.zip.
-- Include changed files only, using repository-relative paths and a guarded apply.mjs.
+- Include changed files only, using repository-relative paths and a guarded apply.mjs. Place apply.mjs and files/ directly at the ZIP root (no wrapper directory). Resolve payload paths relative to apply.mjs and destination paths relative to the current Git repository root, so extraction outside the repository works. Verify the ZIP layout and apply workflow before delivery.
 - Version-bump every patch: 0.x.0 when a new IPA is needed (native dependencies, config or entitlements), 0.x.y otherwise.
 - Modify package.json, app.json and lockfiles through targeted changes; never ship wholesale replacements.
 - PLAN.md contains only the current implementation batch, checkpoint IDs and acceptance criteria.
@@ -85,9 +98,9 @@ Report affected files, actual checks, what remains untested and blockers. No inv
 - Provide one terminal command in a code block using the actual patch version.
 - Command format:
 
-  git pull --ff-only origin main && unzip -o adhdmaxx-X.Y.Z-patch.zip && node apply.mjs && npm test && npm run typecheck && rm apply.mjs adhdmaxx-X.Y.Z-patch.zip && giddy -y && git push origin main
+  git pull --ff-only origin main && patch=adhdmaxx-X.Y.Z-patch.zip && stage=$(mktemp -d) && unzip -o "$patch" -d "$stage" && node "$stage/apply.mjs" && rm -rf -- "$stage" && npm test && npm run typecheck && rm -- "$patch" && giddy -y && git push origin main
 
-- Run npm run check with apply.mjs present before delivering the patch.
+- Before delivering a patch, test its application from external staging and run npm run check against the clean applied repository, without staged patch sources. Report pre-existing check failures separately.
 - Run formatting fixes only against affected files.
 - Report lint, formatting and Expo dependency warnings separately.
 - Failing tests or type errors must prevent commit and push.

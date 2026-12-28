@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "doctor": "bash scripts/doctor.sh",
     "check": "npm run lint && biome check . && npm run typecheck && npm test && CI=1 npx expo install --check",
-    "test": "node --experimental-strip-types --test tests/core.test.ts tests/workspace-view.test.ts tests/design.test.ts tests/worklets-podfile.test.cjs",
+    "test": "node --experimental-strip-types --test tests/core.test.ts tests/workspace-view.test.ts tests/design.test.ts tests/worklets-podfile.test.cjs tests/dx.test.cjs",
     "lint": "eslint .",
     "format": "biome format --write ."
   },
@@ -45,10 +45,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@types/node": "26.6.12",
     "@types/prismjs": "^1.26.5",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
-    "typescript": "~6.0.3"
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "yaml": "^2.9.1"
   }
 }

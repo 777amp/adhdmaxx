@@ -6,7 +6,21 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!node_modules", "!dist", "!.expo", "!tests/fixtures", "!References", "!**/*.md", "!.github", "!.reviews", "!.opencodereview", "!analysis", "!package-lock.json", "!eslint-report.json"]
+    "includes": [
+      "**",
+      "!node_modules",
+      "!dist",
+      "!.expo",
+      "!tests/fixtures",
+      "!References",
+      "!**/*.md",
+      "!.github",
+      "!.reviews",
+      "!.opencodereview",
+      "!analysis",
+      "!package-lock.json",
+      "!eslint-report.json"
+    ]
   },
   "formatter": {
     "enabled": true,

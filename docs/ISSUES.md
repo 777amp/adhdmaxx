@@ -1,15 +1,19 @@
-# Issues log
+<!-- dx-generated -->
+# Issue tracker
 
-## 2026-12-28, Roadmap 7 Phase B, 0.58.0 (S65a, S65b)
-| Issue | Cause | Fix | Lesson |
-|---|---|---|---|
-| `biome check .` fails on the untouched 0.57.0 tree | `biome.json` is not formatted to Biome's own rules | Left as is (out of scope); checked `app src sdk tests modules` instead | Run a baseline before editing, so old failures aren't blamed on the patch |
-| No `node_modules` in the upload | Source-only ZIP | `npm ci --ignore-scripts` | Install before the baseline run |
-| Folders test failed (1 of 153) | It asserted capability version `"folders":1`; S65a raised it to 2 | Updated the assertion | Search tests for the version when bumping a capability |
-| Biome format error in `src/core.ts` | Long method list written on two lines | `biome format --write` | Format edited files before checking |
-| Patch ZIP send was interrupted | The send call was stopped mid-run | Sent again | Confirm delivery after an interruption |
-| Long silence during the first batch | No progress note while reading code | Posted a short status | Say what is in progress at each batch start |
+CLI: see [DX guide](tools/DX.md). Edit individual records, not this generated index.
 
-## Open risks
-- Swift is not compiled (no Swift toolchain here); first compile is the S68-B IPA build or an earlier check.
-- Jobs started by a called script are not cancelled when the screen closes.
+Total: 10 | Outstanding: 1 | Resolved: 9
+
+| ID | Title | Status | Category | Severity |
+|---|---|---|---|---|
+| [ISSUE-0001](issues/ISSUE-0001.md) | `biome check .` fails on the untouched 0.57.0 tree | resolved | dx | low |
+| [ISSUE-0002](issues/ISSUE-0002.md) | No `node_modules` in the upload | resolved | dx | untriaged |
+| [ISSUE-0003](issues/ISSUE-0003.md) | Folders test failed (1 of 153) | resolved | dx | untriaged |
+| [ISSUE-0004](issues/ISSUE-0004.md) | Biome format error in `src/core.ts` | resolved | dx | untriaged |
+| [ISSUE-0005](issues/ISSUE-0005.md) | Patch ZIP send was interrupted | resolved | dx | untriaged |
+| [ISSUE-0006](issues/ISSUE-0006.md) | Long silence during the first batch | resolved | dx | untriaged |
+| [ISSUE-0007](issues/ISSUE-0007.md) | Swift is not compiled (no Swift toolchain here); first compile is the S68-B IPA build or an earlier check. | blocked | risk | medium |
+| [ISSUE-0008](issues/ISSUE-0008.md) | Jobs started by a called script are not cancelled when the screen closes. | resolved | risk | medium |
+| [ISSUE-0009](issues/ISSUE-0009.md) | 0.58.0 patch ZIP contains wrapper directory | resolved | packaging | medium |
+| [ISSUE-0010](issues/ISSUE-0010.md) | Extracted patch sources contaminate TypeScript validation | resolved | dx | medium |
