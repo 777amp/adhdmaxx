@@ -56,6 +56,10 @@ export default function Layout() {
       const done = () => {
         asking.current = false;
       };
+      if ('shared' in request) {
+        const text = request.shared.length > 200 ? `${request.shared.slice(0, 200)}…` : request.shared;
+        return Alert.alert('Received from Share', text, [{ text: 'OK', onPress: done }]);
+      }
       try {
         const app = linkTarget((await load()).apps, request.id);
         if (!app) return Alert.alert('Link not allowed', 'No mini-app with Allow links on matches this link.', [{ text: 'OK', onPress: done }]);

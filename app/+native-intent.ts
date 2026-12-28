@@ -1,4 +1,4 @@
-import { incoming, parseLink } from '../src/links.ts';
+import { incoming, parseLink, parseShare } from '../src/links.ts';
 
 /**
  * Every URL from outside passes here. None of them may open a screen by path: the router would otherwise
@@ -7,6 +7,8 @@ import { incoming, parseLink } from '../src/links.ts';
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }) {
   const request = parseLink(path);
   if (request) incoming.put(request);
+  const shared = parseShare(path);
+  if (shared !== null) incoming.put({ shared });
   // At launch go home; while open, stay where the user is.
   return initial ? '/' : null;
 }

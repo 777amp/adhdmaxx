@@ -5,6 +5,21 @@ export type LinkRequest = { id: string; input: string | null };
 
 const RUN = /^adhdmaxx:\/\/run\/([A-Za-z0-9._-]{1,80})(?:\?input=([^&#]*))?$/;
 
+const SHARE = /^adhdmaxx:\/\/share\?text=([^&#]*)$/;
+
+/** S67 test: `adhdmaxx://share?text=` from the share extension. Any app can send it, so it is only ever shown. */
+export function parseShare(url: unknown): string | null {
+  if (typeof url !== 'string' || url.length > LINK_INPUT_MAX * 12) return null;
+  const found = SHARE.exec(url);
+  if (!found?.[1]) return null;
+  try {
+    const text = decodeURIComponent(found[1]);
+    return text.length > LINK_INPUT_MAX ? null : text;
+  } catch {
+    return null;
+  }
+}
+
 export const runLink = (id: string) => `adhdmaxx://run/${id}`;
 
 /** `adhdmaxx://run/<id>`, optionally with `?input=<percent-encoded text>`. Anything else is null. */
@@ -25,14 +40,15 @@ export function parseLink(url: unknown): LinkRequest | null {
 export const linkTarget = <T extends { id: string; links?: boolean; disabled?: boolean }>(apps: readonly T[], id: string) => apps.find((a) => a.id === id && a.links && !a.disabled);
 
 /** The last accepted link, waiting for the root layout. Memory only. */
-let waiting: LinkRequest | null = null;
+export type Incoming = LinkRequest | { shared: string };
+let waiting: Incoming | null = null;
 let listener: (() => void) | null = null;
 export const incoming = {
-  put(request: LinkRequest) {
+  put(request: Incoming) {
     waiting = request;
     listener?.();
   },
-  take(): LinkRequest | null {
+  take(): Incoming | null {
     const request = waiting;
     waiting = null;
     return request;

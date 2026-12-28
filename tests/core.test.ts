@@ -54,7 +54,7 @@ import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
 import { shortcutScripts } from '../src/shortcuts.ts';
-import { incoming, LINK_INPUT_MAX, linkTarget, parseLink, runLink } from '../src/links.ts';
+import { incoming, LINK_INPUT_MAX, linkTarget, parseLink, parseShare, runLink } from '../src/links.ts';
 import { redirectSystemPath } from '../app/+native-intent.ts';
 import { EXAMPLES, exampleZip, KIT, REACT, VAULT } from '../src/examples.ts';
 import { complete } from '../src/complete.ts';
@@ -2225,4 +2225,20 @@ test('outside URLs never navigate by path; a valid link is set aside once', () =
   assert.equal(redirectSystemPath({ path: 'adhdmaxx://run/abc?input=hi', initial: false }), null);
   assert.deepEqual(incoming.take(), { id: 'abc', input: 'hi' });
   assert.equal(incoming.take(), null);
+});
+
+test('shared text is accepted from the share URL only, and set aside once', () => {
+  assert.equal(parseShare('adhdmaxx://share?text=a%20b%26c%23+d'), 'a b&c#+d');
+  for (const bad of [
+    'adhdmaxx://share',
+    'adhdmaxx://share?text=',
+    'adhdmaxx://share?text=a&x=1',
+    'adhdmaxx://share?text=%E0%A4%A',
+    `adhdmaxx://share?text=${'a'.repeat(LINK_INPUT_MAX + 1)}`,
+    'https://share?text=a',
+    null,
+  ])
+    assert.equal(parseShare(bad), null, String(bad));
+  assert.equal(redirectSystemPath({ path: 'adhdmaxx://share?text=hi', initial: false }), null);
+  assert.deepEqual(incoming.take(), { shared: 'hi' });
 });

@@ -154,6 +154,8 @@ jobs:
           unzip -Z1 "out/$ipa" > "$RUNNER_TEMP/ipa-entries"
           grep -Eq '^Payload/[^/]+\.app/Info\.plist$' "$RUNNER_TEMP/ipa-entries"
           grep -Fx "Payload/$(basename "$app")/$executable" "$RUNNER_TEMP/ipa-entries"
+          grep -Fx "Payload/$(basename "$app")/PlugIns/ADHDMaxxShare.appex/Info.plist" "$RUNNER_TEMP/ipa-entries"
+          grep -Fx "Payload/$(basename "$app")/PlugIns/ADHDMaxxShare.appex/ADHDMaxxShare" "$RUNNER_TEMP/ipa-entries"
           {
             echo "commit: $GITHUB_SHA"
             echo "version: $version"

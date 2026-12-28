@@ -35,7 +35,7 @@ Build gate C — iOS integration IPA.
 
 - [x] S66 Implement Shortcuts and App Intents in the main app for installed scripts and supported micro-app actions; enforce grants and define input/output, cancellation and lifecycle behavior.
 - [ ] S67 Incoming share extension and outgoing share sheet for text/files; test extension provisioning and App Groups under SideStore before relying on shared containers.
-  - Note for the next agent (2026-12-28): not started and not approved; ask Jericho first. SideStore on a free account may not sign the extension with App Groups, so first ship a bare test IPA that only passes one text string from a share extension to the app. If that fails, keep the last working build, record why and ask about scope (S67a needs no extension). S66 passed on iPhone: its Swift is added to the app target by `plugins/withShortcuts.js`; an extension will need its own target. Swift compiles only in Build iOS IPA.
+  - 0.62.0: bare test written (`plugins/withShareExtension.js`), approved 2026-12-28. Build, SideStore signing and device checks pending. No App Groups. File sharing and the outgoing sheet are not started.
 - [~] S67a Custom URL schemes/deep links (validate untrusted inputs) and Core Spotlight indexing of opt-in nonsecret app content. Use existing schemes first; defer HTTPS Universal Links unless paid entitlement is explicitly approved.
   - 0.61.2: deep links written (`src/links.ts`, `app/+native-intent.ts`), device checks pending. Spotlight not started; it needs native code.
 - [ ] S67b Local notifications and locally driven Live Activities; test WidgetKit extension signing separately. Do not require remote APNs or remote Live Activity updates. Preserve Bark for GitHub/Jericho notifications.

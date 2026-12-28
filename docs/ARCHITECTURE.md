@@ -89,3 +89,5 @@ They live in `modules/`, load with `requireOptionalNativeModule`, and a missing 
 
 ## Incoming links
 `app/+native-intent.ts` receives every external URL and never lets one navigate by path. `src/links.ts` accepts `adhdmaxx://run/<id>[?input=]` only; the root layout checks Allow links, asks, then hands the input over in memory. In-app navigation does not pass through it.
+
+`plugins/withShareExtension.js` adds the `ADHDMaxxShare` target (S67 test). It has no App Group: it opens `adhdmaxx://share?text=`, which the app only shows. Any app can send that URL.

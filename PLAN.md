@@ -1,8 +1,8 @@
-# Plan: 0.61.2 (S67a deep links)
-1. [x] Block external URLs from navigating by path.
-2. [x] `adhdmaxx://run/<id>` with Allow links, confirmation and capped input.
+# Plan: 0.62.0 (S67 share extension test)
+1. [x] Bare share extension passes one text string to the app, without App Groups.
+2. [ ] Build iOS IPA compiles it and SideStore signs it.
 3. [ ] Device checks in Settings > Testing.
-Next: 0.62.0 minimal share extension test (approved 2026-12-28).
+If signing fails: keep the last working build, record why and ask about scope.
 
 ## Acceptance
-`npm test`, `npm run typecheck`, device checks.
+`npm test`, `npm run typecheck`, IPA build, device checks.

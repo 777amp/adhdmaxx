@@ -3,12 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.61.2';
+export const RELEASE = '0.62.0';
 
-export const NEWS = [
-  { icon: 'link', title: 'Open a mini-app from a link', body: 'Turn on Allow links, then Copy link. You are asked before anything runs.' },
-  { icon: 'lock.shield', title: 'Other links are ignored', body: 'A web page can no longer open screens in ADHDMaxx by address.' },
-] as const;
+export const NEWS = [{ icon: 'square.and.arrow.up', title: 'Share text to ADHDMaxx', body: 'A first test: share text from another app and ADHDMaxx shows it. Needs the new IPA.' }] as const;
 
 export type Check = {
   area: string;
@@ -31,47 +28,30 @@ export type Check = {
   judge?: (runs: Run[]) => Mark | undefined;
 };
 
-const linked: MiniApp = { id: 'test-0612-link', name: 'Test 0.61.2 Link', kind: 'script', storage: false, links: true, code: `return 'Input was: ' + (host.run.input ?? 'nothing');` };
-const LINK = 'adhdmaxx://run/test-0612-link?input=hello';
-
 export const CHECKS: Check[] = [
   {
-    area: 'Links',
+    area: 'Share',
     vital: true,
-    title: 'Open a script from Safari',
-    open: 'edit',
+    title: 'Share text from Notes',
     steps: [
-      'Tap Open editor once. This adds the test script with Allow links on. Then go back here.',
-      'Tap Copy link.',
-      'In Safari, paste it in the address bar, tap Go, then accept the prompt to open ADHDMaxx.',
-      'Tap Open in ADHDMaxx.',
+      'Install the 0.62.0 IPA with SideStore. If it asks about app extensions, keep them.',
+      'In Notes, type hello, select it and tap Share.',
+      'Tap ADHDMaxx in the share sheet. If it is missing, scroll the app row to More.',
     ],
-    pass: 'ADHDMaxx asks first, showing Input: hello. After Open, the script shows: Input was: hello.',
-    app: linked,
-    link: LINK,
+    pass: 'ADHDMaxx opens and shows Received from Share: hello.',
   },
   {
-    after: 'Uses the test script from the test above.',
-    area: 'Links',
-    title: 'Link while ADHDMaxx is closed',
-    steps: ['Tap Copy link.', 'Force-quit ADHDMaxx.', 'Open the link from Safari again and tap Open.'],
-    pass: 'The app launches, asks, then shows: Input was: hello.',
-    link: LINK,
-  },
-  {
-    after: 'Uses the test script from the first test.',
-    area: 'Links',
-    title: 'Switch off blocks the link',
-    open: 'edit',
-    steps: ['Tap Open editor, turn Allow links off, then go back here.', 'Tap Copy link and open it from Safari.'],
-    pass: 'ADHDMaxx says Link not allowed and nothing runs.',
-    link: LINK,
+    after: 'Only worth running if the test above passed.',
+    area: 'Share',
+    title: 'Share while ADHDMaxx is closed',
+    steps: ['Force-quit ADHDMaxx.', 'In Safari, open any page, tap Share, then ADHDMaxx.'],
+    pass: 'ADHDMaxx launches and shows the page address.',
   },
   {
     area: 'Links',
     vital: true,
     title: 'Screens cannot be opened by link',
-    steps: ['Tap Copy link.', 'Open it from Safari.'],
+    steps: ['Tap Copy link.', 'In Safari, open it and accept the prompt.'],
     pass: 'ADHDMaxx comes forward but stays where it was. Permissions does not open.',
     link: 'adhdmaxx://permissions',
   },
