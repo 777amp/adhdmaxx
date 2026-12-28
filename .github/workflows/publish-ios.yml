@@ -33,22 +33,28 @@ jobs:
           set -euo pipefail
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           run=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")
-          jq -e '.conclusion == "success" and .head_branch == "main" and .path == ".github/workflows/build-ios.yml" and .head_repository.full_name == .repository.full_name' <<< "$run" >/dev/null
+          workflow_id=$(gh api "repos/$GH_REPO/actions/workflows/build-ios.yml" --jq .id)
+          jq -e --arg repo "$GH_REPO" --argjson workflow "$workflow_id" '.conclusion == "success" and .head_branch == "main" and .workflow_id == $workflow and .head_repository.full_name == $repo' <<< "$run" >/dev/null || { echo "::error::Source run is not a successful main-branch IPA build"; exit 1; }
           sha=$(jq -r '.head_sha' <<< "$run")
           attempt=$(jq -r '.run_attempt' <<< "$run")
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "tag=ios-build-$RUN_ID-$attempt" >> "$GITHUB_OUTPUT"
-          mkdir -p assets
-          gh run download "$RUN_ID" --pattern '*.ipa' --dir assets
-          mapfile -d '' files < <(find assets -type f -name '*.ipa' -print0)
-          test "${#files[@]}" -eq 1
-          mv "${files[0]}" ./app.ipa
-          unzip -tq app.ipa
-          unzip -Z1 app.ipa > entries.txt
-          grep -Eq '^Payload/[^/]+\.app/Info\.plist$' entries.txt
-          name=$(basename "${files[0]}")
-          [[ "$name" =~ ^ADHDMaxx-[a-zA-Z0-9._-]+\.ipa$ ]]
-          mv app.ipa "$name"
+          artifacts=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100")
+          artifact=$(jq -ce '[.artifacts[] | select(.expired == false and (.name | test("^ADHDMaxx-[a-zA-Z0-9._-]+\\.ipa$")))] | if length == 1 then .[0] else error("Expected exactly one unexpired IPA artifact") end' <<< "$artifacts")
+          name=$(jq -r .name <<< "$artifact")
+          id=$(jq -r .id <<< "$artifact")
+          echo "Downloading artifact $id ($name)"
+          gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > artifact.bin
+          unzip -tq artifact.bin || { echo "::error::Artifact is not a valid ZIP/IPA"; exit 1; }
+          unzip -Z1 artifact.bin > entries.txt
+          if grep -Eq '^Payload/[^/]+\.app/Info\.plist$' entries.txt; then
+            mv artifact.bin "$name"
+          else
+            unzip -p artifact.bin "$name" > "$name" || { echo "::error::IPA missing from artifact archive"; exit 1; }
+          fi
+          unzip -tq "$name"
+          unzip -Z1 "$name" > entries.txt
+          grep -Eq '^Payload/[^/]+\.app/Info\.plist$' entries.txt || { echo "::error::Invalid IPA payload"; exit 1; }
           sha256sum "$name" > SHA256SUMS
           echo "ipa=$name" >> "$GITHUB_OUTPUT"
       - name: Publish prerelease
