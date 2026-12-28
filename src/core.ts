@@ -50,7 +50,7 @@ export const CAPABILITIES = {
   location: { version: 1, permission: 'location', methods: ['location.get'] },
   launcher: { version: 1, permission: 'launcher', methods: ['launcher.get', 'launcher.set', 'launcher.app'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
-  ui: { version: 3, permission: null, methods: ['ui.render'] },
+  ui: { version: 4, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
   wasm: { version: 1, permission: null, methods: [] },
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
@@ -207,8 +207,8 @@ for (const name of ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement'
 true;`;
 
 /** iOS system colors and safe-area insets for guest pages. Pages may override any of it. */
-const PAGE_CSS = `:root{color-scheme:light dark;--host-bg:#fff;--host-fill:#f2f2f7;--host-text:#000;--host-dim:#6c6c70;--host-line:#c6c6c8;--host-tint:#007aff;--host-danger:#ff3b30;--host-safe-top:env(safe-area-inset-top,0px);--host-safe-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--host-bg:#262624;--host-fill:#30302e;--host-text:#faf9f5;--host-dim:#b0aea5;--host-line:#41413d;--host-tint:#e08266;--host-danger:#ffb4ab}}
+const PAGE_CSS = `:root{color-scheme:light dark;--host-bg:#fff;--host-fill:#f2f2f7;--host-text:#000;--host-dim:#6c6c70;--host-line:#c6c6c8;--host-tint:#007aff;--host-danger:#ff3b30;--host-warn:#ff9500;--host-safe-top:env(safe-area-inset-top,0px);--host-safe-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--host-bg:#262624;--host-fill:#30302e;--host-text:#faf9f5;--host-dim:#b0aea5;--host-line:#41413d;--host-tint:#e08266;--host-danger:#ffb4ab;--host-warn:#e5b567}}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 body{font:-apple-system-body;font-family:-apple-system;color:var(--host-text);margin:16px;padding:0 env(safe-area-inset-right,0px) var(--host-safe-bottom) env(safe-area-inset-left,0px);overflow-wrap:break-word}
@@ -353,7 +353,10 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   notify: Object.freeze({ schedule: (n, o) => call('notify.schedule', String(n), o), cancel: n => call('notify.cancel', String(n)), list: () => call('notify.list', '') }),
   location: () => call('location.get', ''), on,
   launcher: Object.freeze({ get: () => call('launcher.get', ''), set: patch => small('launcher.set', '', patch), app: (name, patch) => small('launcher.app', String(name), patch) }),
-  ui: Object.freeze({ render, mount }) });
+  ui: Object.freeze({ render, mount,
+    alert: (message, o) => call('ui.alert', '', { ...o, message }), confirm: (message, o) => call('ui.confirm', '', { ...o, message }),
+    choose: (title, options) => call('ui.choose', '', { title, options }), prompt: (title, o) => call('ui.prompt', '', { ...o, title }),
+    announce: text => call('ui.announce', '', { text }) }) });
 const say = level => (...a) => post({ method: 'log', level, text: a.map(x => text(x)).join(' ') });
 const run = Object.getPrototypeOf(async () => {}).constructor;
 const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;

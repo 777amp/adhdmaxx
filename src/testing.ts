@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.7';
+export const RELEASE = '0.55.8';
 
-export const NEWS = [{ icon: 'network', title: 'Better requests', body: 'Mini-apps can cancel requests, set a timeout and read JSON.' }] as const;
+export const NEWS = [{ icon: 'bubble.left.and.text.bubble.right', title: 'Native dialogs', body: 'Mini-apps can show alerts, confirmations, choices and text prompts.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -20,22 +20,19 @@ export type Check = {
   expect?: string;
 };
 
-const NET = `const stop = new AbortController();
-const first = host.fetch('https://example.com', { signal: stop.signal });
-stop.abort();
-const out = [];
-try { await first; out.push('finished'); } catch (e) { out.push(e.code); }
-out.push((await host.fetch('https://example.com', { timeout: 10000 })).status);
-return out.join(' ');`;
+const DIALOGS = `await host.ui.alert('Tap OK');
+const sure = await host.ui.confirm('Tap Yes', { ok: 'Yes' });
+const pick = await host.ui.choose('Tap Blue', ['Red', 'Blue']);
+const name = await host.ui.prompt('Tap OK', { value: 'Sam' });
+return [sure, pick, name].join(' ');`;
 
 export const CHECKS: Check[] = [
   {
-    title: 'Cancel a request',
+    title: 'Dialogs',
     vital: true,
-    app: { id: 'test-0557-net', name: 'Test 0.55.7 net', code: NET, storage: false, hosts: ['example.com'], devMode: true },
+    app: { id: 'test-0558-dialogs', name: 'Test 0.55.8 dialogs', code: DIALOGS, storage: false, devMode: true },
     open: 'run',
-    steps: ['Stay online and tap Run.'],
-    pass: 'The console shows Result: cancelled 200.',
-    expect: 'cancelled 200',
+    steps: ['Tap Run.', 'Follow the instruction in each of the four dialogs.'],
+    pass: 'The console shows Result: true Blue Sam.',
   },
 ];

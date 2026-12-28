@@ -70,17 +70,23 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 Settings > Permissions revokes access per app. Saved data and secrets are kept; pending notifications are cancelled.
 
 ## Page styling
-- `var(--host-bg)`, `--host-fill`, `--host-text`, `--host-dim`, `--host-line`, `--host-tint`, `--host-danger`: iOS colors that follow light and dark.
+- `var(--host-bg)`, `--host-fill`, `--host-text`, `--host-dim`, `--host-line`, `--host-tint`, `--host-danger`, `--host-warn`: iOS colors that follow light and dark.
 - `var(--host-safe-bottom)`: Home indicator space, for fixed bottom bars. The body already allows for it.
 - The screen shrinks above the keyboard; the console hides while typing.
 
 ## ui
+- `await host.ui.alert(message, { title })`: Native alert. (`capabilities.ui` 4).
+- `await host.ui.confirm(message, { title, ok, destructive })`: True if confirmed. (`capabilities.ui` 4).
+- `await host.ui.choose(title, options)`: Action sheet of up to 20 texts. The chosen text, or null. (`capabilities.ui` 4).
+- `await host.ui.prompt(title, { message, value, secure })`: Text input dialog. The text, or null. (`capabilities.ui` 4).
+- `await host.ui.announce(text)`: VoiceOver reads it. (`capabilities.ui` 4).
+- One dialog at a time, 5 back to back at most; more rejects with `limit`.
 - Valid but broken trees log a warning. The list button on the run screen prints the drawn tree.
 - `await host.ui.render(node)`: Native screen. Call again to update it.
 - Components: column, row (gap, padding, align), section (title), text (value, style, color, align), icon (name, size, color, label), image (PNG or JPEG data: URL, height, label), spacer (size), divider.
 - Unknown components or props are rejected with their path. Limits: depth 10, 500 components.
 - `await host.ui.mount(state, (state, set) => node)`: Draws again after set(patch). Returns { state, set }.
-- `{ type: 'button', title, onPress, style, icon, disabled }`: style: filled, plain, danger.
+- `{ type: 'button', title, onPress, style, icon, disabled, label }`: style: filled, plain, danger. label: VoiceOver text.
 - `{ type: 'menu', title, items }`: items: { title, onPress, destructive }.
 - `{ type: 'sheet', title, open, onClose, children }`: Set open to false in onClose.
 - `{ type: 'input', value, label, placeholder, keyboard, secure, multiline, onChange, onSubmit }`: onChange and onSubmit get the text. keyboard: default, number, decimal, email, url.

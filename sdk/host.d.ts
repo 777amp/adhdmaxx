@@ -33,7 +33,7 @@ export type UiNode =
   | { type: 'text'; value: string; style?: 'title' | 'headline' | 'body' | 'caption' | 'code'; color?: Tone; align?: 'left' | 'center' | 'right' }
   | { type: 'icon'; name: string; size?: number; color?: Tone; label?: string }
   | { type: 'image'; src: string; height?: number; label?: string }
-  | { type: 'button'; title: string; onPress: Handler; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean }
+  | { type: 'button'; title: string; onPress: Handler; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean; label?: string }
   | { type: 'menu'; title: string; items: { title: string; onPress: Handler; destructive?: boolean }[] }
   | { type: 'sheet'; title?: string; open: boolean; onClose: Handler; children?: UiNode[] }
   | {
@@ -98,6 +98,15 @@ export interface Host {
     render(root: UiNode): Promise<null>;
     /** Draws view(state) again after each set(). */
     mount<S extends object>(initial: S, view: (state: S, set: SetState<S>) => UiNode): Promise<{ state: S; set: SetState<S> }>;
+    /** Dialogs need capabilities.ui 4. One at a time, 5 back to back at most. */
+    alert(message: string, options?: { title?: string }): Promise<null>;
+    confirm(message: string, options?: { title?: string; ok?: string; destructive?: boolean }): Promise<boolean>;
+    /** The chosen option, or null when cancelled. */
+    choose(title: string, options: string[]): Promise<string | null>;
+    /** The entered text, or null when cancelled. */
+    prompt(title: string, options?: { message?: string; value?: string; secure?: boolean }): Promise<string | null>;
+    /** Read aloud by VoiceOver. */
+    announce(text: string): Promise<null>;
   };
   /** Resolves to a function that unsubscribes. */
   on<K extends keyof Events>(name: K, handler: (data: Events[K]) => void): Promise<() => Promise<void>>;
