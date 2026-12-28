@@ -10,6 +10,7 @@ import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBina
 import { parseHosts } from '../../src/net';
 import { readCapped } from '../../src/read-capped';
 import { clearNotifications } from '../../src/notify';
+import { shortcuts } from '../../src/shortcuts-native';
 import { load, remove, update } from '../../src/store';
 import { notifier } from '../../src/system';
 import type { EditorPrefs } from '../../src/editor';
@@ -238,15 +239,15 @@ export default function Edit() {
               <View style={{ flexDirection: 'row' }}>
                 <Action title="SDK reference" icon="book" onPress={() => router.push('/reference')} />
                 <HintTarget label="Run">
-                <Action
-                  title="Run"
-                  icon="play.fill"
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    if (from === 'run') router.back();
-                    else router.push(`/run/${id}?from=edit`);
-                  }}
-                />
+                  <Action
+                    title="Run"
+                    icon="play.fill"
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      if (from === 'run') router.back();
+                      else router.push(`/run/${id}?from=edit`);
+                    }}
+                  />
                 </HintTarget>
               </View>
             ),
@@ -309,6 +310,11 @@ export default function Edit() {
               <Row label="Run as script">
                 <Switch accessibilityLabel="Run as script" value={app.kind === 'script'} onValueChange={(on) => save({ kind: on ? 'script' : undefined })} />
               </Row>
+              {shortcuts && app.kind === 'script' ? (
+                <Row label="Allow in Shortcuts">
+                  <Switch accessibilityLabel="Allow in Shortcuts" value={!!app.shortcuts} onValueChange={(on) => save({ shortcuts: on })} />
+                </Row>
+              ) : null}
               <Row label="Development mode">
                 <Switch accessibilityLabel="Development mode" value={!!app.devMode} onValueChange={(devMode) => save({ devMode })} />
               </Row>

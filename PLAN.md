@@ -1,7 +1,7 @@
-# Plan: 0.60.8 (finish S68-B validation)
-1. [x] Restore the Phase B device checks and record the 0.60.7 passes.
-2. [ ] S68-B: all checks pass on iPhone.
-S66 (native) waits for the S68-B gate and approval.
+# Plan: 0.61.0 (S66 Shortcuts, new IPA)
+1. [x] Run Script intent: allowed scripts only, text input and result, 25 s limit, cancellation (docs/SHORTCUTS.md).
+2. [ ] Build the IPA and pass the device checks.
+Next: S67 (share extension), after the S66 checks pass.
 
 ## Acceptance
-`npm test`, `npm run typecheck`; device checks in Settings > What to test.
+`npm test`, `npm run typecheck`, Build iOS IPA succeeds; device checks in Settings > What to test.

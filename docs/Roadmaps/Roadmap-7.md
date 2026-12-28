@@ -16,24 +16,24 @@ Follow the phase order below, with the existing checkpoint identifiers preserved
 
 Build gate B — filesystem and compute IPA.
 
-- [~] S60 Establish consistent native-module bridge architecture, capability discovery, permission enforcement, typed errors and Expo Go fallbacks; prefer existing Expo modules, then thin local Swift Expo modules.
-- [~] S65 Implement persistent security-scoped folder bookmarks; resolve stale bookmarks, balance scoped access, handle provider revocation and restrict operations to explicitly granted roots.
-- [~] S65a Expand external file/directory editing and file/folder pickers; support user-selected iCloud Drive and other Files providers without private iCloud containers. Validate coordinated reads/writes, conflicts, cancellation and persistence across relaunch.
-- [~] S65b Native ZIP compression/extraction: asynchronous work, progress, cancellation, safe paths and resource limits, verified outputs.
-- [~] S65c File change monitoring and large-file streaming/hashing; handle unsupported providers and avoid reading entire large files into memory.
-- [~] S65d Native cryptographic operations, SQLite and high-performance key-value storage, with per-app data isolation, credential rules and migration compatibility.
-- [~] S65e Off-thread native computation and resource/progress management; benchmark against existing implementations before replacing them.
-- [~] S65f Fix 0.60.2 device failures (checks 2, 4, 7) and show test results in plain words.
-- [~] S65g Testing screen: numbered steps and visible links between dependent tests.
-- [~] S65h Hints as bubbles pointing at the target button or area, never covering it.
-- [~] S65i Settings: What’s New, What to test and app version at the top.
-- [ ] S68-B Build/validate gate B: combine native changes into one IPA, verify installation, persistent directory access after restart, external edits, providers, archive safety, streaming, storage and computation on physical iPhone.
+- [x] S60 Establish consistent native-module bridge architecture, capability discovery, permission enforcement, typed errors and Expo Go fallbacks; prefer existing Expo modules, then thin local Swift Expo modules.
+- [x] S65 Implement persistent security-scoped folder bookmarks; resolve stale bookmarks, balance scoped access, handle provider revocation and restrict operations to explicitly granted roots.
+- [x] S65a Expand external file/directory editing and file/folder pickers; support user-selected iCloud Drive and other Files providers without private iCloud containers. Validate coordinated reads/writes, conflicts, cancellation and persistence across relaunch.
+- [x] S65b Native ZIP compression/extraction: asynchronous work, progress, cancellation, safe paths and resource limits, verified outputs.
+- [x] S65c File change monitoring and large-file streaming/hashing; handle unsupported providers and avoid reading entire large files into memory.
+- [x] S65d Native cryptographic operations, SQLite and high-performance key-value storage, with per-app data isolation, credential rules and migration compatibility.
+- [x] S65e Off-thread native computation and resource/progress management; benchmark against existing implementations before replacing them.
+- [x] S65f Fix 0.60.2 device failures (checks 2, 4, 7) and show test results in plain words.
+- [x] S65g Testing screen: numbered steps and visible links between dependent tests.
+- [x] S65h Hints as bubbles pointing at the target button or area, never covering it.
+- [x] S65i Settings: What’s New, What to test and app version at the top.
+- [x] S68-B Build/validate gate B: combine native changes into one IPA, verify installation, persistent directory access after restart, external edits, providers, archive safety, streaming, storage and computation on physical iPhone.
 
 ### Phase C — iOS system integration
 
 Build gate C — iOS integration IPA.
 
-- [ ] S66 Implement Shortcuts and App Intents in the main app for installed scripts and supported micro-app actions; enforce grants and define input/output, cancellation and lifecycle behavior.
+- [~] S66 Implement Shortcuts and App Intents in the main app for installed scripts and supported micro-app actions; enforce grants and define input/output, cancellation and lifecycle behavior.
 - [ ] S67 Incoming share extension and outgoing share sheet for text/files; test extension provisioning and App Groups under SideStore before relying on shared containers.
 - [ ] S67a Custom URL schemes/deep links (validate untrusted inputs) and Core Spotlight indexing of opt-in nonsecret app content. Use existing schemes first; defer HTTPS Universal Links unless paid entitlement is explicitly approved.
 - [ ] S67b Local notifications and locally driven Live Activities; test WidgetKit extension signing separately. Do not require remote APNs or remote Live Activity updates. Preserve Bark for GitHub/Jericho notifications.

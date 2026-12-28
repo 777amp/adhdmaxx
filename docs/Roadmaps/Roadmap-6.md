@@ -27,6 +27,8 @@ Acceptance: ADHDMaxx runs as its own development application on iPhone, retains 
 
 ## Build policy (all native phases A–E)
 
+Exception (approved 2026-12-28): 0.61.0 builds an early IPA to test S66 before the rest of Phase C.
+
 - One planned manual IPA build and physical-device validation gate at the end of each phase. Multiple 2–3-checkpoint implementation patch batches may precede that gate; do not rebuild for each patch or feature.
 - Run lint, typecheck, tests and Expo dependency checks on Jericho before dispatch. GitHub macOS is for native generation, native compilation, packaging and build diagnostics, not redundant routine JS review.
 - JS/TS/TSX-only changes use Metro/Fast Refresh. If a phase has no native input changes, reuse the last compatible installed IPA and still perform the phase's device validation; an extra IPA build is unnecessary. Rebuild for changes to native Swift/modules, native dependencies, extensions, config plugins, entitlements or native-affecting app configuration. Do not silently reuse incompatible cached native outputs.

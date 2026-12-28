@@ -29,6 +29,7 @@ import { folderBridge } from '../../src/folders-native';
 import { serviceCall } from '../../src/host-call';
 import { exitLine } from '../../src/script';
 import { findTarget, handoff, parseProgress, type Progress } from '../../src/run-sdk';
+import { shortcuts } from '../../src/shortcuts-native';
 import { sources } from '../../src/system';
 import { Action, color, font, size, space, State } from '../../src/ui';
 import { HintTarget } from '../../src/hint-target';
@@ -62,7 +63,7 @@ const dialogs = createDialogs({
 } satisfies Dialogs);
 
 export default function Run() {
-  const { id, from, check } = useLocalSearchParams<{ id: string; from?: string; check?: string }>();
+  const { id, from, check, shortcut } = useLocalSearchParams<{ id: string; from?: string; check?: string; shortcut?: string }>();
   const { top, bottom } = useSafeAreaInsets();
   const [revealed, setRevealed] = useState(false);
   const tap = useRef<Tap | null>(null);
@@ -146,12 +147,21 @@ export default function Run() {
       log(failed.error, 'error', compilePlace(failed.error));
     }
   }, [cancel, log, id]);
+  // Started from Shortcuts: it is waiting for one answer.
+  const asked = useRef(shortcut);
+  const answer = useCallback((output: string | null, error: string | null) => {
+    if (!asked.current) return;
+    shortcuts?.finish(asked.current, output, error);
+    asked.current = undefined;
+  }, []);
   // Started from Testing: every way a run ends is recorded for the report.
   const record = useCallback(
     (status: TestRun['status'], output: string) => {
+      if (status === 'ok') answer(output, null);
+      else answer(null, output);
       if (check) addRun(RELEASE, check, { status, output, session: SESSION }).catch((e) => log(String(e), 'warn'));
     },
-    [check, log],
+    [answer, check, log],
   );
   const stop = useCallback(
     (reason?: string) => {
@@ -161,8 +171,9 @@ export default function Run() {
       if (reason) record('stopped', reason);
       if (reason) log(reason, 'error');
       else log(exitLine('cancelled', Date.now() - began.current), 'warn');
+      if (!reason) answer(null, 'The script was stopped');
     },
-    [cancel, log, record],
+    [answer, cancel, log, record],
   );
   const script = app?.kind === 'script';
   // A script's output is its point, so its console is always available.
@@ -235,11 +246,12 @@ export default function Run() {
       // Leaving the screen ends the guest: unmounting the WebView drops its timers and requests.
       return () => {
         left = true;
+        answer(null, 'The script was closed before it finished');
         cancel();
         current.current += 1;
         setApp(undefined);
       };
-    }, [id, restart, cancel]),
+    }, [id, restart, cancel, answer]),
   );
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
@@ -264,6 +276,15 @@ export default function Run() {
     }, 1000);
     return () => clearInterval(t);
   }, [status, finished, app, stop]);
+  // The Shortcuts app gave up or was cancelled.
+  useEffect(() => {
+    const sub = shortcuts?.addListener('onCancel', ({ token }) => {
+      if (token !== asked.current) return;
+      asked.current = undefined;
+      stop('Stopped: the shortcut was cancelled');
+    });
+    return () => sub?.remove();
+  }, [stop]);
   const startup = useRef({ run: -1, spent: 0 });
   useEffect(() => {
     // Counts only while the guest is loaded and no host call is open: the share sheet and paste prompt wait for the user.

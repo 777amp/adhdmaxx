@@ -3,13 +3,13 @@
     "name": "ADHDMaxx",
     "slug": "adhdmaxx",
     "scheme": "adhdmaxx",
-    "version": "0.60.8",
+    "version": "0.61.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.777amp.adhdmaxx"
     },
-    "plugins": ["expo-router", "expo-secure-store", "@react-native-community/datetimepicker", "./plugins/withWorkletsApiTarget.js"]
+    "plugins": ["expo-router", "expo-secure-store", "@react-native-community/datetimepicker", "./plugins/withWorkletsApiTarget.js", "./plugins/withShortcuts.js"]
   }
 }

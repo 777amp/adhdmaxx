@@ -11,6 +11,7 @@ import type { EditorPrefs } from './editor';
 import type { Grant, GrantStore } from './folders';
 import { repair, type Workspace } from './workspaces';
 import { clearSecrets, secretCall, type Vault } from './secrets';
+import { publishScripts } from './shortcuts-native';
 
 export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark'; seenTests?: string; editor?: Partial<EditorPrefs>; workspaces?: Workspace[]; active?: string };
 
@@ -47,6 +48,7 @@ export const update = (change: (l: Library) => Library) =>
   serial(async () => {
     const next = change(await library());
     await write('library', next);
+    publishScripts(next.apps);
     return next;
   });
 

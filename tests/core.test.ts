@@ -53,6 +53,7 @@ import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
+import { shortcutScripts } from '../src/shortcuts.ts';
 import { EXAMPLES, exampleZip, KIT, REACT, VAULT } from '../src/examples.ts';
 import { complete } from '../src/complete.ts';
 import { placeBubble, startIndex, targetFor } from '../src/hint.ts';
@@ -93,6 +94,7 @@ test('a copy gets a new id and no storage permission', () => {
     location: false,
     launcher: false,
     scripts: false,
+    shortcuts: false,
   });
 });
 
@@ -797,6 +799,13 @@ test('Return keeps and adds indent, buttons shift lines', () => {
   assert.deepEqual(shift('a\nb', { start: 0, end: 3 }, 1), { text: '  a\n  b', sel: { start: 2, end: 7 } });
   assert.equal(shift('  a\n  b', { start: 0, end: 4 }, -1).text, 'a\n  b');
   assert.deepEqual(shift('a', { start: 0, end: 0 }, -1), { text: 'a', sel: { start: 0, end: 0 } });
+});
+
+test('Shortcuts sees only enabled scripts, and a copy starts without access', () => {
+  const app = (id: string, patch: object) => ({ id, name: id, code: '', storage: false, ...patch });
+  const apps = [app('on', { kind: 'script', shortcuts: true }), app('off', { kind: 'script' }), app('page', { shortcuts: true }), app('gone', { kind: 'script', shortcuts: true, disabled: true })];
+  assert.deepEqual(shortcutScripts(apps), [{ id: 'on', name: 'on' }]);
+  assert.equal(copyApp(apps, 'on', 'next').at(-1)!.shortcuts, false);
 });
 
 test('undo groups quick typing and redo restores', () => {

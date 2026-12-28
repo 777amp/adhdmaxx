@@ -1,6 +1,9 @@
 # Mini-app SDK (host API 1)
 Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 
+## Shortcuts
+A script with Allow in Shortcuts on can be run by the Run Script action: its text Input is `host.run.input`, its return value is the result. See docs/SHORTCUTS.md.
+
 ## Basics
 - `host.version`: API version number.
 - `host.capabilities`: Available capabilities and their versions.

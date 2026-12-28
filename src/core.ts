@@ -23,6 +23,8 @@ export type MiniApp = {
   launcher?: boolean;
   /** May call scripts with host.run.call. */
   scripts?: boolean;
+  /** A script the Shortcuts app may run. */
+  shortcuts?: boolean;
   needs?: string[];
   pinned?: boolean;
   files?: Record<string, string>;
@@ -170,6 +172,7 @@ export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
       folders: false,
       launcher: false,
       scripts: false,
+      shortcuts: false,
     },
   ];
 }
