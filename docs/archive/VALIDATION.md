@@ -1,5 +1,11 @@
 # Validation archive
 
+## 0.63.9
+Automated: changed TS/TSX parsed and ZIP helper regression added; full npm test/typecheck not run because sandbox dependencies are incomplete. Device: checks pending.
+
+## 0.63.8
+Automated: focused capability and worker tests. Device: worker checks pending. iOS 27.2.1 report for 0.63.7: PASS 2 MB calls; library and browser checks not run.
+
 ## 0.63.7
 Automated: focused message, network and test-button tests. Device: checks pending.
 

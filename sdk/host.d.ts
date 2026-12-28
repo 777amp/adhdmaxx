@@ -78,8 +78,13 @@ export interface Host {
   worker(path: string): Worker;
   storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<null>; remove(key: string): Promise<boolean>; keys(): Promise<string[]> };
   fs: {
-    read(path: string): Promise<string | null>;
+    /** The whole file (up to 10 MB of characters), or the piece at `range`. */
+    read(path: string, range?: { offset?: number; length?: number }): Promise<string | null>;
     write(path: string, text: string): Promise<null>;
+    /** Adds to the end, creating the file if needed. Up to 10 MB of characters per call. */
+    append(path: string, text: string): Promise<null>;
+    /** Length in characters, or null. */
+    size(path: string): Promise<number | null>;
     list(): Promise<string[]>;
     remove(path: string): Promise<boolean>;
   };

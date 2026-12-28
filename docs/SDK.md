@@ -28,8 +28,11 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 - `await host.storage.keys()`: All saved keys (`capabilities.storage` 2).
 
 ## fs (needs Allow storage)
-- `await host.fs.read(path)`: File text or null.
+- `await host.fs.read(path)`: File text or null. Up to 10 MB.
+- `await host.fs.read(path, { offset, length })`: One piece of a file of any size.
 - `await host.fs.write(path, text)`: Creates or replaces a file.
+- `await host.fs.append(path, text)`: Adds to the end; builds files past 10 MB.
+- `await host.fs.size(path)`: Length in characters, or null.
 - `await host.fs.list()`: All file paths.
 - `await host.fs.remove(path)`: True if a file was removed.
 
@@ -185,10 +188,13 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 `require('name')` or `require('name@1.2.3')` downloads from esm.sh on first run, then works offline. Pin a version; only react, react-dom and three are pinned for you. Limits: 500 files, 30 MB.
 
 ## Package limits
-ZIP 10 MB, 25 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script import (`src/limits.ts`). 
+ZIP 20 MB, 50 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script import (`src/limits.ts`). 
 
 ## Data limits
 `host.storage`: 200 MB per app. `host.fs`: 500 MB per app. 100,000 entries each. One storage, file, key-value or SQL call: 10 MB. In Expo Go, storage and files stay at 1 MB.
+
+## Large files
+`host.fs.append(path, text)` builds a file past 10 MB, `host.fs.size(path)` gives its length and `host.fs.read(path, { offset, length })` returns one piece. Lengths and offsets are characters. Store binary data as base64; append pieces whose byte length is a multiple of 3 so the result stays one valid base64 text.
 
 ## Manifest schema and compatibility
 - Schema: `sdk/manifest.schema.json`.
@@ -225,7 +231,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | Capability | Version | Status | Limit |
 |---|---|---|---|
 | storage | 2 | implemented | 200 MB per app, 10 MB per call |
-| fs | 1 | implemented | text files only |
+| fs | 2 | implemented | text files only; 10 MB per call |
 | secrets | 2 | implemented | Expo Go shares its keychain |
 | net | 2 | partial | redirect and frame limits unverified on device |
 | clipboard | 1 | implemented |  |

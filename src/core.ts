@@ -64,7 +64,7 @@ export type Release = {
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
 export const CAPABILITIES = {
   storage: { version: 2, permission: 'storage', methods: ['storage.get', 'storage.set', 'storage.remove', 'storage.keys'] },
-  fs: { version: 1, permission: 'storage', methods: ['fs.read', 'fs.write', 'fs.list', 'fs.remove'] },
+  fs: { version: 2, permission: 'storage', methods: ['fs.read', 'fs.write', 'fs.append', 'fs.size', 'fs.list', 'fs.remove'] },
   secrets: { version: 2, permission: 'secrets', methods: ['secrets.get', 'secrets.set', 'secrets.remove', 'secrets.list'] },
   net: { version: 2, permission: 'network', methods: ['net.fetch', 'net.abort'] },
   clipboard: { version: 1, permission: 'clipboard', methods: ['clipboard.read', 'clipboard.write'] },
@@ -512,7 +512,8 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
     remove: k => call('storage.remove', k), keys: () => call('storage.keys', '') }),
-  fs: Object.freeze({ read: p => call('fs.read', p), write: (p, t) => call('fs.write', p, t),
+  fs: Object.freeze({ read: (p, range) => call('fs.read', p, range), write: (p, t) => call('fs.write', p, t),
+    append: (p, t) => call('fs.append', p, t), size: p => call('fs.size', p),
     list: () => call('fs.list', ''), remove: p => call('fs.remove', p) }),
   secrets: Object.freeze({ get: n => call('secrets.get', n), set: (n, v) => call('secrets.set', n, v), remove: n => call('secrets.remove', n), list: () => call('secrets.list', '') }),
   fetch: request,

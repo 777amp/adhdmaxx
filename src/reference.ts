@@ -25,8 +25,11 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     group: 'fs',
     permission: 'Allow storage',
     calls: [
-      ['await host.fs.read(path)', 'File text or null.'],
+      ['await host.fs.read(path)', 'File text or null. Up to 10 MB.'],
+      ['await host.fs.read(path, { offset, length })', 'One piece of a file of any size.'],
       ['await host.fs.write(path, text)', 'Creates or replaces a file.'],
+      ['await host.fs.append(path, text)', 'Adds to the end; builds files past 10 MB.'],
+      ['await host.fs.size(path)', 'Length in characters, or null.'],
       ['await host.fs.list()', 'All file paths.'],
       ['await host.fs.remove(path)', 'True if a file was removed.'],
     ],
