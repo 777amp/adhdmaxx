@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ADHDMaxx manifest v1",
+  "type": "object",
+  "required": ["manifest", "name"],
+  "properties": {
+    "manifest": { "const": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "code": { "type": "string", "description": "Single .json package" },
+    "entry": { "type": "string", "description": "ZIP package" },
+    "id": { "type": "string", "pattern": "^[\\w.-]{1,64}$" },
+    "version": { "type": "string", "pattern": "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}$" },
+    "type": { "enum": ["script", "app"], "description": "Default app" },
+    "sdk": { "type": "integer", "minimum": 1 },
+    "requires": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } },
+    "needs": { "type": "array", "items": { "type": "string", "pattern": "^(storage|secrets|clipboard|photos|notify|location|launcher|scripts|net:[a-z0-9.-]{1,80})$" } },
+    "icon": { "type": "string" },
+    "color": { "type": "string" },
+    "changelog": { "type": "string" },
+    "folder": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "integrity": { "type": "object", "additionalProperties": { "type": "string" } }
+  }
+}
