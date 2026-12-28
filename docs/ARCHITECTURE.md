@@ -78,3 +78,5 @@ Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `sr
 - Additions keep host API 1 and raise that capability's version. Removing or changing a call needs a new `API_VERSION`.
 - Migration: keep the old name as an adapter for one host API version; stored app data is never rewritten by an SDK change.
 - Native modules stay in the Expo Go set until Roadmap 6.
+
+- Script calls: `src/calls.tsx` runs each in a hidden WebView with the script's own grants; rules (depth, cycles, limits) are in `src/script.ts`. Screen-free host calls are shared through `src/host-call.ts`; `run.save` state is `state:<id>` in AsyncStorage.

@@ -327,6 +327,9 @@ export default function Edit() {
               <Row label="Allow launcher changes">
                 <Switch accessibilityLabel="Allow launcher changes" value={!!app.launcher} onValueChange={(launcher) => save({ launcher })} />
               </Row>
+              <Row label="Allow running scripts">
+                <Switch accessibilityLabel="Allow running scripts" value={!!app.scripts} onValueChange={(scripts) => save({ scripts })} />
+              </Row>
               <Row label="Allowed hosts" />
               <Field
                 accessibilityLabel="Allowed hosts, comma separated"

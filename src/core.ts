@@ -19,6 +19,8 @@ export type MiniApp = {
   notify?: boolean;
   location?: boolean;
   launcher?: boolean;
+  /** May call scripts with host.run.call. */
+  scripts?: boolean;
   needs?: string[];
   pinned?: boolean;
   files?: Record<string, string>;
@@ -68,7 +70,7 @@ export const CAPABILITIES = {
   ui: { version: 4, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
   permissions: { version: 1, permission: null, methods: ['permissions.list', 'permissions.request'] },
   wasm: { version: 2, permission: null, methods: [] },
-  run: { version: 1, permission: null, methods: ['run.progress', 'run.open'] },
+  run: { version: 2, permission: null, methods: ['run.progress', 'run.open', 'run.call', 'run.abort', 'run.save'] },
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
 export const capability = (method: string) => Object.values(CAPABILITIES).find((c) => (c.methods as readonly string[]).includes(method));
@@ -76,7 +78,7 @@ export const capability = (method: string) => Object.values(CAPABILITIES).find((
 export const unsupported = (app: Pick<MiniApp, 'kind'>, method: string) =>
   app.kind === 'script' && (method === 'ui.render' || method === 'events.on') ? 'Scripts have no screen or events; set the manifest "type" to "app"' : null;
 /** Why a call is refused, or null. Hosts are checked per request in net.ts. */
-export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'launcher'>, method: string, key = ''): string | null {
+export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'launcher' | 'scripts'>, method: string, key = ''): string | null {
   // A subscription needs the permission of what it listens to.
   const need = method === 'events.on' ? (key === 'location' ? 'location' : key === 'notification' ? 'notify' : null) : capability(method)?.permission;
   if (need === 'storage' && !app.storage) return 'Storage permission not granted';
@@ -86,13 +88,18 @@ export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'cli
   if (need === 'notify' && !app.notify) return 'Notifications permission not granted';
   if (need === 'location' && !app.location) return 'Location permission not granted';
   if (need === 'launcher' && !app.launcher) return 'Launcher permission not granted';
+  if (method === 'run.call' && !app.scripts) return 'Run scripts permission not granted';
   if (need === 'network' && !app.hosts?.length) return 'Network permission not granted';
   return null;
 }
 export type Request = { id: number; method: Method; key: string; value?: unknown };
 export type Level = 'log' | 'warn' | 'error';
 export type Event =
-  Request | { method: 'log'; level: Level; text: string } | { method: 'ping' } | { method: 'done'; result?: string } | { method: 'error'; text: string; name?: string; line?: number; file?: string };
+  | Request
+  | { method: 'log'; level: Level; text: string }
+  | { method: 'ping' }
+  | { method: 'done'; result?: string; json?: string }
+  | { method: 'error'; text: string; name?: string; line?: number; file?: string };
 
 const MAX = 100_000;
 const UI_MAX = 3_000_000;
@@ -108,7 +115,10 @@ export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
   const found = apps.find((a) => a.id === id);
   if (!found) return apps;
   const { packageId, previous, disabled, template, ...source } = found;
-  return [...apps, { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false, launcher: false }];
+  return [
+    ...apps,
+    { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false, launcher: false, scripts: false },
+  ];
 }
 
 /** A new mini-app from one marked as a template: its code and files, no data or permissions. */
@@ -143,7 +153,7 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
 } {
   // What the author says the app needs. Granted only if allowed at install.
   const needs = Array.isArray(m.needs)
-    ? m.needs.filter((n): n is string => typeof n === 'string' && /^(storage|secrets|clipboard|photos|notify|location|launcher|net:[a-z0-9.-]{1,80})$/.test(n)).slice(0, 17)
+    ? m.needs.filter((n): n is string => typeof n === 'string' && /^(storage|secrets|clipboard|photos|notify|location|launcher|scripts|net:[a-z0-9.-]{1,80})$/.test(n)).slice(0, 18)
     : [];
   const look = {
     ...(needs.length && { needs }),
@@ -219,7 +229,10 @@ export function parseEvent(raw: string): Event | null {
     // Only a UI tree may be large: it can carry photos.
     if (raw.length > MAX && m?.method !== 'ui.render') return null;
     if (m?.method === 'ping') return { method: 'ping' };
-    if (m?.method === 'done') return { method: 'done', result: typeof m.result === 'string' ? m.result.slice(0, 2000) : undefined };
+    if (m?.method === 'done') {
+      const result = typeof m.result === 'string' ? m.result.slice(0, 2000) : undefined;
+      return { method: 'done', result, ...(typeof m.json === 'string' && { json: m.json }) };
+    }
     if (m?.method === 'log' && typeof m.text === 'string') {
       return { method: 'log', level: m.level === 'warn' || m.level === 'error' ? m.level : 'log', text: m.text.slice(0, 2000) };
     }
@@ -258,8 +271,20 @@ body{font:-apple-system-body;font-family:-apple-system;color:var(--host-text);ma
 img,video,canvas,svg{max-width:100%}pre{overflow-x:auto}a{color:var(--host-tint)}input,select,textarea{accent-color:var(--host-tint)}
 button,input,select,textarea{font:inherit;max-width:100%;min-height:44px;padding:0 16px}`;
 
-export function guestHtml(code: string, files: Record<string, string> = {}, packages: import('./npm').Packages = { mods: {}, alias: {} }, input: unknown = null): string {
+const SAVED = '/*saved*/';
+const savedLiteral = (value: unknown) => JSON.stringify(value ?? null).replace(/</g, '\\u003c');
+/** The same page with newer saved state, for a restart. The marker precedes all guest source. */
+export const withSaved = (html: string, value: unknown) => html.replace(/\/\*saved\*\/.*;\n/, () => `${SAVED}${savedLiteral(value)};\n`);
+
+export function guestHtml(
+  code: string,
+  files: Record<string, string> = {},
+  packages: import('./npm').Packages = { mods: {}, alias: {} },
+  input: unknown = null,
+  options: { report?: boolean; saved?: unknown } = {},
+): string {
   const given = JSON.stringify(input ?? null).replace(/</g, '\\u003c');
+  const saved = savedLiteral(options.saved);
   const npm = JSON.stringify(packages).replace(/</g, '\\u003c');
   const assets = JSON.stringify(files).replace(/</g, '\\u003c');
   const source = JSON.stringify(code).replace(/</g, '\\u003c');
@@ -269,6 +294,7 @@ export function guestHtml(code: string, files: Record<string, string> = {}, pack
 <style>${PAGE_CSS}</style>
 <body><script>(()=>{
 ${LOCKDOWN}
+const saved = ${SAVED}${saved};
 const post = m => window.ReactNativeWebView.postMessage(JSON.stringify(m));
 const pending = new Map(); let next = 0;
 const bad = (code, message) => Object.assign(new Error(message), { code });
@@ -389,6 +415,15 @@ const request = (url, init) => {
   return job.then(r => ({ ...r, json: () => JSON.parse(r.text) }))
     .finally(() => signal && signal.removeEventListener('abort', abort));
 };
+const invoke = (name, options) => {
+  const { signal, input, timeout } = options || {};
+  if (signal && signal.aborted) return Promise.reject(bad('cancelled', 'Call cancelled'));
+  const id = String(next + 1);
+  const job = call('run.call', String(name), { input, timeout });
+  const abort = () => call('run.abort', id).catch(() => {});
+  if (signal) signal.addEventListener('abort', abort, { once: true });
+  return job.finally(() => signal && signal.removeEventListener('abort', abort));
+};
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).map(([n, c]) => [n, c.version])))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
@@ -404,7 +439,8 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   location: () => call('location.get', ''), on,
   launcher: Object.freeze({ get: () => call('launcher.get', ''), set: patch => small('launcher.set', '', patch), app: (name, patch) => small('launcher.app', String(name), patch) }),
   permissions: Object.freeze({ list: () => call('permissions.list', ''), request: name => call('permissions.request', String(name)) }),
-  run: Object.freeze({ input: ${given}, progress, open: (name, input) => call('run.open', String(name), input) }),
+  run: Object.freeze({ input: ${given}, saved, progress, open: (name, input) => call('run.open', String(name), input),
+    call: invoke, save: value => call('run.save', '', value) }),
   ui: Object.freeze({ render, mount,
     alert: (message, o) => call('ui.alert', '', { ...o, message }), confirm: (message, o) => call('ui.confirm', '', { ...o, message }),
     choose: (title, options) => call('ui.choose', '', { title, options }), prompt: (title, o) => call('ui.prompt', '', { ...o, title }),
@@ -423,7 +459,19 @@ const fail = e => {
 };
 onerror = (m, u, l, c, e) => fail(e || m); onunhandledrejection = e => fail(e.reason);
 const text = v => { try { return typeof v === 'string' ? v : JSON.stringify(v); } catch { return String(v); } };
-const done = v => post({ method: 'done', result: v === undefined ? undefined : String(text(v)).slice(0, 2000) });
+const done = v => {
+  const message = { method: 'done', result: v === undefined ? undefined : String(text(v)).slice(0, 2000) };
+${
+  options.report
+    ? `  // A caller gets the value itself, not its console text.
+  if (v !== undefined) {
+    try { message.json = JSON.stringify(v); } catch (e) { return fail(e); }
+    if (message.json && message.json.length > 45000) return fail(bad('limit', 'Result is too large (limit 45 KB)'));
+  }
+`
+    : ''
+}  post(message);
+};
 const cache = new Map();
 const sdk = ${JSON.stringify(SDK_MODULES).replace(/</g, '\\u003c')};
 const npm = ${npm};

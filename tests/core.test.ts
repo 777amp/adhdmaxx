@@ -1,3 +1,4 @@
+import { admit, callOptions, headless } from '../src/script.ts';
 import {
   groups,
   patchApp,
@@ -5,6 +6,7 @@ import {
   copyApp,
   denied,
   guestHtml,
+  withSaved,
   limiter,
   newId,
   parseEvent,
@@ -19,7 +21,7 @@ import {
 import { MODULE, compile } from '../src/compile.ts';
 import { readCapped } from '../src/read-capped.ts';
 import { wasmName, copyFile, copyFolder, fileTree, renameFile, checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';
-import { setMember, activeWorkspace, arrange, members, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';
+import { setMember, activeWorkspace, arrange, members, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles, byKind } from '../src/workspaces.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
@@ -72,7 +74,20 @@ test('limiter caps a burst and resets', () => {
 
 test('a copy gets a new id and no storage permission', () => {
   const [, copy] = copyApp([{ id: 'a', name: 'A', code: '1', storage: true }], 'a', 'b');
-  assert.deepEqual(copy, { id: 'b', name: 'A copy', code: '1', storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false, launcher: false });
+  assert.deepEqual(copy, {
+    id: 'b',
+    name: 'A copy',
+    code: '1',
+    storage: false,
+    secrets: false,
+    hosts: [],
+    clipboard: false,
+    photos: false,
+    notify: false,
+    location: false,
+    launcher: false,
+    scripts: false,
+  });
 });
 
 test('search filters and sort leaves the stored order alone', () => {
@@ -1477,4 +1492,67 @@ test('script type survives import, export and update; apps are unchanged', () =>
   assert.equal(readPackage(zipApp(installed)).pack.kind, 'script');
   assert.equal(unsupported({}, 'ui.render'), null);
   assert.ok(unsupported({ kind: 'script' }, 'events.on'));
+});
+
+test('the launcher separates scripts only when a workspace has both kinds', () => {
+  const app = (id: string, kind?: 'script', folder?: string) => ({ id, kind, folder });
+  const split = byKind(tiles([app('a'), app('s', 'script'), app('m', 'script', 'F'), app('n', undefined, 'F'), app('o', 'script', 'G')], true));
+  assert.deepEqual(
+    split.map((g) => [g.title, g.entries.map((e) => e.id)]),
+    [
+      ['Apps', ['a', 'folder:F']],
+      ['Scripts', ['s', 'folder:G']],
+    ],
+  );
+  assert.equal(byKind(tiles([app('s', 'script')], true))[0]!.title, undefined);
+});
+
+test('script calls refuse recursion, depth, load and non-scripts', () => {
+  const apps = [
+    { id: 'a', name: 'A' },
+    { id: 's', name: 'S', kind: 'script' },
+  ];
+  assert.equal(admit(apps, 's', ['a'], 0, 0).id, 's');
+  assert.throws(() => admit(apps, 'S', ['a', 's'], 0, 0), /Recursive/);
+  assert.throws(() => admit(apps, 'S', ['a', 'b', 'c', 'd'], 0, 0), /deep/);
+  assert.throws(() => admit(apps, 'S', ['a'], 4, 0), /already running/);
+  assert.throws(() => admit(apps, 'S', ['a'], 0, 20), /at most/);
+  assert.throws(() => admit(apps, 'A', ['x'], 0, 0), /not a script/);
+  assert.deepEqual(callOptions(undefined), { input: null, timeout: 10_000 });
+  assert.throws(() => callOptions({ timeout: 30_001 }), /timeout/);
+  assert.equal(denied({ storage: true }, 'run.call'), 'Run scripts permission not granted');
+  assert.equal(denied({ storage: false, scripts: true }, 'run.call'), null);
+  assert.ok(headless('ui.alert') && headless('run.open') && !headless('run.call'));
+});
+
+test('a guest calls scripts, keeps state and reports a structured result', async () => {
+  const guest = async (code: string, options: Parameters<typeof guestHtml>[4], restart?: unknown) => {
+    const sent: any[] = [];
+    const window: any = {
+      ReactNativeWebView: {
+        postMessage: (s: string) => {
+          const m = JSON.parse(s);
+          sent.push(m);
+          if (m.id) queueMicrotask(() => window.__reply(m.id, true, m.method === 'run.call' ? { status: 'ok', result: m.value.input } : null));
+        },
+      },
+    };
+    const html = guestHtml(code, {}, undefined, null, options);
+    vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(restart === undefined ? html : withSaved(html, restart))![1]!, {
+      window,
+      AbortController,
+      setInterval: () => 0,
+      document: {},
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    return sent;
+  };
+  const sent = await guest("await host.run.save(1); const o = await host.run.call('S', { input: [host.run.saved] }); return o;", { report: true, saved: '$& </script>' });
+  assert.deepEqual(
+    sent.map((m) => m.method),
+    ['run.save', 'run.call', 'done'],
+  );
+  assert.deepEqual(JSON.parse(sent[2].json), { status: 'ok', result: ['$& </script>'] });
+  assert.equal((await guest('return host.run.saved', {}, "new $' value"))[0].result, "new $' value");
+  assert.equal(parseEvent(JSON.stringify(sent[2]))?.method, 'done');
 });

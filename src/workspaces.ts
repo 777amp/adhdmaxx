@@ -232,5 +232,16 @@ export function listGroups<T extends { pinned?: boolean }>(entries: Entry<T>[]) 
   ].filter((g) => g.entries.length > 0);
 }
 
+/** Apps, then scripts. A folder is a script folder only when everything in it is one. */
+export function byKind<T extends { kind?: string }>(entries: Entry<T>[]) {
+  const script = (e: Entry<T>) => e.apps.every((a) => a.kind === 'script');
+  const split = [
+    { title: 'Apps', entries: entries.filter((e) => !script(e)) },
+    { title: 'Scripts', entries: entries.filter(script) },
+  ].filter((g) => g.entries.length > 0);
+  // One kind needs no heading.
+  return split.length > 1 ? split : [{ title: undefined, entries }];
+}
+
 /** Renames a folder, or dissolves it when `to` is blank. Apps are never removed. */
 export const renameFolder = <T extends { folder?: string }>(apps: T[], from: string, to = ''): T[] => apps.map((a) => (a.folder === from ? { ...a, folder: to.trim().slice(0, 30) || undefined } : a));
