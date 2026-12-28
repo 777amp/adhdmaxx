@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.10';
+export const RELEASE = '0.55.11';
 
-export const NEWS = [{ icon: 'shippingbox', title: 'Better modules', body: 'Scripts can use import() and load WebAssembly that needs imports.' }] as const;
+export const NEWS = [{ icon: 'hand.raised', title: 'Ask for permission', body: 'Mini-apps can check what they may do and ask you for more.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -20,20 +20,19 @@ export type Check = {
   expect?: string;
 };
 
-const MODULES = `const two = await import('./two.js');
-const wasm = await host.wasm('g.wasm', { env: { f: () => 40 } });
-return two.default + wasm.g();`;
-/** g() returns what the imported env.f returns. */
-const G_WASM = 'AGFzbQEAAAABBQFgAAF/AgkBA2VudgFmAAADAgEABwUBAWcAAQoGAQQAEAAL';
+const ASK = `const before = (await host.permissions.list()).includes('clipboard');
+const ok = await host.permissions.request('clipboard');
+await host.clipboard.write('ok');
+return [before, ok, await host.clipboard.read()].join(' ');`;
 
 export const CHECKS: Check[] = [
   {
-    title: 'Modules and WebAssembly',
+    title: 'Ask for a permission',
     vital: true,
-    app: { id: 'test-05510-modules', name: 'Test 0.55.10 modules', code: MODULES, files: { 'two.js': 'export default 2;', 'g.wasm': G_WASM }, storage: false, devMode: true },
+    app: { id: 'test-05511-ask', name: 'Test 0.55.11 ask', code: ASK, storage: false, devMode: true },
     open: 'run',
-    steps: ['Tap Run.'],
-    pass: 'The console shows Result: 42.',
-    expect: '42',
+    steps: ['Tap Run.', 'Tap Allow.'],
+    pass: 'The console shows Result: false true ok.',
+    expect: 'false true ok',
   },
 ];

@@ -109,6 +109,13 @@ export interface Host {
     /** Read aloud by VoiceOver. */
     announce(text: string): Promise<null>;
   };
+  /** Needs capabilities.permissions. */
+  permissions: {
+    /** Granted names: "storage", "clipboard", "net:example.com". */
+    list(): Promise<string[]>;
+    /** Asks the user. With manifest `needs`, only listed names. */
+    request(name: string): Promise<boolean>;
+  };
   /** Needs capabilities.run. */
   run: {
     /** What the opening mini-app passed to open(), else null. */

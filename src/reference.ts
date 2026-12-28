@@ -136,6 +136,13 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
   {
+    group: 'permissions',
+    calls: [
+      ['await host.permissions.list()', 'Granted names, such as storage or net:example.com.'],
+      ['await host.permissions.request(name)', 'Asks the user; true if granted. With manifest needs, only listed names.'],
+    ],
+  },
+  {
     group: 'run',
     calls: [
       ['await host.run.progress(value, label)', 'Bar from 0 to 1; null hides it.'],

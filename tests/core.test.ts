@@ -22,7 +22,7 @@ import { compilePlace, filterLogs } from '../src/logs.ts';
 import { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
 import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
 import { echoed, popped } from '../src/ui-state.ts';
-import { granted, revoke } from '../src/permissions.ts';
+import { granted, grantKeys, requestable, revoke, withGrants } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
@@ -251,13 +251,17 @@ const runHost = async (app: NonNullable<Check['app']>) => {
                   ? await notifyCall(notifier, app.id, m.method, m.key, m.value)
                   : m.method === 'ui.render'
                     ? null
-                    : m.method === 'run.progress'
-                      ? parseProgress(m.value) && null
-                      : m.method.startsWith('ui.')
-                        ? await dialogs(m.method, m.value)
-                        : m.method === 'events.on'
-                          ? await events.on(m.key)
-                          : await deviceCall(native, m.method, m.key, m.value);
+                    : m.method === 'permissions.list'
+                      ? grantKeys(app)
+                      : m.method === 'permissions.request'
+                        ? Object.assign(app, withGrants(app, [...grantKeys(app), m.key])) && true
+                        : m.method === 'run.progress'
+                          ? parseProgress(m.value) && null
+                          : m.method.startsWith('ui.')
+                            ? await dialogs(m.method, m.value)
+                            : m.method === 'events.on'
+                              ? await events.on(m.key)
+                              : await deviceCall(native, m.method, m.key, m.value);
           window.__reply(m.id, true, result);
         } catch (e) {
           window.__reply(m.id, false, (e as Error).message, (e as { code?: string }).code ?? (denied(app, m.method, m.key) ? 'permission' : 'failed'));
@@ -1413,4 +1417,30 @@ test('progress coalesces, input reaches the guest, targets are exact', async () 
 test('import() is compiled, members named import are not', () => {
   assert.match(compile("return await import('./a.js')").code, /require\('\.\/a\.js'\)/);
   assert.equal(compile('return host.import(1)').code, 'return host.import(1)');
+});
+
+test('permission requests respect the manifest', () => {
+  requestable({}, 'clipboard');
+  requestable({ needs: ['net:a.com'] }, 'net:a.com');
+  assert.throws(() => requestable({}, 'camera'), { code: 'invalid' });
+  assert.throws(() => requestable({ needs: ['storage'] }, 'secrets'), { code: 'permission' });
+});
+
+test('requires refuses newer capabilities; old packages still import', () => {
+  assert.deepEqual(packageMeta({ requires: { ui: 4 } }).requires, { ui: 4 });
+  assert.throws(() => packageMeta({ requires: { ui: 99 } }), /Update ADHDMaxx/);
+  assert.throws(() => packageMeta({ requires: { camera: 1 } }), /has none/);
+  for (const file of readdirSync('examples').filter((f) => f.endsWith('.json'))) assert.ok(parseImport(file, readFileSync(`examples/${file}`, 'utf8')).code);
+  assert.deepEqual(parseImport('old.json', '{"manifest":1,"name":"Old","code":"return 1"}'), { name: 'Old', code: 'return 1' });
+});
+
+test('the manifest schema, permissions and SDK docs agree with the code', () => {
+  const schema = JSON.parse(readFileSync('sdk/manifest.schema.json', 'utf8'));
+  const need = new RegExp(schema.properties.needs.items.pattern);
+  assert.deepEqual(
+    packageMeta({ needs: ['storage', 'net:a.com', 'camera'] }).needs,
+    ['storage', 'net:a.com', 'camera'].filter((n) => need.test(n)),
+  );
+  const docs = readFileSync('docs/SDK.md', 'utf8');
+  for (const name of Object.keys(CAPABILITIES)) assert.match(docs, new RegExp(`\\b${name === 'net' ? 'fetch' : name === 'events' ? 'on' : name}\\b`));
 });

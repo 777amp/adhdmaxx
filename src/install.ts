@@ -61,7 +61,16 @@ export function inspect(name: string, bytes: Uint8Array): Inspection {
 /** I-06: the installed app a package updates. A package's identity is its manifest "id". */
 export const findInstalled = (apps: MiniApp[], pack: { packageId?: string }) => (pack.packageId ? apps.find((a) => (a.packageId ?? a.id) === pack.packageId) : undefined);
 
-const release = ({ code, files = {}, ts, version, sdk, changelog, needs }: Release): Release => ({ code, files, ts, version, sdk, needs: needs ?? [], ...(changelog && { changelog }) });
+const release = ({ code, files = {}, ts, version, sdk, requires, changelog, needs }: Release): Release => ({
+  code,
+  files,
+  ts,
+  version,
+  sdk,
+  requires,
+  needs: needs ?? [],
+  ...(changelog && { changelog }),
+});
 
 const without = (app: MiniApp, gone: string[]) =>
   gone.length

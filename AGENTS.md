@@ -58,7 +58,7 @@ Develop a maintainable, iPhone-first Expo / React Native platform for independen
 Report affected files, actual checks, what remains untested and blockers. No invented successes.
 
 ## Active Roadmap
-- Active roadmap: docs/Roadmaps/Roadmap-3.md
+- Active roadmap: docs/Roadmaps/Roadmap-2.md
 - Read only the active roadmap during routine development.
 - Do not load future or completed roadmaps unless a specific dependency requires it.
 - docs/ROADMAP.md is a compact roadmap index, not an implementation plan.

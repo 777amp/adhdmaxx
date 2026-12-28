@@ -78,6 +78,8 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 - Paths are relative to the .html file. Nothing loads from the network.
 
 ## Permissions
+- `await host.permissions.list()`: Granted names, such as storage or net:example.com.
+- `await host.permissions.request(name)`: Asks the user; true if granted. With manifest needs, only listed names.
 Settings > Permissions revokes access per app. Saved data and secrets are kept; pending notifications are cancelled.
 
 ## Page styling
@@ -133,3 +135,9 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 
 ## npm packages
 `require('name')` or `require('name@1.2.3')` downloads from esm.sh on first run, then works offline. Pin a version; only react, react-dom and three are pinned for you. Limits: 80 files, 6 MB.
+
+## Manifest schema and compatibility
+- Schema: `sdk/manifest.schema.json`.
+- `"requires": {"ui": 4}` refuses import where a capability is older.
+- Host API 1 only gains calls and options; each addition raises that capability's version.
+- Deprecation: mark `@deprecated` in `sdk/host.d.ts`, warn in the console, keep for one host API version.
