@@ -1,7 +1,6 @@
-# Plan: 0.61.0 (S66 Shortcuts, new IPA)
-1. [x] Run Script intent: allowed scripts only, text input and result, 25 s limit, cancellation (docs/SHORTCUTS.md).
-2. [ ] Build the IPA and pass the device checks.
-Next: S67 (share extension), after the S66 checks pass.
+# Plan: 0.61.1 (close S66)
+1. [x] S66 passed on iPhone; clear its device checks.
+Next: S67. Read the note under S67 in docs/Roadmaps/Roadmap-7.md first; not approved yet.
 
 ## Acceptance
-`npm test`, `npm run typecheck`, Build iOS IPA succeeds; device checks in Settings > What to test.
+`npm test`, `npm run typecheck`.

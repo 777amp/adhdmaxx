@@ -3,11 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.61.0';
+export const RELEASE = '0.61.1';
 
-export const NEWS = [
-  { icon: 'square.stack.3d.up', title: 'Run scripts from Shortcuts', body: 'Turn on Allow in Shortcuts for a script, then use the Run Script action. Needs the 0.61.0 IPA.' },
-] as const;
+export const NEWS = [{ icon: 'checkmark.circle', title: 'Shortcuts confirmed', body: 'All checks passed. Nothing new to test.' }] as const;
 
 export type Check = {
   area: string;
@@ -28,37 +26,4 @@ export type Check = {
   judge?: (runs: Run[]) => Mark | undefined;
 };
 
-const ECHO = `return 'Input was: ' + (host.run.input ?? 'nothing');`;
-const echo: MiniApp = { id: 'test-0610-shortcut', name: 'Test 0.61.0 Shortcut', kind: 'script', storage: false, shortcuts: true, code: ECHO };
-
-export const CHECKS: Check[] = [
-  {
-    area: 'Shortcuts',
-    vital: true,
-    title: 'Run a script and get its result',
-    open: 'run',
-    steps: [
-      'Tap Run once. This adds the test script and should show: Input was: nothing.',
-      'In the Shortcuts app, make a new shortcut and add the ADHDMaxx action Run Script.',
-      'Choose Test 0.61.0 Shortcut, set Input to hello, add the action Show Result, then run it.',
-    ],
-    pass: 'ADHDMaxx opens and runs the script. Going back to Shortcuts shows: Input was: hello.',
-    app: echo,
-  },
-  {
-    after: 'Uses the shortcut from the test above.',
-    area: 'Shortcuts',
-    title: 'Run while ADHDMaxx is closed',
-    steps: ['Force-quit ADHDMaxx.', 'Run the same shortcut again.'],
-    pass: 'The app launches, runs the script and Shortcuts shows: Input was: hello.',
-  },
-  {
-    after: 'Uses the shortcut from the first test.',
-    area: 'Shortcuts',
-    title: 'Permission off blocks it',
-    open: 'edit',
-    steps: ['Tap Open editor and turn Allow in Shortcuts off.', 'Run the same shortcut again.'],
-    pass: 'It fails with a message and the script does not run.',
-    app: echo,
-  },
-];
+export const CHECKS: Check[] = [];

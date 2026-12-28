@@ -1,5 +1,7 @@
 # Shortcuts (S66, 0.61.0)
 
+Passed on iPhone (iOS 27.2.1, 2026-12-28).
+
 ## What is happening
 ADHDMaxx gets one Shortcuts and Siri action, **Run Script**. It runs a script you allowed and hands its result back.
 This adds native code, so it needs a new IPA. It is built early, ahead of the Phase C gate, to prove iOS finds the action.

@@ -1856,6 +1856,8 @@ test('runs share no globals and cannot replace the host', async () => {
 });
 
 test('device results group by area, toggle and export', () => {
+  // Fixtures: a release with nothing to test ships no checks.
+  const CHECKS: Check[] = ['A', 'B'].map((title) => ({ area: title, title, steps: [], pass: 'p' }));
   assert.deepEqual(
     byArea(CHECKS).flatMap((g) => g.checks.map((c) => c.number)),
     CHECKS.map((_, i) => i + 1),
