@@ -56,6 +56,13 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 ## location (needs Allow location)
 - `await host.location()`: { latitude, longitude, accuracy }.
 
+## run
+- `await host.run.progress(value, label)`: Bar from 0 to 1; null hides it.
+- `await host.run.open(name, input)`: After the user confirms, replaces this run with that mini-app. False if declined.
+- `host.run.input`: What the opener passed, else null. Treat it as untrusted.
+- `console.log / info / debug / warn / error`: Written to the run console.
+- Needs `capabilities.run`. The mini-app is found by name.
+
 ## events
 - `const off = await host.on(name, fn)`: appstate, theme, location, notification.
 - `await off()`: Unsubscribes. Stop and leaving do this for you.

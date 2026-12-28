@@ -108,6 +108,15 @@ export interface Host {
     /** Read aloud by VoiceOver. */
     announce(text: string): Promise<null>;
   };
+  /** Needs capabilities.run. */
+  run: {
+    /** What the opening mini-app passed to open(), else null. */
+    readonly input: unknown;
+    /** 0 to 1 shows a bar; null hides it. */
+    progress(value: number | null, label?: string): Promise<null>;
+    /** Asks the user, then replaces this run with the named mini-app. False if declined. */
+    open(name: string, input?: unknown): Promise<boolean>;
+  };
   /** Resolves to a function that unsubscribes. */
   on<K extends keyof Events>(name: K, handler: (data: Events[K]) => void): Promise<() => Promise<void>>;
 }

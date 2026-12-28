@@ -1,7 +1,8 @@
-# Plan: 0.55.8 — Roadmap 3 batch 4
-Goal: consistent UI APIs (dialogs, accessibility, theming).
-Accept: dialogs resolve from both host and tests; cannot trap the user; old UI trees unchanged.
-1. [x] S24 — src/dialogs.ts, core.ts, app/run/[id].tsx — host.ui.alert/confirm/choose/prompt/announce, button `label`, `--host-warn`.
-- Rejected custom modal components: native alerts and action sheets already exist.
-- Rejected queueing dialogs: one at a time (`limit`), max 5 back to back.
-Next: S25 (execution, lifecycle, events APIs).
+# Plan: 0.55.9 — Roadmap 3 batch 5
+Goal: consistent execution, progress, inter-script and logging APIs.
+Accept: a script can show progress and hand input to another after the user confirms; old scripts unchanged.
+1. [x] S25 — src/run-sdk.ts, core.ts, app/run/[id].tsx — host.run.progress/open/input, console.info/debug.
+- Rejected return values from the opened app: needs two live guests.
+- Rejected an on('stop') event: the WebView unmounts before cleanup could run.
+- Rejected passing input in the URL: a deep link could inject it.
+Next: S26 (JS, TS, modules, WASM).

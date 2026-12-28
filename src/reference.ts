@@ -135,6 +135,15 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
   {
+    group: 'run',
+    calls: [
+      ['await host.run.progress(value, label)', 'Bar from 0 to 1; null hides it.'],
+      ['await host.run.open(name, input)', 'After the user confirms, replaces this run with that mini-app. False if declined.'],
+      ['host.run.input', 'What the opener passed, else null. Treat it as untrusted.'],
+      ['console.log / info / debug / warn / error', 'Written to the run console.'],
+    ],
+  },
+  {
     group: 'events',
     calls: [
       ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],
