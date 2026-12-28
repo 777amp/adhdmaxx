@@ -1,5 +1,8 @@
 # Changelog archive
 
+## 0.55.2
+- Docs: SDK inventory (S02), npm import docs, roadmap path case fixed.
+
 ## 0.55.1
 - Docs: releases older than the last three moved to docs/archive/.
 

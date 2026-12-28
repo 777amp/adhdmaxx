@@ -2,7 +2,7 @@
 
 Baseline: 0.53.3.
 
-Prerequisite: Roadmap-3.md.
+Prerequisite: Roadmap-2.md.
 
 Next roadmap: Roadmap-5.md.
 

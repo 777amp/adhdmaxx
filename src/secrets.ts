@@ -1,4 +1,5 @@
 /** Per-app secrets. The keychain cannot list keys, so names are indexed for deletion. */
+import { HostError } from './errors.ts';
 export type Vault = {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
@@ -9,7 +10,7 @@ export type Vault = {
 const key = (app: string, name: string) => `secret.${app}.${name}`;
 
 export async function secretCall(vault: Vault, app: string, method: string, name: string, value?: unknown) {
-  if (!/^[\w-]{1,64}$/.test(name)) throw new Error('Secret names use letters, digits, _ and -');
+  if (!/^[\w-]{1,64}$/.test(name)) throw new HostError('invalid', 'Secret names use letters, digits, _ and -');
   if (method === 'secrets.get') return vault.get(key(app, name));
   const others = (await vault.names(app)).filter((n) => n !== name);
   if (method === 'secrets.remove') {
@@ -17,8 +18,8 @@ export async function secretCall(vault: Vault, app: string, method: string, name
     await vault.saveNames(app, others);
     return null;
   }
-  if (typeof value !== 'string' || value.length > 1000) throw new Error('A secret is text of at most 1000 characters');
-  if (others.length >= 20) throw new Error('Too many secrets (limit 20)');
+  if (typeof value !== 'string' || value.length > 1000) throw new HostError('invalid', 'A secret is text of at most 1000 characters');
+  if (others.length >= 20) throw new HostError('limit', 'Too many secrets (limit 20)');
   // Indexed first, so an interrupted write can still be cleaned up.
   await vault.saveNames(app, [...others, name]);
   await vault.set(key(app, name), value);

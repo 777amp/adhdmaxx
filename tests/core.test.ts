@@ -235,7 +235,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
                       : await deviceCall(native, m.method, m.key, m.value);
           window.__reply(m.id, true, result);
         } catch (e) {
-          window.__reply(m.id, false, (e as Error).message);
+          window.__reply(m.id, false, (e as Error).message, (e as { code?: string }).code ?? (denied(app, m.method, m.key) ? 'permission' : 'failed'));
         }
       });
     },
@@ -1308,4 +1308,10 @@ test('updates open What\u2019s New, which links to tests only for vital checks',
   assert.ok(readFileSync('app/index.tsx', 'utf8').includes("router.push('/whatsnew')"));
   assert.match(readFileSync('app/whatsnew.tsx', 'utf8'), /CHECKS\.some\(\(c\) => c\.vital\)/);
   assert.doesNotMatch(readFileSync('app/testing.tsx', 'utf8'), /NEWS/);
+});
+
+test('rejected host calls carry a code', () => {
+  assert.throws(() => fsApply({}, 'fs.read', '../x'), { code: 'invalid' });
+  assert.throws(() => fsApply({}, 'fs.write', 'a', 'x'.repeat(2_000_000)), { code: 'limit' });
+  assert.ok(guestHtml('').includes("code: code || 'failed'"));
 });

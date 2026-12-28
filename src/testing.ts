@@ -2,12 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.4';
+export const RELEASE = '0.55.5';
 
-export const NEWS = [
-  { icon: 'sparkles', title: 'New update screen', body: 'Each update now opens with a short summary of what changed.' },
-  { icon: 'checklist', title: 'Tests have their own page', body: 'Find them in Settings. This screen links to them only when an update needs checking.' },
-] as const;
+export const NEWS = [{ icon: 'exclamationmark.triangle', title: 'SDK error codes', body: 'Failed host calls now say why with error.code.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -23,4 +20,20 @@ export type Check = {
   expect?: string;
 };
 
-export const CHECKS: Check[] = [];
+const CODES = `const codes = [];
+for (const call of [() => host.clipboard.read(), () => host.haptics('loud')]) {
+  try { await call(); } catch (e) { codes.push(e.code); }
+}
+return codes.join(' ');`;
+
+export const CHECKS: Check[] = [
+  {
+    title: 'Error codes',
+    vital: true,
+    app: { id: 'test-0555-codes', name: 'Test 0.55.5 codes', code: CODES, storage: false, devMode: true },
+    open: 'run',
+    steps: ['Tap Run.'],
+    pass: 'The console shows Result: permission invalid.',
+    expect: 'permission invalid',
+  },
+];

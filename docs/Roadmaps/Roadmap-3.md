@@ -2,16 +2,16 @@
 
 Baseline: 0.53.3.
 
-Prerequisite: Roadmap-2.md.
+Prerequisite: Roadmap-1.md.
 
-Next roadmap: Roadmap-4.md.
+Next roadmap: Roadmap-2.md.
 
 Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ] pending. Record automated and physical-device validation separately.
 
 ## 2 — SDK consolidation and public contracts
 
 - [ ] S20 Consolidate existing developer-facing capabilities into a coherent, versioned public SDK. Preserve functional implementations wherever possible.
-- [ ] S21 Standardize API naming, asynchronous behavior, return values, error contracts, capability detection, and unsupported-operation handling.
+- [~] S21 Standardize API naming, asynchronous behavior, return values, error contracts, capability detection, and unsupported-operation handling.
 - [ ] S22 Consolidate filesystem, workspace, storage, preferences, secrets, and data persistence APIs.
 - [ ] S23 Consolidate networking, HTTP requests, authentication helpers, connectivity handling, and request cancellation APIs.
 - [ ] S24 Consolidate native UI, HTML, React/TSX, navigation, dialogs, reusable components, theming, and accessibility APIs.

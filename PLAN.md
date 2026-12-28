@@ -1,7 +1,8 @@
-# Plan: 0.55.4 — update screen
-Goal: What’s New sheet separate from Tests. User request.
-Accept: sheet shows once per release; tests on one page; link only for vital checks; no footer text.
-1. [x] app/whatsnew.tsx, _layout, index, settings — new sheet.
-2. [x] app/testing.tsx, src/testing.ts — tests only; no checks this release.
-- Rejected one combined screen: the user wants them apart.
-Open: S01 device evidence, then Roadmap 2.
+# Plan: 0.55.5 — Roadmap 3 batch 1
+Goal: one error contract for the SDK. Scripts wait until the SDK is consolidated.
+Accept: every rejected host call has a code; messages unchanged; typed and documented.
+1. [x] src/errors.ts and throw sites — five codes.
+2. [x] src/core.ts, app/run/[id].tsx — code reaches the guest.
+3. [~] S21 — sdk/host.d.ts, docs — errors done, launcher return types fixed; other return values still to align.
+- Rejected matching on message text: breaks when wording changes.
+Next: S20, S22 (storage and fs), S28.

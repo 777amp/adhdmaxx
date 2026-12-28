@@ -1,4 +1,5 @@
 /** Guest event subscriptions. One native source per name, all released when the run ends. */
+import { HostError } from './errors.ts';
 export const EVENTS = ['appstate', 'theme', 'location', 'notification'] as const;
 export type EventName = (typeof EVENTS)[number];
 type Stop = () => void;
@@ -8,7 +9,7 @@ type Entry = { ready?: Promise<void>; stop?: Stop };
 export function createEvents(sources: Sources, emit: (name: EventName, data: unknown) => void) {
   const open = new Map<EventName, Entry>();
   const check = (name: string) => {
-    if (!(EVENTS as readonly string[]).includes(name)) throw new Error(`Events: ${EVENTS.join(', ')}`);
+    if (!(EVENTS as readonly string[]).includes(name)) throw new HostError('invalid', `Events: ${EVENTS.join(', ')}`);
     return name as EventName;
   };
   const off = (name: EventName) => {

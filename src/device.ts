@@ -1,4 +1,5 @@
 /** Clipboard, share sheet, device facts and haptics. The native side is injected by the runner. */
+import { HostError } from './errors.ts';
 export const HAPTICS = ['light', 'medium', 'heavy', 'success', 'warning', 'error', 'selection'] as const;
 export type Haptic = (typeof HAPTICS)[number];
 export type Native = {
@@ -15,7 +16,7 @@ export type Native = {
 const MAX = 80_000;
 
 const text = (value: unknown) => {
-  if (typeof value !== 'string' || !value || value.length > MAX) throw new Error('Expected text of 1 to 80000 characters');
+  if (typeof value !== 'string' || !value || value.length > MAX) throw new HostError('invalid', 'Expected text of 1 to 80000 characters');
   return value;
 };
 
@@ -30,10 +31,10 @@ export async function deviceCall(native: Native, method: string, key: string, va
   if (method === 'device.info') return native.info();
   if (method === 'photos.pick' || method === 'photos.take') {
     const photo = await native.photo(method === 'photos.pick' ? 'pick' : 'take');
-    if (photo && photo.uri.length > 2_000_000) throw new Error('Photo is too large');
+    if (photo && photo.uri.length > 2_000_000) throw new HostError('limit', 'Photo is too large');
     return photo;
   }
-  if (!(HAPTICS as readonly string[]).includes(key)) throw new Error(`Haptic types: ${HAPTICS.join(', ')}`);
+  if (!(HAPTICS as readonly string[]).includes(key)) throw new HostError('invalid', `Haptic types: ${HAPTICS.join(', ')}`);
   await native.haptic(key as Haptic);
   return null;
 }

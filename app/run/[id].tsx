@@ -1,3 +1,4 @@
+import { errorCode, HostError, type ErrorCode } from '../../src/errors';
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
@@ -58,7 +59,7 @@ const native: Native = {
   },
   photo: async (source) => {
     if (source === 'take' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-      throw new Error('Camera access is off. Allow it for Expo Go in iOS Settings.');
+      throw new HostError('permission', 'Camera access is off. Allow it for Expo Go in iOS Settings.');
     }
     const picked = await (source === 'take' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'] });
     const asset = picked.assets?.[0];
@@ -259,9 +260,10 @@ export default function Run() {
       return log(`${at}${m.name && m.name !== 'Error' ? `${m.name}: ` : ''}${m.text}`, 'error', m.file || m.line ? { file: m.file, line: m.line } : undefined);
     }
     const target = web.current;
-    const reply = (ok: boolean, v: unknown) => run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)});true;`);
+    const reply = (ok: boolean, v: unknown, code?: ErrorCode) =>
+      run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)},${JSON.stringify(code)});true;`);
     const refused = denied(app, m.method, m.key);
-    if (refused) return reply(false, refused);
+    if (refused) return reply(false, refused, 'permission');
     busy.current += 1;
     setWaiting((n) => n + 1);
     try {
@@ -283,7 +285,7 @@ export default function Run() {
       } else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
       else if (m.method === 'net.fetch') {
-        if (requests.current.size >= NET_OPEN_MAX) return reply(false, `Too many requests at once (limit ${NET_OPEN_MAX})`);
+        if (requests.current.size >= NET_OPEN_MAX) return reply(false, `Too many requests at once (limit ${NET_OPEN_MAX})`, 'limit');
         const abort = new AbortController();
         requests.current.add(abort);
         try {
@@ -307,7 +309,7 @@ export default function Run() {
         reply(true, m.method === 'events.on' ? await events.current.on(m.key) : events.current.off(m.key));
       } else reply(true, await deviceCall(native, m.method, m.key, m.value));
     } catch (e) {
-      reply(false, e instanceof Error ? e.message : String(e));
+      reply(false, e instanceof Error ? e.message : String(e), errorCode(e));
     } finally {
       if (run === current.current) {
         busy.current -= 1;

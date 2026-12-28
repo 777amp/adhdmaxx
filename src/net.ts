@@ -1,4 +1,5 @@
 /** HTTPS requests made by the host for a guest, only to hosts the user listed. */
+import { HostError } from './errors.ts';
 export const NET_TIMEOUT = 8000;
 const BODY_MAX = 80_000;
 // Stops a streamed download early; UTF-8 needs at most 3 bytes per counted character.
@@ -12,7 +13,7 @@ const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'];
 /** Lower-case host of an https URL. No user info, backslashes or spaces, so the host cannot be disguised. */
 export function hostOf(url: string): string {
   const host = /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*)(?::\d+)?(?:[/?#][^\s\\]*)?$/i.exec(url)?.[1];
-  if (!host) throw new Error('Only https:// URLs are allowed');
+  if (!host) throw new HostError('invalid', 'Only https:// URLs are allowed');
   return host.toLowerCase();
 }
 
@@ -53,7 +54,7 @@ async function bodyOf(res: Reply) {
     size += part.value!.length;
     if (size > BYTES_MAX) {
       reader.cancel().catch(() => {});
-      throw new Error(TOO_LARGE);
+      throw new HostError('limit', TOO_LARGE);
     }
     chunks.push(part.value!);
   }
@@ -69,14 +70,14 @@ async function bodyOf(res: Reply) {
 export async function netFetch(url: string, init: unknown, hosts: string[], fetcher: Fetcher, abort: AbortController) {
   const allow = (target: string) => {
     const host = hostOf(target);
-    if (!hosts.includes(host)) throw new Error(`Host not allowed: ${host}. Add it in the app's settings.`);
+    if (!hosts.includes(host)) throw new HostError('permission', `Host not allowed: ${host}. Add it in the app's settings.`);
   };
   allow(url);
   const { method = 'GET', headers = {}, body } = (init ?? {}) as { method?: unknown; headers?: unknown; body?: unknown };
   const verb = String(method).toUpperCase();
-  if (!METHODS.includes(verb)) throw new Error(`Method not allowed: ${verb}`);
-  if (typeof headers !== 'object' || !headers || Object.values(headers).some((v) => typeof v !== 'string')) throw new Error('Headers must be text');
-  if (body !== undefined && typeof body !== 'string') throw new Error('Body must be text; use JSON.stringify');
+  if (!METHODS.includes(verb)) throw new HostError('invalid', `Method not allowed: ${verb}`);
+  if (typeof headers !== 'object' || !headers || Object.values(headers).some((v) => typeof v !== 'string')) throw new HostError('invalid', 'Headers must be text');
+  if (body !== undefined && typeof body !== 'string') throw new HostError('invalid', 'Body must be text; use JSON.stringify');
   let late = false;
   const timer = setTimeout(() => {
     late = true;
@@ -107,9 +108,9 @@ export async function netFetch(url: string, init: unknown, hosts: string[], fetc
         continue;
       }
       // HEAD reports the size of a body it does not send.
-      if (method !== 'HEAD' && Number(out['content-length']) > BYTES_MAX) throw new Error(TOO_LARGE);
+      if (method !== 'HEAD' && Number(out['content-length']) > BYTES_MAX) throw new HostError('limit', TOO_LARGE);
       const text = await bodyOf(res);
-      if (text.length > BODY_MAX) throw new Error(TOO_LARGE);
+      if (text.length > BODY_MAX) throw new HostError('limit', TOO_LARGE);
       return { status: res.status, ok: res.ok, headers: out, text };
     }
   } catch (e) {

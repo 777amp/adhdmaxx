@@ -1,4 +1,10 @@
 /** Types for the `host` object inside a mini-app (API version 1). */
+export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'failed';
+/** What a rejected host call throws. */
+export interface HostError extends Error {
+  code: ErrorCode;
+}
+
 export interface Photo {
   uri: string;
   width: number;
@@ -84,8 +90,8 @@ export interface Host {
   /** Needs Allow launcher changes. */
   launcher: {
     get(): Promise<{ workspace: Record<string, unknown>; apps: { id: string; name: string; folder?: string; icon?: string; color?: string }[] }>;
-    set(patch: { layout?: 'list' | 'grid' | 'compact' | 'dashboard'; color?: string; icon?: string | null; shape?: 'squircle' | 'circle'; names?: boolean; background?: string | null }): Promise<void>;
-    app(name: string, patch: { icon?: string | null; color?: string; folder?: string | null }): Promise<void>;
+    set(patch: { layout?: 'list' | 'grid' | 'compact' | 'dashboard'; color?: string; icon?: string | null; shape?: 'squircle' | 'circle'; names?: boolean; background?: string | null }): Promise<null>;
+    app(name: string, patch: { icon?: string | null; color?: string; folder?: string | null }): Promise<null>;
   };
   /** Draws a native screen in place of the page. Call again to update it. */
   ui: {

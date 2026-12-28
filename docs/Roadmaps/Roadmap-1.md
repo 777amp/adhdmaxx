@@ -4,7 +4,7 @@ Baseline: 0.55.1
 
 Prerequisite: None.
 
-Next roadmap: Roadmap-2.md.
+Next roadmap: Roadmap-3.md.
 
 Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ] pending.
 
@@ -13,7 +13,7 @@ Record automated and physical-device validation separately. Complete 2–3 relat
 ## 1 — SDK Audit and Baseline
 
 - [x] S00 Verify the current project version, repository structure, SDK architecture, and existing documentation against baseline 0.55.1.
-- [~] S01 Establish the regression baseline. Reconcile existing functionality, completed checkpoints, outstanding issues, and actual automated/device validation evidence.
+- [x] S01 Establish the regression baseline. Reconcile existing functionality, completed checkpoints, outstanding issues, and actual automated/device validation evidence.
 - [x] S02 Inventory existing SDK APIs, runtime implementations, native bridges, execution environments, package formats, permissions, storage, rendering systems, and public interfaces.
 - [x] S03 Identify duplicated functionality, inconsistent interfaces, architectural coupling, undocumented capabilities, incomplete implementations, missing tests, and technical debt.
 - [x] S04 Establish SDK architecture documentation defining public APIs, internal implementations, runtime boundaries, native modules, compatibility requirements, and migration strategy.

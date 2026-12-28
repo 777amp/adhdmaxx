@@ -1,3 +1,4 @@
+import { HostError } from './errors.ts';
 import type { MiniApp } from './core.ts';
 import { ACCENTS, activeWorkspace, LAYOUTS, members, saveWorkspace, type Workspace } from './workspaces.ts';
 
@@ -6,11 +7,11 @@ type Patch = Record<string, unknown>;
 const has = (o: object, v: unknown): v is string => typeof v === 'string' && Object.hasOwn(o, v);
 const icon = (v: unknown) => {
   if (v === null) return undefined;
-  if (typeof v !== 'string' || !v || (!v.startsWith('data:image/') && v.length > 40)) throw new Error('icon: an SF Symbol name, emoji or image data URI');
+  if (typeof v !== 'string' || !v || (!v.startsWith('data:image/') && v.length > 40)) throw new HostError('invalid', 'icon: an SF Symbol name, emoji or image data URI');
   return v;
 };
 const color = (v: unknown) => {
-  if (!has(ACCENTS, v)) throw new Error(`color: one of ${Object.keys(ACCENTS).join(', ')}`);
+  if (!has(ACCENTS, v)) throw new HostError('invalid', `color: one of ${Object.keys(ACCENTS).join(', ')}`);
   return v as keyof typeof ACCENTS;
 };
 
@@ -31,7 +32,7 @@ export function launcherCall<T extends Lib>(lib: T, method: string, key: string,
   if (method === 'launcher.set') {
     const next: Workspace = { ...w };
     if ('layout' in p) {
-      if (!has(LAYOUTS, p.layout)) throw new Error(`layout: one of ${Object.keys(LAYOUTS).join(', ')}`);
+      if (!has(LAYOUTS, p.layout)) throw new HostError('invalid', `layout: one of ${Object.keys(LAYOUTS).join(', ')}`);
       next.layout = p.layout as Workspace['layout'];
     }
     if ('color' in p) next.accent = color(p.color);
@@ -42,7 +43,7 @@ export function launcherCall<T extends Lib>(lib: T, method: string, key: string,
     return { lib: saveWorkspace(lib, next), result: null };
   }
   const found = lib.apps.find((a) => a.id === key) ?? lib.apps.find((a) => a.name === key);
-  if (!found) throw new Error(`No mini-app: ${key}`);
+  if (!found) throw new HostError('invalid', `No mini-app: ${key}`);
   const next: MiniApp = { ...found };
   if ('icon' in p) next.icon = icon(p.icon);
   if ('color' in p) next.tint = color(p.color);

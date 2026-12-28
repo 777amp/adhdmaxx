@@ -1,3 +1,4 @@
+import { HostError } from './errors.ts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { QUOTA, type MiniApp } from './core';
@@ -75,7 +76,7 @@ export const setData = (app: string, key: string, value: unknown) =>
   serial(async () => {
     const data = await read<Record<string, unknown>>(`data:${app}`, {});
     const next = { ...data, [key]: value };
-    if (JSON.stringify(next).length > QUOTA) throw new Error('Storage quota exceeded');
+    if (JSON.stringify(next).length > QUOTA) throw new HostError('limit', 'Storage quota exceeded');
     await write(`data:${app}`, next);
   });
 export const fsCall = (app: string, method: string, path: string, value?: unknown) =>
