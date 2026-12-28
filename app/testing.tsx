@@ -49,7 +49,7 @@ export default function Testing() {
         <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '700', color: color.text }}>
           What’s New in {RELEASE}
         </Text>
-        <Text style={[font.body, { color: color.dim }]}>{CHECKS.length} quick checks. Find this later in Settings.</Text>
+        <Text style={[font.body, { color: color.dim }]}>{CHECKS.length ? `Checks: ${CHECKS.length}. Find this later in Settings.` : 'Nothing to test in this update.'}</Text>
       </View>
       {NEWS.map((n) => (
         <Feature key={n.title} {...n} />

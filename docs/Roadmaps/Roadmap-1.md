@@ -12,11 +12,11 @@ Record automated and physical-device validation separately. Complete 2–3 relat
 
 ## 1 — SDK Audit and Baseline
 
-- [ ] S00 Verify the current project version, repository structure, SDK architecture, and existing documentation against baseline 0.53.3.
-- [ ] S01 Establish the regression baseline. Reconcile existing functionality, completed checkpoints, outstanding issues, and actual automated/device validation evidence.
-- [ ] S02 Inventory existing SDK APIs, runtime implementations, native bridges, execution environments, package formats, permissions, storage, rendering systems, and public interfaces.
-- [ ] S03 Identify duplicated functionality, inconsistent interfaces, architectural coupling, undocumented capabilities, incomplete implementations, missing tests, and technical debt.
-- [ ] S04 Establish SDK architecture documentation defining public APIs, internal implementations, runtime boundaries, native modules, compatibility requirements, and migration strategy.
+- [x] S00 Verify the current project version, repository structure, SDK architecture, and existing documentation against baseline 0.55.1.
+- [~] S01 Establish the regression baseline. Reconcile existing functionality, completed checkpoints, outstanding issues, and actual automated/device validation evidence.
+- [x] S02 Inventory existing SDK APIs, runtime implementations, native bridges, execution environments, package formats, permissions, storage, rendering systems, and public interfaces.
+- [x] S03 Identify duplicated functionality, inconsistent interfaces, architectural coupling, undocumented capabilities, incomplete implementations, missing tests, and technical debt.
+- [x] S04 Establish SDK architecture documentation defining public APIs, internal implementations, runtime boundaries, native modules, compatibility requirements, and migration strategy.
 
 ## Acceptance Criteria
 
@@ -48,7 +48,7 @@ Once all required checkpoints and acceptance criteria are satisfied:
 
 - Mark this roadmap complete in the roadmap index.
 - Update STATUS.md with the completed phase and findings.
-- Update the active roadmap pointer in AGENTS.md to `docs/roadmaps/Roadmap-2.md`.
+- Update the active roadmap pointer in AGENTS.md to `docs/Roadmaps/Roadmap-2.md`.
 - Prepare PLAN.md for the next implementation batch.
 
 Do not advance while required checkpoints remain incomplete or blocked.
