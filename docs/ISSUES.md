@@ -17,3 +17,4 @@ Total: 10 | Outstanding: 1 | Resolved: 9
 | [ISSUE-0008](issues/ISSUE-0008.md) | Jobs started by a called script are not cancelled when the screen closes. | resolved | risk | medium |
 | [ISSUE-0009](issues/ISSUE-0009.md) | 0.58.0 patch ZIP contains wrapper directory | resolved | packaging | medium |
 | [ISSUE-0010](issues/ISSUE-0010.md) | Extracted patch sources contaminate TypeScript validation | resolved | dx | medium |
+| [ISSUE-0011](issues/ISSUE-0011.md) | sql.migrate reran a step and failed with table already exists on device. | open | bug | medium |

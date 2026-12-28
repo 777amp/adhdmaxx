@@ -23,6 +23,10 @@ Build gate B — filesystem and compute IPA.
 - [~] S65c File change monitoring and large-file streaming/hashing; handle unsupported providers and avoid reading entire large files into memory.
 - [~] S65d Native cryptographic operations, SQLite and high-performance key-value storage, with per-app data isolation, credential rules and migration compatibility.
 - [~] S65e Off-thread native computation and resource/progress management; benchmark against existing implementations before replacing them.
+- [~] S65f Fix 0.60.2 device failures (checks 2, 4, 7) and show test results in plain words.
+- [~] S65g Testing screen: numbered steps and visible links between dependent tests.
+- [ ] S65h Hints as bubbles pointing at the target button or area, never covering it.
+- [ ] S65i Settings: What’s New, What to test and app version at the top.
 - [ ] S68-B Build/validate gate B: combine native changes into one IPA, verify installation, persistent directory access after restart, external edits, providers, archive safety, streaming, storage and computation on physical iPhone.
 
 ### Phase C — iOS system integration

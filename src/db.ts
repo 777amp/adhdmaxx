@@ -74,7 +74,10 @@ export async function dbCall(bridge: SqlBridge | null, app: string, method: stri
       if (from > steps.length) throw new HostError('conflict', `The database is at version ${from}, newer than these ${steps.length} steps`);
       if (from < steps.length)
         await db.transaction(async () => {
-          for (const sql of steps.slice(from)) await run(db, sql, []);
+          for (const [i, sql] of steps.slice(from).entries())
+            await run(db, sql, []).catch((e: HostError) => {
+              throw new HostError(e.code, `Migration step ${from + i + 1} failed on a version ${from} database: ${e.message}`);
+            });
           await run(db, `PRAGMA user_version = ${steps.length}`, []);
         });
       return steps.length;

@@ -66,13 +66,20 @@ export default function Testing() {
             {group.area}
           </Text>
           {group.checks.map(({ check, number }) => (
-            <View key={check.title} style={{ backgroundColor: color.fill, borderRadius: size.radius, padding: space.m, gap: space.s }}>
+            <View key={check.title} style={{ gap: space.s }}>
+              {check.after ? (
+                <View style={[row, { paddingHorizontal: space.m }]}>
+                  <Icon name="arrow.turn.down.right" size={16} />
+                  <Text style={[font.caption, { color: color.text, flex: 1 }]}>{check.after}</Text>
+                </View>
+              ) : null}
+              <View style={{ backgroundColor: color.fill, borderRadius: size.radius, padding: space.m, gap: space.s }}>
               <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text }]}>
                 {number}. {check.title}
               </Text>
-              {check.steps.map((step) => (
+              {check.steps.map((step, i) => (
                 <View key={step} style={row}>
-                  <Icon name="circle.fill" size={6} tint={color.dim} />
+                  <Text style={[font.body, { color: color.dim }]}>{i + 1}.</Text>
                   <Text style={[font.body, { color: color.text, flex: 1 }]}>{step}</Text>
                 </View>
               ))}
@@ -110,6 +117,7 @@ export default function Testing() {
                     onPress={() => mark(check.title, value)}
                   />
                 ))}
+              </View>
               </View>
             </View>
           ))}

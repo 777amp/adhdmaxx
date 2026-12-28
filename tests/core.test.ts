@@ -2117,3 +2117,15 @@ test('crypto jobs belong to their mini-app and end with it', async () => {
   releaseCrypto(bridge, 'c');
   assert.equal(cancelled.length, 4);
 });
+
+test('a failed migration names its step and database version', async () => {
+  const db: Db = {
+    run: async (sql) => {
+      if (sql.startsWith('CREATE TABLE t')) throw new Error('table t already exists');
+      return { rows: [], changes: 0, lastId: 0 };
+    },
+    transaction: (work) => work(),
+  };
+  const bridge = { open: async () => db, remove: async () => {} };
+  await assert.rejects(dbCall(bridge, 'm', 'sql.migrate', '', ['CREATE TABLE t (n)']), /step 1 failed on a version 0 database/);
+});
