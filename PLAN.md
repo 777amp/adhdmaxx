@@ -1,4 +1,5 @@
-# Plan: 0.54.1 — Patch command ignores lint
-1. [x] Lint/format non-blocking, tests and types blocking — AGENTS.md.
-- Rejected: ignoring every check, which would push broken code.
-- docs/CHANGELOG.md, docs/STATUS.md, src/testing.ts, versions — 0.54.1.
+# Plan: 0.54.2 — Keep runs alive
+1. [x] Do not stop on background; pause the 5 s and 10 s limits; restart if iOS drops the page.
+- Rejected: real background execution (iOS suspends Expo Go).
+- app/run/[id].tsx — lifecycle. src/testing.ts — two device checks.
+- docs/CHANGELOG, STATUS, VALIDATION, ARCHITECTURE, versions — 0.54.2.

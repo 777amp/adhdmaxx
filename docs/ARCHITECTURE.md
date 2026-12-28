@@ -7,7 +7,7 @@ Limits: not a hardened sandbox (WebRTC not covered by CSP); 1 MB storage quota p
 Not built: workspaces, import, packages, WASM.
 Theme: `Library.theme` applied with `Appearance.setColorScheme`; icons via `expo-symbols`.
 `src/pack.ts`: ZIP packages (fflate), path and size validation. Assets reach the guest as `host.files`.
-Heartbeat: 5 s silence stops the guest. `require` is CommonJS over app files.
+Heartbeat: 5 s silence stops the guest; time in the background does not count. A run is kept when the app is left. `require` is CommonJS over app files.
 `src/compile.ts`: sucrase strips types on the host before launch; no type checking.
 `.wasm` assets are stored as base64 and reach the guest as `Uint8Array` in `host.files`. Imports are read as bytes; ZIPs are detected by name or signature.
 `host.wasm(path)` instantiates a packaged module with no host imports; memory is not capped, Stop and the heartbeat still apply. Device checks live in `src/testing.ts`.

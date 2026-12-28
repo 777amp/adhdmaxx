@@ -1,3 +1,6 @@
+## 0.54.2
+- Leaving the app no longer ends the running mini-app; it resumes on return. If iOS reclaims the page, it restarts.
+
 ## 0.54.1
 - AGENTS.md: lint and format issues no longer stop the patch command.
 
