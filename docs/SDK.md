@@ -5,7 +5,11 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 - `host.version`: API version number.
 - `host.capabilities`: Available capabilities and their versions.
 - `host.files[path]`: Text of a packaged file; bytes for .wasm.
-- `await host.wasm(path)`: Exports of a packaged .wasm module.
+- `await host.wasm(path, imports)`: Exports of a packaged .wasm module. `imports` needs `capabilities.wasm` 2.
+
+## Modules
+- `.js`, `.ts`, `.jsx`, `.tsx` and `.json` files load with `require`, `import` or `await import()`.
+- Modules run as CommonJS: top-level `await` works in the main script, not in a required file.
 
 ## Errors
 A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `limit`, `unsupported`, `network` (no connection or bad redirect), `timeout`, `cancelled` or `failed` (anything else). Check the code, not the message.

@@ -51,7 +51,7 @@ export const CAPABILITIES = {
   launcher: { version: 1, permission: 'launcher', methods: ['launcher.get', 'launcher.set', 'launcher.app'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
   ui: { version: 4, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
-  wasm: { version: 1, permission: null, methods: [] },
+  wasm: { version: 2, permission: null, methods: [] },
   run: { version: 1, permission: null, methods: ['run.progress', 'run.open'] },
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
@@ -277,9 +277,9 @@ for (const path of Object.keys(files).sort()) {
   }
   document.body.appendChild(page.content);
 }
-const wasm = async path => {
+const wasm = async (path, imports) => {
   if (!(files[path] instanceof Uint8Array)) throw new Error('No .wasm file: ' + path);
-  return (await WebAssembly.instantiate(files[path])).instance.exports;
+  return (await WebAssembly.instantiate(files[path], imports)).instance.exports;
 };
 const listeners = new Map();
 window.__emit = (name, data) => { for (const fn of [...(listeners.get(name) || [])]) {
