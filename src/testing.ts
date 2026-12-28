@@ -2,7 +2,7 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.60.0';
+export const RELEASE = '0.60.1';
 
 export const NEWS = [{ icon: 'cylinder', title: 'Databases and crypto', body: 'Mini-apps get SQLite, key-value storage, encryption and key derivation. Encryption needs the new IPA.' }] as const;
 

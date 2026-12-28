@@ -66,7 +66,8 @@ Needs a 0.60.0+ development build. Elsewhere `capabilities.crypto` is absent and
 Keep keys and passwords in `host.secrets`, not in kv or sql.
 
 ## kv (needs Allow storage)
-Works in Expo Go and 0.60.0+ builds. JSON values up to 80000 characters: `host.kv.get`, `set`, `remove`, `keys` (first 1000). Separate from `host.storage`; nothing is migrated automatically.
+Works in Expo Go and 0.60.0+ builds. Separate from `host.storage`; nothing is migrated automatically.
+- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 80000 characters; `keys` gives the first 1000.
 
 ## sql (needs Allow storage)
 Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 20 MB), deleted with it and not copied with it.
