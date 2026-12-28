@@ -97,17 +97,29 @@ export interface Host {
     list(): Promise<string[]>;
   };
   location(): Promise<Position>;
-  /** Needs Allow folders and capabilities.folders (development build 0.57.0+). Paths are relative to the folder. */
+  /** Needs Allow folders and capabilities.folders (development build). Paths are relative to the folder; a picked file takes ''. */
   folders: {
     /** Null when cancelled. Access is kept across restarts. */
     pick(): Promise<{ id: string; name: string } | null>;
-    list(): Promise<{ id: string; name: string }[]>;
+    /** One file, edited where it is (iCloud Drive or another provider). Use path '' with it. */
+    pickFile(): Promise<{ id: string; name: string; file: true } | null>;
+    list(): Promise<{ id: string; name: string; file?: boolean }[]>;
     remove(id: string): Promise<boolean>;
     entries(id: string, path?: string): Promise<{ name: string; dir: boolean; size: number }[]>;
     /** UTF-8, up to 500 KB. Null if there is no such file. */
     read(id: string, path: string): Promise<string | null>;
-    /** Up to 80000 characters. The parent folder must exist. */
-    write(id: string, path: string, text: string): Promise<null>;
+    /** Up to 80000 characters. Gives the new version. With ifVersion, a changed file rejects `conflict`. */
+    write(id: string, path: string, text: string, options?: { ifVersion?: string }): Promise<string>;
+    stat(id: string, path?: string): Promise<{ dir: boolean; size: number; modified: number; version: string; conflicts: number } | null>;
+    mkdir(id: string, path: string): Promise<null>;
+    /** Rejects `conflict` if the destination exists. */
+    move(id: string, path: string, to: string): Promise<null>;
+    delete(id: string, path: string, options?: { recursive?: boolean }): Promise<boolean>;
+    /** Starts a job; poll job(). The destination must not exist. Up to 1 GB and 10000 files. */
+    zip(id: string, path: string, to: string): Promise<string>;
+    unzip(id: string, path: string, to: string): Promise<string>;
+    job(job: string): Promise<{ state: 'running' | 'done' | 'failed' | 'cancelled'; done: number; total: number; result?: unknown; code?: string; error?: string }>;
+    cancel(job: string): Promise<null>;
   };
   /** Needs Allow launcher changes. */
   launcher: {

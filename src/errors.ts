@@ -1,5 +1,5 @@
 /** What a mini-app reads as `error.code` when a host call rejects. */
-export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'failed';
+export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'conflict' | 'failed';
 
 export class HostError extends Error {
   code: ErrorCode;

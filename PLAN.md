@@ -1,22 +1,25 @@
-# Plan: 0.57.0 — Roadmap 7 batch 1 (S60, S65). Needs new IPA.
-Goal: native capability discovery + persistent security-scoped folders (`host.folders`).
-1. [x] S60 omit missing native capabilities from host.capabilities; calls reject `unsupported`.
-2. [x] S65 local Swift module modules/adhd-folders (pick, bookmark, coordinated ops in granted root).
-3. [x] S65 `folders` permission, types, reference, docs, tests, device checks.
-4. [ ] Device: build IPA, Settings > Testing. S65 stays [~] until it passes.
-Acceptance: grant survives relaunch; escapes refused; Expo Go / old IPA rejects `unsupported`.
+# Plan: Roadmap 7 Phase B (S65a–S65e). IPA deferred to S68-B.
+Goal: external file editing, ZIP, watching/streaming/hashing, crypto/SQLite/KV, off-thread compute. Base: 0.57.0.
 
-Decisions:
-- Own Swift module; expo-file-system 58 has no persistent bookmarks.
-- Bookmarks in AsyncStorage per app; native resolves and balances access per call.
-- Roadmap 6 S52/S53/S55 still open; AGENTS.md pointer unchanged (user asked to start 7).
-- Text files only; binary/streaming left to S65a/S65c.
+## Tasks
+1. [x] 0.58.0 S65a: pickFile, stat, mkdir/move/delete, conflict-checked writes.
+2. [x] 0.58.0 S65b: native ZIP zip/unzip as cancellable jobs with progress.
+3. [ ] 0.59.0 S65c: watch/changes, chunked read/write, streamed file hashing.
+4. [ ] 0.59.0 S65d: CryptoKit ops, per-app SQLite + KV (expo-sqlite).
+5. [ ] 0.60.0 S65e: compute jobs (PBKDF2), job limits/cleanup, device benchmark.
 
-Files:
-- .gitignore — root-only ios/ so module sources are tracked.
-- modules/adhd-folders/* — native picker, bookmarks, contained file ops.
-- src/folders.ts, src/folders-native.ts — grant rules, optional module.
-- src/core.ts, permissions.ts, pack.ts, host-call.ts, store.ts, app/edit/[id].tsx — capability and permission wiring.
-- sdk/host.d.ts, src/reference.ts, docs/SDK.md, ARCHITECTURE.md — API docs.
-- tests/core.test.ts, src/testing.ts — regression and device checks.
-- package.json, app.json, lock, docs logs, Roadmap-7.md — 0.57.0.
+## Acceptance
+Automated checks pass per batch; native items stay [~] until S68-B device test.
+
+## Decisions (rejected alternative)
+- Extend modules/adhd-folders (separate modules per feature).
+- Swift ZIP on Compression + zlib crc32 (ZIPFoundation dependency). No ZIP64/encryption.
+- Poll jobs with folders.job(id) (native event bridge).
+- NSFilePresenter watching; silent providers rely on stat (FSEvents, not on iOS).
+- expo-sqlite for SQL and KV (MMKV dependency).
+
+## Files
+- modules/adhd-folders/ios/{AdhdFoldersModule,Jobs,Zip}.swift — new file ops; streamed ZIP jobs (uncompiled).
+- src/folders.ts, src/core.ts, sdk/host.d.ts, src/reference.ts, docs/SDK.md — folders v2 API.
+- app/run/[id].tsx — cancel jobs on leave; a called script's jobs are not cancelled with the screen.
+- src/errors.ts — `conflict` code. tests/core.test.ts, src/testing.ts — tests, device checks.

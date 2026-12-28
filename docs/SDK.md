@@ -37,13 +37,18 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 - `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–30000 ms, default 8000. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
 
 ## folders (needs Allow folders)
-Development build 0.57.0+. Elsewhere `capabilities.folders` is absent and calls reject `unsupported`.
+Needs the development build. Elsewhere `capabilities.folders` is absent and calls reject `unsupported`.
 - `await host.folders.pick()`: `{ id, name }` of a folder chosen in Files, or null. Access survives restarts. 10 per mini-app.
 - `await host.folders.list()`: This mini-app's folders.
 - `await host.folders.remove(id)`: Forgets the folder; files are untouched.
 - `await host.folders.entries(id, path)`: `{ name, dir, size }` items, up to 1000.
 - `await host.folders.read(id, path)`: UTF-8 text up to 500 KB, or null if missing.
-- `await host.folders.write(id, path, text)`: Up to 80000 characters; the parent folder must exist.
+- `await host.folders.write(id, path, text, { ifVersion })`: Up to 80000 characters; gives the new version. A changed file rejects `conflict`.
+- `await host.folders.pickFile()`: `{ id, name, file: true }`, edited in place; use path `''` with read, write and stat.
+- `await host.folders.stat(id, path)`: `{ dir, size, modified, version, conflicts }` or null. `conflicts` counts unresolved provider versions.
+- `await host.folders.mkdir(id, path)`, `move(id, path, to)`, `delete(id, path, { recursive })`: never overwrite; the granted item cannot be deleted.
+- `await host.folders.zip(id, path, to)`, `unzip(id, path, to)`: a job id. Destination must be new. 1 GB, 10000 entries; no ZIP64, encryption or links.
+- `await host.folders.job(job)`, `cancel(job)`: `{ state, done, total, result, code, error }`. Closing the mini-app cancels its jobs.
 - A moved, deleted or revoked folder rejects with `permission`: remove it and pick again.
 
 ## clipboard (needs Allow clipboard)
@@ -192,7 +197,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | photos | 1 | implemented | resized JPEG |
 | notify | 1 | implemented | local only |
 | location | 1 | implemented | foreground only |
-| folders | 1 | experimental | development build only; not device-tested |
+| folders | 2 | experimental | development build only; not device-tested |
 | launcher | 1 | implemented |  |
 | events | 1 | implemented | apps only |
 | ui | 4 | implemented | apps only |
