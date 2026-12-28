@@ -59,6 +59,7 @@ Develop a maintainable, iPhone-first Expo / React Native platform for independen
 - Do not provide a start command; the existing Expo service handles updates.
 
 ## Testing and SDK
+- Complaint (2026-12-28): the SQL migration fix check was dropped before Jericho confirmed it. Keep a fix's device check in every patch until Jericho confirms it.
 - Every patch updates RELEASE in src/testing.ts; follow the device-test and feedback contract in docs/TESTING-GUIDE.md. Add focused regression tests for changed behavior and distinguish automated from physical-device validation.
 - New host APIs must update sdk/host.d.ts and src/reference.ts. SDK changes must update public types, API documentation, compatibility information, examples and relevant tests. SDK work comes before scripts.
 - A patch must change something useful; do not ship a docs-only patch on its own. All terminal commands must appear in code blocks.

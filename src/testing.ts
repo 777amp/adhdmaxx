@@ -3,9 +3,10 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.60.6';
+export const RELEASE = '0.60.7';
 
 export const NEWS = [
+  { icon: 'cylinder.split.1x2', title: 'Database check is back', body: 'The migration fix has not been confirmed on your iPhone yet.' },
   { icon: 'arrow.uturn.backward', title: 'Undo takes back less', body: 'Typing no longer merges with a deletion or paste made just before it.' },
   { icon: 'terminal', title: 'The console stays put', body: 'Scroll up to read while a script runs. New lines no longer pull you to the bottom.' },
 ] as const;
@@ -41,7 +42,24 @@ const LINES = `for (let i = 1; i <= 40; i++) {
 return 'all 40 lines';`;
 const lines: MiniApp = { id: 'test-0606-console', name: 'Test 0.60.6 Console', kind: 'script', storage: false, code: LINES };
 
+// A new app id, so the database starts empty. A write that runs twice leaves two rows.
+const SQL = `await host.sql.migrate(['CREATE TABLE t (n INTEGER)']);
+await host.sql.batch(['DELETE FROM t', 'INSERT INTO t VALUES (1)']);
+const { rows } = await host.sql.query('SELECT count(*) AS total FROM t');
+return rows[0].total === 1 ? '✅ Migration ran and the row was written once' : '❌ Expected 1 row, got ' + rows[0].total;`;
+const sql: MiniApp = { id: 'test-0607-sql', name: 'Test 0.60.7 Database', kind: 'script', storage: true, code: SQL };
+
 export const CHECKS: Check[] = [
+  {
+    area: 'Storage',
+    vital: true,
+    title: 'Database migration fix',
+    open: 'run',
+    steps: ['Tap Run.', 'Force-quit ADHDMaxx, reopen it and tap Run again.'],
+    pass: 'Both runs start with \u2705, with no "table t already exists" error.',
+    app: sql,
+    judge: (runs) => (runs.some((r) => r.session !== runs.at(-1)!.session) ? (runs.at(-1)!.output.includes('\u2705') ? 'pass' : 'fail') : undefined),
+  },
   {
     area: 'Editor',
     title: 'Undo after deleting and typing',

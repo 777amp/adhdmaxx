@@ -7,6 +7,6 @@
 - Runnable checks have a `judge`: results are recorded from Run and need no manual marking.
 - Add automated regression tests for changed behavior.
 - Record automated and physical-device validation separately.
-- Settings > Testing shows only the current patch's checks. A patch with nothing to test ships `CHECKS = []`; never carry old checks over.
+- Settings > Testing shows the current patch's checks, plus the check for any earlier fix Jericho has not confirmed. Drop other old checks; with nothing to test, ship `CHECKS = []`.
 - What’s New is its own sheet without boilerplate footer text; it links to Tests only when a check is `vital`.
-- Device behavior is assumed fine unless the user reports it broken. Ask for the exact information needed instead of holding work back.
+- Device behavior is assumed fine unless the user reports it broken, except a bug fix: keep its check until the user confirms it. Ask for the exact information needed instead of holding work back.

@@ -1,6 +1,5 @@
-# Plan: 0.60.6 (audit fixes, JS only)
-1. [x] Editor: undo keeps typing separate from a preceding edit; outdent keeps the selection end (F-330525, F-bfd7c8).
-2. [x] Console follows new output only while at the bottom (F-55cb30).
+# Plan: 0.60.7 (confirm the SQL fix)
+1. [x] Restore a device check for the `sql.migrate` fix; keep fix checks until confirmed.
 S66 (native) waits for the S68-B gate and approval.
 
 ## Acceptance
