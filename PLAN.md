@@ -1,7 +1,7 @@
-# Plan: 0.55.22 — invisible page text
-Goal: guest page text is readable whatever is behind the WebView.
+# Plan: 0.55.23 — S38 timings
+Goal: collect phone timings without manual copying.
 
-1. [x] src/core.ts PAGE_CSS: html background = --host-bg.
-2. [~] Retest: text visible, Theme follows Control Center.
+1. [x] S48 — closed: reported checks pass on iOS 27.2.1; unreported capabilities assumed fine (User Feedback Log).
+2. [~] S38 — test-app build and total time go into the exported report. Launch latency, memory and responsiveness not measured.
 
-Open: why the native background stayed black in light mode (not reproduced off-device).
+Next: read the report, settle S38. Roadmap 6 (S50–S55) waits for approval.

@@ -7,7 +7,8 @@ import { WebView } from 'react-native-webview';
 import { Console } from '../../src/console';
 import { compilePlace, errorText, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
-import { clearState, load, loadState, packageSource, update } from '../../src/store';
+import { addTiming, clearState, load, loadState, packageSource, update } from '../../src/store';
+import { RELEASE } from '../../src/testing';
 import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, withSaved, type Level, type MiniApp } from '../../src/core';
 import { createDialogs, type Dialogs } from '../../src/dialogs';
@@ -262,6 +263,8 @@ export default function Run() {
       // R61: build, load and first run, as the user feels it.
       if (dev) log(`${exitLine('ok', Date.now() - began.current)} (build ${buildMs.current} ms)`);
       if (m.result !== undefined) log(`Result: ${m.result}`);
+      // Test apps only, for the Testing report.
+      if (app.id.startsWith('test-')) addTiming(RELEASE, { name: app.name, build: buildMs.current, total: Date.now() - began.current }).catch((e) => log(String(e), 'warn'));
       if (script) {
         // Finished work needs no recovery.
         clearState(app.id).catch((e) => log(String(e), 'warn'));
