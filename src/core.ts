@@ -275,7 +275,7 @@ true;`;
 const PAGE_CSS = `:root{color-scheme:light dark;--host-bg:#fff;--host-fill:#f2f2f7;--host-text:#000;--host-dim:#6c6c70;--host-line:#c6c6c8;--host-tint:#007aff;--host-danger:#ff3b30;--host-warn:#ff9500;--host-safe-top:env(safe-area-inset-top,0px);--host-safe-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root{--host-bg:#262624;--host-fill:#30302e;--host-text:#faf9f5;--host-dim:#b0aea5;--host-line:#41413d;--host-tint:#e08266;--host-danger:#ffb4ab;--host-warn:#e5b567}}
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+html{background:var(--host-bg);-webkit-text-size-adjust:100%;touch-action:manipulation}
 body{font:-apple-system-body;font-family:-apple-system;color:var(--host-text);margin:16px;padding:0 env(safe-area-inset-right,0px) var(--host-safe-bottom) env(safe-area-inset-left,0px);overflow-wrap:break-word}
 img,video,canvas,svg{max-width:100%}pre{overflow-x:auto}a{color:var(--host-tint)}input,select,textarea{accent-color:var(--host-tint)}
 button,input,select,textarea{font:inherit;max-width:100%;min-height:44px;padding:0 16px}`;

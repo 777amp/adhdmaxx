@@ -1878,3 +1878,7 @@ test('S47: no public method or capability version goes away', () => {
     for (const m of methods.split(' ').filter(Boolean)) assert.ok((now.methods as readonly string[]).includes(`${name}.${m}`), `${name}.${m}`);
   }
 });
+
+test('a page paints its own background, so its text never depends on what is behind it', () => {
+  assert.match(guestHtml(''), /html\{background:var\(--host-bg\)/);
+});

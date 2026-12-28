@@ -1,7 +1,7 @@
-# Plan: 0.55.21 — device report follow-up
-Goal: close the React theme failure.
+# Plan: 0.55.22 — invisible page text
+Goal: guest page text is readable whatever is behind the WebView.
 
-1. [~] S48 — 0.55.20 on iOS 27.2.1: vault, quota, report pass; React count passes, theme stayed "unchanged".
-2. [~] Theme: example reads the current theme at start; retest tells whether theme events arrive.
+1. [x] src/core.ts PAGE_CSS: html background = --host-bg.
+2. [~] Retest: text visible, Theme follows Control Center.
 
-Next: theme retest, S38 timings, then Roadmap 6.
+Open: why the native background stayed black in light mode (not reproduced off-device).
