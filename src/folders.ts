@@ -1,5 +1,6 @@
 /** host.folders: folders and files the user picked in Files. Grants are per mini-app; the native side is injected. */
 import { errorCode, HostError } from './errors.ts';
+import { CALL_MAX } from './limits.ts';
 
 export type Grant = { id: string; name: string; bookmark: string; file?: boolean };
 export type Picked = { bookmark: string; name: string };
@@ -20,7 +21,7 @@ export type FolderBridge = {
 };
 export type GrantStore = { load(app: string): Promise<Grant[]>; change(app: string, fn: (grants: Grant[]) => Grant[]): Promise<void> };
 const MAX_GRANTS = 10;
-const MAX_WRITE = 80_000;
+const MAX_WRITE = CALL_MAX;
 export const MAX_ACTIVE_JOBS = 4;
 export const MAX_WATCHES = 4;
 const MAX_CHUNK = 262_144;

@@ -582,7 +582,8 @@ test('UI trees: known components and props only, within limits', () => {
 test('only UI messages may be large', () => {
   const big = (method: string) => JSON.stringify({ id: 1, method, key: '', value: 'x'.repeat(200_000) });
   assert.equal(parseEvent(big('ui.render'))?.method, 'ui.render');
-  assert.equal(parseEvent(big('clipboard.write')), null);
+  assert.equal(parseEvent(big('notify.schedule')), null);
+  assert.equal(parseEvent(big('clipboard.write'))?.method, 'clipboard.write');
 });
 
 test('handlers stay in the guest, state redraws once, stale ids are dropped', async () => {
@@ -1203,7 +1204,7 @@ test('a streamed response stops at the limit', async () => {
     stopped = false;
   const body = {
     getReader: () => ({
-      read: async () => ({ done: ++reads > 100, value: new Uint8Array(100_000) }),
+      read: async () => ({ done: ++reads > 400, value: new Uint8Array(100_000) }),
       cancel: async () => {
         stopped = true;
       },
@@ -1213,7 +1214,7 @@ test('a streamed response stops at the limit', async () => {
     netFetch('https://a.com/', {}, ['a.com'], async (url) => ({ ...reply(url), body }) as any, new AbortController()),
     /too large/,
   );
-  assert.deepEqual([reads, stopped], [3, true]);
+  assert.deepEqual([reads, stopped], [301, true]);
 });
 
 test('export refuses what import would, and the root manifest wins', () => {
@@ -2321,7 +2322,7 @@ test('data calls may be large, other messages may not', async () => {
   assert.equal(await dataCall(db, 'storage', 'storage.get', 'big'), big);
   const message = (method: string, length: number) => JSON.stringify({ id: 1, method, key: 'k', value: 'x'.repeat(length) });
   assert.ok(parseEvent(message('storage.set', 5_000_000)));
-  assert.equal(parseEvent(message('clipboard.write', 200_000)), null);
+  assert.equal(parseEvent(message('notify.schedule', 200_000)), null);
   assert.equal(parseEvent(message('storage.set', CALL_MAX + 2000)), null);
 });
 

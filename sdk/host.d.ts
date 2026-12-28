@@ -108,7 +108,7 @@ export interface Host {
     entries(id: string, path?: string): Promise<{ name: string; dir: boolean; size: number }[]>;
     /** UTF-8, up to 500 KB. Null if there is no such file. */
     read(id: string, path: string): Promise<string | null>;
-    /** Up to 80000 characters. Gives the new version. With ifVersion, a changed file rejects `conflict`. */
+    /** Up to 10 MB of characters. Gives the new version. With ifVersion, a changed file rejects `conflict`. */
     write(id: string, path: string, text: string, options?: { ifVersion?: string }): Promise<string>;
     stat(id: string, path?: string): Promise<{ dir: boolean; size: number; modified: number; version: string; conflicts: number } | null>;
     mkdir(id: string, path: string): Promise<null>;
@@ -122,7 +122,7 @@ export interface Host {
     cancel(job: string): Promise<null>;
     /** Base64 of up to 262144 bytes (default 65536) from offset. */
     readChunk(id: string, path: string, options?: { offset?: number; length?: number }): Promise<{ data: string; size: number; eof: boolean }>;
-    /** Writes base64 (up to 80000 characters) at offset and drops what followed; offset 0 starts over. Not atomic. Gives the new version. */
+    /** Writes base64 (up to 10 MB of characters) at offset and drops what followed; offset 0 starts over. Not atomic. Gives the new version. */
     writeChunk(id: string, path: string, data: string, options?: { offset?: number }): Promise<string>;
     /** A job whose result is { sha256, bytes }. */
     hash(id: string, path: string): Promise<string>;
@@ -199,7 +199,7 @@ export interface Host {
     call(name: string, options?: { input?: unknown; timeout?: number; signal?: AbortSignal }): Promise<Outcome>;
     /** What the last unfinished run kept with save(), else null. */
     readonly saved: unknown;
-    /** Keeps up to 100 KB for recovery; null clears it. A script that succeeds clears it. */
+    /** Keeps up to 10 MB for recovery; null clears it. A script that succeeds clears it. */
     save(value: unknown): Promise<null>;
   };
   /** Resolves to a function that unsubscribes. */

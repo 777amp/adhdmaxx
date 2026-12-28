@@ -1,5 +1,8 @@
 # Validation archive
 
+## 0.63.4
+Automated: focused library and test-button tests. Device: Testing checks 1-3 pending; the 0.63.3 data check could not be run (no Run button).
+
 ## 0.63.3
 Automated: tests and typecheck pass (author sandbox). Move and quota logic tested against Node SQLite, not expo-sqlite. Device: Testing checks 1-2 pending.
 

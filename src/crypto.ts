@@ -1,5 +1,6 @@
 /** host.crypto: CryptoKit operations and PBKDF2 jobs. The native side is injected. */
 import { HostError } from './errors.ts';
+import { CALL_MAX } from './limits.ts';
 import { native } from './folders.ts';
 
 export type CryptoBridge = {
@@ -8,7 +9,7 @@ export type CryptoBridge = {
   job(id: string): Promise<Record<string, unknown>>;
   cancel(id: string): Promise<void>;
 };
-const MAX_DATA = 80_000;
+const MAX_DATA = CALL_MAX;
 const MAX_JOBS = 4;
 const MAX_ITERATIONS = 2_000_000;
 

@@ -1,14 +1,15 @@
 /** HTTPS requests made by the host for a guest, only to hosts the user listed. */
 import { HostError } from './errors.ts';
+import { CALL_MAX, mb } from './limits.ts';
 export const NET_TIMEOUT = 8000;
 const TIMEOUT_MAX = 30_000;
-const BODY_MAX = 80_000;
+const BODY_MAX = CALL_MAX;
 // Stops a streamed download early; UTF-8 needs at most 3 bytes per counted character.
 const BYTES_MAX = BODY_MAX * 3;
 const REDIRECTS = 5;
 /** Requests one run may have open together. */
 export const NET_OPEN_MAX = 8;
-const TOO_LARGE = 'Response is too large (limit 80 KB)';
+const TOO_LARGE = `Response is too large (limit ${mb(CALL_MAX)})`;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'];
 
 /** Lower-case host of an https URL. No user info, backslashes or spaces, so the host cannot be disguised. */

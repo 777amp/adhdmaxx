@@ -150,7 +150,7 @@ export type Event =
 const MAX = 100_000;
 const UI_MAX = 3_000_000;
 /** Calls that carry an app's data may be far larger than other messages. */
-const DATA_METHOD = /^(storage|fs|kv|sql)\./;
+const DATA_METHOD = /^(done$|run\.save$|net\.fetch$|(storage|fs|kv|sql|folders|crypto|clipboard|share)\.)/;
 const DATA_MAX = CALL_MAX + 1000;
 
 /** Assigned once; data is keyed by it, so renaming or editing never changes it. */
@@ -376,7 +376,7 @@ const call = (method, key, value) => new Promise((ok, no) => {
   // The host drops off-contract messages without a reply, so refuse them here.
   if (typeof key !== 'string') return no(bad('invalid', 'Key or name must be text'));
   if (key.length > (method === 'net.fetch' ? 2000 : 200)) return no(bad('limit', 'Key, name or URL is too long'));
-  const data = /^(storage|fs|kv|sql)[.]/.test(method);
+  const data = /^(run[.]save$|net[.]fetch$|(storage|fs|kv|sql|folders|crypto|clipboard|share)[.])/.test(method);
   if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > (data ? ${DATA_MAX} : ${MAX})) return no(bad('limit', 'Message is too large (limit ' + (data ? '${mb(CALL_MAX)}' : '100 KB') + ')'));
   pending.set(++next, { ok, no }); post({ id: next, method, key, value });
 });
@@ -573,7 +573,7 @@ ${
     ? `  // A caller gets the value itself, not its console text.
   if (v !== undefined) {
     try { message.json = JSON.stringify(v); } catch (e) { return fail(e); }
-    if (message.json && message.json.length > 45000) return fail(bad('limit', 'Result is too large (limit 45 KB)'));
+    if (message.json && JSON.stringify(message).length > ${CALL_MAX}) return fail(bad('limit', 'Result is too large (limit ${mb(CALL_MAX)})'));
   }
 `
     : ''

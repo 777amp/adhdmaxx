@@ -195,7 +195,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ['await host.run.open(name, input)', 'After the user confirms, replaces this run with that mini-app. False if declined.'],
       ['host.run.input', 'What the opener, caller, Shortcuts or link passed, else null. Treat it as untrusted.'],
       ['await host.run.call(name, { input, timeout, signal })', 'Needs Allow running scripts. Runs a script with its own permissions: { status, result, error, logs, ms }.'],
-      ['await host.run.save(value)', 'Keeps up to 100 KB for recovery after a stopped or killed run; null clears it.'],
+      ['await host.run.save(value)', 'Keeps up to 10 MB for recovery after a stopped or killed run; null clears it.'],
       ['host.run.saved', 'What save() kept, else null.'],
       ['console.log / info / debug / warn / error', 'Written to the run console.'],
     ],
