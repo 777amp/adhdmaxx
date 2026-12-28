@@ -2383,3 +2383,9 @@ test('saved files are browsed one folder level at a time', () => {
   assert.equal(exportName('a/b c.json'), 'a_b_c.json');
   assert.equal(asText(undefined), 'null');
 });
+
+test('guests may start workers from packaged files only, and test apps show their console', () => {
+  assert.match(guestHtml(''), /worker-src blob:;/);
+  assert.match(guestHtml(''), /files, wasm, worker,/);
+  for (const { app } of CHECKS) if (app && app.kind !== 'script') assert.ok(app.devMode, app.id);
+});

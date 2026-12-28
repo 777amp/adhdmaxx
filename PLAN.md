@@ -13,7 +13,11 @@
    - 0.63.7: network body, folder, device, crypto, run.save and script result up to 10 MB (`src/core.ts`, `net.ts`, `device.ts`, `crypto.ts`, `folders.ts`). Device check pending.
    - Next (0.63.8): chunked and binary data past 10 MB. Kept apart so a failure is easy to place.
 
-Then P-L01 (again), P-L04, P-L05.
+5. [~] P-L05 Web Workers (0.63.8, moved ahead by Jericho).
+   - `src/core.ts`: `host.worker(path)`, CSP `worker-src blob:`; Stop already unmounts the WebView. Device check pending.
+   - Rejected: host calls from workers (would bypass the message and permission path).
+
+Then P-D3 chunked/binary, P-L01 (again), P-L04.
 
 ## Acceptance
 Existing data survives the move; large values persist across restart; one app cannot reach another's data. `npm test`, `npm run typecheck`, device checks.

@@ -74,6 +74,8 @@ export interface Host {
   readonly files: Readonly<Record<string, string | Uint8Array>>;
   /** imports needs capabilities.wasm 2. */
   wasm(path: string, imports?: Record<string, Record<string, unknown>>): Promise<Record<string, unknown>>;
+  /** A Web Worker from a packaged .js file. No host, require or network inside; it ends when the app stops. */
+  worker(path: string): Worker;
   storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<null>; remove(key: string): Promise<boolean>; keys(): Promise<string[]> };
   fs: {
     read(path: string): Promise<string | null>;

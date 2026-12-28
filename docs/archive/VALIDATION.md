@@ -1,5 +1,8 @@
 # Validation archive
 
+## 0.63.5
+Automated: focused browse-logic test. Screen not typechecked in the sandbox. Device: Testing checks pending, including those of 0.63.4.
+
 ## 0.63.4
 Automated: focused library and test-button tests. Device: Testing checks 1-3 pending; the 0.63.3 data check could not be run (no Run button).
 

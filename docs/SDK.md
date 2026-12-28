@@ -244,6 +244,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | ui | 4 | implemented | apps only |
 | permissions | 1 | implemented |  |
 | wasm | 2 | partial | memory uncapped |
+| worker | 1 | experimental | `host.worker(path)`; device check pending |
 | run | 2 | experimental | script calls not device-tested |
 
-Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code, Web Workers.
+Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.

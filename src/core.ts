@@ -109,6 +109,7 @@ export const CAPABILITIES = {
   ui: { version: 4, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
   permissions: { version: 1, permission: null, methods: ['permissions.list', 'permissions.request'] },
   wasm: { version: 2, permission: null, methods: [] },
+  worker: { version: 1, permission: null, methods: [] },
   run: { version: 2, permission: null, methods: ['run.progress', 'run.open', 'run.call', 'run.abort', 'run.save'] },
 } as const;
 /** Capabilities whose native module is missing from this build. */
@@ -363,7 +364,7 @@ export function guestHtml(
   const assets = JSON.stringify(files).replace(/</g, '\\u003c');
   const source = JSON.stringify(code).replace(/</g, '\\u003c');
   return `<!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>${PAGE_CSS}</style>
 <body><script>(()=>{
@@ -425,6 +426,12 @@ const wasm = async (name, imports) => {
   if (!(files[path] instanceof Uint8Array)) throw bad('invalid', 'No .wasm file: ' + name);
   try { return (await WebAssembly.instantiate(files[path], imports)).instance.exports; }
   catch (e) { if (e && typeof e === 'object') e.message = path + ': ' + e.message; throw e; }
+};
+// A worker gets no host and inherits the page's CSP, so it has no network. It ends with the page.
+const worker = name => {
+  const path = resolve('', String(name));
+  if (!Object.hasOwn(files, path) || typeof files[path] !== 'string') throw bad('invalid', 'No script file: ' + name);
+  return new Worker(URL.createObjectURL(new Blob([files[path]], { type: 'text/javascript' })));
 };
 const listeners = new Map();
 window.__emit = (name, data) => { for (const fn of [...(listeners.get(name) || [])]) {
@@ -501,7 +508,7 @@ const invoke = (name, options) => {
   if (signal) signal.addEventListener('abort', abort, { once: true });
   return job.finally(() => signal && signal.removeEventListener('abort', abort));
 };
-const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
+const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
     remove: k => call('storage.remove', k), keys: () => call('storage.keys', '') }),
