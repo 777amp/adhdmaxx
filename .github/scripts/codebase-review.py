@@ -1,6 +1,7 @@
 """Manual full-codebase review runner. Only selected tracked files reach the reviewers."""
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import subprocess
@@ -287,6 +288,14 @@ def scrub_reports(reports):
                 path.write_text(masked, encoding="utf-8")
 
 
+def integer_input(name, default):
+    """GitHub dispatch numbers may be serialized with a .0 suffix."""
+    raw = os.getenv(name, str(default))
+    if not re.fullmatch(r"[0-9]+(?:\.0+)?", raw):
+        raise ValueError(f"{name} must be a whole number")
+    return int(raw.split(".", 1)[0])
+
+
 def continuation(result, rc, budget, completed_before):
     parts = result.get("parts", {})
     completed = len(parts.get("complete", [])) if isinstance(parts, dict) and isinstance(parts.get("complete"), list) else 0
@@ -382,8 +391,8 @@ def main():
             if subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"],
                                        env=env, text=True).strip() != GURU_SHA:
                 raise ValueError("Unexpected Code Review revision")
-            budget = int(os.getenv("REVIEW_MAX_REQUESTS", "80"))
-            segments = int(os.getenv("REVIEW_SEGMENTS", "2"))
+            budget = integer_input("REVIEW_MAX_REQUESTS", 80)
+            segments = integer_input("REVIEW_SEGMENTS", 2)
             if not 1 <= budget <= 80 or not 1 <= segments <= 4:
                 raise ValueError("Guru request budget must be 1-80 and segments 1-4")
             args = [sys.executable, str(upstream / "review.py"), "--home", str(state),

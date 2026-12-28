@@ -73,6 +73,15 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(review.continuation(record, 1, 80, 0), (None, 0))
         self.assertEqual(review.continuation(dict(record, requests=10), 2, 80, 0), (None, 0))
 
+    def test_dispatch_integer_input(self):
+        for raw, expected in (("80", 80), ("80.0", 80), ("2.00", 2)):
+            with patch.dict(os.environ, {"TEST_NUMBER": raw}):
+                self.assertEqual(review.integer_input("TEST_NUMBER", 1), expected)
+        for raw in ("2.5", "nan", "inf", "1e2", ""):
+            with patch.dict(os.environ, {"TEST_NUMBER": raw}):
+                with self.assertRaises(ValueError):
+                    review.integer_input("TEST_NUMBER", 1)
+
     def test_environment_allowlist(self):
         with patch.dict(os.environ, {"GITHUB_TOKEN": "token", "REVIEW_API_KEY": "secret",
                                      "BARK_KEY": "secret", "AWS_SECRET_ACCESS_KEY": "secret"}):
