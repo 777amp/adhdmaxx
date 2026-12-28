@@ -124,7 +124,7 @@ def bark(title, message):
     data = urllib.parse.urlencode({
         "title": title, "body": f"{repo}\n{message}", "group": "GitHub Actions",
         "url": f"https://github.com/{repo}/actions/runs/{run}", "ttl": "600",
-        "level": "passive" if title.endswith("progress") else "active",
+        "level": "passive" if title.endswith(("started", "progress")) else "active",
     }).encode()
     try:
         request = urllib.request.Request("https://api.day.app/" + urllib.parse.quote(key, safe=""),

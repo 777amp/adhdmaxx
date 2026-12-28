@@ -59,6 +59,7 @@ jobs:
           REVIEW_SEGMENTS: ${{ inputs.segments }}
           REVIEW_MODEL: ${{ inputs.model }}
           REVIEW_PREVIEW: ${{ github.event_name != 'workflow_dispatch' || inputs.preview }}
+          BARK_KEY: ${{ github.event_name == 'workflow_dispatch' && !inputs.preview && secrets.BARK_DEVICE_KEY || '' }}
           REVIEW_API_KEY: ${{ github.event_name == 'workflow_dispatch' && !inputs.preview && (inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'vercel' && secrets.VERCEL_AI_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '') || '' }}
         run: python3 .github/scripts/codebase-review.py
       - name: Upload review files (including failures)
