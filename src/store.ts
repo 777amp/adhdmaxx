@@ -4,6 +4,7 @@ import type { MiniApp } from './core';
 import { dataCall, prepare, type Space } from './data-store';
 import { inTurn } from './db';
 import { sqlBridge } from './db-native';
+import { shelf } from './library';
 import { keepRun, keepTiming, type Marks, type Run, type Runs, type Timing } from './report';
 import { uninstall } from './install';
 import { fsApply, storageApply, type Files } from './fs';
@@ -44,12 +45,13 @@ async function read<T>(key: string, fallback: T): Promise<T> {
 const write = (key: string, v: unknown) => AsyncStorage.setItem(key, JSON.stringify(v));
 const initial: Library = { apps: [sample], grid: false };
 
-const library = async () => repair(await read('library', initial));
+const apps = shelf<Library>(AsyncStorage);
+const library = async () => repair(await apps.read(initial));
 export const load = () => serial(library);
 export const update = (change: (l: Library) => Library) =>
   serial(async () => {
     const next = change(await library());
-    await write('library', next);
+    await apps.save(next);
     publishScripts(next.apps);
     return next;
   });

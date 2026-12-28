@@ -55,6 +55,7 @@ import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
+import { shelf } from '../src/library.ts';
 import { FILE_COUNT_MAX, UNPACKED_MAX } from '../src/limits.ts';
 import { shortcutScripts } from '../src/shortcuts.ts';
 import { incoming, LINK_INPUT_MAX, linkTarget, parseLink, parseShare, runLink } from '../src/links.ts';
@@ -2321,4 +2322,33 @@ test('data calls may be large, other messages may not', async () => {
   assert.ok(parseEvent(message('storage.set', 5_000_000)));
   assert.equal(parseEvent(message('clipboard.write', 200_000)), null);
   assert.equal(parseEvent(message('storage.set', CALL_MAX + 2000)), null);
+});
+
+test('a check that ships a test app has a button to open it', () => {
+  for (const c of CHECKS) if (c.app) assert.ok(c.open, c.title);
+});
+
+test('the library is stored one record per app and only changes are written', async () => {
+  const data = new Map<string, string>([['library', JSON.stringify({ grid: true, apps: [{ id: 'a', code: '1' }, { id: 'b', code: '2' }] })]]);
+  const written: string[] = [];
+  const records = {
+    getItem: async (k: string) => data.get(k) ?? null,
+    setItem: async (k: string, v: string) => void (written.push(k), data.set(k, v)),
+    multiGet: async (keys: string[]) => keys.map((k) => [k, data.get(k) ?? null] as const),
+    multiSet: async (pairs: [string, string][]) => pairs.forEach(([k, v]) => (written.push(k), data.set(k, v))),
+    multiRemove: async (keys: string[]) => keys.forEach((k) => data.delete(k)),
+  };
+  type L = { grid: boolean; apps: { id: string; code: string }[] };
+  const initial: L = { grid: false, apps: [] };
+  const first = shelf<L>(records);
+  const moved = await first.read(initial);
+  assert.deepEqual(written, ['app:a', 'app:b', 'library']);
+  assert.deepEqual(JSON.parse(data.get('library')!).apps, ['a', 'b']);
+  written.length = 0;
+  await first.save({ ...moved, apps: [{ id: 'b', code: '3' }] });
+  assert.deepEqual(written, ['app:b', 'library']);
+  assert.equal(data.has('app:a'), false);
+  assert.deepEqual(await shelf<L>(records).read(initial), { grid: true, apps: [{ id: 'b', code: '3' }] });
+  data.delete('app:b');
+  await assert.rejects(shelf<L>(records).read(initial), /could not be read/);
 });

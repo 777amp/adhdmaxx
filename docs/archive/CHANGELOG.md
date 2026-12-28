@@ -1,5 +1,8 @@
 # Changelog archive
 
+## 0.63.1
+- Roadmap: package limits and mini-app data access (P-L01–P-L05) now come before all other work. No app behaviour changes.
+
 ## 0.63.0
 - Fixed the IPA build: the share extension now uses extension-only APIs.
 

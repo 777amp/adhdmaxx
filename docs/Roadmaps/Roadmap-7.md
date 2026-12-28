@@ -15,7 +15,7 @@ Requested by Jericho, 2026-12-28. Complete and device-validate these before any 
 Storage plan, in order:
 
 - [~] P-D1 Saved data: `host.storage` and `host.fs` as SQLite rows (200 MB and 500 MB per app), 10 MB per data call, SQL about 1 GB. Device checks pending.
-- [ ] P-D2 Library: split the single `library` record so each app's code and files are stored and loaded on their own. Needed before package limits rise again.
+- [~] P-D2 Library: split the single `library` record so each app's code and files are stored and loaded on their own. Needed before package limits rise again.
 - [ ] P-D3 Large and binary data: blobs and chunked or streamed reads and writes past 10 MB; raise the other small caps (network body, folder, device and crypto 80 KB; `run.save` 100 KB; script result 45 KB).
 - [ ] P-L01 (part) Raise package limits again after P-D2. 0.63.2 values passed on iPhone.
 - [x] P-L02 Runtime npm limit 30 MB / 500 files (the limit itself has no device check).
