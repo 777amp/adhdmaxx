@@ -266,7 +266,7 @@ export default function Home() {
     <>
       <Stack.Screen
         options={{
-          title: editing ? 'Edit' : '',
+          title: editing ? (ws?.name ?? '') : '',
           headerSearchBarOptions: editing
             ? undefined
             : {
