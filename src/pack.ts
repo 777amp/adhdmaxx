@@ -6,7 +6,8 @@ import { grantKeys } from './permissions.ts';
 
 export const ENTRY = 'main.js';
 export { ASSET_MAX, ZIP_MAX };
-export const isBinary = (path: string) => /\.wasm$/i.test(path);
+export const isBinary = (path: string) => /\.(wasm|glb)$/i.test(path);
+const kindOf = (path: string) => (isBinary(path) ? path.slice(path.lastIndexOf('.') + 1).toLowerCase() : 'text');
 export type Pack = {
   name: string;
   code: string;
@@ -42,21 +43,39 @@ export function decodeText(path: string, bytes: Uint8Array): string {
   return text;
 }
 
+/** A glTF 2.0 binary that needs nothing outside itself, since the app has no network. */
+function checkGlb(path: string, bytes: Uint8Array) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const word = (at: number) => view.getUint32(at, true);
+  const bad = new Error(`Not a glTF 2.0 binary (.glb): ${path}`);
+  // "glTF", version 2, the whole length, then a JSON chunk.
+  if (bytes.length < 20 || word(0) !== 0x46546c67 || word(4) !== 2 || word(8) !== bytes.length || word(16) !== 0x4e4f534a || 20 + word(12) > bytes.length) throw bad;
+  let json: { buffers?: { uri?: unknown }[]; images?: { uri?: unknown }[] };
+  try {
+    json = JSON.parse(strFromU8(bytes.subarray(20, 20 + word(12))));
+  } catch {
+    throw bad;
+  }
+  if ([...(json?.buffers ?? []), ...(json?.images ?? [])].some((x) => typeof x?.uri === 'string' && !x.uri.startsWith('data:')))
+    throw new Error(`${path} points at other files. Export it as a single self-contained .glb.`);
+}
+
 function encodeAsset(path: string, bytes: Uint8Array): string {
   if (!isBinary(path)) return decodeText(path, bytes);
-  if (String.fromCharCode(...bytes.subarray(0, 8)) !== '\0asm\x01\0\0\0') throw new Error(`Not a WebAssembly module: ${path}`);
+  if (kindOf(path) === 'glb') checkGlb(path, bytes);
+  else if (String.fromCharCode(...bytes.subarray(0, 8)) !== '\0asm\x01\0\0\0') throw new Error(`Not a WebAssembly module: ${path}`);
   return toBase64(bytes);
 }
 
-/** Relative .js/.ts/.json/.html/.css/.wasm paths only: no traversal, no reserved names. */
+/** Relative .js/.ts/.json/.html/.css/.wasm/.glb paths only: no traversal, no reserved names. */
 export function checkFiles(files: Record<string, string>) {
   const all = Object.entries(files);
   if (all.length > COUNT) throw new Error(`Too many files (limit ${COUNT})`);
   if (all.reduce((n, [p, t]) => n + (isBinary(p) ? binarySize(t) : strToU8(t).length), 0) > TOTAL) throw new Error(`Files are too large (limit ${mb(TOTAL)} in total)`);
   for (const [path, text] of all) {
     if (path === ENTRY || path === 'main.ts' || path === 'manifest.json') throw new Error(`File not allowed: ${path} is a reserved name`);
-    if (!/^[\w .-]+(\/[\w .-]+)*\.(js|ts|jsx|tsx|json|html|css|wasm)$/i.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) {
-      throw new Error(`File not allowed: ${path}. Use .js, .ts, .json, .html, .css or .wasm, with only letters, digits, spaces, _ . - in names.`);
+    if (!/^[\w .-]+(\/[\w .-]+)*\.(js|ts|jsx|tsx|json|html|css|wasm|glb)$/i.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) {
+      throw new Error(`File not allowed: ${path}. Use .js, .ts, .json, .html, .css, .wasm or .glb, with only letters, digits, spaces, _ . - in names.`);
     }
     if (text.includes('\0')) throw new Error(`Not a text file: ${path}`);
   }
@@ -206,7 +225,7 @@ export function fileTree(paths: string[]): Entry[] {
 export function renameFile(files: Record<string, string>, from: string, to: string): Record<string, string> {
   if (to === from) return files;
   if (Object.hasOwn(files, to)) throw new Error('That file already exists');
-  if (isBinary(from) !== isBinary(to)) throw new Error('A .wasm file must stay .wasm, and text cannot become .wasm');
+  if (kindOf(from) !== kindOf(to)) throw new Error('A .wasm or .glb file keeps its type, and text cannot become one');
   const next = Object.fromEntries(Object.entries(files).map(([p, t]) => [p === from ? to : p, t]));
   checkFiles(next);
   return next;

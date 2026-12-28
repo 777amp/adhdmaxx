@@ -1,5 +1,8 @@
 # Validation archive
 
+## 0.63.10
+Automated: changed TS/TSX parsed and folder-selection regression added; full npm test/typecheck not run because sandbox dependencies are incomplete. Device: checks pending.
+
 ## 0.63.9
 Automated: changed TS/TSX parsed and ZIP helper regression added; full npm test/typecheck not run because sandbox dependencies are incomplete. Device: checks pending.
 

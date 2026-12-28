@@ -2418,3 +2418,18 @@ test('appended files read in pieces and past the call limit', async () => {
   await assert.rejects(fs('fs.read', 'u', { offset: -1 }), { code: 'invalid' });
   assert.equal(fsApply({ a: 'ab' }, 'fs.append', 'a', 'c').next?.a, 'abc');
 });
+
+test('a .glb is packaged as bytes, checked, and survives export', async () => {
+  const text = CHECKS.find((c) => c.app?.id === 'test-glb')!.app!.files!['triangle.glb']!;
+  const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  assert.deepEqual(readAsset('a.glb', bytes), { kind: 'file', path: 'a.glb', text });
+  assert.equal(parseZip(zipApp({ name: 'n', code: '1', files: { 'a.glb': text } })).files['a.glb'], text);
+  assert.throws(() => readAsset('a.glb', bytes.slice(0, -4)), /glTF/);
+  const json = JSON.stringify({ images: [{ uri: 'skin.png' }] }).padEnd(40);
+  const linked = new Uint8Array(20 + json.length);
+  new Uint32Array(linked.buffer, 0, 5).set([0x46546c67, 2, linked.length, json.length, 0x4e4f534a]);
+  linked.set(new TextEncoder().encode(json), 20);
+  assert.throws(() => readAsset('a.glb', linked), /self-contained/);
+  assert.throws(() => renameFile({ 'a.glb': text }, 'a.glb', 'a.wasm'), /keeps its type/);
+  assert.equal((await runGuest("return host.files['a.glb'] instanceof Uint8Array", { 'a.glb': text })).result, 'true');
+});

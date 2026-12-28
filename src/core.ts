@@ -261,7 +261,7 @@ export function parseImport(
 ): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string; changelog?: string; needs?: string[]; requires?: Record<string, number>; kind?: Kind } {
   if (text.length > IMPORT_MAX) throw new Error('File is too large');
   const [, base = '', ext = ''] = /^(.*)\.(js|ts|json)$/i.exec(file) ?? [];
-  if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file. For .wasm, open a mini-app and use Add file.');
+  if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file. For .wasm or .glb, open a mini-app and use Add file.');
   if (ext.toLowerCase() === 'js') return { name: base || 'Untitled', code: text };
   if (ext.toLowerCase() === 'ts') return { name: base || 'Untitled', code: text, ts: true };
   const m = JSON.parse(text);
@@ -364,7 +364,7 @@ export function guestHtml(
   const assets = JSON.stringify(files).replace(/</g, '\\u003c');
   const source = JSON.stringify(code).replace(/</g, '\\u003c');
   return `<!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>${PAGE_CSS}</style>
 <body><script>(()=>{
@@ -383,7 +383,9 @@ const call = (method, key, value) => new Promise((ok, no) => {
 });
 window.__reply = (id, good, v, code) => { const p = pending.get(id); pending.delete(id); p && (good ? p.ok(v) : p.no(Object.assign(new Error(v), { host: true, code: code || 'failed' }))); };
 const files = ${assets};
-for (const p of Object.keys(files)) if (/\\.wasm$/i.test(p)) files[p] = Uint8Array.from(atob(files[p]), c => c.charCodeAt(0));
+for (const p of Object.keys(files)) if (/\\.(wasm|glb)$/i.test(p)) files[p] = Uint8Array.from(atob(files[p]), c => c.charCodeAt(0));
+// three's GLTFLoader fetches textures for createImageBitmap, and fetch is off. Without it, it uses <img>.
+if (Object.keys(files).some(p => /\\.glb$/i.test(p))) window.createImageBitmap = undefined;
 Object.freeze(files);
 const resolve = (from, request) => {
   const parts = from.split('/').slice(0, -1);

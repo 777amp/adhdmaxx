@@ -119,16 +119,18 @@ export default function Edit() {
     save({ files });
     if (!isBinary(path)) show(path);
   };
-  // A .wasm file has no text to edit: offer the line that loads it and leave the code on screen.
+  // A binary file has no text to edit: offer the line that loads it and leave the code on screen.
   const showBinary = (path: string) => {
-    const call = `host.wasm('${path}')`;
-    Alert.alert(path, `${binarySize(app!.files![path]!)} bytes. Load it with: await ${call}`, [
+    const model = /\.glb$/i.test(path);
+    const call = model ? `host.files['${path}']` : `host.wasm('${path}')`;
+    const line = model ? call : `await ${call}`;
+    Alert.alert(path, `${binarySize(app!.files![path]!)} bytes. ${model ? 'Its bytes are' : 'Load it with'}: ${line}`, [
       { text: 'Close', style: 'cancel' },
       {
         text: 'Add to main',
         onPress: () => {
           if (!app!.code.includes(call)) {
-            const code = `const ${wasmName(path, app!.code)} = await ${call};\n${app!.code}`;
+            const code = `const ${wasmName(path, app!.code)} = ${line};\n${app!.code}`;
             editor.write(app!.ts ? 'main.ts' : 'main.js', app!.code, code);
             save({ code });
           }
@@ -176,7 +178,7 @@ export default function Edit() {
       if (i === 1)
         Alert.prompt('New file', 'Name ending in .ts, .js, .json, .html or .css', (name) => {
           try {
-            if (isBinary(name.trim())) throw new Error('Use Import file for .wasm');
+            if (isBinary(name.trim())) throw new Error('Use Import file for .wasm and .glb');
             addFile(name.trim(), '');
           } catch (e) {
             rejected(e);

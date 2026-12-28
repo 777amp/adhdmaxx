@@ -1,12 +1,12 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Only this patch's checks: replace them every time, [] if none. */
 import type { MiniApp } from './core';
-import { zipApp } from './pack.ts';
+import { toBase64 } from './pack.ts';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.12';
+export const RELEASE = '0.63.13';
 
-export const NEWS = [{ icon: 'doc.badge.plus', title: 'Bigger files and apps', body: 'Apps can build and read files past 10 MB in pieces. Packages can be 20 MB zipped, 50 MB unpacked.' }] as const;
+export const NEWS = [{ icon: 'cube', title: '3D models', body: 'Apps can package .glb models and load them offline.' }] as const;
 
 export type Check = {
   area: string;
@@ -29,81 +29,82 @@ export type Check = {
   judge?: (runs: Run[]) => Mark | undefined;
 };
 
-const largeFileTest: MiniApp = {
-  id: 'test-large-file',
-  name: 'Test 0.63.12 Large file',
-  storage: true,
-  devMode: true,
-  code: `const piece = 'x'.repeat(4000000);
-await host.fs.write('big.txt', 'start');
-for (let i = 0; i < 3; i++) await host.fs.append('big.txt', piece);
-await host.fs.append('big.txt', 'end');
-const size = await host.fs.size('big.txt');
-const tail = await host.fs.read('big.txt', { offset: size - 4, length: 4 });
-if (size !== 12000008 || tail !== 'xend') throw new Error(size + ' ' + tail);
-return 'LARGE OK';`,
+/** A textured triangle as a .glb, built here so no binary file is kept in the repository. */
+const triangleGlb = () => {
+  const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGP4z8DAAMIM/4EAAB/uBfsL2WiLAAAAAElFTkSuQmCC'), (c) => c.charCodeAt(0));
+  const points = new Uint8Array(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1]).buffer);
+  const pad = (n: number) => Math.ceil(n / 4) * 4;
+  const binary = pad(points.length + png.length);
+  const json = JSON.stringify({
+    asset: { version: '2.0' },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, TEXCOORD_0: 1 }, material: 0 }] }],
+    materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
+    textures: [{ source: 0 }],
+    images: [{ bufferView: 2, mimeType: 'image/png' }],
+    buffers: [{ byteLength: binary }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 36 },
+      { buffer: 0, byteOffset: 36, byteLength: 24 },
+      { buffer: 0, byteOffset: points.length, byteLength: png.length },
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+      { bufferView: 1, componentType: 5126, count: 3, type: 'VEC2' },
+    ],
+  });
+  const text = pad(json.length);
+  const out = new Uint8Array(28 + text + binary);
+  const view = new DataView(out.buffer);
+  const words = (at: number, ...values: number[]) => values.forEach((v, i) => view.setUint32(at + i * 4, v, true));
+  words(0, 0x46546c67, 2, out.length, text, 0x4e4f534a);
+  out.set(
+    Uint8Array.from(json.padEnd(text), (c) => c.charCodeAt(0)),
+    20,
+  );
+  words(20 + text, binary, 0x004e4942);
+  out.set(points, 28 + text);
+  out.set(png, 28 + text + points.length);
+  return toBase64(out);
 };
 
-/** Made only when saved. Pseudo-random text, so the ZIP stays large. */
-const noise = (length: number, seed: number) => {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-';
-  let out = '',
-    n = seed + 1;
-  for (let i = 0; i < length; i++) {
-    n = (n * 48271) % 2147483647;
-    out += chars[n >>> 25];
-  }
-  return out;
+const modelTest: MiniApp = {
+  id: 'test-glb',
+  name: 'Test 0.63.13 Model',
+  storage: false,
+  devMode: true,
+  code: `const { GLTFLoader } = require('three/examples/jsm/loaders/GLTFLoader.js');
+const bytes = host.files['triangle.glb'];
+const gltf = await new Promise((ok, no) => new GLTFLoader().parse(bytes.slice().buffer, '', ok, no));
+const mesh = gltf.scene.getObjectByProperty('isMesh', true);
+const image = mesh && mesh.material.map && mesh.material.map.image;
+if (!image || image.width !== 2) throw new Error('texture missing');
+return 'GLB OK';`,
+  files: { 'triangle.glb': triangleGlb() },
 };
-const bigZip = () => {
-  const names = Array.from({ length: 300 }, (_, i) => `data/${i}.json`);
-  const code = `const all = [\n${names.map((n) => `  require('./${n}'),`).join('\n')}\n];\nconsole.log(all.length + ' files loaded');\nreturn 'BIG OK';\n`;
-  const files: Record<string, string> = Object.fromEntries(names.map((n, i) => [n, JSON.stringify(noise(50_000, i))]));
-  // Compresses to almost nothing: takes the unpacked size past the old 25 MB.
-  for (const i of [1, 2]) files[`pad${i}.txt`] = 'a'.repeat(6_000_000);
-  return zipApp({ name: 'Test 0.63.12 Big app', code, files });
-};
+
+const judge = (runs: Run[]): Mark | undefined => (runs.some((r) => r.output.startsWith('GLB OK')) ? 'pass' : undefined);
 
 export const CHECKS: Check[] = [
   {
-    area: 'Large files',
+    area: '3D models',
     vital: true,
-    title: 'Build and read a 12 MB file',
-    steps: ['Tap Run and wait for LARGE OK.'],
-    pass: 'It returns LARGE OK.',
-    app: largeFileTest,
+    title: 'Load a textured model',
+    steps: ['While online, tap Run and wait for GLB OK. The first run downloads three.'],
+    pass: 'It returns GLB OK.',
+    app: modelTest,
     open: 'run',
-    judge: (runs) => (runs.some((r) => r.output.startsWith('LARGE OK')) ? 'pass' : undefined),
+    judge,
   },
   {
-    area: 'Large files',
-    after: 'Uses the file the check above made.',
-    title: 'Open and download it',
-    steps: ['Tap Open data, then big.txt.', 'Tap Download and save it to Files.'],
-    pass: 'The preview starts with “startxxx” and the saved file is about 12 MB.',
-    app: largeFileTest,
-    open: 'data',
-  },
-  {
-    area: 'Limits',
-    vital: true,
-    title: 'Import a 27 MB app',
-    steps: ['Tap Save big-app.zip and wait, then choose Save to Files.', 'On Home, import that ZIP and install it.', 'Run Test 0.63.12 Big app.'],
-    pass: 'It installs, logs 300 files loaded and returns BIG OK.',
-    saves: [
-      {
-        file: 'big-app.zip',
-        get text() {
-          return bigZip();
-        },
-      },
-    ],
-  },
-  {
-    area: 'Limits',
-    after: 'Only worth running if the test above passed.',
-    title: 'The big app survives a restart and export',
-    steps: ['Force-quit and reopen ADHDMaxx.', 'Export Test 0.63.12 Big app from Home, save it to Files and import it again.'],
-    pass: 'Home opens normally and the exported ZIP installs.',
+    area: '3D models',
+    after: 'Needs the download from the check above.',
+    title: 'Load it offline, also after export',
+    steps: ['Turn on Airplane Mode and turn Wi-Fi off. Tap Run again.', 'On Home, export Test 0.63.13 Model as .zip, save it to Files, import it and run the imported copy.'],
+    pass: 'Both runs return GLB OK with no network.',
+    app: modelTest,
+    open: 'run',
   },
 ];

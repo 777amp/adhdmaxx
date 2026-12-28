@@ -70,7 +70,7 @@ export type SetState<S> = (patch?: Partial<S> | ((state: S) => Partial<S>)) => P
 export interface Host {
   readonly version: 1;
   readonly capabilities: Readonly<Record<string, number>>;
-  /** Packaged text files; .wasm files are bytes. */
+  /** Packaged text files; .wasm and .glb files are bytes. */
   readonly files: Readonly<Record<string, string | Uint8Array>>;
   /** imports needs capabilities.wasm 2. */
   wasm(path: string, imports?: Record<string, Record<string, unknown>>): Promise<Record<string, unknown>>;

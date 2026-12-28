@@ -5,7 +5,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     calls: [
       ['host.version', 'API version number.'],
       ['host.capabilities', 'Available capabilities and their versions.'],
-      ['host.files[path]', 'Text of a packaged file; bytes for .wasm.'],
+      ['host.files[path]', 'Text of a packaged file; bytes for .wasm and .glb.'],
       ['await host.wasm(path, imports)', 'Exports of a packaged .wasm module.'],
       ['host.worker(path)', 'Web Worker from a packaged .js file. No host, require or network inside; ends with the app.'],
       ['error.code', 'On a rejected host call: permission, invalid, limit, unsupported, network, timeout, cancelled or failed.'],

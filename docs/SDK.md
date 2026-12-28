@@ -10,7 +10,7 @@ With Allow links on (mini-app or script), `adhdmaxx://run/<id>?input=<percent-en
 ## Basics
 - `host.version`: API version number.
 - `host.capabilities`: Available capabilities and their versions.
-- `host.files[path]`: Text of a packaged file; bytes for .wasm.
+- `host.files[path]`: Text of a packaged file; bytes for .wasm and .glb.
 - `await host.wasm(path, imports)`: Exports of a packaged .wasm module. `imports` needs `capabilities.wasm` 2.
 
 ## Modules
@@ -186,6 +186,16 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 
 ## npm packages
 `require('name')` or `require('name@1.2.3')` downloads from esm.sh on first run, then works offline. Pin a version; only react, react-dom and three are pinned for you. Limits: 500 files, 30 MB.
+
+## 3D models
+Add a self-contained `.glb` (glTF 2.0) with Import file; it exports and imports with the app. Load it with three's loader, which is downloaded on first run and then works offline:
+
+```js
+const { GLTFLoader } = require('three/examples/jsm/loaders/GLTFLoader.js');
+new GLTFLoader().parse(host.files['model.glb'].slice().buffer, '', (gltf) => scene.add(gltf.scene));
+```
+
+In an app that packages a `.glb`, `createImageBitmap` is off so that embedded textures load.
 
 ## Package limits
 ZIP 20 MB, 50 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script import (`src/limits.ts`). 

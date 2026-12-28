@@ -21,7 +21,7 @@
 
 6. [~] P-L01 (again), 0.63.11: ZIP 20 MB, 50 MB unpacked (`src/limits.ts`). Device checks pending.
 
-Then P-L04.
+7. [~] P-L04 (0.63.13): `.glb` package files, validated, exported and imported; textures load offline. Device checks pending.
 
 ## Acceptance
 Existing data survives the move; large values persist across restart; one app cannot reach another's data. `npm test`, `npm run typecheck`, device checks.
