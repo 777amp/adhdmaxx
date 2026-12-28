@@ -18,6 +18,6 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 - [x] S45 Add runtime isolation, resource exhaustion, cancellation, lifecycle, and failure-recovery tests.
 - [x] S46 Expand Settings > Testing with categorized SDK diagnostics, exact device instructions, expected results, and exportable reports.
 - [x] S47 Establish backward compatibility tests against existing packages and supported manifest/SDK versions.
-- [~] S48 Complete physical iPhone validation of SDK capabilities and record actual results separately from automated tests.
+- [x] S48 Complete physical iPhone validation of SDK capabilities and record actual results separately from automated tests.
 
 Acceptance: Every supported public capability has appropriate test coverage, reproducible examples, and clearly recorded validation status.

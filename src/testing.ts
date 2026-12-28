@@ -1,11 +1,10 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Only this patch's checks: replace them every time, [] if none. */
 import type { MiniApp } from './core';
-import { exampleZip } from './examples.ts';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.22';
+export const RELEASE = '0.55.23';
 
-export const NEWS = [{ icon: 'circle.lefthalf.filled', title: 'Readable pages', body: 'Web pages now draw their own background, so text stays visible in light and dark.' }] as const;
+export const NEWS = [{ icon: 'stopwatch', title: 'Timings in reports', body: 'The exported test report now includes build and run times.' }] as const;
 
 export type Check = {
   area: string;
@@ -24,11 +23,25 @@ export type Check = {
 
 export const CHECKS: Check[] = [
   {
-    area: 'UI and events',
-    title: 'React theme',
-    saves: [{ file: 'example-react.zip', text: exampleZip('example-react.zip') }],
-    steps: ['Open Example React (already imported).', 'Read the Count and Theme lines.', 'Without leaving it, switch light or dark in Control Center.'],
-    pass: 'Count and Theme are readable, and Theme changes with the switch.',
-    open: 'home',
+    area: 'Performance',
+    title: 'Startup timing',
+    app: {
+      id: 'test-05523-timing',
+      name: 'Test 0.55.23 timing',
+      kind: 'script',
+      storage: false,
+      ts: true,
+      code: 'const n: number = 2;\nreturn n + 3;',
+    },
+    open: 'run',
+    steps: ['Tap Run.', 'Go back and tap Run on this check once more.'],
+    pass: 'Result: 5 both times.',
+    expect: '5',
+  },
+  {
+    area: 'Performance',
+    title: 'Export timings',
+    steps: ['Run Startup timing twice first.', 'Tap Export report at the bottom and send it.'],
+    pass: 'The report ends with two Timings lines.',
   },
 ];

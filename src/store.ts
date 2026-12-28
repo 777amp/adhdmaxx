@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import type { MiniApp } from './core';
-import type { Marks } from './report';
+import { keepTiming, type Marks, type Timing } from './report';
 import { uninstall } from './install';
 import { fsApply, storageApply, type Files } from './fs';
 import { clearNotifications } from './notify';
@@ -91,6 +91,9 @@ export const clearState = (app: string) => serial(() => AsyncStorage.removeItem(
 /** Device test results. They belong to one release, so an update starts clean. */
 export const loadMarks = (release: string) => serial(async () => (await read<Record<string, Marks>>('testmarks', {}))[release] ?? {});
 export const saveMarks = (release: string, marks: Marks) => serial(() => write('testmarks', { [release]: marks }));
+const timings = async (release: string) => (await read<Record<string, Timing[]>>('timings', {}))[release] ?? [];
+export const loadTimings = (release: string) => serial(() => timings(release));
+export const addTiming = (release: string, next: Timing) => serial(async () => write('timings', { [release]: keepTiming(await timings(release), next) }));
 const vault: Vault = {
   get: (k) => SecureStore.getItemAsync(k),
   set: (k, v) => SecureStore.setItemAsync(k, v),

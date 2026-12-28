@@ -27,7 +27,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary, permissionReview, uninstall } from '../src/install.ts';
-import { byArea, report, toggleMark } from '../src/report.ts';
+import { byArea, keepTiming, report, toggleMark, type Timing } from '../src/report.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { fsApply, storageApply } from '../src/fs.ts';
 import { filterReference, REFERENCE } from '../src/reference.ts';
@@ -1881,4 +1881,12 @@ test('S47: no public method or capability version goes away', () => {
 
 test('a page paints its own background, so its text never depends on what is behind it', () => {
   assert.match(guestHtml(''), /html\{background:var\(--host-bg\)/);
+});
+
+test('the report carries the last ten timings', () => {
+  let list: Timing[] = [];
+  for (let i = 0; i < 12; i++) list = keepTiming(list, { name: 'T', build: i, total: i + 1 });
+  assert.deepEqual([list.length, list[0]!.build], [10, 2]);
+  assert.match(report('1', 'd', CHECKS, {}, list), /Timings\nT: build 2 ms, total 3 ms/);
+  assert.doesNotMatch(report('1', 'd', CHECKS, {}), /^Timings$/m);
 });

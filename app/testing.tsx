@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { endHint, startHint } from '../src/hint';
 import { byArea, report, toggleMark, type Mark, type Marks } from '../src/report';
-import { load, loadMarks, remove, saveMarks, update } from '../src/store';
+import { load, loadMarks, loadTimings, remove, saveMarks, update } from '../src/store';
 import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
 import { CHECKS, RELEASE, type Check } from '../src/testing';
 import { Action, color, confirmDestructive, font, Icon, size, space } from '../src/ui';
@@ -24,7 +24,7 @@ export default function Testing() {
     setMarks(next);
     saveMarks(RELEASE, next).catch(failed);
   };
-  const exportReport = () => Share.share({ message: report(RELEASE, `${Platform.OS} ${Platform.Version}`, CHECKS, marks) });
+  const exportReport = async () => Share.share({ message: report(RELEASE, `${Platform.OS} ${Platform.Version}`, CHECKS, marks, await loadTimings(RELEASE)) });
   // Fixed ids, so opening a check again resets its app instead of adding another.
   const open = async (check: Check) => {
     startHint(check);
