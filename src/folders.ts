@@ -3,8 +3,8 @@ import { errorCode, HostError } from './errors.ts';
 
 export type Grant = { id: string; name: string; bookmark: string; file?: boolean };
 export type Picked = { bookmark: string; name: string };
-export type Op = 'entries' | 'read' | 'write' | 'stat' | 'mkdir' | 'move' | 'delete';
-export type JobOp = 'zip' | 'unzip';
+export type Op = 'entries' | 'read' | 'write' | 'stat' | 'mkdir' | 'move' | 'delete' | 'readChunk' | 'writeChunk';
+export type JobOp = 'zip' | 'unzip' | 'hash';
 export type FolderBridge = {
   /** Null when cancelled. */
   pick(): Promise<Picked | null>;
@@ -14,11 +14,16 @@ export type FolderBridge = {
   start(bookmark: string, op: JobOp, path: string, dest: string): Promise<string>;
   job(id: string): Promise<Record<string, unknown>>;
   cancel(id: string): Promise<void>;
+  watch(bookmark: string, path: string): Promise<string>;
+  changes(id: string): Promise<{ changed: boolean; version: string }>;
+  unwatch(id: string): Promise<void>;
 };
 export type GrantStore = { load(app: string): Promise<Grant[]>; change(app: string, fn: (grants: Grant[]) => Grant[]): Promise<void> };
 const MAX_GRANTS = 10;
 const MAX_WRITE = 80_000;
 export const MAX_ACTIVE_JOBS = 4;
+export const MAX_WATCHES = 4;
+const MAX_CHUNK = 262_144;
 
 const relative = (value: unknown, optional: boolean) => {
   if (optional && (value === undefined || value === null || value === '')) return '';
@@ -47,7 +52,20 @@ export function releaseFolders(bridge: FolderBridge | null, app: string) {
     jobs.delete(id);
     if (!job.done) void bridge?.cancel(id).catch(() => {});
   }
+  for (const [id, owner] of watches) {
+    if (owner !== app) continue;
+    watches.delete(id);
+    void bridge?.unwatch(id).catch(() => {});
+  }
 }
+
+/** Watch ids by mini-app, like jobs. */
+const watches = new Map<string, string>();
+const count = (value: unknown, fallback: number) => {
+  const n = value ?? fallback;
+  if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0) throw new HostError('invalid', 'Expected a whole number of bytes');
+  return String(n);
+};
 
 const object = (value: unknown) => (value ?? {}) as Record<string, unknown>;
 
@@ -75,6 +93,13 @@ export async function folderCall(bridge: FolderBridge | null, store: GrantStore,
     if (status.state !== 'running') job.done = true;
     return status;
   }
+  if (method === 'folders.changes' || method === 'folders.unwatch') {
+    if (watches.get(id) !== app) throw new HostError('invalid', 'No such watcher');
+    if (method === 'folders.changes') return native(bridge.changes(id));
+    watches.delete(id);
+    await native(bridge.unwatch(id));
+    return null;
+  }
   const grant = (await store.load(app)).find((g) => g.id === id);
   if (method === 'folders.remove') {
     await store.change(app, (all) => all.filter((g) => g.id !== id));
@@ -87,17 +112,24 @@ export async function folderCall(bridge: FolderBridge | null, store: GrantStore,
     if (path !== undefined && path !== null && path !== '') throw new HostError('invalid', 'A picked file takes an empty path');
     return '';
   };
-  if (method === 'folders.zip' || method === 'folders.unzip') {
-    if (grant.file) throw new HostError('invalid', 'Archive jobs need a folder');
+  if (method === 'folders.watch') {
+    if ([...watches.values()].filter((a) => a === app).length >= MAX_WATCHES) throw new HostError('limit', 'Too many watchers');
+    const watch = await native(bridge.watch(grant.bookmark, at(value, true)));
+    watches.set(watch, app);
+    return watch;
+  }
+  if (method === 'folders.zip' || method === 'folders.unzip' || method === 'folders.hash') {
+    const hash = method === 'folders.hash';
+    if (grant.file && !hash) throw new HostError('invalid', 'Archive jobs need a folder');
     if ([...jobs.values()].filter((j) => j.app === app && !j.done).length >= MAX_ACTIVE_JOBS) throw new HostError('limit', 'Too many jobs running');
     const zip = method === 'folders.zip';
     const { path, to } = object(value);
-    const job = await native(bridge.start(grant.bookmark, zip ? 'zip' : 'unzip', relative(path, zip), relative(to, false)));
+    const job = await native(hash ? bridge.start(grant.bookmark, 'hash', at(value), '') : bridge.start(grant.bookmark, zip ? 'zip' : 'unzip', relative(path, zip), relative(to, false)));
     jobs.set(job, { app, done: false });
     return job;
   }
   const op = method.slice('folders.'.length) as Op;
-  const args = op === 'write' || op === 'move' || op === 'delete' ? object(value) : { path: value };
+  const args = ['write', 'move', 'delete', 'readChunk', 'writeChunk'].includes(op) ? object(value) : { path: value };
   const extra: Record<string, string> = {};
   let text: string | null = null;
   if (op === 'write') {
@@ -107,6 +139,17 @@ export async function folderCall(bridge: FolderBridge | null, store: GrantStore,
       if (typeof args.ifVersion !== 'string' || args.ifVersion.length > 80) throw new HostError('invalid', 'Expected ifVersion from stat or write');
       extra.ifVersion = args.ifVersion;
     }
+  }
+  if (op === 'readChunk') {
+    extra.offset = count(args.offset, 0);
+    extra.length = count(args.length, 65_536);
+    if (Number(extra.length) < 1 || Number(extra.length) > MAX_CHUNK) throw new HostError('invalid', `Expected a length from 1 to ${MAX_CHUNK}`);
+  }
+  if (op === 'writeChunk') {
+    if (typeof args.data !== 'string' || args.data.length > MAX_WRITE || args.data.length % 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(args.data))
+      throw new HostError('invalid', `Expected base64 of at most ${MAX_WRITE} characters`);
+    text = args.data;
+    extra.offset = count(args.offset, 0);
   }
   if (op === 'delete' && args.recursive === true) extra.recursive = '1';
   if (grant.file && (op === 'mkdir' || op === 'move' || op === 'delete' || op === 'entries')) throw new HostError('invalid', `${op} needs a folder`);

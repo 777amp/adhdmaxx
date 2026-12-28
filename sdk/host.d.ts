@@ -120,6 +120,16 @@ export interface Host {
     unzip(id: string, path: string, to: string): Promise<string>;
     job(job: string): Promise<{ state: 'running' | 'done' | 'failed' | 'cancelled'; done: number; total: number; result?: unknown; code?: string; error?: string }>;
     cancel(job: string): Promise<null>;
+    /** Base64 of up to 262144 bytes (default 65536) from offset. */
+    readChunk(id: string, path: string, options?: { offset?: number; length?: number }): Promise<{ data: string; size: number; eof: boolean }>;
+    /** Writes base64 (up to 80000 characters) at offset and drops what followed; offset 0 starts over. Not atomic. Gives the new version. */
+    writeChunk(id: string, path: string, data: string, options?: { offset?: number }): Promise<string>;
+    /** A job whose result is { sha256, bytes }. */
+    hash(id: string, path: string): Promise<string>;
+    /** Poll with changes(). Up to 4; closing the mini-app stops them. */
+    watch(id: string, path?: string): Promise<string>;
+    changes(watch: string): Promise<{ changed: boolean; version: string }>;
+    unwatch(watch: string): Promise<null>;
   };
   /** Needs Allow launcher changes. */
   launcher: {

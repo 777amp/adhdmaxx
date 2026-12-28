@@ -4,9 +4,9 @@ Goal: external file editing, ZIP, watching/streaming/hashing, crypto/SQLite/KV, 
 ## Tasks
 1. [x] 0.58.0 S65a: pickFile, stat, mkdir/move/delete, conflict-checked writes.
 2. [x] 0.58.0 S65b: native ZIP zip/unzip as cancellable jobs with progress.
-3. [ ] 0.59.0 S65c: watch/changes, chunked read/write, streamed file hashing.
-4. [ ] 0.59.0 S65d: CryptoKit ops, per-app SQLite + KV (expo-sqlite).
-5. [ ] 0.60.0 S65e: compute jobs (PBKDF2), job limits/cleanup, device benchmark.
+3. [x] 0.59.0 S65c: watch/changes, chunked read/write, streamed file hashing.
+4. [ ] 0.60.0 S65d: CryptoKit ops, per-app SQLite + KV (expo-sqlite).
+5. [ ] 0.61.0 S65e: compute jobs (PBKDF2), job limits/cleanup, device benchmark.
 
 ## Acceptance
 Automated checks pass per batch; native items stay [~] until S68-B device test.
@@ -19,6 +19,7 @@ Automated checks pass per batch; native items stay [~] until S68-B device test.
 - expo-sqlite for SQL and KV (MMKV dependency).
 
 ## Files
+- modules/adhd-folders/ios/Stream.swift — chunks, SHA-256 job, NSFilePresenter watchers (uncompiled).
 - modules/adhd-folders/ios/{AdhdFoldersModule,Jobs,Zip}.swift — new file ops; streamed ZIP jobs (uncompiled).
 - src/folders.ts, src/core.ts, sdk/host.d.ts, src/reference.ts, docs/SDK.md — folders v2 API.
 - app/run/[id].tsx — cancel jobs on leave; a called script's jobs are not cancelled with the screen.

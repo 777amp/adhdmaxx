@@ -23,6 +23,7 @@ private final class Picker: NSObject, UIDocumentPickerDelegate, UIAdaptivePresen
 public class AdhdFoldersModule: Module {
   private var picker: Picker?
   private let jobs = Jobs()
+  private let watchers = Watchers()
 
   public func definition() -> ModuleDefinition {
     Name("AdhdFolders")
@@ -51,6 +52,11 @@ public class AdhdFoldersModule: Module {
           defer { grant.close() }
           return try coordinatedRead(source) { try Zip.extract($0, to: target, job: job) }
         }
+      case "hash":
+        return try self.jobs.start { job in
+          defer { grant.close() }
+          return try coordinatedRead(source) { try hashFile($0, job: job) }
+        }
       default:
         throw fail("invalid", "Unknown job")
       }
@@ -58,6 +64,21 @@ public class AdhdFoldersModule: Module {
 
     AsyncFunction("job") { (id: String) throws -> [String: Any] in try self.jobs.status(id) }
     AsyncFunction("cancel") { (id: String) in self.jobs.cancel(id) }
+
+    AsyncFunction("watch") { (bookmark: String, path: String) throws -> String in
+      let grant = try Scope(bookmark)
+      do {
+        let url = try inside(grant.root, path)
+        if !FileManager.default.fileExists(atPath: url.path) { throw fail("invalid", "Nothing to watch at that path") }
+        return try self.watchers.add(url, grant)
+      } catch {
+        grant.close()
+        throw error
+      }
+    }
+    AsyncFunction("changes") { (id: String) throws -> [String: Any] in try self.watchers.changes(id) }
+    AsyncFunction("unwatch") { (id: String) in self.watchers.remove(id) }
+    OnDestroy { self.watchers.removeAll() }
 
     AsyncFunction("run") { (bookmark: String, op: String, path: String, text: String?, extra: [String: String]) throws -> [String: Any] in
       let grant = try Scope(bookmark)
@@ -73,6 +94,14 @@ public class AdhdFoldersModule: Module {
       case "entries", "read", "stat":
         coordinator.coordinate(readingItemAt: target, options: [], error: &coordination) { url in
           result = Result { try op == "entries" ? entries(url) : op == "stat" ? stat(url) : read(url) }
+        }
+      case "readChunk":
+        coordinator.coordinate(readingItemAt: target, options: [], error: &coordination) { url in
+          result = Result { try readChunk(url, offset: UInt64(extra["offset"] ?? "") ?? 0, length: Int(extra["length"] ?? "") ?? 0) }
+        }
+      case "writeChunk":
+        coordinator.coordinate(writingItemAt: target, options: .forMerging, error: &coordination) { url in
+          result = Result { try writeChunk(url, base64: text ?? "", offset: UInt64(extra["offset"] ?? "") ?? 0) }
         }
       case "write":
         coordinator.coordinate(writingItemAt: target, options: .forReplacing, error: &coordination) { url in

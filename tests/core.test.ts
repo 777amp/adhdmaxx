@@ -1609,7 +1609,7 @@ const jobs = [host.storage.get('k'), host.storage.set('k', 1), host.storage.remo
   host.fetch('https://a.com', { signal: c.signal }), host.run.call('s', { signal: c.signal }),
   host.clipboard.read(), host.clipboard.write('t'), host.share('t'), host.device(), host.haptics('light'),
   host.photos.pick(), host.photos.take(), host.notify.schedule('n', {}), host.notify.cancel('n'), host.notify.list(), host.location(),
-  host.folders.pick(), host.folders.list(), host.folders.remove('i'), host.folders.entries('i'), host.folders.read('i', 'a'), host.folders.write('i', 'a', 't'), host.folders.pickFile(), host.folders.stat('i'), host.folders.mkdir('i', 'a'), host.folders.move('i', 'a', 'b'), host.folders.delete('i', 'a'), host.folders.zip('i', 'a', 'b'), host.folders.unzip('i', 'a', 'b'), host.folders.job('j'), host.folders.cancel('j'),
+  host.folders.readChunk('i', 'a'), host.folders.writeChunk('i', 'a', ''), host.folders.hash('i', 'a'), host.folders.watch('i'), host.folders.changes('w'), host.folders.unwatch('w'), host.folders.pick(), host.folders.list(), host.folders.remove('i'), host.folders.entries('i'), host.folders.read('i', 'a'), host.folders.write('i', 'a', 't'), host.folders.pickFile(), host.folders.stat('i'), host.folders.mkdir('i', 'a'), host.folders.move('i', 'a', 'b'), host.folders.delete('i', 'a'), host.folders.zip('i', 'a', 'b'), host.folders.unzip('i', 'a', 'b'), host.folders.job('j'), host.folders.cancel('j'),
   host.launcher.get(), host.launcher.set({}), host.launcher.app('a', {}),
   host.on('appstate', () => {}).then(off => off()),
   host.ui.render({ type: 'divider' }), host.ui.alert('m'), host.ui.confirm('m'), host.ui.choose('t', ['a']), host.ui.prompt('t'), host.ui.announce('a'),
@@ -1951,6 +1951,9 @@ test('folders: per-app grants, safe paths, stale bookmarks and missing native mo
   };
   const ran: string[] = [];
   const bridge: FolderBridge = {
+    watch: async () => 'w',
+    changes: async () => ({ changed: false, version: '' }),
+    unwatch: async () => {},
     pick: async () => ({ bookmark: 'old', name: 'Docs' }),
     pickFile: async () => ({ bookmark: 'f', name: 'a.txt' }),
     start: async () => 'job',
@@ -1975,9 +1978,9 @@ test('folders: per-app grants, safe paths, stale bookmarks and missing native mo
   assert.equal(await call('a', 'folders.remove', id), true);
   await assert.rejects(folderCall(null, store, 'a', 'folders.list', ''), code('unsupported'));
   unavailable.add('folders');
-  assert.doesNotMatch(guestHtml(''), /"folders":2/);
+  assert.doesNotMatch(guestHtml(''), /"folders":3/);
   unavailable.delete('folders');
-  assert.match(guestHtml(''), /"folders":2/);
+  assert.match(guestHtml(''), /"folders":3/);
 });
 
 function fakeFolders() {
@@ -1999,6 +2002,11 @@ function fakeFolders() {
     job: async () => ({ state: 'running' }),
     cancel: async (id) => {
       log.push(['cancel', id]);
+    },
+    watch: async () => `watch${++next}`,
+    changes: async () => ({ changed: true, version: 'v' }),
+    unwatch: async (id) => {
+      log.push(['unwatch', id]);
     },
   };
   const store = {
@@ -2043,4 +2051,26 @@ test('folders: jobs belong to their mini-app, are capped and released', async ()
   releaseFolders(bridge, 'j');
   assert.equal(log.length, MAX_ACTIVE_JOBS);
   await assert.rejects(call('j', 'folders.job', first), hostCode('invalid'));
+});
+
+test('folders: chunks are bounded; hashes and watches belong to their mini-app', async () => {
+  const { bridge, call, log } = fakeFolders();
+  const { id } = (await call('w', 'folders.pickFile')) as { id: string };
+  await call('w', 'folders.readChunk', id, { path: '' });
+  assert.deepEqual(log.at(-1)?.[4], { offset: '0', length: '65536' });
+  for (const value of [
+    { path: '', length: 262145 },
+    { path: '', offset: -1 },
+  ])
+    await assert.rejects(call('w', 'folders.readChunk', id, value), hostCode('invalid'));
+  await assert.rejects(call('w', 'folders.writeChunk', id, { path: '', data: 'no!' }), hostCode('invalid'));
+  await call('w', 'folders.writeChunk', id, { path: '', data: 'aGk=', offset: 2 });
+  await call('w', 'folders.hash', id, '');
+  assert.equal(log.at(-1)?.[1], 'hash');
+  const watch = (await call('w', 'folders.watch', id, '')) as string;
+  await assert.rejects(call('x', 'folders.changes', watch), hostCode('invalid'));
+  assert.deepEqual(await call('w', 'folders.changes', watch), { changed: true, version: 'v' });
+  releaseFolders(bridge, 'w');
+  assert.deepEqual(log.at(-1), ['unwatch', watch]);
+  await assert.rejects(call('w', 'folders.changes', watch), hostCode('invalid'));
 });

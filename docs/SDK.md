@@ -49,6 +49,10 @@ Needs the development build. Elsewhere `capabilities.folders` is absent and call
 - `await host.folders.mkdir(id, path)`, `move(id, path, to)`, `delete(id, path, { recursive })`: never overwrite; the granted item cannot be deleted.
 - `await host.folders.zip(id, path, to)`, `unzip(id, path, to)`: a job id. Destination must be new. 1 GB, 10000 entries; no ZIP64, encryption or links.
 - `await host.folders.job(job)`, `cancel(job)`: `{ state, done, total, result, code, error }`. Closing the mini-app cancels its jobs.
+- `await host.folders.readChunk(id, path, { offset, length })`: `{ data, size, eof }`; base64, up to 262144 bytes per call.
+- `await host.folders.writeChunk(id, path, data, { offset })`: base64 up to 80000 characters at `offset`, dropping what followed; offset 0 starts over. Not atomic.
+- `await host.folders.hash(id, path)`: a job; its result is `{ sha256, bytes }`.
+- `await host.folders.watch(id, path)`, `changes(watch)`, `unwatch(watch)`: `changes` gives `{ changed, version }` since the last poll. 4 per mini-app, stopped on close. Providers that send no events are detected by size and time.
 - A moved, deleted or revoked folder rejects with `permission`: remove it and pick again.
 
 ## clipboard (needs Allow clipboard)
@@ -197,7 +201,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | photos | 1 | implemented | resized JPEG |
 | notify | 1 | implemented | local only |
 | location | 1 | implemented | foreground only |
-| folders | 2 | experimental | development build only; not device-tested |
+| folders | 3 | experimental | development build only; not device-tested |
 | launcher | 1 | implemented |  |
 | events | 1 | implemented | apps only |
 | ui | 4 | implemented | apps only |
