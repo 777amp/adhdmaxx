@@ -97,6 +97,18 @@ export interface Host {
     list(): Promise<string[]>;
   };
   location(): Promise<Position>;
+  /** Needs Allow folders and capabilities.folders (development build 0.57.0+). Paths are relative to the folder. */
+  folders: {
+    /** Null when cancelled. Access is kept across restarts. */
+    pick(): Promise<{ id: string; name: string } | null>;
+    list(): Promise<{ id: string; name: string }[]>;
+    remove(id: string): Promise<boolean>;
+    entries(id: string, path?: string): Promise<{ name: string; dir: boolean; size: number }[]>;
+    /** UTF-8, up to 500 KB. Null if there is no such file. */
+    read(id: string, path: string): Promise<string | null>;
+    /** Up to 80000 characters. The parent folder must exist. */
+    write(id: string, path: string, text: string): Promise<null>;
+  };
   /** Needs Allow launcher changes. */
   launcher: {
     get(): Promise<{ workspace: Record<string, unknown>; apps: { id: string; name: string; folder?: string; icon?: string; color?: string }[] }>;

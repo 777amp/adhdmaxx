@@ -6,6 +6,7 @@ import {
   copyApp,
   denied,
   guestHtml,
+  unavailable,
   withSaved,
   limiter,
   newId,
@@ -44,6 +45,7 @@ import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
 import { echoed, popped } from '../src/ui-state.ts';
 import { granted, grantKeys, requestable, revoke, withGrants } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
+import { folderCall, type FolderBridge, type Grant } from '../src/folders.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { createDialogs, type Dialogs } from '../src/dialogs.ts';
@@ -85,6 +87,7 @@ test('a copy gets a new id and no storage permission', () => {
     clipboard: false,
     photos: false,
     notify: false,
+    folders: false,
     location: false,
     launcher: false,
     scripts: false,
@@ -1606,6 +1609,7 @@ const jobs = [host.storage.get('k'), host.storage.set('k', 1), host.storage.remo
   host.fetch('https://a.com', { signal: c.signal }), host.run.call('s', { signal: c.signal }),
   host.clipboard.read(), host.clipboard.write('t'), host.share('t'), host.device(), host.haptics('light'),
   host.photos.pick(), host.photos.take(), host.notify.schedule('n', {}), host.notify.cancel('n'), host.notify.list(), host.location(),
+  host.folders.pick(), host.folders.list(), host.folders.remove('i'), host.folders.entries('i'), host.folders.read('i', 'a'), host.folders.write('i', 'a', 't'),
   host.launcher.get(), host.launcher.set({}), host.launcher.app('a', {}),
   host.on('appstate', () => {}).then(off => off()),
   host.ui.render({ type: 'divider' }), host.ui.alert('m'), host.ui.confirm('m'), host.ui.choose('t', ['a']), host.ui.prompt('t'), host.ui.announce('a'),
@@ -1633,7 +1637,7 @@ test('every capability method is reachable from the guest and gated by its permi
     [],
   );
   const none = { storage: false };
-  const all = { storage: true, secrets: true, hosts: ['a.com'], clipboard: true, photos: true, notify: true, location: true, launcher: true, scripts: true };
+  const all = { storage: true, secrets: true, hosts: ['a.com'], clipboard: true, photos: true, notify: true, location: true, folders: true, launcher: true, scripts: true };
   for (const c of Object.values(CAPABILITIES))
     for (const m of c.methods) {
       if (c.permission) assert.ok(denied(none, m), m);
@@ -1934,4 +1938,40 @@ test('the IPA workflow is manual, unsigned and least-privileged', () => {
   assert.match(yml, /on:\n {2}workflow_dispatch:\npermissions:\n {2}contents: read\n/);
   assert.match(yml, /CODE_SIGNING_ALLOWED=NO/);
   assert.deepEqual([...new Set(yml.match(/secrets\.\w+/g))], ['secrets.BARK_DEVICE_KEY']);
+});
+
+test('folders: per-app grants, safe paths, stale bookmarks and missing native module', async () => {
+  const code = (c: string) => (e: unknown) => (e as { code?: string }).code === c;
+  const saved: Record<string, Grant[]> = {};
+  const store = {
+    load: async (a: string) => saved[a] ?? [],
+    change: async (a: string, fn: (g: Grant[]) => Grant[]) => {
+      saved[a] = fn(saved[a] ?? []);
+    },
+  };
+  const ran: string[] = [];
+  const bridge: FolderBridge = {
+    pick: async () => ({ bookmark: 'old', name: 'Docs' }),
+    run: async (bookmark, op, path) => {
+      ran.push(`${bookmark} ${op} ${path}`);
+      if (path === 'gone') throw Object.assign(new Error('lost'), { code: 'permission' });
+      return { value: 'hi', bookmark: bookmark === 'old' ? 'new' : undefined };
+    },
+  };
+  const call = (app: string, method: string, id = '', value?: unknown) => folderCall(bridge, store, app, method, id, value);
+  const { id } = (await call('a', 'folders.pick')) as { id: string };
+  assert.deepEqual(await call('a', 'folders.list'), [{ id, name: 'Docs' }]);
+  await assert.rejects(call('b', 'folders.read', id, 'x'), code('permission'));
+  for (const path of ['../x', '/x', 'a//b', '']) await assert.rejects(call('a', 'folders.read', id, path), code('invalid'), path);
+  assert.deepEqual(ran, []);
+  assert.equal(await call('a', 'folders.read', id, 'x'), 'hi');
+  await call('a', 'folders.entries', id);
+  assert.deepEqual(ran, ['old read x', 'new entries ']);
+  await assert.rejects(call('a', 'folders.read', id, 'gone'), code('permission'));
+  assert.equal(await call('a', 'folders.remove', id), true);
+  await assert.rejects(folderCall(null, store, 'a', 'folders.list', ''), code('unsupported'));
+  unavailable.add('folders');
+  assert.doesNotMatch(guestHtml(''), /"folders":1/);
+  unavailable.delete('folders');
+  assert.match(guestHtml(''), /"folders":1/);
 });

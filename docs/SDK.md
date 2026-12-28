@@ -36,6 +36,16 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 ## net (needs Allowed hosts)
 - `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–30000 ms, default 8000. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
 
+## folders (needs Allow folders)
+Development build 0.57.0+. Elsewhere `capabilities.folders` is absent and calls reject `unsupported`.
+- `await host.folders.pick()`: `{ id, name }` of a folder chosen in Files, or null. Access survives restarts. 10 per mini-app.
+- `await host.folders.list()`: This mini-app's folders.
+- `await host.folders.remove(id)`: Forgets the folder; files are untouched.
+- `await host.folders.entries(id, path)`: `{ name, dir, size }` items, up to 1000.
+- `await host.folders.read(id, path)`: UTF-8 text up to 500 KB, or null if missing.
+- `await host.folders.write(id, path, text)`: Up to 80000 characters; the parent folder must exist.
+- A moved, deleted or revoked folder rejects with `permission`: remove it and pick again.
+
 ## clipboard (needs Allow clipboard)
 - `await host.clipboard.read()`: Clipboard text.
 - `await host.clipboard.write(text)`: Copies text.
@@ -182,6 +192,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | photos | 1 | implemented | resized JPEG |
 | notify | 1 | implemented | local only |
 | location | 1 | implemented | foreground only |
+| folders | 1 | experimental | development build only; not device-tested |
 | launcher | 1 | implemented |  |
 | events | 1 | implemented | apps only |
 | ui | 4 | implemented | apps only |

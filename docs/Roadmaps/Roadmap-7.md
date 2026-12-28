@@ -16,8 +16,8 @@ Follow the phase order below, with the existing checkpoint identifiers preserved
 
 Build gate B — filesystem and compute IPA.
 
-- [ ] S60 Establish consistent native-module bridge architecture, capability discovery, permission enforcement, typed errors and Expo Go fallbacks; prefer existing Expo modules, then thin local Swift Expo modules.
-- [ ] S65 Implement persistent security-scoped folder bookmarks; resolve stale bookmarks, balance scoped access, handle provider revocation and restrict operations to explicitly granted roots.
+- [~] S60 Establish consistent native-module bridge architecture, capability discovery, permission enforcement, typed errors and Expo Go fallbacks; prefer existing Expo modules, then thin local Swift Expo modules.
+- [~] S65 Implement persistent security-scoped folder bookmarks; resolve stale bookmarks, balance scoped access, handle provider revocation and restrict operations to explicitly granted roots.
 - [ ] S65a Expand external file/directory editing and file/folder pickers; support user-selected iCloud Drive and other Files providers without private iCloud containers. Validate coordinated reads/writes, conflicts, cancellation and persistence across relaunch.
 - [ ] S65b Native ZIP compression/extraction: asynchronous work, progress, cancellation, safe paths and resource limits, verified outputs.
 - [ ] S65c File change monitoring and large-file streaming/hashing; handle unsupported providers and avoid reading entire large files into memory.

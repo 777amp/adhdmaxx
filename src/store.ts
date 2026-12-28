@@ -7,6 +7,7 @@ import { fsApply, storageApply, type Files } from './fs';
 import { clearNotifications } from './notify';
 import { notifier } from './system';
 import type { EditorPrefs } from './editor';
+import type { Grant, GrantStore } from './folders';
 import { repair, type Workspace } from './workspaces';
 import { clearSecrets, secretCall, type Vault } from './secrets';
 
@@ -80,6 +81,10 @@ export const fsCall = (app: string, method: string, path: string, value?: unknow
     if (next) await write(`fs:${app}`, next);
     return result;
   });
+export const folderGrants: GrantStore = {
+  load: (app) => serial(() => read<Grant[]>(`folders:${app}`, [])),
+  change: (app, fn) => serial(async () => write(`folders:${app}`, fn(await read<Grant[]>(`folders:${app}`, [])))),
+};
 /** What host.run.save kept: recovery after a stopped, failed or killed run. */
 export const loadState = (app: string) => serial(() => read<unknown>(`state:${app}`, null));
 export const saveState = (app: string, value: unknown) =>
@@ -108,6 +113,7 @@ export const remove = (id: string) =>
       () => serial(() => AsyncStorage.removeItem(`data:${id}`)),
       () => serial(() => AsyncStorage.removeItem(`fs:${id}`)),
       () => clearState(id),
+      () => serial(() => AsyncStorage.removeItem(`folders:${id}`)),
       () => serial(() => clearSecrets(vault, id)),
       () => serial(() => clearNotifications(notifier, id)),
     ],

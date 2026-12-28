@@ -82,6 +82,16 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ['await host.launcher.app(name, { icon, color, folder })', 'Changes an app icon or folder.'],
     ],
   },
+  {
+    group: 'folders',
+    permission: 'Allow folders',
+    calls: [
+      ['await host.folders.pick()', '{ id, name } of a folder chosen in Files, or null. Kept across restarts.'],
+      ['await host.folders.list() / remove(id)', 'This mini-app\u2019s folders.'],
+      ['await host.folders.entries(id, path)', '{ name, dir, size } items.'],
+      ['await host.folders.read(id, path) / write(id, path, text)', 'UTF-8 text files. Needs the development build.'],
+    ],
+  },
   { group: 'location', permission: 'Allow location', calls: [['await host.location()', '{ latitude, longitude, accuracy }.']] },
   {
     group: 'Pages',

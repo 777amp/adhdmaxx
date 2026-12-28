@@ -1,11 +1,10 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Only this patch's checks: replace them every time, [] if none. */
 import type { MiniApp } from './core';
-import { KIT, PAGE, REACT, VAULT } from './examples.ts';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.56.1';
+export const RELEASE = '0.57.0';
 
-export const NEWS = [{ icon: 'checklist', title: 'Development build checks', body: 'Settings shows which app you are running, and Testing covers the installed build.' }] as const;
+export const NEWS = [{ icon: 'folder', title: 'Folders stay allowed', body: 'Mini-apps can keep access to a folder you pick in Files. Needs the new IPA.' }] as const;
 
 export type Check = {
   area: string;
@@ -22,81 +21,33 @@ export type Check = {
   expect?: string;
 };
 
-const fixture = (id: string, name: string, extra: Partial<MiniApp> & { code: string }): MiniApp => ({ id: `test-0561-${id}`, name: `Test 0.56.1 ${name}`, storage: false, ...extra });
+const FOLDER = `if (!host.capabilities.folders) return 'FAILED: install the 0.57.0 IPA';
+const folder = (await host.folders.list())[0] ?? (await host.folders.pick());
+if (!folder) return 'cancelled';
+const seen = await host.folders.read(folder.id, 'adhdmaxx-test.txt');
+if (seen === null) await host.folders.write(folder.id, 'adhdmaxx-test.txt', 'written by test');
+let escape = 'FAILED';
+try { await host.folders.read(folder.id, '../x'); } catch (e) { escape = e.code; }
+return [folder.name, seen ?? 'file created', (await host.folders.entries(folder.id)).length + ' items', 'escape: ' + escape].join('\\n');`;
 
-const DEVICE = `const out = [];
-const step = async (name, job) => {
-  try {
-    out.push(name + ': ' + (await job()));
-  } catch (e) {
-    out.push(name + ': FAILED ' + e.message);
-  }
-};
-await step('clipboard', async () => { await host.clipboard.write('ok'); return host.clipboard.read(); });
-await step('haptics', async () => { await host.haptics('success'); return 'ok'; });
-await step('location', async () => ((await host.location()) ? 'ok' : 'none'));
-await step('notify', async () => { await host.notify.schedule('t0561', { title: 'ADHDMaxx test', seconds: 10 }); return 'in 10 s'; });
-return out.join('\\n');`;
+const app: MiniApp = { id: 'test-0570-folders', name: 'Test 0.57.0 Folders', kind: 'script', storage: false, folders: true, code: FOLDER };
 
 export const CHECKS: Check[] = [
   {
-    area: 'Build',
+    area: 'Folders',
     vital: true,
-    title: 'Development build connects',
-    open: 'settings',
-    steps: [
-      'Turn on Tailscale and open the installed ADHDMaxx app, not Expo Go.',
-      'Enter the same server address you use in Expo Go, starting with http://.',
-      'Open Settings.',
-      'Shake the phone and tap Reload.',
-    ],
-    pass: 'Running in says Development build, version is 0.56.1, and it loads again after Reload.',
-  },
-  {
-    area: 'Runtime',
-    title: 'TypeScript, WASM, storage, network',
+    title: 'Folder access survives a restart',
     open: 'run',
-    steps: ['Tap Run and allow what it asks.', 'Tap Add one, then Save total, then Request.'],
-    pass: 'Total is 1, it says Saved 1, and Status 200.',
-    app: fixture('kit', 'Kit', { code: KIT.code, files: KIT.files, ts: true, storage: true, hosts: ['httpbin.org'] }),
+    steps: ['Tap Run and pick a folder in iCloud Drive.', 'Force-quit ADHDMaxx, reopen it and tap Run again.'],
+    pass: 'The second run shows no picker, reads "written by test" and says escape: invalid.',
+    app,
   },
   {
-    area: 'Runtime',
-    title: 'HTML page',
+    area: 'Folders',
+    title: 'Outside edits and removed folders',
     open: 'run',
-    steps: ['Tap Run.', 'Tap Greet.'],
-    pass: 'A styled page shows Hello there.',
-    app: fixture('page', 'Page', { code: PAGE.code, files: PAGE.files }),
-  },
-  {
-    area: 'Runtime',
-    title: 'React TSX from npm',
-    open: 'run',
-    steps: ['Tap Run while online.', 'Tap Add one.'],
-    pass: 'Count becomes 1 and Theme shows light or dark.',
-    app: fixture('react', 'React', { code: REACT.code, files: REACT.files, ts: true }),
-  },
-  {
-    area: 'Runtime',
-    title: 'Script, files and secrets',
-    open: 'run',
-    steps: ['Tap Run and allow what it asks.'],
-    pass: 'The result starts with hello and lists the secret token.',
-    app: fixture('vault', 'Vault', { kind: 'script', code: VAULT.code, storage: true, secrets: true }),
-  },
-  {
-    area: 'Permissions',
-    title: 'Clipboard, haptics, location, notification',
-    open: 'run',
-    steps: ['Tap Run and allow every prompt.', 'Lock the phone and wait 10 seconds.'],
-    pass: 'No line says FAILED, you feel a tap, and the notification arrives.',
-    app: fixture('device', 'Device', { kind: 'script', code: DEVICE, clipboard: true, location: true, notify: true }),
-  },
-  {
-    area: 'Migration',
-    title: 'Fresh install starts clean',
-    open: 'home',
-    steps: ['Tap Open launcher.', 'Force-quit ADHDMaxx, reopen it and connect again.'],
-    pass: 'The test apps you opened are still there.',
+    steps: ['In Files, edit adhdmaxx-test.txt in that folder, then tap Run.', 'Delete the folder in Files (and from Recently Deleted), then tap Run.'],
+    pass: 'The first run shows your edit. The second fails with a message to pick the folder again, without crashing.',
+    app,
   },
 ];

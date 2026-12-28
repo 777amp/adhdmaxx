@@ -9,6 +9,7 @@ export const PERMISSIONS = [
   { key: 'photos', label: 'Camera and photos' },
   { key: 'notify', label: 'Notifications' },
   { key: 'location', label: 'Location' },
+  { key: 'folders', label: 'Folders' },
   { key: 'launcher', label: 'Launcher' },
   { key: 'scripts', label: 'Run scripts' },
   { key: 'hosts', label: 'Network' },
@@ -46,6 +47,6 @@ export const revoke = (app: MiniApp, keys: readonly Permission[]): MiniApp => {
 
 /** Throws unless a running mini-app may ask the user for this grant. */
 export function requestable(app: Pick<MiniApp, 'needs'>, name: string): void {
-  if (!/^(storage|secrets|clipboard|photos|notify|location|launcher|scripts|net:[a-z0-9.-]{1,80})$/.test(name)) throw new HostError('invalid', `Unknown permission: ${name.slice(0, 80)}`);
+  if (!/^(storage|secrets|clipboard|photos|notify|location|folders|launcher|scripts|net:[a-z0-9.-]{1,80})$/.test(name)) throw new HostError('invalid', `Unknown permission: ${name.slice(0, 80)}`);
   if (app.needs?.length && !app.needs.includes(name)) throw new HostError('permission', `${name} is not listed in the manifest needs`);
 }

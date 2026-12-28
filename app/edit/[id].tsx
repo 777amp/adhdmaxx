@@ -339,6 +339,9 @@ export default function Edit() {
               <Row label="Allow location">
                 <Switch accessibilityLabel="Allow location" value={!!app.location} onValueChange={(location) => save({ location })} />
               </Row>
+              <Row label="Allow folders">
+                <Switch accessibilityLabel="Allow folders" value={!!app.folders} onValueChange={(folders) => save({ folders })} />
+              </Row>
               <Row label="Allow launcher changes">
                 <Switch accessibilityLabel="Allow launcher changes" value={!!app.launcher} onValueChange={(launcher) => save({ launcher })} />
               </Row>

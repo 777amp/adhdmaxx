@@ -2,16 +2,19 @@
 import type { MiniApp, Request } from './core';
 import { deviceCall } from './device';
 import { HostError } from './errors';
+import { folderCall } from './folders';
+import { folderBridge } from './folders-native';
 import { launcherCall } from './launcher-sdk';
 import { native } from './native';
 import { NET_OPEN_MAX, netFetch } from './net';
 import { notifyCall } from './notify';
-import { fsCall, saveState, secrets, storageCall, update } from './store';
+import { folderGrants, fsCall, saveState, secrets, storageCall, update } from './store';
 import { notifier } from './system';
 
 export async function serviceCall(app: MiniApp, hosts: string[], m: Request, requests: Map<number, AbortController>): Promise<unknown> {
   if (m.method.startsWith('storage.')) return storageCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('fs.')) return fsCall(app.id, m.method, m.key, m.value);
+  if (m.method.startsWith('folders.')) return folderCall(folderBridge, folderGrants, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('secrets.')) return secrets(app.id, m.method, m.key, m.value);
   if (m.method === 'run.save') return saveState(app.id, m.value);
   if (m.method === 'net.abort') {

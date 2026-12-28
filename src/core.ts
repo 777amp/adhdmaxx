@@ -18,6 +18,8 @@ export type MiniApp = {
   photos?: boolean;
   notify?: boolean;
   location?: boolean;
+  /** May keep access to folders picked in Files. */
+  folders?: boolean;
   launcher?: boolean;
   /** May call scripts with host.run.call. */
   scripts?: boolean;
@@ -65,6 +67,7 @@ export const CAPABILITIES = {
   photos: { version: 1, permission: 'photos', methods: ['photos.pick', 'photos.take'] },
   notify: { version: 1, permission: 'notify', methods: ['notify.schedule', 'notify.cancel', 'notify.list'] },
   location: { version: 1, permission: 'location', methods: ['location.get'] },
+  folders: { version: 1, permission: 'folders', methods: ['folders.pick', 'folders.list', 'folders.remove', 'folders.entries', 'folders.read', 'folders.write'] },
   launcher: { version: 1, permission: 'launcher', methods: ['launcher.get', 'launcher.set', 'launcher.app'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
   ui: { version: 4, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
@@ -72,13 +75,19 @@ export const CAPABILITIES = {
   wasm: { version: 2, permission: null, methods: [] },
   run: { version: 2, permission: null, methods: ['run.progress', 'run.open', 'run.call', 'run.abort', 'run.save'] },
 } as const;
+/** Capabilities whose native module is missing from this build. */
+export const unavailable = new Set<keyof typeof CAPABILITIES>();
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
 export const capability = (method: string) => Object.values(CAPABILITIES).find((c) => (c.methods as readonly string[]).includes(method));
 /** Why a script may not make this call, or null. */
 export const unsupported = (app: Pick<MiniApp, 'kind'>, method: string) =>
   app.kind === 'script' && (method === 'ui.render' || method === 'events.on') ? 'Scripts have no screen or events; set the manifest "type" to "app"' : null;
 /** Why a call is refused, or null. Hosts are checked per request in net.ts. */
-export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'launcher' | 'scripts'>, method: string, key = ''): string | null {
+export function denied(
+  app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'folders' | 'launcher' | 'scripts'>,
+  method: string,
+  key = '',
+): string | null {
   // A subscription needs the permission of what it listens to.
   const need = method === 'events.on' ? (key === 'location' ? 'location' : key === 'notification' ? 'notify' : null) : capability(method)?.permission;
   if (need === 'storage' && !app.storage) return 'Storage permission not granted';
@@ -87,6 +96,7 @@ export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'cli
   if (need === 'photos' && !app.photos) return 'Photos permission not granted';
   if (need === 'notify' && !app.notify) return 'Notifications permission not granted';
   if (need === 'location' && !app.location) return 'Location permission not granted';
+  if (need === 'folders' && !app.folders) return 'Folders permission not granted';
   if (need === 'launcher' && !app.launcher) return 'Launcher permission not granted';
   if (method === 'run.call' && !app.scripts) return 'Run scripts permission not granted';
   if (need === 'network' && !app.hosts?.length) return 'Network permission not granted';
@@ -117,7 +127,21 @@ export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
   const { packageId, previous, disabled, template, ...source } = found;
   return [
     ...apps,
-    { ...source, id: newId, name: `${source.name} copy`, storage: false, secrets: false, hosts: [], clipboard: false, photos: false, notify: false, location: false, launcher: false, scripts: false },
+    {
+      ...source,
+      id: newId,
+      name: `${source.name} copy`,
+      storage: false,
+      secrets: false,
+      hosts: [],
+      clipboard: false,
+      photos: false,
+      notify: false,
+      location: false,
+      folders: false,
+      launcher: false,
+      scripts: false,
+    },
   ];
 }
 
@@ -153,7 +177,7 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
 } {
   // What the author says the app needs. Granted only if allowed at install.
   const needs = Array.isArray(m.needs)
-    ? m.needs.filter((n): n is string => typeof n === 'string' && /^(storage|secrets|clipboard|photos|notify|location|launcher|scripts|net:[a-z0-9.-]{1,80})$/.test(n)).slice(0, 18)
+    ? m.needs.filter((n): n is string => typeof n === 'string' && /^(storage|secrets|clipboard|photos|notify|location|folders|launcher|scripts|net:[a-z0-9.-]{1,80})$/.test(n)).slice(0, 18)
     : [];
   const look = {
     ...(needs.length && { needs }),
@@ -436,7 +460,7 @@ const invoke = (name, options) => {
   return job.finally(() => signal && signal.removeEventListener('abort', abort));
 };
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
-  capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).map(([n, c]) => [n, c.version])))}),
+  capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
     remove: k => call('storage.remove', k), keys: () => call('storage.keys', '') }),
   fs: Object.freeze({ read: p => call('fs.read', p), write: (p, t) => call('fs.write', p, t),
@@ -448,6 +472,9 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }),
   notify: Object.freeze({ schedule: (n, o) => call('notify.schedule', String(n), o), cancel: n => call('notify.cancel', String(n)), list: () => call('notify.list', '') }),
   location: () => call('location.get', ''), on,
+  folders: Object.freeze({ pick: () => call('folders.pick', ''), list: () => call('folders.list', ''), remove: id => call('folders.remove', String(id)),
+    entries: (id, path) => call('folders.entries', String(id), path), read: (id, path) => call('folders.read', String(id), path),
+    write: (id, path, text) => call('folders.write', String(id), { path, text }) }),
   launcher: Object.freeze({ get: () => call('launcher.get', ''), set: patch => small('launcher.set', '', patch), app: (name, patch) => small('launcher.app', String(name), patch) }),
   permissions: Object.freeze({ list: () => call('permissions.list', ''), request: name => call('permissions.request', String(name)) }),
   run: Object.freeze({ input: ${given}, saved, progress, open: (name, input) => call('run.open', String(name), input),
