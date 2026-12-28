@@ -1,3 +1,4 @@
+import { IMPORT_MAX } from './limits.ts';
 import { ACCENTS } from './workspaces.ts';
 import { verify } from './integrity.ts';
 import { SDK_MODULES } from './sdk-modules.ts';
@@ -196,7 +197,7 @@ export function visibleApps(apps: MiniApp[], query: string, byName: boolean, gro
 /** Folder names, then #tags. */
 export const groups = (apps: MiniApp[]) => [...new Set([...apps.flatMap((a) => (a.folder ? [a.folder] : [])), ...apps.flatMap((a) => (a.tags ?? []).map((t) => `#${t}`))])];
 
-export const IMPORT_MAX = 100_000;
+export { IMPORT_MAX };
 
 /** I-03: the manifest's own version, and the oldest host API it runs on. */
 export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown; changelog?: unknown; needs?: unknown; requires?: unknown; type?: unknown }): {

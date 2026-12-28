@@ -182,7 +182,10 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 - `{ type: 'spacer', size } and { type: 'divider' }`: Space and line.
 
 ## npm packages
-`require('name')` or `require('name@1.2.3')` downloads from esm.sh on first run, then works offline. Pin a version; only react, react-dom and three are pinned for you. Limits: 80 files, 6 MB.
+`require('name')` or `require('name@1.2.3')` downloads from esm.sh on first run, then works offline. Pin a version; only react, react-dom and three are pinned for you. Limits: 500 files, 30 MB.
+
+## Package limits
+ZIP 10 MB, 25 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script import (`src/limits.ts`). Stored data quotas are separate.
 
 ## Manifest schema and compatibility
 - Schema: `sdk/manifest.schema.json`.

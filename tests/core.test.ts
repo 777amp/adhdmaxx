@@ -53,6 +53,7 @@ import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
+import { FILE_COUNT_MAX, IMPORT_MAX as SCRIPT_MAX, UNPACKED_MAX, ZIP_MAX } from '../src/limits.ts';
 import { shortcutScripts } from '../src/shortcuts.ts';
 import { incoming, LINK_INPUT_MAX, linkTarget, parseLink, parseShare, runLink } from '../src/links.ts';
 import { redirectSystemPath } from '../app/+native-intent.ts';
@@ -146,7 +147,7 @@ test('zip packages round trip and reject unsafe paths', () => {
   const app = { name: 'A', code: 'console.log(1)', files: { 'ui/a.css': 'b{}' }, folder: 'F', tags: ['t'] };
   assert.deepEqual(parseZip(zipApp(app)), app);
   assert.throws(() => parseZip(zipApp({ ...app, files: { '../x.js': '' } })), /not allowed/);
-  assert.throws(() => parseZip(zipApp({ ...app, files: { 'big.json': ' '.repeat(600_000) } })), /too large/);
+  assert.throws(() => parseZip(zipApp({ ...app, files: { 'big.json': ' '.repeat(UNPACKED_MAX) } })), /too large/);
 });
 
 test('groups filter and guest assets are escaped', () => {
@@ -1212,8 +1213,8 @@ test('a streamed response stops at the limit', async () => {
 });
 
 test('export refuses what import would, and the root manifest wins', () => {
-  assert.throws(() => zipApp({ name: 'n', code: '1', files: { 'a.js': '€'.repeat(200_000) } }), /too large/);
-  assert.throws(() => zipApp({ name: 'n', code: 'x'.repeat(500_001) }), /too large to export/);
+  assert.throws(() => zipApp({ name: 'n', code: '1', files: { 'a.js': '€'.repeat(UNPACKED_MAX / 3) } }), /too large/);
+  assert.throws(() => zipApp({ name: 'n', code: 'x'.repeat(UNPACKED_MAX + 1) }), /too large to export/);
   assert.equal(parseZip(zipApp({ name: 'n', code: '1', files: { 'd/manifest.json': '{}' } })).name, 'n');
 });
 
@@ -2246,4 +2247,15 @@ test('shared text is accepted from the share URL only, and set aside once', () =
 test('the share extension is built with extension-only APIs', async () => {
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync('plugins/withShareExtension.js', 'utf8'), /APPLICATION_EXTENSION_API_ONLY: 'YES'/);
+});
+
+test('packages far past the old limits import, and the new ones still hold', () => {
+  const files = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`d/${i}.json`, '1']));
+  assert.equal(Object.keys(parseZip(zipApp({ name: 'n', code: '1', files: files(FILE_COUNT_MAX) })).files).length, FILE_COUNT_MAX);
+  assert.throws(() => zipApp({ name: 'n', code: '1', files: files(FILE_COUNT_MAX + 1) }), /Too many files/);
+  for (const f of CHECKS.flatMap((c) => c.saves ?? []).filter((f) => f.file.startsWith('limits-'))) {
+    const bytes = typeof f.text === 'string' ? new TextEncoder().encode(f.text) : f.text;
+    assert.ok(bytes.length > 1_000_000 && bytes.length <= (f.file.endsWith('.zip') ? ZIP_MAX : SCRIPT_MAX), f.file);
+    inspect(f.file, bytes);
+  }
 });

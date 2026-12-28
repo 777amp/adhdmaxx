@@ -1,6 +1,7 @@
 import { Directory, File } from 'expo-file-system';
 import { strToU8, strFromU8, unzipSync, zipSync } from 'fflate';
 import type { MiniApp } from './core';
+import { FILE_COUNT_MAX, UNPACKED_MAX } from './limits';
 import { parseZip, zipApp } from './pack';
 import { readCapped } from './read-capped';
 
@@ -23,8 +24,8 @@ export async function loadFromFolder() {
       if (item.name.startsWith('.')) continue;
       if (item instanceof Directory) await walk(item, `${prefix}${item.name}/`);
       else {
-        if (Object.keys(files).length >= 100) throw new Error('Folder is too large');
-        const bytes = await readCapped(item, 1_000_000 - total, 'Folder is too large');
+        if (Object.keys(files).length >= FILE_COUNT_MAX + 2) throw new Error('Folder is too large');
+        const bytes = await readCapped(item, UNPACKED_MAX - total, 'Folder is too large');
         total += bytes.length;
         files[prefix + item.name] = bytes;
       }

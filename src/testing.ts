@@ -1,11 +1,12 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Only this patch's checks: replace them every time, [] if none. */
 import type { MiniApp } from './core';
+import { zipApp } from './pack.ts';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.1';
+export const RELEASE = '0.63.2';
 
-export const NEWS = [{ icon: 'square.and.arrow.up', title: 'Share text to ADHDMaxx', body: 'A first test: share text from another app and ADHDMaxx shows it. Needs the new IPA.' }] as const;
+export const NEWS = [{ icon: 'archivebox', title: 'Much larger apps and scripts', body: 'ZIP 10 MB, 25 MB unpacked, 1000 files, 5 MB scripts and 30 MB of npm packages.' }] as const;
 
 export type Check = {
   area: string;
@@ -28,23 +29,58 @@ export type Check = {
   judge?: (runs: Run[]) => Mark | undefined;
 };
 
+/** Made only when saved. Pseudo-random text, so the ZIP stays large. */
+const noise = (length: number, seed: number) => {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-';
+  let out = '',
+    n = seed + 1;
+  for (let i = 0; i < length; i++) {
+    n = (n * 48271) % 2147483647;
+    out += chars[n >>> 25];
+  }
+  return out;
+};
+const bigZip = () => {
+  const names = Array.from({ length: 150 }, (_, i) => `data/${i}.json`);
+  const code = `const all = [\n${names.map((n) => `  require('./${n}'),`).join('\n')}\n];\nconsole.log(all.length + ' files loaded');\n`;
+  return zipApp({ name: 'Test 0.63.2 Big app', code, files: Object.fromEntries(names.map((n, i) => [n, JSON.stringify(noise(40_000, i))])) });
+};
+
 export const CHECKS: Check[] = [
   {
-    area: 'Share',
+    area: 'Limits',
     vital: true,
-    title: 'Share text from Notes',
-    steps: [
-      'Install the 0.63.0 IPA with SideStore. If it asks about app extensions, keep them.',
-      'In Notes, type hello, select it and tap Share.',
-      'Tap ADHDMaxx in the share sheet. If it is missing, scroll the app row to More.',
+    title: 'Import a 6 MB app with 150 data files',
+    steps: ['Tap Save limits-app.zip and wait, then choose Save to Files.', 'On Home, import that ZIP and install it.', 'Run Test 0.63.2 Big app.'],
+    pass: 'It installs and logs 150 files loaded. Note any step that takes more than 5 seconds.',
+    saves: [
+      {
+        file: 'limits-app.zip',
+        get text() {
+          return bigZip();
+        },
+      },
     ],
-    pass: 'ADHDMaxx opens and shows Received from Share: hello.',
   },
   {
     after: 'Only worth running if the test above passed.',
-    area: 'Share',
-    title: 'Share while ADHDMaxx is closed',
-    steps: ['Force-quit ADHDMaxx.', 'In Safari, open any page, tap Share, then ADHDMaxx.'],
-    pass: 'ADHDMaxx launches and shows the page address.',
+    area: 'Limits',
+    title: 'The big app survives a restart and export',
+    steps: ['Force-quit and reopen ADHDMaxx.', 'Export Test 0.63.2 Big app from Home, save it to Files and import it again.'],
+    pass: 'Home opens normally and the exported ZIP installs. Note any new lag.',
+  },
+  {
+    area: 'Limits',
+    title: 'Import and edit a 1 MB script',
+    steps: ['Tap Save limits-script.js, then choose Save to Files.', 'On Home, import it and run it.', 'Open it in the editor and type a few characters on line 1.'],
+    pass: 'It logs 1000000. Note how much typing lags, if at all.',
+    saves: [
+      {
+        file: 'limits-script.js',
+        get text() {
+          return `\nconst data = '${noise(1_000_000, 7)}';\nconsole.log(data.length);\n`;
+        },
+      },
+    ],
   },
 ];

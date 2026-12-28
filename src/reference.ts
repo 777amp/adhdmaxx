@@ -178,7 +178,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ["require('sdk/store')", 'value(key, initial) and collection(key) over storage. Needs Allow storage.'],
       ["require('sdk/format')", 'plural(n, word), bytes(n), ago(time).'],
       ["require('sdk/ui')", 'column, row, section, text, title, caption, button, field, stat, list, confirm.'],
-      ["require('name@1.2.3')", 'npm package from esm.sh, saved after the first run. 80 files, 6 MB.'],
+      ["require('name@1.2.3')", 'npm package from esm.sh, saved after the first run. 500 files, 30 MB.'],
     ],
   },
   {
