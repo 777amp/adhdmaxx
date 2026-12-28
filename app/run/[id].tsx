@@ -22,6 +22,8 @@ import { parseUi, type UiNode } from '../../src/ui-schema';
 import { grantKeys, needLabel, requestable, withGrants } from '../../src/permissions';
 import { useCalls } from '../../src/calls';
 import { GUEST_PROPS } from '../../src/guest';
+import { releaseFolders } from '../../src/folders';
+import { folderBridge } from '../../src/folders-native';
 import { serviceCall } from '../../src/host-call';
 import { exitLine } from '../../src/script';
 import { findTarget, handoff, parseProgress, type Progress } from '../../src/run-sdk';
@@ -98,7 +100,8 @@ export default function Run() {
       c.abort();
     });
     requests.current.clear();
-  }, [cancelAll]);
+    releaseFolders(folderBridge, id);
+  }, [cancelAll, id]);
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
   const [logs, setLogs] = useState<Entry[]>([]);
   // Undefined follows the run: shown after a failure, or in development once something is logged.

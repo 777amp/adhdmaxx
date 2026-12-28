@@ -45,7 +45,7 @@ import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
 import { echoed, popped } from '../src/ui-state.ts';
 import { granted, grantKeys, requestable, revoke, withGrants } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
-import { folderCall, type FolderBridge, type Grant } from '../src/folders.ts';
+import { folderCall, MAX_ACTIVE_JOBS, releaseFolders, type FolderBridge, type Grant } from '../src/folders.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { createDialogs, type Dialogs } from '../src/dialogs.ts';
@@ -1609,7 +1609,7 @@ const jobs = [host.storage.get('k'), host.storage.set('k', 1), host.storage.remo
   host.fetch('https://a.com', { signal: c.signal }), host.run.call('s', { signal: c.signal }),
   host.clipboard.read(), host.clipboard.write('t'), host.share('t'), host.device(), host.haptics('light'),
   host.photos.pick(), host.photos.take(), host.notify.schedule('n', {}), host.notify.cancel('n'), host.notify.list(), host.location(),
-  host.folders.pick(), host.folders.list(), host.folders.remove('i'), host.folders.entries('i'), host.folders.read('i', 'a'), host.folders.write('i', 'a', 't'),
+  host.folders.pick(), host.folders.list(), host.folders.remove('i'), host.folders.entries('i'), host.folders.read('i', 'a'), host.folders.write('i', 'a', 't'), host.folders.pickFile(), host.folders.stat('i'), host.folders.mkdir('i', 'a'), host.folders.move('i', 'a', 'b'), host.folders.delete('i', 'a'), host.folders.zip('i', 'a', 'b'), host.folders.unzip('i', 'a', 'b'), host.folders.job('j'), host.folders.cancel('j'),
   host.launcher.get(), host.launcher.set({}), host.launcher.app('a', {}),
   host.on('appstate', () => {}).then(off => off()),
   host.ui.render({ type: 'divider' }), host.ui.alert('m'), host.ui.confirm('m'), host.ui.choose('t', ['a']), host.ui.prompt('t'), host.ui.announce('a'),
@@ -1952,6 +1952,10 @@ test('folders: per-app grants, safe paths, stale bookmarks and missing native mo
   const ran: string[] = [];
   const bridge: FolderBridge = {
     pick: async () => ({ bookmark: 'old', name: 'Docs' }),
+    pickFile: async () => ({ bookmark: 'f', name: 'a.txt' }),
+    start: async () => 'job',
+    job: async () => ({ state: 'done' }),
+    cancel: async () => {},
     run: async (bookmark, op, path) => {
       ran.push(`${bookmark} ${op} ${path}`);
       if (path === 'gone') throw Object.assign(new Error('lost'), { code: 'permission' });
@@ -1971,7 +1975,72 @@ test('folders: per-app grants, safe paths, stale bookmarks and missing native mo
   assert.equal(await call('a', 'folders.remove', id), true);
   await assert.rejects(folderCall(null, store, 'a', 'folders.list', ''), code('unsupported'));
   unavailable.add('folders');
-  assert.doesNotMatch(guestHtml(''), /"folders":1/);
+  assert.doesNotMatch(guestHtml(''), /"folders":2/);
   unavailable.delete('folders');
-  assert.match(guestHtml(''), /"folders":1/);
+  assert.match(guestHtml(''), /"folders":2/);
+});
+
+function fakeFolders() {
+  const saved: Record<string, Grant[]> = {};
+  const log: unknown[][] = [];
+  let next = 0;
+  const bridge: FolderBridge = {
+    pick: async () => ({ bookmark: 'd', name: 'Docs' }),
+    pickFile: async () => ({ bookmark: 'f', name: 'a.txt' }),
+    run: async (...args) => {
+      log.push(args);
+      if (args[4].ifVersion === 'old') throw Object.assign(new Error('changed'), { code: 'conflict' });
+      return { value: 'v2' };
+    },
+    start: async (...args) => {
+      log.push(args);
+      return `job${++next}`;
+    },
+    job: async () => ({ state: 'running' }),
+    cancel: async (id) => {
+      log.push(['cancel', id]);
+    },
+  };
+  const store = {
+    load: async (a: string) => saved[a] ?? [],
+    change: async (a: string, fn: (g: Grant[]) => Grant[]) => {
+      saved[a] = fn(saved[a] ?? []);
+    },
+  };
+  const call = (app: string, method: string, id = '', value?: unknown) => folderCall(bridge, store, app, method, id, value);
+  return { bridge, log, call };
+}
+const hostCode = (c: string) => (e: unknown) => (e as { code?: string }).code === c;
+
+test('folders: file grants, edits and conflicts', async () => {
+  const { call, log } = fakeFolders();
+  const file = (await call('a', 'folders.pickFile')) as { id: string };
+  const dir = (await call('a', 'folders.pick')) as { id: string };
+  assert.equal(await call('a', 'folders.write', file.id, { path: '', text: 't' }), 'v2');
+  await assert.rejects(call('a', 'folders.read', file.id, 'x'), hostCode('invalid'));
+  await assert.rejects(call('a', 'folders.delete', file.id, { path: '' }), hostCode('invalid'));
+  await assert.rejects(call('a', 'folders.write', dir.id, { path: 'x', text: 't', ifVersion: 'old' }), hostCode('conflict'));
+  await assert.rejects(call('a', 'folders.move', dir.id, { path: 'x', to: '../y' }), hostCode('invalid'));
+  await assert.rejects(call('a', 'folders.delete', dir.id, { path: '' }), hostCode('invalid'));
+  log.length = 0;
+  await call('a', 'folders.delete', dir.id, { path: 'x', recursive: true });
+  assert.deepEqual(log, [['d', 'delete', 'x', null, { recursive: '1' }]]);
+});
+
+test('folders: jobs belong to their mini-app, are capped and released', async () => {
+  const { bridge, call, log } = fakeFolders();
+  const { id } = (await call('j', 'folders.pick')) as { id: string };
+  const zip = () => call('j', 'folders.zip', id, { path: '', to: 'a.zip' });
+  const first = (await zip()) as string;
+  await assert.rejects(call('other', 'folders.job', first), hostCode('invalid'));
+  await assert.rejects(call('other', 'folders.cancel', first), hostCode('invalid'));
+  await assert.rejects(call('j', 'folders.unzip', id, { path: 'a.zip', to: '../out' }), hostCode('invalid'));
+  await zip();
+  await zip();
+  await zip();
+  await assert.rejects(zip(), hostCode('limit'));
+  log.length = 0;
+  releaseFolders(bridge, 'j');
+  assert.equal(log.length, MAX_ACTIVE_JOBS);
+  await assert.rejects(call('j', 'folders.job', first), hostCode('invalid'));
 });

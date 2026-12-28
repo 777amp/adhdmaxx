@@ -9,5 +9,6 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.swift_version = '5.9'
   s.dependency 'ExpoModulesCore'
+  s.library = 'z'
   s.source_files = '**/*.swift'
 end
