@@ -12,13 +12,13 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 
 Requested by Jericho, 2026-12-28. Complete and device-validate these before any other checkpoint, including the rest of S67. Expected to be JS-only; confirm per item and get approval before anything needs a new IPA.
 
-- [ ] P-L01 Raise the package limits (`src/pack.ts`): mini-app ZIP 1 MB, unpacked 500 KB, 50 files. Also review the single-file asset limit (500 KB). Import, export, editor messages, SDK docs and tests must agree.
-- [ ] P-L02 Raise the runtime npm download limit (`src/npm.ts`): 6 MB / 80 files.
+- [~] P-L01 Raise the package limits (`src/pack.ts`): mini-app ZIP 1 MB, unpacked 500 KB, 50 files. Also review the single-file asset limit (500 KB). Import, export, editor messages, SDK docs and tests must agree.
+- [~] P-L02 Raise the runtime npm download limit (`src/npm.ts`): 6 MB / 80 files.
 - [ ] P-L03 Access data stored by mini apps: browse, view, export and delete each app's stored data from the host (`host.storage`, its files and SQLite database, and any other per-app store). Keep per-app isolation between mini apps. Secrets: list names only unless Jericho asks to show values.
 - [ ] P-L04 Support packaged GLB assets: binary import/export, validation and loading inside the guest, offline.
 - [ ] P-L05 Allow Web Workers in mini apps. This reverses the S37 decision (`docs/ARCHITECTURE.md`) and covers the worker part of N-E02. Keep the network and permission limits inside workers, and make Stop end them.
 
-New limit values are not chosen yet: measure memory, start time and stalls on iPhone first, then set bounded limits.
+0.63.2: provisional P-L01/P-L02 values are in `src/limits.ts`; device checks pending. If launch or saving slows, split the single `library` record per app. Script storage (1 MB) and script file (1 MB, 100 files) quotas are unchanged. For P-L03 to P-L05, measure memory, start time and stalls on iPhone first, then set bounded limits.
 
 ## Native phases B–E
 

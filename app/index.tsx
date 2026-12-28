@@ -10,6 +10,7 @@ import { installPicked } from '../src/install-flow';
 import { clearNotifications } from '../src/notify';
 import { notifier } from '../src/system';
 import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
+import { mb } from '../src/limits';
 import { readCapped } from '../src/read-capped';
 import { load, remove, update, type Library } from '../src/store';
 import { NEWS, RELEASE } from '../src/testing';
@@ -135,7 +136,7 @@ export default function Home() {
     const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
     const file = picked.assets?.[0];
     if (!file) return;
-    const bytes = await readCapped(new File(file.uri), ZIP_MAX, 'File is too large (limit 1 MB)');
+    const bytes = await readCapped(new File(file.uri), ZIP_MAX, `File is too large (limit ${mb(ZIP_MAX)})`);
     const done = await installPicked(inspect(file.name, bytes), join);
     if (!done) return;
     setLib(done.library);

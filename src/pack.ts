@@ -1,13 +1,11 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { packageMeta, type MiniApp } from './core.ts';
 import { checksums, verify } from './integrity.ts';
+import { ASSET_MAX, FILE_COUNT_MAX as COUNT, mb, UNPACKED_MAX as TOTAL, ZIP_MAX } from './limits.ts';
 import { grantKeys } from './permissions.ts';
 
-export const ZIP_MAX = 1_000_000;
-const TOTAL = 500_000;
-const COUNT = 50;
 export const ENTRY = 'main.js';
-export const ASSET_MAX = 500_000;
+export { ASSET_MAX, ZIP_MAX };
 export const isBinary = (path: string) => /\.wasm$/i.test(path);
 export type Pack = {
   name: string;
@@ -54,7 +52,7 @@ function encodeAsset(path: string, bytes: Uint8Array): string {
 export function checkFiles(files: Record<string, string>) {
   const all = Object.entries(files);
   if (all.length > COUNT) throw new Error(`Too many files (limit ${COUNT})`);
-  if (all.reduce((n, [p, t]) => n + (isBinary(p) ? binarySize(t) : strToU8(t).length), 0) > TOTAL) throw new Error('Files are too large (limit 500 KB in total)');
+  if (all.reduce((n, [p, t]) => n + (isBinary(p) ? binarySize(t) : strToU8(t).length), 0) > TOTAL) throw new Error(`Files are too large (limit ${mb(TOTAL)} in total)`);
   for (const [path, text] of all) {
     if (path === ENTRY || path === 'main.ts' || path === 'manifest.json') throw new Error(`File not allowed: ${path} is a reserved name`);
     if (!/^[\w .-]+(\/[\w .-]+)*\.(js|ts|jsx|tsx|json|html|css|wasm)$/i.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) {
@@ -83,7 +81,7 @@ export function zipApp(
   const { 'manifest.json': manifest, ...content } = bytes;
   bytes['manifest.json'] = strToU8(JSON.stringify({ ...JSON.parse(strFromU8(manifest!)), integrity: checksums(content) }));
   // Never write a package that import would refuse.
-  if (Object.values(bytes).reduce((n, b) => n + b.length, 0) > TOTAL) throw new Error('App is too large to export (limit 500 KB unpacked)');
+  if (Object.values(bytes).reduce((n, b) => n + b.length, 0) > TOTAL) throw new Error(`App is too large to export (limit ${mb(TOTAL)} unpacked)`);
   return zipSync(bytes);
 }
 
@@ -102,7 +100,7 @@ function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
         if (f.name.endsWith('/') || /(^|\/)(__MACOSX\/|\.DS_Store$)/.test(f.name)) return false;
         total += f.originalSize;
         if (++count > COUNT + 2 || total > TOTAL) {
-          limit = `Archive is too large (limit ${COUNT} files, 500 KB unpacked)`;
+          limit = `Archive is too large (limit ${COUNT} files, ${mb(TOTAL)} unpacked)`;
           throw new Error(limit);
         }
         sizes.set(f.name, f.originalSize);
@@ -121,7 +119,7 @@ function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
 export const parseZip = (bytes: Uint8Array): Pack => readPackage(bytes).pack;
 
 export function readPackage(bytes: Uint8Array): { pack: Pack; verified: boolean } {
-  if (bytes.length > ZIP_MAX) throw new Error('File is too large (ZIP limit 1 MB)');
+  if (bytes.length > ZIP_MAX) throw new Error(`File is too large (ZIP limit ${mb(ZIP_MAX)})`);
   const raw = unzip(bytes);
   // The root manifest wins over a user file such as data/manifest.json.
   const manifestPath = Object.hasOwn(raw, 'manifest.json') ? 'manifest.json' : Object.keys(raw).find((p) => /^[^/]+\/manifest\.json$/.test(p));
@@ -172,7 +170,7 @@ export type Asset = { kind: 'app'; pack: Pack } | { kind: 'main'; code: string; 
 /** What the editor's "Import file" does with a picked file. */
 export function readAsset(name: string, bytes: Uint8Array): Asset {
   if (isZip(name, bytes)) return { kind: 'app', pack: parseZip(bytes) };
-  if (bytes.length > ASSET_MAX) throw new Error('File is too large (limit 500 KB)');
+  if (bytes.length > ASSET_MAX) throw new Error(`File is too large (limit ${mb(ASSET_MAX)})`);
   const main = /^main\.(js|ts)$/i.exec(name);
   if (main) return { kind: 'main', code: decodeText(name, bytes), ts: main[1]!.toLowerCase() === 'ts' };
   return { kind: 'file', path: name, text: encodeAsset(name, bytes) };

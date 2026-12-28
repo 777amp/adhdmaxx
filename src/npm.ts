@@ -1,4 +1,5 @@
 import { transform } from 'sucrase';
+import { mb, NPM_FILES_MAX, NPM_MAX } from './limits.ts';
 import { SDK_MODULES } from './sdk-modules.ts';
 
 export const CDN = 'https://esm.sh';
@@ -34,11 +35,11 @@ export async function collect(code: string, files: Record<string, string>, get: 
   const add = async (url: string): Promise<void> => {
     if (Object.hasOwn(mods, url)) return;
     if (!url.startsWith(`${CDN}/`)) throw new Error(`Blocked import: ${url}`);
-    if (Object.keys(mods).length >= 80) throw new Error('Too many package files');
+    if (Object.keys(mods).length >= NPM_FILES_MAX) throw new Error('Too many package files');
     mods[url] = '';
     const source = await get(url);
     total += source.length;
-    if (total > 6_000_000) throw new Error('Packages are too large (limit 6 MB)');
+    if (total > NPM_MAX) throw new Error(`Packages are too large (limit ${mb(NPM_MAX)})`);
     const next: string[] = [];
     mods[url] = transform(source, { transforms: ['imports'], disableESTransforms: true, production: true }).code.replace(REQUIRE, (all, _q, spec: string) => {
       if (!/^(\.|\/|https:)/.test(spec)) return all;

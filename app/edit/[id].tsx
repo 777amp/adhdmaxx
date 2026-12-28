@@ -9,6 +9,7 @@ import { inspect } from '../../src/install';
 import { installPicked } from '../../src/install-flow';
 import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, wasmName, ZIP_MAX } from '../../src/pack';
 import { parseHosts } from '../../src/net';
+import { mb } from '../../src/limits';
 import { readCapped } from '../../src/read-capped';
 import { clearNotifications } from '../../src/notify';
 import { shortcuts } from '../../src/shortcuts-native';
@@ -139,7 +140,7 @@ export default function Edit() {
   const importAsset = async () => {
     const file = (await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true })).assets?.[0];
     if (!file) return;
-    const bytes = await readCapped(new File(file.uri), ZIP_MAX, 'File is too large (limit 1 MB)');
+    const bytes = await readCapped(new File(file.uri), ZIP_MAX, `File is too large (limit ${mb(ZIP_MAX)})`);
     const asset = readAsset(file.name, bytes);
     if (asset.kind === 'file') return addFile(asset.path, asset.text);
     if (asset.kind === 'app') {
@@ -155,7 +156,7 @@ export default function Edit() {
       setOpen(ENTRY);
       return;
     }
-    if (asset.code.length > IMPORT_MAX) throw new Error('File is too large (limit 100 KB)');
+    if (asset.code.length > IMPORT_MAX) throw new Error(`File is too large (limit ${mb(IMPORT_MAX)})`);
     Alert.alert('Replace main source?', `${file.name} replaces the current code.`, [
       { text: 'Cancel', style: 'cancel' },
       {
