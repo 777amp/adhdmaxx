@@ -1,6 +1,6 @@
-# Plan: 0.56.0 — S51a unsigned IPA workflow
-1. [x] `.github/workflows/build-ios.yml`: manual, xcode-27, Debug, unsigned, IPA + build.txt, Bark on completion.
-2. [ ] First successful run (`npm run check` first). Then S52: SideStore install, Metro over Tailscale.
+# Plan: 0.56.1 — S53 device checks, S55 baseline
+1. [x] S53 fixtures in Settings > Testing (src/testing.ts) — reuse src/examples.ts.
+2. [~] S55 baseline in Roadmap-6 — final once device results are in.
+3. [ ] Device run: Testing checks; report export. Then close S52/S53/S55.
 
-Decisions: no Pods cache until build time is measured (rejected: caching blind).
-Risk for S52: expo-notifications adds aps-environment, which a free Apple ID cannot sign.
+Decisions: JS-only, no new IPA (rejected: rebuild). Fast Refresh is observed on the next patch (rejected: hand-editing code on device).

@@ -21,7 +21,7 @@ Active roadmap: `docs/Roadmaps/Roadmap-6.md`.
 | [Roadmap-2.md](Roadmaps/Roadmap-2.md) | Scripts and micro-application architecture | Roadmap-3 | Done |
 | [Roadmap-4.md](Roadmaps/Roadmap-4.md) | Runtime reliability and execution | Roadmap-2 | Done |
 | [Roadmap-5.md](Roadmaps/Roadmap-5.md) | SDK testing and compatibility | Roadmap-4 | Done |
-| [Roadmap-6.md](Roadmaps/Roadmap-6.md) | Phase A — Native development foundation | Roadmap-5 | Active (native implementation awaits approval) |
+| [Roadmap-6.md](Roadmaps/Roadmap-6.md) | Phase A — Native development foundation | Roadmap-5 | Active (device validation) |
 | [Roadmap-7.md](Roadmaps/Roadmap-7.md) | Phases B–E — Filesystem/compute, iOS integration, networking/developer tools, runtime/UI | Roadmap-6 | Pending |
 | [Roadmap-8.md](Roadmaps/Roadmap-8.md) | Developer SDK distribution and documentation | Roadmap-7 | Pending |
 | [Roadmap-9.md](Roadmaps/Roadmap-9.md) | Micro-app ecosystem and iterative expansion | Roadmap-8 | Pending |

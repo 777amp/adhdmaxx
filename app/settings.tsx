@@ -79,6 +79,7 @@ export default function Settings() {
       </Section>
       <Section title="About">
         <Row label="Version" value={Constants.expoConfig?.version ?? ''} />
+        <Row label="Running in" value={Constants.executionEnvironment === 'storeClient' ? 'Expo Go' : 'Development build'} />
         <Row label="Host API" value={String(API_VERSION)} />
       </Section>
     </ScrollView>
