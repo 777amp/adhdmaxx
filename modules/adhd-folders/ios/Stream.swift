@@ -27,7 +27,7 @@ func writeChunk(_ url: URL, base64: String, offset: UInt64) throws -> Any {
   try out.truncate(atOffset: offset)
   try out.seek(toOffset: offset)
   try out.write(contentsOf: data)
-  return version(url)
+  return fileVersion(url)
 }
 
 func hashFile(_ url: URL, job: Job) throws -> Any {
@@ -62,7 +62,7 @@ private final class Watcher: NSObject, NSFilePresenter {
   init(_ url: URL, _ grant: Scope) {
     presentedItemURL = url
     self.grant = grant
-    last = version(url)
+    last = fileVersion(url)
     super.init()
     presentedItemOperationQueue.maxConcurrentOperationCount = 1
   }
@@ -76,7 +76,7 @@ private final class Watcher: NSObject, NSFilePresenter {
   func presentedSubitemDidChange(at url: URL) { mark() }
 
   func take() -> [String: Any] {
-    let now = presentedItemURL.map(version) ?? ""
+    let now = presentedItemURL.map(fileVersion) ?? ""
     lock.lock()
     defer { lock.unlock() }
     let changed = dirty || now != last

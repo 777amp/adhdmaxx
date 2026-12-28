@@ -115,11 +115,11 @@ public class AdhdFoldersModule: Module {
         coordinator.coordinate(writingItemAt: target, options: .forReplacing, error: &coordination) { url in
           result = Result {
             // Checked inside the coordination block, so no coordinated writer can slip in between.
-            if let expected = extra["ifVersion"], version(url) != expected {
+            if let expected = extra["ifVersion"], fileVersion(url) != expected {
               throw fail("conflict", "The file changed since it was read")
             }
             try Data((text ?? "").utf8).write(to: url, options: .atomic)
-            return version(url)
+            return fileVersion(url)
           }
         }
       case "mkdir":
@@ -214,7 +214,7 @@ func coordinatedRead<T>(_ url: URL, _ body: (URL) throws -> T) throws -> T {
 }
 
 /// Changes when size or modification time does.
-func version(_ url: URL) -> String {
+func fileVersion(_ url: URL) -> String {
   guard let a = try? FileManager.default.attributesOfItem(atPath: url.path) else { return "" }
   let time = (a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
   return "\(Int64(time * 1000))-\((a[.size] as? NSNumber)?.int64Value ?? 0)"
@@ -228,7 +228,7 @@ private func stat(_ url: URL) throws -> Any? {
     "dir": directory.boolValue,
     "size": (a[.size] as? NSNumber)?.int64Value ?? 0,
     "modified": Int64(((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0) * 1000),
-    "version": version(url),
+    "version": fileVersion(url),
     "conflicts": NSFileVersion.unresolvedConflictVersionsOfItem(at: url)?.count ?? 0,
   ] as [String: Any]
 }
