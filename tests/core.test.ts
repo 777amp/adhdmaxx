@@ -26,6 +26,7 @@ import { granted, revoke } from '../src/permissions.ts';
 import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
+import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
 import { EXAMPLES, exampleZip, KIT } from '../src/examples.ts';
 import { complete } from '../src/complete.ts';
@@ -214,6 +215,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
     haptic: async () => {},
     photo: async () => ({ uri: 'data:,', width: 10, height: 10 }),
   };
+  const dialogs = createDialogs(dialogsOf());
   window.ReactNativeWebView = {
     postMessage: (s: string) => {
       const m = parseEvent(s) as any;
@@ -248,9 +250,11 @@ const runHost = async (app: NonNullable<Check['app']>) => {
                   ? await notifyCall(notifier, app.id, m.method, m.key, m.value)
                   : m.method === 'ui.render'
                     ? null
-                    : m.method === 'events.on'
-                      ? await events.on(m.key)
-                      : await deviceCall(native, m.method, m.key, m.value);
+                    : m.method.startsWith('ui.')
+                      ? await dialogs(m.method, m.value)
+                      : m.method === 'events.on'
+                        ? await events.on(m.key)
+                        : await deviceCall(native, m.method, m.key, m.value);
           window.__reply(m.id, true, result);
         } catch (e) {
           window.__reply(m.id, false, (e as Error).message, (e as { code?: string }).code ?? (denied(app, m.method, m.key) ? 'permission' : 'failed'));
@@ -268,6 +272,14 @@ const runHost = async (app: NonNullable<Check['app']>) => {
   await new Promise((r) => setTimeout(r, 20));
   return out.at(-1);
 };
+
+const dialogsOf = (): Dialogs => ({
+  alert: async () => {},
+  confirm: async () => true,
+  choose: async (_, options) => options.length - 1,
+  prompt: async (_, __, value) => value,
+  announce: () => {},
+});
 
 test('device checks give the result they promise', async () => {
   for (const { app, expect } of CHECKS) {
@@ -1352,4 +1364,25 @@ test('requests report timeout settings and network failures by code', async () =
   };
   await assert.rejects(netFetch('https://a.com/', {}, ['a.com'], fail, new AbortController()), { code: 'network' });
   await assert.rejects(netFetch('https://a.com/', { timeout: 5 }, ['a.com'], fail, new AbortController()), { code: 'invalid' });
+});
+
+test('dialogs resolve through the guest and reject bad input', async () => {
+  const app = { ...CHECKS[0]!.app! };
+  assert.equal((await runHost(app)).result, 'true Blue Sam');
+  const call = createDialogs({ ...dialogsOf(), choose: async () => -1 });
+  assert.equal(await call('ui.choose', { title: 'a', options: ['x'] }), null);
+  await assert.rejects(call('ui.alert', {}), { code: 'invalid' });
+  await assert.rejects(call('ui.choose', { title: 'a', options: [] }), { code: 'invalid' });
+});
+
+test('dialogs open one at a time and cannot loop', async () => {
+  let time = 10_000;
+  const call = createDialogs(dialogsOf(), () => time);
+  const first = call('ui.alert', { message: 'a' });
+  await assert.rejects(call('ui.alert', { message: 'b' }), { code: 'limit' });
+  await first;
+  for (let i = 1; i < 5; i++) await call('ui.alert', { message: 'a' });
+  await assert.rejects(call('ui.alert', { message: 'a' }), { code: 'limit' });
+  time += 1001;
+  assert.equal(await call('ui.alert', { message: 'a' }), null);
 });

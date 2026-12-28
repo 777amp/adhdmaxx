@@ -6,7 +6,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Share, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActionSheetIOS, Alert, Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { Console } from '../../src/console';
@@ -15,6 +15,7 @@ import { collect } from '../../src/npm';
 import { packageSource, fsCall, load, secrets, update, storageCall } from '../../src/store';
 import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, type Level, type MiniApp } from '../../src/core';
+import { createDialogs, type Dialogs } from '../../src/dialogs';
 import { deviceCall, type Native } from '../../src/device';
 import { createEvents } from '../../src/events';
 import { useKeyboardInset } from '../../src/keyboard';
@@ -70,6 +71,32 @@ const native: Native = {
     return { uri: `data:image/jpeg;base64,${out.base64}`, width: out.width, height: out.height };
   },
 };
+
+const dialogs = createDialogs({
+  alert: (title, message) => new Promise((done) => Alert.alert(title, message, [{ text: 'OK', onPress: () => done() }])),
+  confirm: (title, message, ok, destructive) =>
+    new Promise((done) =>
+      Alert.alert(title, message, [
+        { text: 'Cancel', style: 'cancel', onPress: () => done(false) },
+        { text: ok, style: destructive ? 'destructive' : 'default', onPress: () => done(true) },
+      ]),
+    ),
+  choose: (title, options) => new Promise((done) => ActionSheetIOS.showActionSheetWithOptions({ title, options: ['Cancel', ...options], cancelButtonIndex: 0 }, (i) => done(i - 1))),
+  prompt: (title, message, value, secure) =>
+    new Promise((done) =>
+      Alert.prompt(
+        title,
+        message,
+        [
+          { text: 'Cancel', style: 'cancel', onPress: () => done(null) },
+          { text: 'OK', onPress: (text?: unknown) => done(typeof text === 'string' ? text : '') },
+        ],
+        secure ? 'secure-text' : 'plain-text',
+        value,
+      ),
+    ),
+  announce: (text) => AccessibilityInfo.announceForAccessibility(text),
+} satisfies Dialogs);
 
 export default function Run() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
@@ -279,7 +306,8 @@ export default function Run() {
             }
         }
         reply(true, null);
-      } else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
+      } else if (m.method.startsWith('ui.')) reply(true, await dialogs(m.method, m.value));
+      else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
       else if (m.method === 'net.abort') {
         requests.current.get(Number(m.key))?.abort();

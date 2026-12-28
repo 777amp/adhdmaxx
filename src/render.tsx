@@ -24,12 +24,27 @@ type Registry = { [K in NodeType]: (node: Of<K>, children: ReactNode, press: Pre
 
 const flex = (node: Of<'column'> | Of<'row'>) => ({ gap: node.gap ?? space.s, padding: node.padding, ...(node.align && { alignItems: ALIGN[node.align] }) });
 
-function Button({ title, icon, style = 'filled', disabled, onPress }: { title: string; icon?: string; style?: 'filled' | 'plain' | 'danger'; disabled?: boolean; onPress: () => void }) {
+function Button({
+  title,
+  icon,
+  style = 'filled',
+  disabled,
+  label,
+  onPress,
+}: {
+  label?: string;
+  title: string;
+  icon?: string;
+  style?: 'filled' | 'plain' | 'danger';
+  disabled?: boolean;
+  onPress: () => void;
+}) {
   const filled = style === 'filled';
   const tint = filled ? color.onTint : style === 'danger' ? color.danger : color.tint;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -323,7 +338,7 @@ const REGISTRY: Registry = {
   // The run screen draws navigation with Screens; only its screens reach here.
   navigation: () => null,
   screen: (_, children) => <View style={{ gap: space.s }}>{children}</View>,
-  button: (node, _, press) => <Button title={node.title} icon={node.icon} style={node.style} disabled={node.disabled} onPress={() => press(node.onPress)} />,
+  button: (node, _, press) => <Button title={node.title} icon={node.icon} style={node.style} disabled={node.disabled} label={node.label} onPress={() => press(node.onPress)} />,
   menu: (node, _, press) => (
     <Button
       title={node.title}

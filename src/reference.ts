@@ -93,13 +93,18 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
   {
     group: 'Page styling',
     calls: [
-      ['var(--host-bg | fill | text | dim | line | tint | danger)', 'iOS colors that follow light and dark.'],
+      ['var(--host-bg | fill | text | dim | line | tint | danger | warn)', 'iOS colors that follow light and dark.'],
       ['var(--host-safe-bottom)', 'Home indicator space, for fixed bottom bars. The body already allows for it.'],
     ],
   },
   {
     group: 'ui',
     calls: [
+      ['await host.ui.alert(message, { title })', 'Native alert.'],
+      ['await host.ui.confirm(message, { title, ok, destructive })', 'True if confirmed.'],
+      ['await host.ui.choose(title, options)', 'Action sheet of up to 20 texts. The chosen text, or null.'],
+      ['await host.ui.prompt(title, { message, value, secure })', 'Text input dialog. The text, or null.'],
+      ['await host.ui.announce(text)', 'VoiceOver reads it.'],
       ['await host.ui.render(node)', 'Native screen. Call again to update it.'],
       ["{ type: 'column' | 'row', gap, padding, align, children }", 'Layouts.'],
       ["{ type: 'section', title, children }", 'Grouped block.'],
@@ -108,7 +113,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ["{ type: 'image', src, height, label }", 'PNG or JPEG data: URL.'],
       ["{ type: 'spacer', size } and { type: 'divider' }", 'Space and line.'],
       ['await host.ui.mount(state, (state, set) => node)', 'Draws again after set(patch). Returns { state, set }.'],
-      ["{ type: 'button', title, onPress, style, icon, disabled }", 'style: filled, plain, danger.'],
+      ["{ type: 'button', title, onPress, style, icon, disabled, label }", 'style: filled, plain, danger. label: VoiceOver text.'],
       ["{ type: 'menu', title, items }", 'items: { title, onPress, destructive }.'],
       ["{ type: 'sheet', title, open, onClose, children }", 'Set open to false in onClose.'],
       ["{ type: 'input', value, label, placeholder, keyboard, secure, multiline, onChange, onSubmit }", 'onChange and onSubmit get the text. keyboard: default, number, decimal, email, url.'],

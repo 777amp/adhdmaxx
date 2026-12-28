@@ -48,7 +48,7 @@ export const SCHEMA = {
     required: ['src'],
     children: false,
   },
-  button: { props: { title: str(100), onPress: action, style: oneOf('filled', 'plain', 'danger'), icon: symbol, disabled: flag }, required: ['title', 'onPress'], children: false },
+  button: { props: { title: str(100), onPress: action, style: oneOf('filled', 'plain', 'danger'), icon: symbol, disabled: flag, label: str(200) }, required: ['title', 'onPress'], children: false },
   menu: { props: { title: str(100), items }, required: ['title', 'items'], children: false },
   sheet: { props: { title: str(100), open: flag, onClose: action }, required: ['open', 'onClose'], children: true },
   input: {
@@ -84,7 +84,7 @@ export type UiNode =
   | { type: 'text'; value: string; style?: 'title' | 'headline' | 'body' | 'caption' | 'code'; color?: Tone; align?: 'left' | 'center' | 'right' }
   | { type: 'icon'; name: string; size?: number; color?: Tone; label?: string }
   | { type: 'image'; src: string; height?: number; label?: string }
-  | { type: 'button'; title: string; onPress: string; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean }
+  | { type: 'button'; title: string; onPress: string; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean; label?: string }
   | { type: 'menu'; title: string; items: { title: string; onPress: string; destructive?: boolean }[] }
   | { type: 'sheet'; title?: string; open: boolean; onClose: string; children?: UiNode[] }
   | {
