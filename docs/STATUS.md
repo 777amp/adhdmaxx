@@ -1,3 +1,5 @@
+0.53.2: WASM test button removed; device check pending.
+
 0.53.1: Edit mode header overlap fixed; device check pending.
 
 0.53.0: drag-to-arrange (R13 drag part); device feel unverified.

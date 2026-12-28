@@ -3,7 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
-import { copyApp, fromTemplate, groups, newId, visibleApps, WASM_SAMPLE, type MiniApp } from '../src/core';
+import { copyApp, fromTemplate, groups, newId, visibleApps, type MiniApp } from '../src/core';
 import { loadFromFolder, saveToFolder } from '../src/folder';
 import { inspect, rollback, updateApp, versionName } from '../src/install';
 import { installPicked } from '../src/install-flow';
@@ -488,15 +488,6 @@ export default function Home() {
               onPress={() =>
                 close(() => {
                   importFile().catch(importFailed);
-                })
-              }
-            />
-            <MenuRow
-              label="WASM test"
-              icon="cpu"
-              onPress={() =>
-                close(() => {
-                  add({ name: 'WASM test', code: WASM_SAMPLE, devMode: true }).catch(fail);
                 })
               }
             />
