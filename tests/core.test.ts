@@ -1,4 +1,4 @@
-import { admit, callOptions, headless } from '../src/script.ts';
+import { admit, callOptions, headless, keepLog, orphaned } from '../src/script.ts';
 import {
   groups,
   patchApp,
@@ -1570,4 +1570,15 @@ test('console shows errors, undefined and maps; folders resolve to index', async
 test('syntax errors name the file and the right line', () => {
   assert.throws(() => compile('1', { 'x.tsx': 'const a = <View>\n  <Text>hi</Text>\n</View>;\nconst b = );\n' }), /x\.tsx: .*\(4:/);
   assert.throws(() => compile('const a = 1;\nconst b = );\n'), /main\.js: .*\(2:/);
+});
+
+test('called scripts keep bounded logs, start no orphans and open no system UI', () => {
+  const logs: string[] = [];
+  for (let i = 0; i < 250; i++) keepLog(logs, String(i));
+  assert.deepEqual([logs.length, logs[0], logs.at(-1)], [100, '150', '249']);
+  assert.equal(orphaned(['app'], 'r1', new Set()), false);
+  assert.equal(orphaned(['app', 's'], 'r1:2', new Set()), true);
+  assert.equal(orphaned(['app', 's'], 'r1:2', new Set(['r1:2'])), false);
+  for (const m of ['photos.pick', 'photos.take', 'share.text']) assert.ok(headless(m));
+  assert.equal(headless('storage.get'), null);
 });

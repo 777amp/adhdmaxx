@@ -6,6 +6,12 @@ export type Status = 'ok' | 'error' | 'cancelled' | 'timeout';
 export type Outcome = { status: Status; result: unknown; error: string | null; logs: string[]; ms: number };
 
 export const LOG_MAX = 100;
+/** Bounded while the script runs, not only when it ends. */
+export const keepLog = (logs: string[], line: string) => {
+  if (logs.push(line) > LOG_MAX) logs.shift();
+};
+/** A call made by a script that has since ended must not start. */
+export const orphaned = (chain: string[], parent: string, running: { has(key: string): boolean }) => chain.length > 1 && !running.has(parent);
 
 export const outcome = (status: Status, ms: number, logs: string[], result: unknown = null, error: string | null = null): Outcome => ({ status, result, error, logs: logs.slice(-LOG_MAX), ms });
 
@@ -37,4 +43,4 @@ export function admit<T extends { id: string; name: string; kind?: string; disab
 }
 
 /** What a called script cannot do: it has no screen, and nothing may prompt for it. */
-export const headless = (method: string) => (/^(ui|events)\.|^(permissions\.request|run\.open)$/.test(method) ? 'Not available in a called script' : null);
+export const headless = (method: string) => (/^(ui|events|photos|share)\.|^(permissions\.request|run\.open)$/.test(method) ? 'Not available in a called script' : null);

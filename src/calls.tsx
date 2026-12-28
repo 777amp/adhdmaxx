@@ -10,7 +10,7 @@ import { serviceCall } from './host-call';
 import { collect } from './npm';
 import { grantKeys } from './permissions';
 import { parseProgress } from './run-sdk';
-import { admit, callOptions, headless, outcome, type Outcome, type Status } from './script';
+import { admit, callOptions, headless, keepLog, orphaned, outcome, type Outcome, type Status } from './script';
 import { clearState, load, loadState, packageSource } from './store';
 
 type Job = {
@@ -92,7 +92,7 @@ export function useCalls() {
     } finally {
       preparing.current -= 1;
     }
-    if (at !== epoch.current || aborted.current.has(key)) return outcome('cancelled', 0, []);
+    if (at !== epoch.current || aborted.current.has(key) || orphaned(chain, parent, jobs.current)) return outcome('cancelled', 0, []);
     return new Promise((done) => {
       jobs.current.set(key, { key, parent, chain: [...chain, app.id], app, html, timeout, spent: 0, began: Date.now(), logs: [], requests: new Map(), done });
       setShown([...jobs.current.values()]);
@@ -149,7 +149,7 @@ function Child({ job, finish, call, abort }: { job: Job; finish: (key: string, s
       if (!allow.current(Date.now())) return finish(job.key, 'error', null, 'Too many messages');
       const m = parseEvent(raw);
       if (!m || m.method === 'ping') return;
-      if (m.method === 'log') return void job.logs.push(m.level === 'log' ? m.text : `${m.level}: ${m.text}`);
+      if (m.method === 'log') return keepLog(job.logs, m.level === 'log' ? m.text : `${m.level}: ${m.text}`);
       if (m.method === 'done') {
         if (m.json === undefined) return finish(job.key, 'ok');
         try {

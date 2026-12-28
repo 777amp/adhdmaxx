@@ -324,9 +324,9 @@ export default function Run() {
         });
         reply(true, m.method === 'events.on' ? await events.current.on(m.key) : events.current.off(m.key));
       } else {
-        const result = await serviceCall(app, held.hosts ?? [], m, requests.current);
+        // Set before the write: a script may return without awaiting it, and finishing clears this.
         if (m.method === 'run.save') saved.current = m.value ?? null;
-        reply(true, result);
+        reply(true, await serviceCall(app, held.hosts ?? [], m, requests.current));
       }
     } catch (e) {
       reply(false, e instanceof Error ? e.message : String(e), errorCode(e));
@@ -444,6 +444,7 @@ export default function Run() {
                 if (!wasAway.current) return stop('Guest process ended');
                 wasAway.current = false;
                 restart();
+                log('Restarted: iOS reclaimed the page', 'warn');
               }}
               style={{ flex: 1, backgroundColor: 'transparent' }}
             />

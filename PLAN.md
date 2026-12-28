@@ -1,10 +1,10 @@
-# Plan: 0.55.14 — Roadmap 4 batch 1 (S30–S32)
-Goal: predictable JS, TS/TSX and WASM execution. Accept: errors name the right file and line; console shows real values.
+# Plan: 0.55.15 — Roadmap 4 batch 2 (S33–S35)
+Goal: runs clean up, stay bounded and recover. Accept: no orphaned or unbounded script; saved state is never stale.
 
-1. [x] S30 — src/core.ts, src/npm.ts: console values, folder index modules, "not found" names the importer.
-2. [x] S31 — src/compile.ts: main syntax errors get a line; a failed .tsx reports the first error. Types are stripped, not checked.
-3. [x] S32 — src/core.ts: wasm errors name the file; leading ./ accepted.
+1. [x] S33 — src/script.ts, src/calls.tsx: bounded call logs, no orphan calls, no photos/share from called scripts.
+2. [x] S34 — app/run/[id].tsx: a reclaimed page says it restarted; views and subscriptions already released on leave.
+3. [x] S35 — app/run/[id].tsx: an unawaited save no longer outlives success.
 
-- Rejected memory caps for wasm here: belongs to S33.
-- Roadmap 2 closed: device behaviour assumed fine unless reported broken (AGENTS.md).
-Next: S33–S35.
+- Not possible here: capping WASM memory, or resuming JavaScript after iOS kills the process.
+- Sandbox gap (R60, child-frame WebRTC) stays open.
+Next: S36–S38.

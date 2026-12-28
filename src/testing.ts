@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.14';
+export const RELEASE = '0.55.15';
 
-export const NEWS = [{ icon: 'terminal', title: 'Clearer errors', body: 'The console shows errors and undefined, and syntax errors point at the right line.' }] as const;
+export const NEWS = [{ icon: 'shield', title: 'Safer script runs', body: 'Called scripts cannot open photos or the share sheet, and saved state survives restarts.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -20,27 +20,35 @@ export type Check = {
   expect?: string;
 };
 
+const SHARER: MiniApp = { id: 'test-05515-sharer', name: 'Test 0.55.15 sharer', kind: 'script', storage: false, code: "await host.share('x');" };
+
 export const CHECKS: Check[] = [
   {
-    title: 'Folder import and console values',
+    title: 'A called script opens nothing',
     app: {
-      id: 'test-05514-run',
-      name: 'Test 0.55.14 run',
-      kind: 'script',
+      id: 'test-05515-caller',
+      name: 'Test 0.55.15 caller',
       storage: false,
-      code: "console.log(new Error('boom'), undefined); return require('./lib');",
-      files: { 'lib/index.js': "module.exports = 'index ok';" },
+      scripts: true,
+      devMode: true,
+      code: "const o = await host.run.call('Test 0.55.15 sharer'); return o.status + ': ' + o.error;",
     },
+    apps: [SHARER],
     open: 'run',
-    steps: ['Tap Run.', 'Read the console.'],
-    pass: 'A line reads Error: boom undefined, then Result: index ok.',
-    expect: 'index ok',
+    steps: ['Tap Run.'],
+    pass: 'No share sheet; Result: error: Not available in a called script.',
   },
   {
-    title: 'Syntax error line',
-    app: { id: 'test-05514-syntax', name: 'Test 0.55.14 syntax', kind: 'script', storage: false, code: 'const a = 1;\nconst b = );' },
+    title: 'Recovery after a force quit',
+    app: {
+      id: 'test-05515-recover',
+      name: 'Test 0.55.15 recover',
+      kind: 'script',
+      storage: false,
+      code: "if (host.run.saved) return 'recovered ' + host.run.saved; await host.run.save('step 1'); console.log('saved'); await new Promise(() => {});",
+    },
     open: 'run',
-    steps: ['Tap Run.', 'Tap the red error line.'],
-    pass: 'The error names main.js (2:…), and the editor opens at line 2.',
+    steps: ['Tap Run.', 'When saved appears, swipe Expo Go away within 10 seconds.', 'Reopen ADHDMaxx and tap Test 0.55.15 recover in the launcher.'],
+    pass: 'Result: recovered step 1.',
   },
 ];

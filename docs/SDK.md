@@ -152,7 +152,7 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 - `await host.run.call(name, { input, timeout, signal })` resolves to `{ status: 'ok' | 'error' | 'cancelled' | 'timeout', result, error, logs, ms }`. It rejects only when the call cannot start: `permission`, `invalid` (no such name), `unsupported` (not a script), `limit`.
 - Needs `needs: ["scripts"]` / Allow running scripts. The script uses its own grants, so this grant lets the caller use whatever the scripts here can do.
 - Limits: 3 deep, no cycles, 4 at once, 20 per run, timeout 100-30000 ms (default 10000), result 45 KB, last 100 log lines.
-- A called script has no screen: `ui.*`, `events.*`, `permissions.request` and `run.open` are `unsupported`.
+- A called script has no screen: `ui.*`, `events.*`, `photos.*`, `share`, `permissions.request` and `run.open` are `unsupported`.
 - `await host.run.save(value)` and `host.run.saved`: see below.
 - Arguments are `host.run.input`; the result is the returned value (JSON). Progress from a called script is checked but not shown.
 
