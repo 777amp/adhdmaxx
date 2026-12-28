@@ -27,7 +27,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary, permissionReview, uninstall } from '../src/install.ts';
-import { byArea, keepTiming, report, toggleMark, type Timing } from '../src/report.ts';
+import { byArea, keepTiming, report, toggleMark, watchStall, type Timing } from '../src/report.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { fsApply, storageApply } from '../src/fs.ts';
 import { filterReference, REFERENCE } from '../src/reference.ts';
@@ -1889,4 +1889,14 @@ test('the report carries the last ten timings', () => {
   assert.deepEqual([list.length, list[0]!.build], [10, 2]);
   assert.match(report('1', 'd', CHECKS, {}, list), /Timings\nT: build 2 ms, total 3 ms/);
   assert.doesNotMatch(report('1', 'd', CHECKS, {}), /^Timings$/m);
+});
+
+test('a blocked host shows as a stall, and timings say when the heap is unknown', () => {
+  let at = 0;
+  const watch = watchStall(50, () => at);
+  at = 450;
+  assert.equal(watch.worst(), 400);
+  watch.stop();
+  assert.match(report('1', 'd', CHECKS, {}, [{ name: 'T', build: 1, total: 2, stall: 3, heap: 4_500_000 }]), /longest stall 3 ms, host JS heap 4\.5 MB/);
+  assert.match(report('1', 'd', CHECKS, {}, [{ name: 'T', build: 1, total: 2 }]), /heap not reported/);
 });

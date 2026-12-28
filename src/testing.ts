@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.23';
+export const RELEASE = '0.55.24';
 
-export const NEWS = [{ icon: 'stopwatch', title: 'Timings in reports', body: 'The exported test report now includes build and run times.' }] as const;
+export const NEWS = [{ icon: 'memorychip', title: 'Memory and stalls', body: 'Test timings now include the host memory heap and the longest stall.' }] as const;
 
 export type Check = {
   area: string;
@@ -26,8 +26,8 @@ export const CHECKS: Check[] = [
     area: 'Performance',
     title: 'Startup timing',
     app: {
-      id: 'test-05523-timing',
-      name: 'Test 0.55.23 timing',
+      id: 'test-05524-timing',
+      name: 'Test 0.55.24 timing',
       kind: 'script',
       storage: false,
       ts: true,
@@ -42,6 +42,6 @@ export const CHECKS: Check[] = [
     area: 'Performance',
     title: 'Export timings',
     steps: ['Run Startup timing twice first.', 'Tap Export report at the bottom and send it.'],
-    pass: 'The report ends with two Timings lines.',
+    pass: 'Each Timings line shows a stall and a heap reading.',
   },
 ];

@@ -9,6 +9,7 @@ import { compilePlace, errorText, type Entry, type Place } from '../../src/logs'
 import { collect } from '../../src/npm';
 import { addTiming, clearState, load, loadState, packageSource, update } from '../../src/store';
 import { RELEASE } from '../../src/testing';
+import { heapBytes, watchStall } from '../../src/report';
 import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, withSaved, type Level, type MiniApp } from '../../src/core';
 import { createDialogs, type Dialogs } from '../../src/dialogs';
@@ -152,6 +153,15 @@ export default function Run() {
   // A script's output is its point, so its console is always available.
   const dev = !!app?.devMode || script;
   const buildMs = useRef(0);
+  const stall = useRef<ReturnType<typeof watchStall>>(null);
+  const measured = app?.id.startsWith('test-');
+  useEffect(() => {
+    // A new run starts a new reading.
+    if (!measured || run < 0) return;
+    const watch = watchStall();
+    stall.current = watch;
+    return watch.stop;
+  }, [measured, run]);
   const [built, setBuilt] = useState<{ for: MiniApp; html: string }>();
   const html = built && built.for === app ? built.html : undefined;
   // One page per run, so a save during a run does not reload it.
@@ -264,7 +274,8 @@ export default function Run() {
       if (dev) log(`${exitLine('ok', Date.now() - began.current)} (build ${buildMs.current} ms)`);
       if (m.result !== undefined) log(`Result: ${m.result}`);
       // Test apps only, for the Testing report.
-      if (app.id.startsWith('test-')) addTiming(RELEASE, { name: app.name, build: buildMs.current, total: Date.now() - began.current }).catch((e) => log(String(e), 'warn'));
+      if (app.id.startsWith('test-'))
+        addTiming(RELEASE, { name: app.name, build: buildMs.current, total: Date.now() - began.current, stall: stall.current?.worst(), heap: heapBytes() }).catch((e) => log(String(e), 'warn'));
       if (script) {
         // Finished work needs no recovery.
         clearState(app.id).catch((e) => log(String(e), 'warn'));

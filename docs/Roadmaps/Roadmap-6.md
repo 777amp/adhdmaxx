@@ -10,7 +10,7 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 
 ## 5 — Native development build migration
 
-- [ ] S50 Audit Expo configuration, existing native dependencies, iOS requirements, signing constraints, and development-build compatibility.
+- [x] S50 Audit Expo configuration, existing native dependencies, iOS requirements, signing constraints, and development-build compatibility.
 - [ ] S51 Configure `expo-dev-client` and the appropriate iOS development build process for SideStore installation. Preserve existing Expo Go development workflows where practical.
 - [ ] S52 Produce and validate a development IPA, including installation, signing, launch, Metro connectivity, Fast Refresh, and development tooling.
 - [ ] S53 Validate existing micro-applications, scripts, storage, networking, JS/TS/TSX/WASM execution, rendering, and permissions within the development build.
