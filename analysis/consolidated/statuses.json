@@ -390,8 +390,8 @@
       "note": "Deferred: P3."
     },
     "F-330525ce8d421b470e78": {
-      "state": "needs_device_test",
-      "note": "0.60.6: typing joins an undo step only when it continues the last typed character."
+      "state": "fixed",
+      "note": "0.60.6: typing joins an undo step only when it continues the last typed character. Passed on iPhone in 0.60.7."
     },
     "F-bfd7c82dcfc3aad13f12": {
       "state": "fixed",
@@ -410,8 +410,8 @@
       "note": "list[-1] is undefined in JavaScript, so cancel returns null."
     },
     "F-55cb30374562ff0a0d5c": {
-      "state": "needs_device_test",
-      "note": "0.60.6: console follows only while at the bottom."
+      "state": "fixed",
+      "note": "0.60.6: console follows only while at the bottom. Passed on iPhone in 0.60.7."
     },
     "F-c23e26c4317bef4f8d80": {
       "state": "rejected",

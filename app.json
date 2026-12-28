@@ -3,7 +3,7 @@
     "name": "ADHDMaxx",
     "slug": "adhdmaxx",
     "scheme": "adhdmaxx",
-    "version": "0.60.7",
+    "version": "0.60.8",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {

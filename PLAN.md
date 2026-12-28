@@ -1,5 +1,6 @@
-# Plan: 0.60.7 (confirm the SQL fix)
-1. [x] Restore a device check for the `sql.migrate` fix; keep fix checks until confirmed.
+# Plan: 0.60.8 (finish S68-B validation)
+1. [x] Restore the Phase B device checks and record the 0.60.7 passes.
+2. [ ] S68-B: all checks pass on iPhone.
 S66 (native) waits for the S68-B gate and approval.
 
 ## Acceptance
