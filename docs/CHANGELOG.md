@@ -1,3 +1,6 @@
+## 0.53.2
+- Removed the leftover "WASM test" button from the Add menu. An app already created from it stays; uninstall it from its options.
+
 ## 0.53.1
 - Fix: Edit mode no longer hides apps under the top bar; the title is the workspace name.
 

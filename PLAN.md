@@ -1,4 +1,4 @@
-# Plan: 0.53.1 — Edit mode header overlap
-1. [x] Pad edit mode by the header overlap; show the workspace name as title — src/arrange-grid.tsx, app/index.tsx.
-Decisions: useHeaderHeight minus measured top (rejected: automatic content inset, breaks drag auto-scroll offsets).
+# Plan: 0.53.2 — Remove WASM test button
+1. [x] Remove the Add menu sample — app/index.tsx.
+Decisions: keep WASM_SAMPLE and host.wasm (rejected: removing WASM support; tests and examples use it).
 Next: merge "Sort by name" and layout choice clearly in Workspace settings.
