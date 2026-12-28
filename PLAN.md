@@ -5,7 +5,11 @@
    - `src/library.ts`, `src/store.ts`: one `app:<id>` record each; only changed apps are written. Device checks pending.
    - Open: all apps still load into memory at start. Lazy loading of code/files comes before P-L01. Rejected for now: changing every `load()` caller in the same patch as the data move.
 
-Then P-D3, P-L01 (again), P-L03, P-L04, P-L05.
+3. [~] P-L03 Browse, export and delete an app's saved data (moved ahead of P-D3 by Jericho).
+   - `app/data/[id].tsx`, `src/data-browse.ts`: host-only screen from the app's long-press menu; secrets by name only. No new dependency. Device checks pending.
+   - Rejected: export-all as one JSON (can reach hundreds of MB).
+
+Then P-D3, P-L01 (again), P-L04, P-L05.
 
 ## Acceptance
 Existing data survives the move; large values persist across restart; one app cannot reach another's data. `npm test`, `npm run typecheck`, device checks.

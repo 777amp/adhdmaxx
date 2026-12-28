@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.4';
+export const RELEASE = '0.63.5';
 
-export const NEWS = [{ icon: 'square.stack.3d.up', title: 'Each app saved on its own', body: 'Changing one app no longer rewrites all of them. Your apps move over by themselves.' }] as const;
+export const NEWS = [{ icon: 'folder', title: 'See what apps saved', body: 'Long-press an app and choose Data to browse, export or delete what it saved.' }] as const;
 
 export type Check = {
   area: string;
@@ -16,7 +16,7 @@ export type Check = {
   title: string;
   steps: string[];
   pass: string;
-  open?: 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home';
+  open?: 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home' | 'data';
   app?: MiniApp;
   apps?: MiniApp[];
   workspace?: Workspace;
@@ -30,7 +30,7 @@ export type Check = {
 
 const dataTest: MiniApp = {
   id: 'test-data',
-  name: 'Test 0.63.4 Data',
+  name: 'Test 0.63.5 Data',
   storage: true,
   code: `const MB = 'x'.repeat(1000000);
 const start = Date.now();
@@ -47,6 +47,18 @@ let ok = true;
 for (let i = 0; i < 50; i++) ok = (await host.storage.get('part' + i)) === i + MB && ok;
 ok = (await host.storage.get('big'))?.length === 8000000 && (await host.fs.read('big.txt'))?.length === 8000000 && ok;
 return (ok ? 'KEPT' : 'FAILED') + ' 66 MB read in ' + took();`,
+};
+
+const browseTest: MiniApp = {
+  id: 'test-browse',
+  name: 'Test 0.63.5 Browse',
+  storage: true,
+  code: `await host.fs.write('notes/hello.txt', 'hello');
+await host.fs.write('top.txt', 'top');
+await host.storage.set('greeting', { hi: true });
+await host.sql.query('CREATE TABLE IF NOT EXISTS pets (name TEXT)');
+await host.sql.query('INSERT INTO pets (name) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM pets)', ['Miso']);
+return 'READY';`,
 };
 
 export const CHECKS: Check[] = [
@@ -75,5 +87,24 @@ export const CHECKS: Check[] = [
     steps: ['Tap Open launcher and check that your apps are listed. Edit one and save.', 'Force-quit ADHDMaxx and open it again.'],
     pass: 'Every app is there with its files, and the edit was kept.',
     open: 'home',
+  },
+  {
+    area: 'Saved data',
+    title: 'Make something to browse',
+    steps: ['Tap Run and wait for READY.'],
+    pass: 'It returns READY.',
+    app: browseTest,
+    open: 'run',
+    judge: (runs) => (runs.some((r) => r.output.startsWith('READY')) ? 'pass' : undefined),
+  },
+  {
+    area: 'Saved data',
+    after: 'Uses what the check above saved.',
+    vital: true,
+    title: 'Browse, export and delete',
+    steps: ['Tap Open data. Open notes, then hello.txt, and tap Export.', 'Go back and open greeting and pets.', 'Delete top.txt, then leave and open the data again.'],
+    pass: 'The file, key and row are shown, the export holds hello, and top.txt stays deleted.',
+    app: browseTest,
+    open: 'data',
   },
 ];

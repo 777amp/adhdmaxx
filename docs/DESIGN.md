@@ -43,6 +43,7 @@ The folder is `References/` (the console one is named `Console ` with a trailing
 | Global settings | app/settings.tsx | Settings/ screenshot (dark: icon rows, large section headers), apple-settings webp (inset separators, footers) | R20 |
 | Permissions, SDK reference, Testing | app/permissions, reference, testing | none | R22 |
 | Update/what's new | src/install-flow.ts (alerts only), app/whatsnew.tsx | Update/*.webp (light "What's New" sheets: title, symbol rows, full-width button) | R30–R32 |
+| Saved data | app/data/[id].tsx | none | P-L03 |
 | Run console | app/run/[id].tsx | Console/ screenshot (sheet, centred empty state, overflow menu) | R40, R41 |
 | Editor, file explorer | app/edit/[id].tsx | only the background of the console screenshot | R42 |
 
