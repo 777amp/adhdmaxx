@@ -1,6 +1,9 @@
 # Plan: storage (Roadmap-7 priority)
+0.63.4 also adds the missing Run button to the 0.63.3 data check.
 1. [~] P-D1 Saved data in SQLite with much larger limits.
-2. [ ] P-D2 Each app stored on its own.
+2. [~] P-D2 Each app stored on its own.
+   - `src/library.ts`, `src/store.ts`: one `app:<id>` record each; only changed apps are written. Device checks pending.
+   - Open: all apps still load into memory at start. Lazy loading of code/files comes before P-L01. Rejected for now: changing every `load()` caller in the same patch as the data move.
 
 Then P-D3, P-L01 (again), P-L03, P-L04, P-L05.
 

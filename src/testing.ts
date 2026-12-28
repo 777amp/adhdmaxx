@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.3';
+export const RELEASE = '0.63.4';
 
-export const NEWS = [{ icon: 'externaldrive', title: 'Room for real data', body: 'Apps can save 200 MB, plus 500 MB of files, up to 10 MB per call. Saved data moves over by itself.' }] as const;
+export const NEWS = [{ icon: 'square.stack.3d.up', title: 'Each app saved on its own', body: 'Changing one app no longer rewrites all of them. Your apps move over by themselves.' }] as const;
 
 export type Check = {
   area: string;
@@ -30,7 +30,7 @@ export type Check = {
 
 const dataTest: MiniApp = {
   id: 'test-data',
-  name: 'Test 0.63.3 Data',
+  name: 'Test 0.63.4 Data',
   storage: true,
   code: `const MB = 'x'.repeat(1000000);
 const start = Date.now();
@@ -57,6 +57,7 @@ export const CHECKS: Check[] = [
     steps: ['Tap Run and wait for SAVED.', 'Force-quit ADHDMaxx, open it again and tap Run here once more.'],
     pass: 'It returns KEPT. The result and timings are recorded for you.',
     app: dataTest,
+    open: 'run',
     judge: (runs) => (runs.some((r) => r.output.startsWith('KEPT') && runs.some((s) => s.output.startsWith('SAVED') && s.session !== r.session)) ? 'pass' : undefined),
   },
   {
@@ -65,5 +66,14 @@ export const CHECKS: Check[] = [
     title: 'Data saved before this update is still there',
     steps: ['Open an app or script of yours that had saved something before this update.'],
     pass: 'Everything it saved is still there.',
+    open: 'home',
+  },
+  {
+    area: 'Apps',
+    vital: true,
+    title: 'Your apps survive the move',
+    steps: ['Tap Open launcher and check that your apps are listed. Edit one and save.', 'Force-quit ADHDMaxx and open it again.'],
+    pass: 'Every app is there with its files, and the edit was kept.',
+    open: 'home',
   },
 ];
