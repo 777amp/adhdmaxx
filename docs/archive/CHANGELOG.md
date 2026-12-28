@@ -1,5 +1,8 @@
 # Changelog archive
 
+## 0.59.0
+- S65c: chunked read/write, `folders.hash` (SHA-256 job), `folders.watch`/`changes`. folders v3. Needs a new IPA.
+
 ## 0.58.0
 - S65a: pickFile, stat, mkdir, move, delete, `ifVersion` writes. S65b: native ZIP zip/unzip jobs.
 
