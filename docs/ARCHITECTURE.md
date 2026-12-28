@@ -80,3 +80,5 @@ Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `sr
 - Native modules stay in the Expo Go set until Roadmap 6.
 
 - Script calls: `src/calls.tsx` runs each in a hidden WebView with the script's own grants; rules (depth, cycles, limits) are in `src/script.ts`. Screen-free host calls are shared through `src/host-call.ts`; `run.save` state is `state:<id>` in AsyncStorage.
+- No Web Workers (S37): the CSP blocks them, and each guest already runs in its own WebView process off the UI thread. Long work should `await` between chunks so Stop, progress and the heartbeat get through.
+- S38, measured on the build machine (not a phone): compile of 95 KB JS or TS about 11 ms, page assembly under 1 ms. No change justified until device timings say otherwise.

@@ -37,7 +37,7 @@ import { parseUi } from '../src/ui-schema.ts';
 import { outline, warnings } from '../src/ui-diagnostics.ts';
 import { CDN, collect, urlFor } from '../src/npm.ts';
 import { launcherCall } from '../src/launcher-sdk.ts';
-import { compilePlace, filterLogs } from '../src/logs.ts';
+import { compilePlace, filterLogs, errorText } from '../src/logs.ts';
 import { autoIndent, editorPrefs, findAll, lineRange, newHistory, place, record, redo, replaceRanges, shift, undo, widest } from '../src/editor.ts';
 import { mark, highlight, HIGHLIGHT_MAX } from '../src/highlight.ts';
 import { echoed, popped } from '../src/ui-state.ts';
@@ -1581,4 +1581,12 @@ test('called scripts keep bounded logs, start no orphans and open no system UI',
   assert.equal(orphaned(['app', 's'], 'r1:2', new Set(['r1:2'])), false);
   for (const m of ['photos.pick', 'photos.take', 'share.text']) assert.ok(headless(m));
   assert.equal(headless('storage.get'), null);
+});
+
+test('errors carry a code and a trace through packaged files', async () => {
+  const files = { 'a.js': "exports.go = () =>\n  require('./b')();", 'b.js': "module.exports = () => {\n\n  throw Object.assign(new Error('boom'), { code: 'invalid' });\n};" };
+  const sent = await runGuest("require('./a').go()", files);
+  const e = parseEvent(JSON.stringify(sent)) as Extract<ReturnType<typeof parseEvent>, { method: 'error' }>;
+  assert.deepEqual(e!.trace, ['b.js:3', 'a.js:2']);
+  assert.equal(errorText({ ...e!, file: 'b.js', line: 3 }), 'b.js:3: boom [invalid]\n  at a.js:2');
 });

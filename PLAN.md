@@ -1,10 +1,8 @@
-# Plan: 0.55.15 — Roadmap 4 batch 2 (S33–S35)
-Goal: runs clean up, stay bounded and recover. Accept: no orphaned or unbounded script; saved state is never stale.
+# Plan: 0.55.16 — Roadmap 4 batch 3 (S36–S38)
+Goal: readable failures and measured speed. Accept: errors name code and source files; timings visible on device.
 
-1. [x] S33 — src/script.ts, src/calls.tsx: bounded call logs, no orphan calls, no photos/share from called scripts.
-2. [x] S34 — app/run/[id].tsx: a reclaimed page says it restarted; views and subscriptions already released on leave.
-3. [x] S35 — app/run/[id].tsx: an unawaited save no longer outlives success.
+1. [x] S36 — src/core.ts, src/logs.ts: code and trace; called scripts report the same text.
+2. [x] S37 — docs/ARCHITECTURE.md: workers rejected (CSP; guests already off the UI thread).
+3. [ ] S38 — host compile measured, build time logged; phone launch and memory numbers still needed.
 
-- Not possible here: capping WASM memory, or resuming JavaScript after iOS kills the process.
-- Sandbox gap (R60, child-frame WebRTC) stays open.
-Next: S36–S38.
+Next: Roadmap 5, S40–S42 (not blocked by S38).

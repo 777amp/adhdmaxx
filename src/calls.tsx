@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { compile } from './compile';
+import { errorText } from './logs';
 import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, type MiniApp, type Request } from './core';
 import { errorCode } from './errors';
 import { GUEST_PROPS } from './guest';
@@ -158,7 +159,7 @@ function Child({ job, finish, call, abort }: { job: Job; finish: (key: string, s
           return finish(job.key, 'error', null, 'Result is not valid JSON');
         }
       }
-      if (m.method === 'error') return finish(job.key, 'error', null, m.text);
+      if (m.method === 'error') return finish(job.key, 'error', null, errorText(m));
       const reply = (ok: boolean, v: unknown, code?: string) => web.current?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)},${JSON.stringify(code)});true;`);
       const never = headless(m.method) ?? unsupported(job.app, m.method);
       if (never) return reply(false, never, 'unsupported');

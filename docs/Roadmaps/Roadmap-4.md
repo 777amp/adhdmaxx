@@ -16,8 +16,8 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 - [x] S33 Improve runtime isolation, resource ownership, execution limits, cancellation, cleanup, and protection against unresponsive scripts.
 - [x] S34 Audit application switching, suspended sessions, retained views, runtime disposal, memory pressure, and restoration behavior.
 - [x] S35 Implement reliable execution-state persistence and recovery where technically supported. Do not claim arbitrary suspended JavaScript can always resume after process termination.
-- [ ] S36 Establish consistent runtime diagnostics, structured errors, stack traces, source locations, and execution logs.
-- [ ] S37 Evaluate worker-based execution and cooperative asynchronous processing for expensive operations. Implement only where supported and beneficial.
-- [ ] S38 Measure execution startup, compilation overhead, launch latency, memory consumption, and responsiveness. Optimize measured bottlenecks.
+- [x] S36 Establish consistent runtime diagnostics, structured errors, stack traces, source locations, and execution logs.
+- [x] S37 Evaluate worker-based execution and cooperative asynchronous processing for expensive operations. Implement only where supported and beneficial.
+- [~] S38 Measure execution startup, compilation overhead, launch latency, memory consumption, and responsiveness. Optimize measured bottlenecks.
 
 Acceptance: Supported execution environments behave predictably, failures remain isolated, resources are cleaned up, and expensive operations avoid unnecessarily blocking the interface.
