@@ -41,48 +41,48 @@ def severity(value):
 
 
 def source_records(root):
-    rows, sources = [], []
-    for tool in ("code-review", "repolens"):
-        directory = latest(root / ".reviews" / tool)
-        if not directory:
+    rows, sources, seen = [], [], {}
+    base = root / "analysis"
+    if not base.is_dir() or base.is_symlink():
+        return rows, sources
+    for folder in sorted(base.iterdir()):
+        if not folder.is_dir() or folder.is_symlink() or folder.name in {"consolidated", "archive"}:
             continue
-        if tool == "code-review":
-            path = directory / "review.json"
-            data = read(path)
-            raw = data.get("parsed", {}).get("findings", [])
-            complete = data.get("complete") is True
-        else:
-            candidates = sorted(p for p in (directory / "review").glob("gate_review_report_*.json") if not p.name.endswith(".sarif.json"))
-            path = candidates[-1] if candidates else directory / "missing.json"
-            data = read(path)
-            raw = data.get("issues", [])
-            complete = not data.get("auditIncomplete") and data.get("llmCompleted") is True
-        if not isinstance(raw, list):
-            raise ValueError("Malformed findings: " + str(path))
-        if not raw:
-            continue
-        rel = path.relative_to(root).as_posix()
-        sources.append({"path": rel, "sha": hashlib.sha256(path.read_bytes()).hexdigest(), "count": len(raw), "complete": complete})
-        for index, item in enumerate(raw):
-            if not isinstance(item, dict):
+        candidates = [folder / "findings.json"] + sorted(
+            p / "findings.json" for p in folder.iterdir()
+            if p.is_dir() and not p.is_symlink() and re.fullmatch(r"\d+-\d+", p.name))
+        for path in candidates:
+            if not path.is_file() or path.is_symlink() or path.parent.is_symlink():
                 continue
-            file = str(item.get("file") or "unspecified")[:250]
-            desc = str(item.get("description") if tool == "code-review" else item.get("explanation") or "")[:4500]
-            title = str(item.get("title") or desc[:150] or "Review finding")[:180]
-            fix = str(item.get("suggestion") if tool == "code-review" else item.get("recommendedFix") or "")[:3500]
-            location = str(item.get("lines") if tool == "code-review" else item.get("line") or "")[:50]
-            ident = ("G-" + hashlib.sha256((file + "\n" + desc).encode()).hexdigest()[:12] if tool == "code-review"
-                     else "R-" + str(item.get("stableId") or hashlib.sha256((file + title).encode()).hexdigest()).replace("-", "")[:12])
-            rows.append({"id": ident, "file": file, "priority": severity(item.get("priority") or item.get("severity")),
-                         "description": desc, "title": title, "fix": fix, "line": location,
-                         "kind": str(item.get("source") or ("model" if tool == "code-review" else "unknown")),
-                         "source": rel, "index": index, "tool": tool})
-    # A repeated ID is disambiguated, not silently discarded.
-    seen = set()
-    for row in rows:
-        if row["id"] in seen:
-            row["id"] += "-" + hashlib.sha256((row["source"] + str(row["index"])).encode()).hexdigest()[:6]
-        seen.add(row["id"])
+            data = read(path)
+            if not isinstance(data, dict) or data.get("schema_version") != 1 or not isinstance(data.get("findings"), list):
+                raise ValueError("Unsupported findings schema: " + str(path))
+            raw = data["findings"]
+            rel = path.relative_to(root).as_posix()
+            sources.append({"path": rel, "sha": hashlib.sha256(path.read_bytes()).hexdigest(),
+                            "count": len(raw), "complete": data.get("complete") is True, "commit": data.get("commit")})
+            for index, item in enumerate(raw):
+                if not isinstance(item, dict):
+                    raise ValueError("Malformed finding: " + rel)
+                file = str(item.get("file") or "unspecified")[:250]
+                desc = str(item.get("description") or "")[:4500]
+                title = str(item.get("title") or desc[:150] or "Review finding")[:180]
+                line = str(item.get("line") or "")[:50]
+                signature = json.dumps([file, line, " ".join(desc.split()).casefold(), title if not desc else ""], ensure_ascii=False)
+                ident = "F-" + hashlib.sha256(signature.encode()).hexdigest()[:20]
+                origin = {"source": rel, "index": index, "tool": folder.name, "commit": data.get("commit")}
+                priority = severity(item.get("priority") or item.get("severity"))
+                if ident in seen:
+                    existing = seen[ident]
+                    existing["origins"].append(origin)
+                    existing["priority"] = min(existing["priority"], priority)
+                    continue
+                row = {"id": ident, "file": file, "priority": priority, "description": desc,
+                       "title": title, "fix": str(item.get("fix") or "")[:3500], "line": line,
+                       "kind": str(item.get("kind") or "unknown"), "source": rel, "index": index,
+                       "tool": folder.name, "origins": [origin]}
+                seen[ident] = row
+                rows.append(row)
     return rows, sources
 
 
@@ -194,10 +194,11 @@ def model_groups(rows, provider, model, key, limit):
 
 
 def consolidate(root):
-    output = root / ".reviews/remediation"
+    output = root / "analysis/consolidated"
     rows, sources = source_records(root)
     if not rows:
-        raise ValueError("No saved review JSON findings to consolidate")
+        print("No saved findings to consolidate; skipping successfully.")
+        return
     size = max(1, min(5, int(os.getenv("BATCH_SIZE", "4"))))
     provider = os.getenv("REVIEW_PROVIDER", "vercel")
     model = os.getenv("REVIEW_MODEL", "meta/muse-ember-1.1")
@@ -219,7 +220,7 @@ def consolidate(root):
             stored[row["id"]] = {"state": "pending", "note": ""}
     clusters = fallback(rows, size)
     used_ai, missing, error = False, 0, ""
-    if ai_requested and secret:
+    if ai_requested and secret and len(rows) <= 150:
         try:
             clusters, missing = model_groups(rows, provider, model, secret, size)
             used_ai = True
@@ -227,8 +228,8 @@ def consolidate(root):
             error = type(exc).__name__
             print("AI grouping failed (" + error + "); deterministic fallback.")
     elif ai_requested:
-        error = "selected API key missing"
-        print("No gateway secret; deterministic fallback.")
+        error = "finding count exceeds AI grouping bound" if len(rows) > 150 else "selected API key missing"
+        print(error + "; deterministic fallback.")
     flat = [ident for group in clusters for ident in group]
     if len(flat) != len(rows) or set(flat) != {r["id"] for r in rows}:
         clusters, used_ai, error = fallback(rows, size), False, "invalid AI coverage"
@@ -250,13 +251,14 @@ def consolidate(root):
             lines += [f"## {row['id']} — {row['priority']} — {row['title']}", "",
                       f"Status: {stored[row['id']]['state']}; origin: {row['tool']} ({row['kind']})",
                       f"File: {row['file']} · line: {row['line'] or 'unspecified'}",
-                      f"Original: [JSON](../../{row['source'].removeprefix('.reviews/')})", "",
+                      f"Original: [JSON](../../{row['source'].removeprefix('analysis/')})", "",
                       "**Unverified finding:**", row["description"] or "No description.", "",
                       "**Suggested fix:**", row["fix"] or "Verify and propose minimal fix.", ""]
         write(destination / filename, "\n".join(lines) + "\n")
     for old in destination.glob("[0-9][0-9][0-9]-*.md"):
         if old.name not in generated and not old.is_symlink():
             old.unlink()
+    write(output / "findings.json", {"schema_version": 1, "findings": rows})
     write(output / "statuses.json", {"schema_version": 1, "records": stored})
     backlog = ["# Consolidated review backlog", "",
                f"**{len(rows)} source entries**, **{len(clusters)} Claude batches**, "
@@ -264,7 +266,7 @@ def consolidate(root):
                "Review entries are unverified claims, including heuristics and model notes. "
                "All original entries are retained; grouping is not proof of a defect.", "",
                "## Source reports", ""]
-    backlog += [f"- [{src['path']}](../{src['path'].removeprefix('.reviews/')}) — {src['count']} findings" for src in sources]
+    backlog += [f"- [{src['path']}](../{src['path'].removeprefix('analysis/')}) — {src['count']} findings" for src in sources]
     backlog += ["", "| Finding ID | Priority | File | Status | Batch |", "|---|---|---|---|---|"]
     for row in sorted_rows(rows):
         backlog.append(f"| {row['id']} | {row['priority']} | {row['file'].replace('|', '/')[:75]} | "

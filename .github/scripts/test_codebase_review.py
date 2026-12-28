@@ -66,6 +66,13 @@ class SnapshotTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     review.snapshot(self.root, self.base / "snapshot", folder)
 
+    def test_resume_requires_both_budget_and_progress(self):
+        record = {"record_id": "a" * 32, "requests": 80, "parts": {"complete": [1, 2]}}
+        self.assertEqual(review.continuation(record, 2, 80, 0), ("a" * 32, 2))
+        self.assertEqual(review.continuation(record, 2, 80, 2), (None, 2))
+        self.assertEqual(review.continuation(record, 1, 80, 0), (None, 0))
+        self.assertEqual(review.continuation(dict(record, requests=10), 2, 80, 0), (None, 0))
+
     def test_environment_allowlist(self):
         with patch.dict(os.environ, {"GITHUB_TOKEN": "token", "REVIEW_API_KEY": "secret",
                                      "BARK_KEY": "secret", "AWS_SECRET_ACCESS_KEY": "secret"}):

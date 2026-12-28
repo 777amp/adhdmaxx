@@ -25,26 +25,37 @@ class ConsolidationTests(unittest.TestCase):
     def test_status_is_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            report = root / ".reviews/code-review/123-1/review.json"
-            mod.write(report, {"complete": True, "parsed": {"findings": [
-                {"file": "src/core.ts", "description": "Bug A", "severity": "P2", "suggestion": "Fix A"}]}})
-            mod.write(root / ".reviews/code-review/latest.md", "Run: 123-1\n")
+            report = root / "analysis/guru/123-1/findings.json"
+            mod.write(report, {"schema_version": 1, "complete": True, "findings": [
+                {"file": "src/core.ts", "description": "Bug A", "severity": "P2", "fix": "Fix A"}]})
+            mod.write(root / "analysis/guru/latest.md", "Run: 123-1\n")
             rows, sources = mod.source_records(root)
             self.assertEqual((len(rows), len(sources)), (1, 1))
-            mod.write(root / ".reviews/remediation/statuses.json",
+            mod.write(root / "analysis/consolidated/statuses.json",
                       {"records": {rows[0]["id"]: {"state": "fixed", "note": "verified"}}})
             old = os.environ.get("REVIEW_AI")
             os.environ["REVIEW_AI"] = "false"
             try:
                 mod.consolidate(root)
-                result = mod.read(root / ".reviews/remediation/statuses.json")
+                result = mod.read(root / "analysis/consolidated/statuses.json")
                 self.assertEqual(result["records"][rows[0]["id"]]["note"], "verified")
-                self.assertIn("Bug A", next((root / ".reviews/remediation/batches").glob("*.md")).read_text())
+                self.assertIn("Bug A", next((root / "analysis/consolidated/batches").glob("*.md")).read_text())
             finally:
                 if old is None:
                     os.environ.pop("REVIEW_AI", None)
                 else:
                     os.environ["REVIEW_AI"] = old
+
+    def test_discovery_and_deduplication(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for tool in ("guru", "future-tool"):
+                mod.write(root / "analysis" / tool / "findings.json", {"schema_version": 1,
+                    "complete": True, "findings": [{"file": "src/a.ts", "line": 1,
+                    "description": "Same finding", "severity": "HIGH"}]})
+            mod.write(root / "analysis/consolidated/findings.json", {"schema_version": 1, "findings": []})
+            rows, sources = mod.source_records(root)
+            self.assertEqual((len(rows), len(sources), len(rows[0]["origins"])), (1, 2, 2))
 
     def test_extract_wrapped_json(self):
         self.assertEqual(mod.extract_clusters('Here is JSON:\n' + chr(96)*3 + 'json\n{"clusters":[["1"]]}\n' + chr(96)*3), [["1"]])
@@ -80,10 +91,10 @@ class ConsolidationTests(unittest.TestCase):
             self.assertEqual(first["response_format"]["type"], "json_schema")
             self.assertNotIn("response_format", second)
 
-    def test_empty_reports_fail(self):
+    def test_empty_reports_skip(self):
         with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaises(ValueError):
-                mod.consolidate(Path(directory))
+            self.assertIsNone(mod.consolidate(Path(directory)))
+            self.assertFalse((Path(directory) / "analysis/consolidated").exists())
 
 
 if __name__ == "__main__":

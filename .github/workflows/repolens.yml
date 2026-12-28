@@ -15,16 +15,14 @@ on:
         description: 'Exact gateway model ID (required for live scan)'
         type: string
         required: false
+      scanners:
+        description: Run available deterministic scanners (no automatic installs)
+        type: boolean
+        default: true
       preview:
         description: 'Offline inventory only (no AI calls); uncheck to review'
         type: boolean
         default: true
-  push:
-    paths:
-      - '.github/workflows/repolens.yml'
-      - '.github/scripts/codebase-review.py'
-      - '.github/scripts/publish-codebase-review.py'
-      - '.github/scripts/repolens-constraints.txt'
 permissions:
   contents: read
 concurrency:
@@ -53,10 +51,10 @@ jobs:
           REVIEW_REPORT_DIR: ${{ runner.temp }}/codebase-repolens-report
           REVIEW_FOLDER: ${{ inputs.folder || '.' }}
           REVIEW_PROVIDER: ${{ inputs.provider || 'openrouter' }}
+          REVIEW_SCANNERS: ${{ inputs.scanners }}
           REVIEW_MODEL: ${{ inputs.model }}
           REVIEW_PREVIEW: ${{ github.event_name != 'workflow_dispatch' || inputs.preview }}
           REVIEW_API_KEY: ${{ github.event_name == 'workflow_dispatch' && !inputs.preview && (inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || inputs.provider == 'vercel' && secrets.VERCEL_AI_API_KEY || inputs.provider == 'kilo' && secrets.KILO_API_KEY || inputs.provider == 'openai' && secrets.OPENAI_API_KEY || '') || '' }}
-          BARK_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.BARK_DEVICE_KEY || '' }}
         run: python3 .github/scripts/codebase-review.py
       - name: Upload review files (including failures)
         id: upload
@@ -67,21 +65,9 @@ jobs:
           path: ${{ runner.temp }}/codebase-repolens-report
           if-no-files-found: error
           retention-days: 14
-      - name: Send final Bark notification
-        if: always()
-        shell: bash
-        env:
-          REVIEW_TOOL: repolens
-          REVIEW_REPORT_DIR: ${{ runner.temp }}/codebase-repolens-report
-          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
-          BARK_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.BARK_DEVICE_KEY || '' }}
-        run: |
-          if [[ -f .github/scripts/codebase-review.py ]]; then
-            python3 .github/scripts/codebase-review.py final || echo 'Notification unavailable.'
-          fi
 
   publish:
-    name: Save review to .reviews
+    name: Save review to analysis
     needs: review
     if: ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' && !inputs.preview && startsWith(github.ref, 'refs/heads/') }}
     runs-on: ubuntu-slim
@@ -103,7 +89,7 @@ jobs:
           set -euo pipefail
           cp .github/scripts/publish-codebase-review.py "$RUNNER_TEMP/publish-codebase-review.py"
           stem="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          destination=".reviews/repolens"
+          destination="analysis/repolens"
           for retry in 1 2 3; do
             git fetch --no-tags origin "$GITHUB_REF"
             git reset --hard FETCH_HEAD

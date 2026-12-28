@@ -14,12 +14,12 @@ SECRET = re.compile(
 
 
 def publish(source, root, reviewer, stem):
-    if reviewer not in {"repolens", "code-review"} or not re.fullmatch(r"[0-9]+-[0-9]+", stem):
+    if reviewer not in {"repolens", "guru"} or not re.fullmatch(r"[0-9]+-[0-9]+", stem):
         raise ValueError("Invalid report destination")
     root = root.resolve()
-    base = root / ".reviews" / reviewer
+    base = root / "analysis" / reviewer
     target = base / stem
-    for p in (root / ".reviews", base, target, base / "latest.md"):
+    for p in (root / "analysis", base, target, base / "latest.md"):
         if p.is_symlink():
             raise ValueError("Review destination must not contain symlinks")
     status = json.loads((source / "status.json").read_text())
@@ -44,6 +44,34 @@ def publish(source, root, reviewer, stem):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(content, encoding="utf-8")
         files.append(rel.as_posix())
+    rows = []
+    def add(items):
+        for item in items if isinstance(items, list) else []:
+            if isinstance(item, dict):
+                rows.append({"file": item.get("file") or "unspecified",
+                             "line": item.get("lines") or item.get("line") or "",
+                             "title": item.get("title") or "",
+                             "description": item.get("description") or item.get("explanation") or "",
+                             "fix": item.get("suggestion") or item.get("recommendedFix") or "",
+                             "severity": item.get("priority") or item.get("severity"),
+                             "kind": item.get("source") or "model"})
+    def load(path):
+        return json.loads(path.read_text()) if path.is_file() else {}
+    if reviewer == "guru":
+        report = load(target / "review.json")
+        add((report.get("parsed") or {}).get("findings", []))
+        if not report.get("complete"):
+            add(load(target / "recovered-findings.json").get("findings", []))
+    else:
+        for path in sorted((target / "review").glob("gate_review_report_*.json")):
+            if not path.name.endswith(".sarif.json"):
+                add(load(path).get("issues", []))
+        for item in load(target / "recovered-findings.json").get("passes", []):
+            add(item.get("issues", []))
+    normalized = {"schema_version": 1, "tool": reviewer, "commit": status.get("commit"),
+                  "complete": status.get("status") == "finished", "findings": rows}
+    (target / "findings.json").write_text(SECRET.sub("[REDACTED]", json.dumps(normalized, indent=2)) + "\n")
+    files.append("findings.json")
     latest = base / "latest.md"
     title = "RepoLens" if reviewer == "repolens" else "Code Review"
     lines = [f"# Latest {title} review", "", f"Run: {stem}", "",

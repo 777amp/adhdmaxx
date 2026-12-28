@@ -20,7 +20,7 @@ BASE_URLS = {
     "openai": "https://api.openai.com/v1",
 }
 EXCLUDED_DIRS = {
-    ".git", ".reviews", ".opencodereview", ".repolens", ".code-review",
+    ".git", ".reviews", "analysis", ".opencodereview", ".repolens", ".code-review",
     "node_modules", "vendor", ".expo", ".cache", ".turbo", "dist", "web-build",
     "coverage", "build", "Pods", ".gradle", "__snapshots__",
 }
@@ -86,7 +86,7 @@ def snapshot(root, target, folder):
         # Review first-party GitHub automation but avoid vendored catalogue copies.
         if rel.parts[:2] == (".github", "actions") and scope == Path("."):
             continue
-        if (rel.name in EXCLUDED_NAMES or rel.name.startswith(".env")
+        if ((rel.name in EXCLUDED_NAMES and not (os.getenv("REVIEW_TOOL") == "repolens" and rel.name in {"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock"})) or rel.name.startswith(".env")
                 or rel.suffix.lower() in EXCLUDED_SUFFIXES
                 or rel.name.endswith((".min.js", ".min.css"))
                 or int(size) > MAX_FILE):
@@ -287,6 +287,18 @@ def scrub_reports(reports):
                 path.write_text(masked, encoding="utf-8")
 
 
+def continuation(result, rc, budget, completed_before):
+    parts = result.get("parts", {})
+    completed = len(parts.get("complete", [])) if isinstance(parts, dict) and isinstance(parts.get("complete"), list) else 0
+    candidate = result.get("record_id", "")
+    requests = result.get("requests", 0)
+    if (rc == 2 and isinstance(candidate, str) and len(candidate) == 32
+            and all(c in "0123456789abcdef" for c in candidate)
+            and isinstance(requests, int) and requests >= budget and completed > completed_before):
+        return candidate, completed
+    return None, completed_before
+
+
 def main():
     tool = os.environ["REVIEW_TOOL"]
     root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
@@ -341,7 +353,7 @@ def main():
             if run_command(init, work, env, reports / "init.log", deadline=60):
                 raise ValueError("RepoLens initialization failed")
             args = [cli, "review", "--path", str(source), "--format", "both", "--full",
-                    "--full-audit", "--deep", "--scanners", "off", "--no-fallback", "--verbose",
+                    "--full-audit", "--deep", "--scanners", ("auto" if os.getenv("REVIEW_SCANNERS", "true") == "true" else "off"), "--no-fallback", "--verbose",
                     "--timeout", "180", "--heartbeat", "15", "--sarif"]
             rc = run_command(args + ["--out", str(reports / "preview"), "--dry-run"],
                              work, env, reports / "preview.log", deadline=120)
@@ -370,9 +382,13 @@ def main():
             if subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"],
                                        env=env, text=True).strip() != GURU_SHA:
                 raise ValueError("Unexpected Code Review revision")
+            budget = int(os.getenv("REVIEW_MAX_REQUESTS", "80"))
+            segments = int(os.getenv("REVIEW_SEGMENTS", "2"))
+            if not 1 <= budget <= 80 or not 1 <= segments <= 4:
+                raise ValueError("Guru request budget must be 1-80 and segments 1-4")
             args = [sys.executable, str(upstream / "review.py"), "--home", str(state),
                     "--lang", "en", "--model-lang", "en", "review", str(source),
-                    "--format", "json", "--part-size", "24000", "--max-requests", "80",
+                    "--format", "json", "--part-size", "24000", "--max-requests", str(budget),
                     "--on-empty", "fail", "--incomplete", "fail"]
             rc = run_command(args + ["--dry-run"], work, env, reports / "preview.log",
                              deadline=120, report=reports / "preview.json")
@@ -382,19 +398,40 @@ def main():
             if not plan.get("files"):
                 raise ValueError("Code Review selected no files")
             status["planned_requests"] = plan.get("initial_requests")
-            if not preview and isinstance(status["planned_requests"], int) and status["planned_requests"] > 80:
-                raise ValueError("Guru plan exceeds the 80-request budget; narrow the folder before reviewing")
+            status["max_requests_per_segment"] = budget
+            status["max_segments"] = segments
+            if not preview and isinstance(status["planned_requests"], int) and status["planned_requests"] > budget * segments:
+                raise ValueError("Guru plan exceeds the total segment budget; increase segments or narrow the folder")
             status["reviewer_files"] = len(plan["files"])
             print(f"Code Review: {status['reviewer_files']} reviewer files; {status['planned_requests']} initial requests.", flush=True)
             if not preview:
                 probe(BASE_URLS[provider], key, model)
                 env.update(CODE_REVIEW_BASE_URL=BASE_URLS[provider],
                            CODE_REVIEW_MODEL=model, CODE_REVIEW_API_KEY=key)
-                rc = run_command(args, work, env, reports / "review.log",
-                                 report=reports / "review.json", state=state,
-                                 deadline=4500, selected=status["reviewer_files"], notify=True, tool=label)
-                if rc == 0 and read_json(reports / "review.json").get("complete") is not True:
-                    rc = 2
+                started = time.monotonic()
+                resume_id = None
+                completed_before = 0
+                for segment in range(1, segments + 1):
+                    remaining = int(4500 - (time.monotonic() - started))
+                    if remaining < 30:
+                        rc = 124
+                        break
+                    command = args + (["--resume", resume_id] if resume_id else [])
+                    output = reports / f"segment-{segment}.json"
+                    rc = run_command(command, work, env, reports / f"segment-{segment}.log",
+                                     report=output, state=state, deadline=remaining,
+                                     selected=status["reviewer_files"], notify=True, tool=label)
+                    result = read_json(output)
+                    if result:
+                        write_json(reports / "review.json", result)
+                    status["segments_used"] = segment
+                    if result.get("complete") is True and rc == 0:
+                        break
+                    rc = rc or 2
+                    resume_id, completed_before = continuation(result, rc, budget, completed_before)
+                    if not resume_id:
+                        break
+                    print(f"Guru checkpoint: {completed_before} complete parts; continuing within segment budget.", flush=True)
         status["status"] = "preview" if preview and rc == 0 else "finished" if rc == 0 else "incomplete"
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         status["error"] = safe_text(str(exc), [key, os.getenv("BARK_KEY", "")])
