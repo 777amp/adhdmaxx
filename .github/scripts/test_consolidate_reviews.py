@@ -91,6 +91,23 @@ class ConsolidationTests(unittest.TestCase):
             self.assertEqual(first["response_format"]["type"], "json_schema")
             self.assertNotIn("response_format", second)
 
+    def test_github_numeric_batch_size(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            mod.write(root / "analysis/guru/123-1/findings.json", {
+                "schema_version": 1, "complete": False,
+                "findings": [{"file": "src/core.ts", "description": "One issue", "severity": "P2"}]
+            })
+            for raw in ("4", "4.0", "5.00"):
+                with self.subTest(raw=raw), patch.dict(os.environ, {"BATCH_SIZE": raw, "REVIEW_AI": "false", "REVIEW_REFRESH": "true"}):
+                    mod.consolidate(root)
+                    self.assertTrue((root / "analysis/consolidated/BACKLOG.md").is_file())
+            for raw in ("4.5", "nan", "", "1e2"):
+                with self.subTest(raw=raw), patch.dict(os.environ, {"BATCH_SIZE": raw, "REVIEW_AI": "false"}):
+                    with self.assertRaisesRegex(ValueError, "BATCH_SIZE must be a whole number"):
+                        mod.consolidate(root)
+
     def test_empty_reports_skip(self):
         with tempfile.TemporaryDirectory() as directory:
             self.assertIsNone(mod.consolidate(Path(directory)))

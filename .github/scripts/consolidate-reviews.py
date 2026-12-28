@@ -199,7 +199,10 @@ def consolidate(root):
     if not rows:
         print("No saved findings to consolidate; skipping successfully.")
         return
-    size = max(1, min(5, int(os.getenv("BATCH_SIZE", "4"))))
+    raw_size = os.getenv("BATCH_SIZE", "4").strip()
+    if not re.fullmatch(r"[0-9]+(?:\.0+)?", raw_size):
+        raise ValueError(f"BATCH_SIZE must be a whole number from 1 to 5 (got {raw_size!r})")
+    size = max(1, min(5, int(raw_size.split(".", 1)[0])))
     provider = os.getenv("REVIEW_PROVIDER", "vercel")
     model = os.getenv("REVIEW_MODEL", "meta/muse-ember-1.1")
     ai_requested = os.getenv("REVIEW_AI", "false") == "true"
