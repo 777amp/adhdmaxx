@@ -7,7 +7,7 @@ import { WebView } from 'react-native-webview';
 import { Console } from '../../src/console';
 import { compilePlace, errorText, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
-import { addRun, addTiming, clearState, load, loadApp, loadState, packageSource, update } from '../../src/store';
+import { addRun, addTiming, clearState, interruptJob, load, loadApp, loadState, packageSource, update } from '../../src/store';
 import { RELEASE } from '../../src/testing';
 import { heapBytes, SESSION, watchStall, type Run as TestRun } from '../../src/report';
 import { compile } from '../../src/compile';
@@ -106,6 +106,7 @@ export default function Run() {
     requests.current.clear();
     releaseFolders(folderBridge, id);
     releaseCrypto(cryptoBridge, id);
+    interruptJob(id).catch(() => {});
   }, [cancelAll, id]);
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
   const [logs, setLogs] = useState<Entry[]>([]);

@@ -54,6 +54,7 @@ import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { createDialogs, type Dialogs } from '../src/dialogs.ts';
 import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
+import { interrupted, nextJob, viewJob } from '../src/jobs.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
 import { shelf } from '../src/library.ts';
 import { asText, expandFileSelection, exportName, level, quoteName, zipFiles } from '../src/data-browse.ts';
@@ -1642,7 +1643,7 @@ test('errors carry a code and a trace through packaged files', async () => {
 
 /** Every public call, from the guest side. A method added without a caller here fails the next test. */
 const EVERY_CALL = `const c = new AbortController();
-const jobs = [host.storage.get('k'), host.storage.set('k', 1), host.storage.remove('k'), host.storage.keys(),
+const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clear(), host.storage.get('k'), host.storage.set('k', 1), host.storage.remove('k'), host.storage.keys(),
   host.fs.read('a'), host.fs.write('a', 'b'), host.fs.list(), host.fs.remove('a'), host.fs.append('a', 'b'), host.fs.size('a'),
   host.secrets.get('n'), host.secrets.set('n', 'v'), host.secrets.remove('n'), host.secrets.list(),
   host.fetch('https://a.com', { signal: c.signal }), host.run.call('s', { signal: c.signal }),
@@ -2331,7 +2332,18 @@ test('a check that ships a test app has a button to open it', () => {
 });
 
 test('the library keeps code apart and a light app cannot overwrite it', async () => {
-  const data = new Map<string, string>([['library', JSON.stringify({ grid: true, apps: [{ id: 'a', code: '1' }, { id: 'b', code: '2', files: { f: 'x' }, previous: { code: '0', version: '1' } }] })]]);
+  const data = new Map<string, string>([
+    [
+      'library',
+      JSON.stringify({
+        grid: true,
+        apps: [
+          { id: 'a', code: '1' },
+          { id: 'b', code: '2', files: { f: 'x' }, previous: { code: '0', version: '1' } },
+        ],
+      }),
+    ],
+  ]);
   const written: string[] = [];
   const records = {
     getItem: async (k: string) => data.get(k) ?? null,
@@ -2375,7 +2387,10 @@ test('the library keeps code apart and a light app cannot overwrite it', async (
 test('saved files are browsed one folder level at a time', () => {
   const paths = ['a.txt', 'n/b.txt', 'n/deep/c.txt', 'nn/d.txt'];
   assert.deepEqual(level(paths, ''), {
-    folders: [{ name: 'n', path: 'n', count: 2 }, { name: 'nn', path: 'nn', count: 1 }],
+    folders: [
+      { name: 'n', path: 'n', count: 2 },
+      { name: 'nn', path: 'nn', count: 1 },
+    ],
     files: [{ name: 'a.txt', path: 'a.txt' }],
   });
   assert.deepEqual(level(paths, 'n'), { folders: [{ name: 'deep', path: 'n/deep', count: 1 }], files: [{ name: 'b.txt', path: 'n/b.txt' }] });
@@ -2420,8 +2435,14 @@ test('appended files read in pieces and past the call limit', async () => {
 });
 
 test('a .glb is packaged as bytes, checked, and survives export', async () => {
-  const text = CHECKS.find((c) => c.app?.id === 'test-glb')!.app!.files!['triangle.glb']!;
-  const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  const header = '{"asset":{"version":"2.0"}}'.padEnd(40);
+  const bytes = new Uint8Array(20 + header.length);
+  new Uint32Array(bytes.buffer, 0, 5).set([0x46546c67, 2, bytes.length, header.length, 0x4e4f534a]);
+  bytes.set(
+    Uint8Array.from(header, (c) => c.charCodeAt(0)),
+    20,
+  );
+  const text = Buffer.from(bytes).toString('base64');
   assert.deepEqual(readAsset('a.glb', bytes), { kind: 'file', path: 'a.glb', text });
   assert.equal(parseZip(zipApp({ name: 'n', code: '1', files: { 'a.glb': text } })).files['a.glb'], text);
   assert.throws(() => readAsset('a.glb', bytes.slice(0, -4)), /glTF/);
@@ -2432,4 +2453,15 @@ test('a .glb is packaged as bytes, checked, and survives export', async () => {
   assert.throws(() => readAsset('a.glb', linked), /self-contained/);
   assert.throws(() => renameFile({ 'a.glb': text }, 'a.glb', 'a.wasm'), /keeps its type/);
   assert.equal((await runGuest("return host.files['a.glb'] instanceof Uint8Array", { 'a.glb': text })).result, 'true');
+});
+
+test('a job keeps its checkpoint, is interrupted when cut off, and is replaced once done', () => {
+  const first = nextJob(null, 'job.save', { progress: 0.5, checkpoint: 3 }, 'a', 1);
+  assert.equal(viewJob(first, 'a')?.status, 'running');
+  assert.equal(viewJob(first, 'b')?.status, 'interrupted');
+  const resumed = nextJob(interrupted(first), 'job.save', {}, 'b', 2);
+  assert.deepEqual([resumed.id, resumed.progress, resumed.checkpoint, resumed.status], [first.id, 0.5, 3, 'running']);
+  const done = nextJob(resumed, 'job.done', 'x', 'b', 3);
+  assert.notEqual(nextJob(done, 'job.save', {}, 'b', 4).id, first.id);
+  assert.throws(() => nextJob(null, 'job.save', { progress: 2 }, 'a', 1));
 });

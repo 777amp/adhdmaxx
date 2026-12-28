@@ -235,6 +235,15 @@ ZIP 20 MB, 50 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script imp
 
 There is no termination callback and no resume of suspended JavaScript after iOS kills the process: save as you go, and continue from `host.run.saved`.
 
+## Jobs
+`host.job` (capability `job` 1, no permission) keeps one job per app: `{ id, status, progress, checkpoint, result, session, updated }`. A run that ends before `done` leaves it `interrupted`.
+- `await host.job.save({ progress, checkpoint })`
+- `await host.job.get()`
+- `await host.job.done(result)`
+- `await host.job.clear()`
+
+It stores state only; it does not run code in the background.
+
 ## Capability matrix
 All run in Expo Go. Status is from code and automated tests; device results are in docs/VALIDATION.md.
 
@@ -262,5 +271,6 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | wasm | 2 | partial | memory uncapped |
 | worker | 1 | experimental | `host.worker(path)`; device check pending |
 | run | 2 | experimental | script calls not device-tested |
+| job | 1 | experimental | device check pending |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.

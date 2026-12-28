@@ -205,6 +205,15 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
   {
+    group: 'job',
+    calls: [
+      ['await host.job.save({ progress, checkpoint })', 'Starts or updates this app’s job; progress is 0 to 1.'],
+      ['await host.job.get()', 'The job, or null. status is running, interrupted or done.'],
+      ['await host.job.done(result)', 'Marks it finished and keeps the result.'],
+      ['await host.job.clear()', 'Removes it.'],
+    ],
+  },
+  {
     group: 'events',
     calls: [
       ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],

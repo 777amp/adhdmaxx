@@ -1,3 +1,6 @@
+## 0.63.12
+Automated: npm test and typecheck passed in a scratch copy. Device: checks pending.
+
 ## 0.63.11
 Automated: focused chunked-storage script passed on Node 22 (SQLite, with `@noble/hashes` stubbed); full npm test/typecheck not run (no dependencies in the sandbox). Device: checks pending.
 

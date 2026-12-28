@@ -12,7 +12,7 @@ import { launcherCall } from './launcher-sdk';
 import { native } from './native';
 import { NET_OPEN_MAX, netFetch } from './net';
 import { notifyCall } from './notify';
-import { folderGrants, fsCall, saveState, secrets, storageCall, update } from './store';
+import { folderGrants, fsCall, jobCall, saveState, secrets, storageCall, update } from './store';
 import { notifier } from './system';
 
 export async function serviceCall(app: MiniApp, hosts: string[], m: Request, requests: Map<number, AbortController>): Promise<unknown> {
@@ -22,6 +22,7 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
   if (m.method.startsWith('crypto.')) return cryptoCall(cryptoBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('sql.') || m.method.startsWith('kv.')) return dbCall(sqlBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('secrets.')) return secrets(app.id, m.method, m.key, m.value);
+  if (m.method.startsWith('job.')) return jobCall(app.id, m.method, m.value);
   if (m.method === 'run.save') return saveState(app.id, m.value);
   if (m.method === 'net.abort') {
     requests.get(Number(m.key))?.abort();

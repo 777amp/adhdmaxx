@@ -1,7 +1,7 @@
 # Plan: background work (S61–S63)
-1. [~] T-1 (0.63.14) Run all on Testing: runs checks, opens the report. Device check pending.
-2. [ ] S61 Investigate BGContinuedProcessingTask, BGProcessingTask, background URLSession: limits, signing, Expo vs local Swift.
-3. [ ] S62 Background job identity, progress, cancellation, checkpoints, results.
+1. [x] T-1 (0.63.14) Run all on Testing; passed on iPhone.
+2. [x] S61 (docs/BACKGROUND.md) Investigate BGContinuedProcessingTask, BGProcessingTask, background URLSession: limits, signing, Expo vs local Swift.
+3. [~] S62 (0.63.15) `host.job`: identity, progress, checkpoint, result, recovery. Device check pending.
 4. [ ] S63 Native background processing. Needs a new IPA: approve dependencies first.
 
 ## Acceptance

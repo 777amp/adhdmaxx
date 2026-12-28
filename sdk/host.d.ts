@@ -1,6 +1,8 @@
 /** Types for the `host` object inside a mini-app (API version 1). */
 export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'failed';
 /** What a rejected host call throws. */
+export /** 'interrupted': the run ended before done(). */
+type Job = { id: string; status: 'running' | 'interrupted' | 'done'; progress: number; checkpoint: unknown; result: unknown; session: string; updated: number };
 export interface HostError extends Error {
   code: ErrorCode;
 }
@@ -193,6 +195,14 @@ export interface Host {
     list(): Promise<string[]>;
     /** Asks the user. With manifest `needs`, only listed names. */
     request(name: string): Promise<boolean>;
+  };
+  /** capabilities.job 1. One job per app, kept after the run ends and across restarts. Not background execution. */
+  job: {
+    get(): Promise<Job | null>;
+    /** Starts a job if none is unfinished. Omitted fields keep their value. */
+    save(update: { progress?: number; checkpoint?: unknown }): Promise<Job>;
+    done(result?: unknown): Promise<Job>;
+    clear(): Promise<null>;
   };
   /** Needs capabilities.run. */
   run: {

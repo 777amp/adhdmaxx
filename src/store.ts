@@ -5,7 +5,8 @@ import { dataCall, prepare, type Space } from './data-store';
 import { inTurn } from './db';
 import { sqlBridge } from './db-native';
 import { shelf } from './library';
-import { keepRun, keepTiming, type Marks, type Run, type Runs, type Timing } from './report';
+import { interrupted, nextJob, viewJob, type Job } from './jobs';
+import { SESSION, keepRun, keepTiming, type Marks, type Run, type Runs, type Timing } from './report';
 import { uninstall } from './install';
 import { fsApply, storageApply, type Files } from './fs';
 import { clearNotifications } from './notify';
@@ -128,6 +129,25 @@ export const saveState = (app: string, value: unknown) =>
     await write(`state:${app}`, value ?? null);
     return null;
   });
+const readJob = (app: string) => read<Job | null>(`job:${app}`, null);
+export const jobCall = (app: string, method: string, value: unknown) =>
+  serial(async () => {
+    if (method === 'job.get') return viewJob(await readJob(app), SESSION);
+    if (method === 'job.clear') {
+      await AsyncStorage.removeItem(`job:${app}`);
+      return null;
+    }
+    if (method !== 'job.save' && method !== 'job.done') throw new Error(`Unknown method ${method}`);
+    const job = nextJob(viewJob(await readJob(app), SESSION), method, value, SESSION, Date.now());
+    await write(`job:${app}`, job);
+    return job;
+  });
+/** Called when a run ends: a job it left running can be resumed by the next one. */
+export const interruptJob = (app: string) =>
+  serial(async () => {
+    const job = await readJob(app);
+    if (job?.status === 'running') await write(`job:${app}`, interrupted(job));
+  });
 export const clearState = (app: string) => serial(() => AsyncStorage.removeItem(`state:${app}`));
 /** Device test results. They belong to one release, so an update starts clean. */
 export const loadMarks = (release: string) => serial(async () => (await read<Record<string, Marks>>('testmarks', {}))[release] ?? {});
@@ -157,6 +177,7 @@ export const remove = (id: string) =>
       () => serial(() => AsyncStorage.removeItem(`data:${id}`)),
       () => serial(() => AsyncStorage.removeItem(`fs:${id}`)),
       () => clearState(id),
+      () => jobCall(id, 'job.clear', null),
       async () => sqlBridge?.remove(id),
       async () => {
         ready.delete(`data:${id}`);

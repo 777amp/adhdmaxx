@@ -16,7 +16,7 @@ import { collect } from './npm';
 import { grantKeys } from './permissions';
 import { parseProgress } from './run-sdk';
 import { admit, callOptions, headless, keepLog, orphaned, outcome, type Outcome, type Status } from './script';
-import { clearState, load, loadApp, loadState, packageSource } from './store';
+import { clearState, interruptJob, load, loadApp, loadState, packageSource } from './store';
 
 type Job = {
   key: string;
@@ -59,6 +59,7 @@ export function useCalls() {
         c.abort();
       });
       const own = k === key;
+      if (own) interruptJob(job.app.id).catch(() => {});
       if (own && status === 'ok') clearState(job.app.id).catch(() => {});
       job.done(outcome(own ? status : 'cancelled', Date.now() - job.began, job.logs, own ? result : null, own ? error : null));
     }

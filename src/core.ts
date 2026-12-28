@@ -111,6 +111,7 @@ export const CAPABILITIES = {
   wasm: { version: 2, permission: null, methods: [] },
   worker: { version: 1, permission: null, methods: [] },
   run: { version: 2, permission: null, methods: ['run.progress', 'run.open', 'run.call', 'run.abort', 'run.save'] },
+  job: { version: 1, permission: null, methods: ['job.get', 'job.save', 'job.done', 'job.clear'] },
 } as const;
 /** Capabilities whose native module is missing from this build. */
 export const unavailable = new Set<keyof typeof CAPABILITIES>();
@@ -511,6 +512,7 @@ const invoke = (name, options) => {
   return job.finally(() => signal && signal.removeEventListener('abort', abort));
 };
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
+  job: Object.freeze({ get: () => call('job.get', ''), save: v => call('job.save', '', v), done: r => call('job.done', '', r), clear: () => call('job.clear', '') }),
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
     remove: k => call('storage.remove', k), keys: () => call('storage.keys', '') }),
