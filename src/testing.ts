@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import { exampleZip } from './examples.ts';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.20';
+export const RELEASE = '0.55.21';
 
-export const NEWS = [{ icon: 'checklist', title: 'Test report', body: 'Settings > Testing groups checks, records results and exports them. Two new example packages.' }] as const;
+export const NEWS = [{ icon: 'circle.lefthalf.filled', title: 'React example', body: 'Shows the current theme as soon as it opens.' }] as const;
 
 export type Check = {
   area: string;
@@ -24,40 +24,17 @@ export type Check = {
 
 export const CHECKS: Check[] = [
   {
-    area: 'Packages',
-    title: 'Vault example',
-    saves: [{ file: 'example-vault.zip', text: exampleZip('example-vault.zip') }],
-    steps: ['Tap Save example-vault.zip, then Save to Files.', 'In the launcher, tap Import file, pick it and allow Storage and Secrets.', 'Run Example vault.'],
-    pass: 'Result: hello, files 1, secrets token.',
-    open: 'home',
-  },
-  {
     area: 'UI and events',
-    title: 'React example',
+    title: 'React theme',
     saves: [{ file: 'example-react.zip', text: exampleZip('example-react.zip') }],
-    steps: ['Save and import example-react.zip the same way.', 'Open Example React while online and tap Add one.', 'Switch the phone between light and dark.'],
-    pass: 'Count goes up and Theme shows the new mode.',
+    steps: [
+      'In ADHDMaxx Settings, set Appearance to System.',
+      'Tap Save example-react.zip, then Save to Files.',
+      'In the launcher, tap Import file, pick it and update Example React.',
+      'Open Example React and note the Theme line.',
+      'Without leaving it, switch light or dark in Control Center.',
+    ],
+    pass: 'Theme shows light or dark at once, then the other after switching.',
     open: 'home',
-  },
-  {
-    area: 'Runtime',
-    title: 'Recovery after a full quota',
-    app: {
-      id: 'test-05519-quota',
-      name: 'Test 0.55.19 quota',
-      kind: 'script',
-      storage: true,
-      code: "let code = 'none';\ntry { await host.fs.write('big.txt', 'x'.repeat(1100000)) } catch (e) { code = e.code }\nawait host.fs.write('small.txt', 'ok');\nreturn code + ' ' + (await host.fs.read('small.txt'));",
-    },
-    open: 'run',
-    steps: ['Tap Run.'],
-    pass: 'Result: limit ok.',
-    expect: 'limit ok',
-  },
-  {
-    area: 'Runtime',
-    title: 'Export the report',
-    steps: ['Mark the checks above Passed or Failed.', 'Tap Export report at the bottom.'],
-    pass: 'The share sheet holds each check with your mark.',
   },
 ];

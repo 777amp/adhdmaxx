@@ -1829,7 +1829,7 @@ test('device results group by area, toggle and export', () => {
   assert.deepEqual(toggleMark(marks, title, 'fail'), {});
   const text = report('1.0.0', 'ios 26', CHECKS, marks);
   assert.match(text, new RegExp(`1\\. FAIL: ${title}`));
-  assert.match(text, /not run/);
+  assert.match(report('1.0.0', 'ios 26', CHECKS, {}), /not run/);
 });
 
 // S47: frozen shapes from earlier releases. Never edit these to make a change pass.
