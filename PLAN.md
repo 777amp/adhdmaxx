@@ -1,8 +1,8 @@
-# Plan: 0.63.0 (S67 share extension test)
-1. [x] Bare share extension passes one text string to the app, without App Groups.
-2. [ ] Build iOS IPA compiles it and SideStore signs it.
-3. [ ] Device checks in Settings > Testing.
-If signing fails: keep the last working build, record why and ask about scope.
+# Plan: package limits (Roadmap-7 priority)
+1. [ ] P-L01 Mini-app ZIP, unpacked size and file count.
+2. [ ] P-L02 Runtime npm download limit.
+
+Then P-L03, P-L04 and P-L05. No other checkpoint starts until all five pass on device.
 
 ## Acceptance
-`npm test`, `npm run typecheck`, IPA build, device checks.
+Larger packages and npm dependencies import, run and export again; over-limit input is still refused with a clear message. `npm test`, `npm run typecheck`, device checks.

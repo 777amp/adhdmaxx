@@ -12,6 +12,8 @@ Complete 2–3 related checkpoints per patch batch, in order unless a documented
 
 ## Roadmap index
 
+Priority before any other patch: P-L01–P-L05 at the top of `docs/Roadmaps/Roadmap-7.md`.
+
 Active roadmap: `docs/Roadmaps/Roadmap-6.md`.
 
 | Roadmap | Phase | Requires | Status |

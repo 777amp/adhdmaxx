@@ -8,6 +8,18 @@ Next roadmap: Roadmap-8.md.
 
 Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ] pending. Record automated and physical-device validation separately.
 
+## Priority: package limits and mini-app data (before any other patch)
+
+Requested by Jericho, 2026-12-28. Complete and device-validate these before any other checkpoint, including the rest of S67. Expected to be JS-only; confirm per item and get approval before anything needs a new IPA.
+
+- [ ] P-L01 Raise the package limits (`src/pack.ts`): mini-app ZIP 1 MB, unpacked 500 KB, 50 files. Also review the single-file asset limit (500 KB). Import, export, editor messages, SDK docs and tests must agree.
+- [ ] P-L02 Raise the runtime npm download limit (`src/npm.ts`): 6 MB / 80 files.
+- [ ] P-L03 Access data stored by mini apps: browse, view, export and delete each app's stored data from the host (`host.storage`, its files and SQLite database, and any other per-app store). Keep per-app isolation between mini apps. Secrets: list names only unless Jericho asks to show values.
+- [ ] P-L04 Support packaged GLB assets: binary import/export, validation and loading inside the guest, offline.
+- [ ] P-L05 Allow Web Workers in mini apps. This reverses the S37 decision (`docs/ARCHITECTURE.md`) and covers the worker part of N-E02. Keep the network and permission limits inside workers, and make Stop end them.
+
+New limit values are not chosen yet: measure memory, start time and stalls on iPhone first, then set bounded limits.
+
 ## Native phases B–E
 
 Follow the phase order below, with the existing checkpoint identifiers preserved. Split each phase into 2–3 related checkpoints per patch batch. Phase ordering intentionally puts filesystem before background jobs; S61–S64 move to phase C without being deleted. Use the build policy in Roadmap-6.md.
