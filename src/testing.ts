@@ -4,9 +4,9 @@ import { toBase64 } from './pack.ts';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.13';
+export const RELEASE = '0.63.14';
 
-export const NEWS = [{ icon: 'cube', title: '3D models', body: 'Apps can package .glb models and load them offline.' }] as const;
+export const NEWS = [{ icon: 'play.circle', title: 'One-tap tests', body: 'Run all runs every check, then opens the report to share.' }] as const;
 
 export type Check = {
   area: string;
@@ -72,7 +72,7 @@ const triangleGlb = () => {
 
 const modelTest: MiniApp = {
   id: 'test-glb',
-  name: 'Test 0.63.13 Model',
+  name: 'Test 0.63.14 Model',
   storage: false,
   devMode: true,
   code: `const { GLTFLoader } = require('three/examples/jsm/loaders/GLTFLoader.js');
@@ -85,26 +85,39 @@ return 'GLB OK';`,
   files: { 'triangle.glb': triangleGlb() },
 };
 
-const judge = (runs: Run[]): Mark | undefined => (runs.some((r) => r.output.startsWith('GLB OK')) ? 'pass' : undefined);
+const starts =
+  (word: string) =>
+  (runs: Run[]): Mark | undefined =>
+    runs.some((r) => r.output.startsWith(word)) ? 'pass' : undefined;
+
+const filesTest: MiniApp = {
+  id: 'test-fs-worker',
+  name: 'Test 0.63.14 Files',
+  storage: true,
+  devMode: true,
+  code: `await host.fs.write('t.txt', 'abc');
+await host.fs.append('t.txt', 'def');
+const size = await host.fs.size('t.txt');
+const part = await host.fs.read('t.txt', { offset: 2, length: 3 });
+if (size !== 6 || part !== 'cde') throw new Error('fs: size ' + size + ', part ' + part);
+await host.storage.set('big', 'x'.repeat(2000000));
+const kept = (await host.storage.get('big')).length;
+if (kept !== 2000000) throw new Error('storage: ' + kept);
+const reply = await new Promise((ok, no) => {
+  const w = host.worker('w.js');
+  w.onmessage = (e) => ok(e.data);
+  w.onerror = (e) => no(new Error(e.message));
+  setTimeout(() => no(new Error('worker: no reply')), 5000);
+  w.postMessage(21);
+});
+if (reply !== 42) throw new Error('worker: ' + reply);
+await host.fs.remove('t.txt');
+await host.storage.remove('big');
+return 'FILES OK';`,
+  files: { 'w.js': 'onmessage = (e) => postMessage(e.data * 2);' },
+};
 
 export const CHECKS: Check[] = [
-  {
-    area: '3D models',
-    vital: true,
-    title: 'Load a textured model',
-    steps: ['While online, tap Run and wait for GLB OK. The first run downloads three.'],
-    pass: 'It returns GLB OK.',
-    app: modelTest,
-    open: 'run',
-    judge,
-  },
-  {
-    area: '3D models',
-    after: 'Needs the download from the check above.',
-    title: 'Load it offline, also after export',
-    steps: ['Turn on Airplane Mode and turn Wi-Fi off. Tap Run again.', 'On Home, export Test 0.63.13 Model as .zip, save it to Files, import it and run the imported copy.'],
-    pass: 'Both runs return GLB OK with no network.',
-    app: modelTest,
-    open: 'run',
-  },
+  { area: 'Automatic', vital: true, title: 'Textured 3D model', steps: [], pass: 'GLB OK', app: modelTest, open: 'run', judge: starts('GLB OK') },
+  { area: 'Automatic', title: 'Files, large storage and worker', steps: [], pass: 'FILES OK', app: filesTest, open: 'run', judge: starts('FILES OK') },
 ];

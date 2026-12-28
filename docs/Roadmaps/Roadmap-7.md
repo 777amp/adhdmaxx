@@ -27,6 +27,8 @@ Device checks record their own results and timings; do not ask Jericho to time o
 
 ## Native phases B–E
 
+Jericho, 2026-12-28: background work (S61, S62, S63, S64) comes next, before the rest of S67, S67a and S67b.
+
 Follow the phase order below, with the existing checkpoint identifiers preserved. Split each phase into 2–3 related checkpoints per patch batch. Phase ordering intentionally puts filesystem before background jobs; S61–S64 move to phase C without being deleted. Use the build policy in Roadmap-6.md.
 
 ### Phase B — Native filesystem and computation

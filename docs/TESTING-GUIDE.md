@@ -1,6 +1,7 @@
 # Device testing and feedback contract
 
 - Update Settings > Testing with relevant numbered device tests, expected results and buttons that generate required test resources.
+- Prefer checks that run from Run all with a `judge`; avoid manual steps.
 - Device tests must not require hand-typed code or a computer.
 - Test packages must have unique versioned names and stable identifiers.
 - Never request a test without exact execution steps and expected results.

@@ -1,3 +1,5 @@
+0.63.11: P-D3 chunked files and higher package limits (P-L01) written; device checks pending.
+
 0.63.10: P-L03 data download controls moved above the file list; folder selection and folder download added. Source checks passed; device checks pending.
 
 0.63.9: P-L03 data downloads and clipboard copy written; source checks passed; device checks pending.
