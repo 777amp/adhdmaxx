@@ -1,7 +1,7 @@
 /** expo-sqlite is loaded only when the build contains it, so older IPAs keep working. */
 import { requireOptionalNativeModule } from 'expo';
 import { unavailable } from './core';
-import { inTurn, type Db, type SqlBridge } from './db';
+import { firstRun, inTurn, type Db, type SqlBridge } from './db';
 import { HostError } from './errors';
 
 const MAX_ROWS = 1000;
@@ -41,16 +41,17 @@ export const sqlBridge: SqlBridge | null = present
           async run(sql, params) {
             const statement = await db.prepareAsync(sql);
             try {
-              const result = await statement.executeAsync<Record<string, unknown>>(params as (string | number | boolean | null)[]);
+              const { result, rows: found } = await firstRun(statement as unknown as Parameters<typeof firstRun>[0], params);
               const rows: Record<string, unknown>[] = [];
               let size = 0;
-              for await (const row of result) {
+              for await (const row of found ?? []) {
                 if (Object.values(row).some((v) => v instanceof Uint8Array)) throw new HostError('invalid', 'Blob columns are not supported; use hex() or text');
                 size += JSON.stringify(row).length;
                 if (rows.length >= MAX_ROWS || size > MAX_RESULT) throw new HostError('limit', `Result is over ${MAX_ROWS} rows or ${MAX_RESULT} characters; use LIMIT`);
                 rows.push(row);
               }
-              return { rows, changes: result.changes, lastId: result.lastInsertRowId };
+              const { changes, lastInsertRowId } = result as unknown as { changes: number; lastInsertRowId: number };
+              return { rows, changes, lastId: lastInsertRowId };
             } finally {
               await statement.finalizeAsync();
             }

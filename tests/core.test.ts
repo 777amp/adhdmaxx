@@ -1,5 +1,5 @@
 import { cryptoCall, releaseCrypto } from '../src/crypto.ts';
-import { checkSql, dbCall, type Db } from '../src/db.ts';
+import { checkSql, dbCall, firstRun, type Db } from '../src/db.ts';
 import { admit, callOptions, headless, keepLog, orphaned } from '../src/script.ts';
 import {
   groups,
@@ -30,7 +30,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { inspect, installInto, versionChange, validateSources, findInstalled, rollback, updateApp, updateSummary, permissionReview, uninstall } from '../src/install.ts';
-import { byArea, keepTiming, report, toggleMark, watchStall, type Timing } from '../src/report.ts';
+import { byArea, judged, keepTiming, report, toggleMark, watchStall, type Timing } from '../src/report.ts';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { fsApply, storageApply } from '../src/fs.ts';
 import { filterReference, REFERENCE } from '../src/reference.ts';
@@ -385,7 +385,7 @@ test('device calls validate input', async () => {
 });
 
 test('the active roadmap pointer matches a file, case included', () => {
-  const path = /Active roadmap: (\S+\.md)/.exec(readFileSync('AGENTS.md', 'utf8'))?.[1] ?? '';
+  const path = /Active roadmap: `?([^`\s]+\.md)/.exec(readFileSync('docs/ROADMAP.md', 'utf8'))?.[1] ?? '';
   const [dir, name] = [path.slice(0, path.lastIndexOf('/')), path.slice(path.lastIndexOf('/') + 1)];
   assert.ok(readdirSync('docs').includes(dir.slice('docs/'.length)));
   assert.ok(readdirSync(dir).includes(name), path);
@@ -2136,4 +2136,21 @@ test('hint bubbles pick the longest named target and never cover it', () => {
   const screen = { width: 400, height: 800 };
   assert.equal(placeBubble({ x: 300, y: 50, width: 44, height: 44 }, screen).top, 102);
   assert.equal(placeBubble({ x: 0, y: 700, width: 44, height: 44 }, screen).bottom, 108);
+});
+
+test('a statement without columns is never iterated, so it runs once', async () => {
+  const statement = (columns: string[]) => ({ executeAsync: async () => (async function* () {})(), getColumnNamesAsync: async () => columns });
+  assert.equal((await firstRun(statement([]), [])).rows, null);
+  assert.ok((await firstRun(statement(['n']), [])).rows);
+});
+
+test('recorded runs mark device checks and appear in the report', () => {
+  const run = (output: string, session = 'a') => ({ status: 'ok' as const, output, session });
+  const sql = CHECKS.find((c) => c.title === 'SQLite and key-value')!;
+  const restart = CHECKS.find((c) => c.title === 'Folder access survives a restart')!;
+  assert.deepEqual(judged([sql], { [sql.title]: [run('✅')] }), {});
+  assert.deepEqual(judged([sql], { [sql.title]: [run('✅'), run('✅')] }), { [sql.title]: 'pass' });
+  assert.deepEqual(judged([sql], { [sql.title]: [{ ...run('boom'), status: 'error' }] }), { [sql.title]: 'fail' });
+  assert.deepEqual(judged([restart], { [restart.title]: [run('(picked now) ✅'), run('(remembered) ✅', 'b')] }), { [restart.title]: 'pass' });
+  assert.match(report('1', 'd', CHECKS, {}, [], { [sql.title]: [run('a\nb')] }), /run 1 ok: a \| b/);
 });

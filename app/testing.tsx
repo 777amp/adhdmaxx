@@ -1,10 +1,10 @@
 import { File, Paths } from 'expo-file-system';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { endHint, startHint } from '../src/hint';
-import { byArea, report, toggleMark, type Mark, type Marks } from '../src/report';
-import { load, loadMarks, loadTimings, remove, saveMarks, update } from '../src/store';
+import { byArea, judged, report, toggleMark, type Mark, type Marks, type Runs } from '../src/report';
+import { load, loadMarks, loadRuns, loadTimings, remove, saveMarks, update } from '../src/store';
 import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
 import { CHECKS, RELEASE, type Check } from '../src/testing';
 import { Action, color, confirmDestructive, font, Icon, size, space } from '../src/ui';
@@ -19,12 +19,26 @@ export default function Testing() {
       .then(setMarks)
       .catch((e) => Alert.alert('Could not load results', String(e)));
   }, []);
+  const [runs, setRuns] = useState<Runs>({});
+  // Read again on the way back from a run.
+  useFocusEffect(
+    useCallback(() => {
+      loadRuns(RELEASE)
+        .then(setRuns)
+        .catch((e) => Alert.alert('Could not load results', String(e)));
+    }, []),
+  );
+  const auto = judged(CHECKS, runs);
   const mark = (title: string, value: Mark) => {
     const next = toggleMark(marks, title, value);
     setMarks(next);
     saveMarks(RELEASE, next).catch(failed);
   };
-  const exportReport = async () => Share.share({ message: report(RELEASE, `${Platform.OS} ${Platform.Version}`, CHECKS, marks, await loadTimings(RELEASE)) });
+  const exportReport = async () => {
+    const latest = await loadRuns(RELEASE);
+    const all = { ...marks, ...judged(CHECKS, latest) };
+    await Share.share({ message: report(RELEASE, `${Platform.OS} ${Platform.Version}`, CHECKS, all, await loadTimings(RELEASE), latest) });
+  };
   // Fixed ids, so opening a check again resets its app instead of adding another.
   const open = async (check: Check) => {
     startHint(check);
@@ -36,7 +50,7 @@ export default function Testing() {
     });
     if (check.open === 'home') return router.dismissAll();
     if (check.open === 'settings') return router.push('/settings');
-    router.push(check.open === 'permissions' ? '/permissions' : check.open === 'edit' ? `/edit/${check.app!.id}` : `/run/${check.app!.id}`);
+    router.push(check.open === 'permissions' ? '/permissions' : check.open === 'edit' ? `/edit/${check.app!.id}` : `/run/${check.app!.id}?check=${encodeURIComponent(check.title)}`);
   };
   const saveFile = async ({ file, text }: NonNullable<Check['saves']>[number]) => {
     const out = new File(Paths.cache, file);
@@ -74,50 +88,56 @@ export default function Testing() {
                 </View>
               ) : null}
               <View style={{ backgroundColor: color.fill, borderRadius: size.radius, padding: space.m, gap: space.s }}>
-              <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text }]}>
-                {number}. {check.title}
-              </Text>
-              {check.steps.map((step, i) => (
-                <View key={step} style={row}>
-                  <Text style={[font.body, { color: color.dim }]}>{i + 1}.</Text>
-                  <Text style={[font.body, { color: color.text, flex: 1 }]}>{step}</Text>
-                </View>
-              ))}
-              <View style={[row, { borderTopWidth: 0.5, borderColor: color.line, paddingTop: space.s }]}>
-                <Icon name="checkmark.circle.fill" size={18} />
-                <Text style={[font.body, { color: color.dim, flex: 1 }]}>{check.pass}</Text>
-              </View>
-              {check.saves?.map((f) => (
-                <Action key={f.file} title={`Save ${f.file}`} onPress={() => saveFile(f).catch(failed)} />
-              ))}
-              {check.open ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => open(check).catch(failed)}
-                  style={({ pressed }) => ({
-                    opacity: pressed ? 0.6 : 1,
-                    backgroundColor: color.tint,
-                    borderRadius: size.radius,
-                    minHeight: size.touch,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  })}
-                >
-                  <Text style={[font.body, { fontWeight: '600', color: color.onTint }]}>
-                    {check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : `Open ${check.open}`}
-                  </Text>
-                </Pressable>
-              ) : null}
-              <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-                {(['pass', 'fail'] as const).map((value) => (
-                  <Action
-                    key={value}
-                    title={`${marks[check.title] === value ? '✓ ' : ''}${value === 'pass' ? 'Passed' : 'Failed'}`}
-                    danger={value === 'fail'}
-                    onPress={() => mark(check.title, value)}
-                  />
+                <Text accessibilityRole="header" style={[font.body, { fontWeight: '600', color: color.text }]}>
+                  {number}. {check.title}
+                </Text>
+                {check.steps.map((step, i) => (
+                  <View key={step} style={row}>
+                    <Text style={[font.body, { color: color.dim }]}>{i + 1}.</Text>
+                    <Text style={[font.body, { color: color.text, flex: 1 }]}>{step}</Text>
+                  </View>
                 ))}
-              </View>
+                <View style={[row, { borderTopWidth: 0.5, borderColor: color.line, paddingTop: space.s }]}>
+                  <Icon name="checkmark.circle.fill" size={18} />
+                  <Text style={[font.body, { color: color.dim, flex: 1 }]}>{check.pass}</Text>
+                </View>
+                {check.saves?.map((f) => (
+                  <Action key={f.file} title={`Save ${f.file}`} onPress={() => saveFile(f).catch(failed)} />
+                ))}
+                {check.open ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => open(check).catch(failed)}
+                    style={({ pressed }) => ({
+                      opacity: pressed ? 0.6 : 1,
+                      backgroundColor: color.tint,
+                      borderRadius: size.radius,
+                      minHeight: size.touch,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    })}
+                  >
+                    <Text style={[font.body, { fontWeight: '600', color: color.onTint }]}>
+                      {check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : `Open ${check.open}`}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {check.judge ? (
+                  <Text style={[font.body, { fontWeight: '600', textAlign: 'center', color: auto[check.title] === 'fail' ? color.danger : color.dim }]}>
+                    {auto[check.title] === 'pass' ? '✓ Passed' : auto[check.title] === 'fail' ? 'Failed' : runs[check.title]?.length ? 'Waiting for the next run' : 'Not run'}
+                  </Text>
+                ) : (
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+                    {(['pass', 'fail'] as const).map((value) => (
+                      <Action
+                        key={value}
+                        title={`${marks[check.title] === value ? '✓ ' : ''}${value === 'pass' ? 'Passed' : 'Failed'}`}
+                        danger={value === 'fail'}
+                        onPress={() => mark(check.title, value)}
+                      />
+                    ))}
+                  </View>
+                )}
               </View>
             </View>
           ))}

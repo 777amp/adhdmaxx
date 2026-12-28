@@ -1,7 +1,7 @@
-# Plan: 0.60.4 (S65h, S65i)
-1. [x] S65h: hint bubbles beside named Rows/Run buttons, bottom bubble otherwise. src/hint*.ts(x). Drag removed (rejected: draggable anchored bubble).
-2. [x] S65i: What’s New, What to test, Version first in app/settings.tsx.
-Also: all eight Phase B checks kept (user request), plus two new ones.
+# Plan: 0.60.5 (S68-B fixes)
+1. [x] Fix `sql.migrate` failing with "table t already exists": writes ran twice (src/db.ts, src/db-native.ts).
+2. [x] Test runs record output and pass/fail for Export report.
+Stop before S66 (native).
 
 ## Acceptance
-`npm test`, `npm run typecheck`; device checks in Settings > What to test. Native-header measuring unverified.
+`npm test`, `npm run typecheck`; device checks in Settings > What to test.

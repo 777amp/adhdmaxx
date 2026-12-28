@@ -38,6 +38,18 @@ const params = (value: unknown) => {
   return list as unknown[];
 };
 
+type Statement = {
+  executeAsync(params: unknown[]): Promise<AsyncIterable<Record<string, unknown>>>;
+  getColumnNamesAsync(): Promise<string[]>;
+};
+
+/** Iterating a write (no columns) would step it again, so expo-sqlite would run it twice. */
+export async function firstRun(statement: Statement, params: unknown[]) {
+  const result = await statement.executeAsync(params);
+  const rows = (await statement.getColumnNamesAsync()).length ? result : null;
+  return { result, rows };
+}
+
 async function run(db: Db, sql: string, values: unknown[]) {
   try {
     return await db.run(sql, values);

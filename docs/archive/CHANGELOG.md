@@ -1,5 +1,8 @@
 # Changelog archive
 
+## 0.60.2
+- Testing: all Phase B device checks (S68-B), plus job cancellation.
+
 ## 0.60.1
 - SDK document lists the kv calls (failing test).
 

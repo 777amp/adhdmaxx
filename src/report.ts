@@ -4,6 +4,25 @@ import type { Check } from './testing';
 export type Mark = 'pass' | 'fail';
 export type Marks = Record<string, Mark>;
 
+/** One finished run of a check, recorded by the run screen. `session` changes when the app is restarted. */
+export type Run = { status: 'ok' | 'error' | 'stopped'; output: string; session: string };
+export type Runs = Record<string, Run[]>;
+export const SESSION = Date.now().toString(36);
+export const keepRun = (list: readonly Run[], next: Run) => [...list, { ...next, output: next.output.slice(0, 2000) }].slice(-6);
+
+/** The marks the recorded runs earn; a check that still needs another run has none. */
+export function judged(checks: readonly Pick<Check, 'title' | 'judge'>[], runs: Runs): Marks {
+  const marks: Marks = {};
+  for (const { title, judge } of checks) {
+    const list = (runs[title] ?? []).filter((r) => r.output !== 'cancelled');
+    const last = list.at(-1);
+    if (!last || !judge) continue;
+    const mark = last.status !== 'ok' || /❌|FAILED/.test(last.output) ? 'fail' : judge(list);
+    if (mark) marks[title] = mark;
+  }
+  return marks;
+}
+
 /** Checks by area, in first-seen order, numbered across areas. */
 export function byArea<T extends Pick<Check, 'area'>>(checks: readonly T[]) {
   const groups = [...new Set(checks.map((c) => c.area))].map((area) => ({ area, checks: checks.filter((c) => c.area === area) }));
@@ -49,9 +68,16 @@ const timingLine = (t: Timing) =>
   ].join(', ');
 export const keepTiming = (list: readonly Timing[], next: Timing) => [...list, next].slice(-10);
 
-export function report(release: string, device: string, checks: readonly Check[], marks: Marks, timings: readonly Timing[] = []): string {
+export function report(release: string, device: string, checks: readonly Check[], marks: Marks, timings: readonly Timing[] = [], runs: Runs = {}): string {
   const word = (title: string) => (marks[title] === 'pass' ? 'PASS' : marks[title] === 'fail' ? 'FAIL' : 'not run');
-  const lines = byArea(checks).flatMap((g) => ['', g.area, ...g.checks.map(({ check, number }) => `${number}. ${word(check.title)}: ${check.title} (expected: ${check.pass})`)]);
+  const lines = byArea(checks).flatMap((g) => [
+    '',
+    g.area,
+    ...g.checks.flatMap(({ check, number }) => [
+      `${number}. ${word(check.title)}: ${check.title} (expected: ${check.pass})`,
+      ...(runs[check.title] ?? []).map((r, i) => `   run ${i + 1} ${r.status}: ${r.output.replace(/\n/g, ' | ')}`),
+    ]),
+  ]);
   if (timings.length) lines.push('', 'Timings', ...timings.map(timingLine));
   return [`ADHDMaxx ${release} device report`, device, ...lines].join('\n');
 }

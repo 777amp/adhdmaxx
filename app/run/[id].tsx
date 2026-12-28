@@ -7,9 +7,9 @@ import { WebView } from 'react-native-webview';
 import { Console } from '../../src/console';
 import { compilePlace, errorText, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
-import { addTiming, clearState, load, loadState, packageSource, update } from '../../src/store';
+import { addRun, addTiming, clearState, load, loadState, packageSource, update } from '../../src/store';
 import { RELEASE } from '../../src/testing';
-import { heapBytes, watchStall } from '../../src/report';
+import { heapBytes, SESSION, watchStall, type Run as TestRun } from '../../src/report';
 import { compile } from '../../src/compile';
 import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, withSaved, type Level, type MiniApp } from '../../src/core';
 import { createDialogs, type Dialogs } from '../../src/dialogs';
@@ -62,7 +62,7 @@ const dialogs = createDialogs({
 } satisfies Dialogs);
 
 export default function Run() {
-  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const { id, from, check } = useLocalSearchParams<{ id: string; from?: string; check?: string }>();
   const { top, bottom } = useSafeAreaInsets();
   const [revealed, setRevealed] = useState(false);
   const tap = useRef<Tap | null>(null);
@@ -146,15 +146,23 @@ export default function Run() {
       log(failed.error, 'error', compilePlace(failed.error));
     }
   }, [cancel, log, id]);
+  // Started from Testing: every way a run ends is recorded for the report.
+  const record = useCallback(
+    (status: TestRun['status'], output: string) => {
+      if (check) addRun(RELEASE, check, { status, output, session: SESSION }).catch((e) => log(String(e), 'warn'));
+    },
+    [check, log],
+  );
   const stop = useCallback(
     (reason?: string) => {
       cancel();
       current.current += 1;
       setStatus('Stopped');
+      if (reason) record('stopped', reason);
       if (reason) log(reason, 'error');
       else log(exitLine('cancelled', Date.now() - began.current), 'warn');
     },
-    [cancel, log],
+    [cancel, log, record],
   );
   const script = app?.kind === 'script';
   // A script's output is its point, so its console is always available.
@@ -192,13 +200,14 @@ export default function Run() {
       if (left) return;
       const error = e instanceof Error ? e.message : String(e);
       compileError.current = { id: app.id, error };
+      record('error', error);
       setStatus('Failed');
       log(error, 'error', compilePlace(error));
     });
     return () => {
       left = true;
     };
-  }, [app, log]);
+  }, [app, log, record]);
   useFocusEffect(
     useCallback(() => {
       let left = false;
@@ -283,6 +292,7 @@ export default function Run() {
       // R61: build, load and first run, as the user feels it.
       if (dev) log(`${exitLine('ok', Date.now() - began.current)} (build ${buildMs.current} ms)`);
       if (m.result !== undefined) log(`Result: ${m.result}`);
+      record('ok', String(m.result ?? ''));
       // Test apps only, for the Testing report.
       if (app.id.startsWith('test-'))
         addTiming(RELEASE, { name: app.name, build: buildMs.current, total: Date.now() - began.current, stall: stall.current?.worst(), heap: heapBytes() }).catch((e) => log(String(e), 'warn'));
@@ -298,6 +308,7 @@ export default function Run() {
     if (m.method === 'error') {
       if (script) log(exitLine('error', Date.now() - began.current), 'error');
       setStatus('Failed');
+      record('error', errorText(m));
       return log(errorText(m), 'error', m.file || m.line ? { file: m.file, line: m.line } : undefined);
     }
     const target = web.current;

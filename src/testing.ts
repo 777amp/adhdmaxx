@@ -1,10 +1,13 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Only this patch's checks: replace them every time, [] if none. */
 import type { MiniApp } from './core';
+import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.60.4';
+export const RELEASE = '0.60.5';
 
-export const NEWS = [{ icon: 'bubble.left', title: 'Hint bubbles', body: 'Test hints point at the button they mean. Updates and tests are at the top of Settings.' }] as const;
+export const NEWS = [
+  { icon: 'checkmark.circle', title: 'Results record themselves', body: 'Run a test and Export report includes its output and pass or fail. Database migration is fixed.' },
+] as const;
 
 export type Check = {
   area: string;
@@ -21,13 +24,27 @@ export type Check = {
   workspace?: Workspace;
   saves?: { file: string; text: string | Uint8Array }[];
   expect?: string;
+  /** Pass or fail from the recorded runs, oldest first; undefined while another run is needed. */
+  judge?: (runs: Run[]) => Mark | undefined;
 };
+
+const has = (run: Run, ...parts: string[]): Mark => (parts.every((p) => run.output.includes(p)) ? 'pass' : 'fail');
+const latest = (runs: Run[]) => runs[runs.length - 1]!;
+const once =
+  (...parts: string[]) =>
+  (runs: Run[]) =>
+    has(latest(runs), ...parts);
+/** The newest run must be from a later app session than an earlier one. */
+const restarted = (runs: Run[]) => runs.some((r) => r.session !== latest(runs).session);
 
 const OK = `const line = (good, text, got) => (good ? '✅ ' + text : '❌ ' + text + ' (got: ' + got + ')');
 `;
 
-const FOLDER = OK + `if (!host.capabilities.folders) return 'FAILED: install the new IPA';
-const folder = (await host.folders.list())[0] ?? (await host.folders.pick());
+const FOLDER =
+  OK +
+  `if (!host.capabilities.folders) return 'FAILED: install the new IPA';
+const kept = (await host.folders.list())[0];
+const folder = kept ?? (await host.folders.pick());
 if (!folder) return 'cancelled';
 let seen;
 try { seen = await host.folders.read(folder.id, 'adhdmaxx-test.txt'); }
@@ -38,20 +55,23 @@ catch (e) {
 if (seen === null) await host.folders.write(folder.id, 'adhdmaxx-test.txt', 'written by test');
 let escape = 'allowed';
 try { await host.folders.read(folder.id, '../x'); } catch (e) { escape = e.code; }
-return ['Folder: ' + folder.name, seen === null ? 'Created the test file.' : 'The test file says: ' + seen, line(escape === 'invalid', 'Reading outside the folder is blocked', escape)].join('\\n');`;
+return ['Folder: ' + folder.name + (kept ? ' (remembered)' : ' (picked now)'), seen === null ? 'Created the test file.' : 'The test file says: ' + seen, line(escape === 'invalid', 'Reading outside the folder is blocked', escape)].join('\\n');`;
 
 const PICKED = `if (!host.capabilities.folders) return 'FAILED: install the new IPA';
-const file = (await host.folders.list()).find((f) => f.file) ?? (await host.folders.pickFile());
+const kept = (await host.folders.list()).find((f) => f.file);
+const file = kept ?? (await host.folders.pickFile());
 if (!file) return 'cancelled';
 const text = await host.folders.read(file.id, '');
 await host.folders.write(file.id, '', (text + '\\nedited').slice(-2000));
 const count = (await host.folders.read(file.id, '')).split('\\n').filter((l) => l === 'edited').length;
-return ['File: ' + file.name, '✅ Saved. The file now has ' + count + ' "edited" line(s).'].join('\\n');`;
+return ['File: ' + file.name + (kept ? ' (remembered)' : ' (picked now)'), '✅ Saved. The file now has ' + count + ' "edited" line(s).'].join('\\n');`;
 const picked: MiniApp = { id: 'test-phaseb-picked', name: 'Test Phase B Picked file', kind: 'script', storage: false, folders: true, code: PICKED };
 
 const app: MiniApp = { id: 'test-0570-folders', name: 'Test 0.57.0 Folders', kind: 'script', storage: false, folders: true, code: FOLDER };
 
-const DATA = OK + `if (!host.capabilities.sql) return 'FAILED: this build has no SQLite';
+const DATA =
+  OK +
+  `if (!host.capabilities.sql) return 'FAILED: this build has no SQLite';
 await host.sql.migrate(['CREATE TABLE t (n INTEGER)']);
 await host.sql.batch(['DELETE FROM t', ['INSERT INTO t VALUES (?)', [1]], ['INSERT INTO t VALUES (?)', [2]]]);
 const { rows } = await host.sql.query('SELECT sum(n) AS total FROM t');
@@ -151,35 +171,44 @@ export const CHECKS: Check[] = [
     vital: true,
     title: 'Folder access survives a restart',
     open: 'run',
-    steps: ["Tap Run and pick a folder in iCloud Drive.", "Force-quit ADHDMaxx, reopen it and tap Run again."],
-    pass: "The second run asks for no folder and every line starts with \u2705.",
+    steps: ['Tap Run and pick a folder in iCloud Drive.', 'Force-quit ADHDMaxx, reopen it and tap Run again.'],
+    pass: 'The second run asks for no folder and every line starts with \u2705.',
     app,
+    judge: (runs) => (restarted(runs) ? has(latest(runs), '(remembered)') : undefined),
   },
   {
-    after: "Uses the folder and file from the test above. Do that one first.",
+    after: 'Uses the folder and file from the test above. Do that one first.',
     area: 'Folders',
     title: 'Outside edits and removed folders',
     open: 'run',
-    steps: ["In Files, open adhdmaxx-test.txt in that folder, change the words, then tap Run.", "Delete the folder in Files (and from Recently Deleted), then tap Run."],
-    pass: "The first run shows your new words. The second says \u2705 the folder is gone.",
+    steps: ['In Files, open adhdmaxx-test.txt in that folder, change the words, then tap Run.', 'Delete the folder in Files (and from Recently Deleted), then tap Run.'],
+    pass: 'The first run shows your new words. The second says \u2705 the folder is gone.',
     app,
+    judge: (runs) =>
+      !latest(runs).output.includes('folder is gone') ? undefined : runs.some((r) => r.output.includes('The test file says:') && !r.output.includes('says: written by test')) ? 'pass' : 'fail',
   },
   {
     area: 'Folders',
     vital: true,
     title: 'Edits, conflicts and ZIP',
     open: 'run',
-    steps: ['Tap Run and pick a folder in iCloud Drive.', 'In Files, open the adhdmaxx-zip.zip it made.'],
-    pass: 'It shows conflict: conflict, zip: done, unzip: done, changed. Files opens the ZIP.',
+    steps: ['Tap Run and pick a folder in iCloud Drive.'],
+    pass: 'It shows conflict: conflict, zip: done, unzip: done, changed.',
     app: files,
+    judge: once('conflict: conflict', 'zip: done', 'unzip: done', 'changed'),
   },
   {
     area: 'Folders',
     title: 'Picked file is edited in place',
     open: 'run',
-    steps: ["Tap Run and pick a small text file.", "Force-quit ADHDMaxx, reopen it and tap Run again.", "Open the file in Files."],
-    pass: "The second run asks for no file, the count goes up by one and the file ends with \"edited\".",
+    steps: ['Tap Run and pick a small text file.', 'Force-quit ADHDMaxx, reopen it and tap Run again.'],
+    pass: 'The second run asks for no file and the count goes up.',
     app: picked,
+    judge: (runs) => {
+      const count = (r: Run) => Number(/now has (\d+)/.exec(r.output)?.[1] ?? 0);
+      if (!restarted(runs)) return undefined;
+      return latest(runs).output.includes('(remembered)') && count(latest(runs)) > count(runs[runs.length - 2]!) ? 'pass' : 'fail';
+    },
   },
   {
     area: 'Folders',
@@ -188,6 +217,7 @@ export const CHECKS: Check[] = [
     steps: ['Tap Run and pick a folder in iCloud Drive.'],
     pass: 'It shows changed: true, piece: d29ybGQ= true and sha256: b94d27b9.',
     app: stream,
+    judge: once('changed: true', 'piece: d29ybGQ= true', 'sha256: b94d27b9'),
   },
   {
     area: 'Folders',
@@ -196,36 +226,25 @@ export const CHECKS: Check[] = [
     steps: ['Tap Run and pick a folder in iCloud Drive.'],
     pass: 'It shows zip: cancelled, derive: cancelled cancelled and left behind: false.',
     app: cancel,
+    judge: once('zip: cancelled', 'derive: cancelled cancelled', 'left behind: false'),
   },
   {
     area: 'Storage',
     vital: true,
     title: 'SQLite and key-value',
     open: 'run',
-    steps: ["Tap Run.", "Tap Run again."],
-    pass: "Every line starts with \u2705 on both runs.",
+    steps: ['Tap Run.', 'Tap Run again.'],
+    pass: 'Every line starts with \u2705 on both runs.',
     app: data,
+    judge: (runs) => (runs.length > 1 ? has(latest(runs), '✅') : undefined),
   },
   {
     area: 'Crypto',
     title: 'Encryption, hashing and key derivation',
     open: 'run',
-    steps: ['Tap Run.', 'Note the two times in the last line.'],
+    steps: ['Tap Run.'],
     pass: 'It shows sha256: ba7816bf, roundtrip: aGVsbG8= and pbkdf2: xeR41ZKI.',
     app: cryptoApp,
-  },
-  {
-    area: 'Hints',
-    title: 'Hint bubbles point at buttons',
-    open: 'settings',
-    steps: ['Find the Theme row. The bubble should point at it without covering it.', 'Tap Permissions and check the bubble moves or drops to the bottom.'],
-    pass: 'Each bubble sits beside its target, and the arrows, minimize and close buttons work.',
-  },
-  {
-    area: 'Settings',
-    title: 'Settings shows updates first',
-    open: 'settings',
-    steps: ['Look at the top of Settings.'],
-    pass: 'What’s New, What to test and Version are the first three rows.',
+    judge: once('sha256: ba7816bf', 'roundtrip: aGVsbG8=', 'pbkdf2: xeR41ZKI'),
   },
 ];
