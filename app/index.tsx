@@ -12,7 +12,7 @@ import { notifier } from '../src/system';
 import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { readCapped } from '../src/read-capped';
 import { load, remove, update, type Library } from '../src/store';
-import { CHECKS, RELEASE } from '../src/testing';
+import { NEWS, RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
 import { ArrangeGrid } from '../src/arrange-grid';
 import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile, workspaceColor } from '../src/launcher';
@@ -69,14 +69,14 @@ export default function Home() {
     }, fail);
   }, [fail]);
   useFocusEffect(refresh);
-  // Once per release: show what to test.
+  // Once per release: show what is new.
   useEffect(() => {
     let unseen = false;
     update((l) => {
-      unseen = CHECKS.length > 0 && l.seenTests !== RELEASE;
+      unseen = NEWS.length > 0 && l.seenTests !== RELEASE;
       return { ...l, seenTests: RELEASE };
     }).then(() => {
-      if (unseen) router.push('/testing');
+      if (unseen) router.push('/whatsnew');
     }, fail);
   }, [fail]);
 

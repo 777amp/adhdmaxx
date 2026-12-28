@@ -30,7 +30,7 @@ Screens use `color`, never hex literals. User-chosen app and workspace accents s
 `Section`, `Row`, `Action`, `Field`, `State`, `Icon` (`src/ui.tsx`); `Preview`, `Sheet`, `MenuRow`, `Chips`, `Tile`, `Squircle`, `IconPicker` (`src/launcher.tsx`).
 
 ## Updates
-- Host releases arrive as patches and show once as What’s New in Testing. Expo Go cannot install native updates and no screen implies it.
+- Host releases arrive as patches and show once as a What’s New sheet: title, symbol rows, Continue, no legal or privacy text. Tests live on their own page; the sheet links to it only for `vital` checks. Expo Go cannot install native updates and no screen implies it.
 - Mini-app updates come from a picked file. There is no remote availability check; the sheet compares versions.
 
 ## Screen inventory and references
@@ -42,7 +42,7 @@ The folder is `References/` (the console one is named `Console ` with a trailing
 | Workspace edit/settings | app/index.tsx, app/workspace.tsx | Workspace/workspaceeditdark.html | R12, R21 |
 | Global settings | app/settings.tsx | Settings/ screenshot (dark: icon rows, large section headers), apple-settings webp (inset separators, footers) | R20 |
 | Permissions, SDK reference, Testing | app/permissions, reference, testing | none | R22 |
-| Update/what's new | src/install-flow.ts (alerts only), app/testing.tsx | Update/*.webp (light "What's New" sheets: title, symbol rows, full-width button) | R30–R32 |
+| Update/what's new | src/install-flow.ts (alerts only), app/whatsnew.tsx | Update/*.webp (light "What's New" sheets: title, symbol rows, full-width button) | R30–R32 |
 | Run console | app/run/[id].tsx | Console/ screenshot (sheet, centred empty state, overflow menu) | R40, R41 |
 | Editor, file explorer | app/edit/[id].tsx | only the background of the console screenshot | R42 |
 
