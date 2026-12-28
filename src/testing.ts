@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.25';
+export const RELEASE = '0.55.26';
 
-export const NEWS = [{ icon: 'wrench.and.screwdriver', title: 'Fixes', body: 'Permission, saved state, notification and editor fixes from the code review.' }] as const;
+export const NEWS = [{ icon: 'hammer', title: 'Native build groundwork', body: 'Adds the development client. Expo Go keeps working.' }] as const;
 
 export type Check = {
   area: string;
@@ -23,18 +23,11 @@ export type Check = {
 
 export const CHECKS: Check[] = [
   {
-    area: 'Editor',
-    title: 'Error jump opens its file',
-    app: {
-      id: 'test-05525-jump',
-      name: 'Test 0.55.25 jump',
-      kind: 'script',
-      storage: false,
-      code: "require('./lib.js');",
-      files: { 'lib.js': "throw new Error('jump here');" },
-    },
-    open: 'edit',
-    steps: ['Open the Code tab (main.js).', 'Tap Run.', 'In the console, tap the error’s file and line.'],
-    pass: 'The editor returns showing lib.js with the throw line highlighted.',
+    area: 'Build',
+    vital: true,
+    title: 'Expo Go still loads',
+    open: 'settings',
+    steps: ['Close Expo Go completely.', 'Open ADHDMaxx in Expo Go again.', 'Open Settings.'],
+    pass: 'The app loads and shows version 0.55.26.',
   },
 ];

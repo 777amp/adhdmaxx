@@ -1,13 +1,8 @@
-# Plan: 0.55.25 — review findings (P0/P1, qualifying P2, IPA blockers)
-Goal: fix verified defects only. Per-finding verdicts: analysis/consolidated/statuses.json.
+# Plan: 0.55.26 — S51 development client
+Goal: native identity and dev client, Expo Go preserved.
 
-1. [x] CI: no writes through symlinks; non-object JSON no longer crashes. `.github/scripts/`
-2. [x] Run screen: late grant and stale saved state stay with their own app. `app/run/[id].tsx`
-3. [x] Launcher/editor: failed update keeps notifications; drafts reset on reload; error jump follows its file. `app/`
-4. [x] A failed render keeps newer handlers; workspace import keeps emoji icons. `src/`
-5. [x] IPA: `ios.bundleIdentifier` added (assumed io.github.777amp.adhdmaxx; change before the first install if unwanted).
+1. [ ] S51 — bundle id com.777amp.adhdmaxx; `npx expo install expo-dev-client` (run by the patch command).
+2. [ ] Expo service uses `--go` (user's service; not changed by this patch). Check: Testing > Expo Go still loads.
 
-Out of scope: IPA workflow (S51, needs approval); Android; References/ mockups.
-Accept: npm test and typecheck pass; the Testing check passes on the phone.
-
-Active roadmap: 6.
+Next: S51a (build-ios.yml), S52. S54 dropped. S50a closes once 0.55.25 checks pass.
+Rejected: io.github.* bundle id (user preference).

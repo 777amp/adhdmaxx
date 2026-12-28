@@ -58,7 +58,7 @@ Develop a maintainable, iPhone-first Expo / React Native platform for independen
 Report affected files, actual checks, what remains untested and blockers. No invented successes.
 
 ## Active Roadmap
-- Active roadmap: docs/Roadmaps/Roadmap-6.md (S51 onward needs the user's approval; no native changes before it)
+- Active roadmap: docs/Roadmaps/Roadmap-6.md (S51 approved, S54 dropped; get approval before later native changes)
 - Read only the active roadmap during routine development.
 - Do not load future or completed roadmaps unless a specific dependency requires it.
 - docs/ROADMAP.md is a compact roadmap index, not an implementation plan.
