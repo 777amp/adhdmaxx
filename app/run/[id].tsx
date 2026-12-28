@@ -147,8 +147,7 @@ export default function Run() {
     },
     [cancel, log],
   );
-  // Running from the editor counts as development.
-  const dev = !!app?.devMode || from === 'edit';
+  const dev = !!app?.devMode;
   const statusRef = useRef(status),
     devRef = useRef(dev);
   useEffect(() => {
@@ -327,18 +326,15 @@ export default function Run() {
   };
 
   const broken = status === 'Failed' || status === 'Stopped';
-  const chrome =
-    app === undefined
-      ? { header: false, tools: false, exit: false }
-      : runChrome({ dev: dev || app === null, topBar: app?.topBar, revealed, broken, navigation: ui?.type === 'navigation' && status !== 'Stopped' });
-  const showConsole = consoleOpen ?? (broken || (dev && logs.length > 0));
+  const chrome = app === undefined ? { header: false, tools: false, exit: false } : runChrome({ dev, topBar: app === null || app.topBar, revealed, broken });
+  const showConsole = dev && (consoleOpen ?? (broken || logs.length > 0));
   // Native touches arrive even while the guest is frozen.
   const touch = (e: GestureResponderEvent) => {
     tap.current = trackTap(tap.current, e.nativeEvent);
   };
   const lift = (e: GestureResponderEvent) => {
     if (e.nativeEvent.touches.length) return;
-    if (!dev && isRevealTap(tap.current, e.nativeEvent.timestamp)) setRevealed((v) => !v);
+    if (isRevealTap(tap.current, e.nativeEvent.timestamp)) setRevealed((v) => !v);
     tap.current = null;
   };
   const stopOrRestart = broken ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} /> : <Action title="Stop" icon="stop.fill" danger onPress={() => stop()} />;
@@ -359,7 +355,7 @@ export default function Run() {
           headerTransparent: false,
           // While a mini-app screen is pushed, back and swipe belong to it, not to the app list.
           gestureEnabled: !nested,
-          headerBackVisible: !nested && (chrome.tools || !!app?.topBar),
+          headerBackVisible: !nested && (app === null || chrome.tools || !!app?.topBar),
           headerLeft: nested
             ? () => (
                 <View style={{ flexDirection: 'row' }}>
@@ -390,6 +386,14 @@ export default function Run() {
         }}
       />
       {app === null && <State message={loadError || (off ? 'Deactivated. Hold it in the launcher and choose Activate.' : 'Mini-app not found')} />}
+      {/* Without development mode there is no console, so a dead run must not be a blank screen. */}
+      {app && !dev && (status === 'Stopped' || (status === 'Failed' && !html)) && (
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <State error={logs.at(-1)?.text ?? 'This mini-app stopped.'} />
+          <Action title="Restart" onPress={restart} />
+          <Action title="Close" onPress={() => router.back()} />
+        </View>
+      )}
       {html && status !== 'Stopped' && (
         <View style={{ flex: 1 }}>
           {/* Stays mounted under a native screen: it is what runs the guest. */}

@@ -4,12 +4,13 @@ export const keyboardOverlap = (viewY: number, viewHeight: number, keyboardTop: 
 /** A control's label sizes from its text. `flex: 1` would give it no width inside a row. */
 export const CONTROL_LABEL = { flexGrow: 1, flexShrink: 1 } as const;
 
-/** What surrounds a running mini-app. By default nothing: it looks like its own app. */
-export function runChrome(s: { dev?: boolean; topBar?: boolean; revealed?: boolean; broken?: boolean; navigation?: boolean }) {
+/** What surrounds a running mini-app. The bar shows only with Top bar on, or after a two-finger tap. */
+export function runChrome(s: { dev?: boolean; topBar?: boolean; revealed?: boolean; broken?: boolean }) {
+  const header = !!(s.topBar || s.revealed);
   return {
-    header: !!(s.dev || s.topBar || s.revealed || s.broken || s.navigation),
-    tools: !!s.dev,
-    exit: !s.dev && !!(s.revealed || s.broken),
+    header,
+    tools: header && !!s.dev,
+    exit: header && !s.dev && !!(s.revealed || s.broken),
   };
 }
 

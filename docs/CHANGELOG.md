@@ -1,3 +1,9 @@
+## 0.54.0
+- Install and update sheets have Allow switches for requested permissions and hosts.
+- Updates and rollbacks remove permissions and hosts the release no longer asks for. Exports list an app’s grants if it has no `needs`.
+- Console only in Development mode; top bar only with Top bar on (two-finger tap reveals it).
+- Removed the hosts bypass warning and the "no permissions" and "not verified" lines.
+
 ## 0.53.3
 - AGENTS.md: patch one-liner now pulls, applies, checks, runs `giddy -y` and pushes.
 

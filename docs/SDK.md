@@ -87,14 +87,14 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 ## Package manifest
 Optional `"changelog": "text"` (release notes, up to 2000 characters) is shown before install or update.
 Optional `"version": "1.0.0"` (the mini-app's own) and `"sdk": 1` (oldest host API it runs on). A higher `sdk` than the app's is refused at import.
-Exports add `"integrity": {path: sha256}` over every file except manifest.json. Packages without it install as "Not verified". Delete it after editing a package by hand.
+Exports add `"integrity": {path: sha256}` over every file except manifest.json. Packages without it are not checked. Delete it after editing a package by hand.
 Optional `"id"` identifies the package: importing the same id with new code offers an update. Exports set it.
 
 ## Built-in modules
 `require('sdk/store' | 'sdk/format' | 'sdk/ui')`, or `import` in TypeScript. Types: `sdk/modules.d.ts`.
 
 ## Manifest `needs`
-Optional list shown at install: `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `net:<host>`. Never grants anything.
+Optional list shown at install with an Allow switch for each: `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `net:<host>`. Only what the user switches on is granted. An update removes grants it no longer lists.
 
 ## More calls and UI nodes
 - `await host.launcher.get()`: The open workspace and its apps.

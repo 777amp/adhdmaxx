@@ -15,6 +15,7 @@ export type MiniApp = {
   notify?: boolean;
   location?: boolean;
   launcher?: boolean;
+  needs?: string[];
   pinned?: boolean;
   files?: Record<string, string>;
   folder?: string;
@@ -33,7 +34,7 @@ export type MiniApp = {
   tint?: import('./workspaces').Accent;
 };
 /** The parts of a mini-app a package update replaces. */
-export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number; changelog?: string };
+export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number; changelog?: string; needs?: string[] };
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
 export const CAPABILITIES = {
   storage: { version: 1, permission: 'storage', methods: ['storage.get', 'storage.set'] },
@@ -118,9 +119,9 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   icon?: string;
   tint?: import('./workspaces').Accent;
 } {
-  // What the author says the app needs. Shown at install, never granted.
+  // What the author says the app needs. Granted only if allowed at install.
   const needs = Array.isArray(m.needs)
-    ? m.needs.filter((n): n is string => typeof n === 'string' && /^(storage|secrets|clipboard|photos|notify|location|launcher|net:[a-z0-9.-]{1,80})$/.test(n)).slice(0, 10)
+    ? m.needs.filter((n): n is string => typeof n === 'string' && /^(storage|secrets|clipboard|photos|notify|location|launcher|net:[a-z0-9.-]{1,80})$/.test(n)).slice(0, 17)
     : [];
   const look = {
     ...(needs.length && { needs }),
@@ -137,8 +138,8 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   return { ...look, ...(version !== undefined && { version: version as string }), ...(sdk !== undefined && { sdk: sdk as number }), ...(id !== undefined && { packageId: id as string }) };
 }
 
-/** A .js file, or a manifest v1 .json package. Declared permissions are never granted on import. */
-export function parseImport(file: string, text: string): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string; changelog?: string } {
+/** A .js file, or a manifest v1 .json package. Declared permissions need the user’s Allow. */
+export function parseImport(file: string, text: string): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string; changelog?: string; needs?: string[] } {
   if (text.length > IMPORT_MAX) throw new Error('File is too large');
   const [, base = '', ext = ''] = /^(.*)\.(js|ts|json)$/i.exec(file) ?? [];
   if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file. For .wasm, open a mini-app and use Add file.');
@@ -189,9 +190,6 @@ export function parseEvent(raw: string): Event | null {
   } catch {}
   return null;
 }
-
-/** Shown wherever network access is decided. */
-export const HOSTS_WARNING = 'Allowed hosts can be bypassed. Only install apps you trust.';
 
 /**
  * Removes network APIs that CSP does not cover. Runs in the page, and as a user script in every
