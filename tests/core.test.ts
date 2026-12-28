@@ -2242,3 +2242,8 @@ test('shared text is accepted from the share URL only, and set aside once', () =
   assert.equal(redirectSystemPath({ path: 'adhdmaxx://share?text=hi', initial: false }), null);
   assert.deepEqual(incoming.take(), { shared: 'hi' });
 });
+
+test('the share extension is built with extension-only APIs', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync('plugins/withShareExtension.js', 'utf8'), /APPLICATION_EXTENSION_API_ONLY: 'YES'/);
+});

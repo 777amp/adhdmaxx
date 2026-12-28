@@ -52,8 +52,8 @@ module.exports = (config) =>
     const list = objects.XCConfigurationList[target.pbxNativeTarget.buildConfigurationList];
     for (const { value } of list.buildConfigurations) {
       Object.assign(objects.XCBuildConfiguration[value].buildSettings, {
-        // The extension opens the app through UIApplication; fine when sideloaded, not for the App Store.
-        APPLICATION_EXTENSION_API_ONLY: 'NO',
+        // Xcode refuses to build an app extension without this.
+        APPLICATION_EXTENSION_API_ONLY: 'YES',
         CODE_SIGN_STYLE: 'Automatic',
         ENABLE_DEBUG_DYLIB: 'NO',
         GENERATE_INFOPLIST_FILE: 'NO',

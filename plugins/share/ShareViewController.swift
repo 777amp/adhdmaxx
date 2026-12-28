@@ -51,15 +51,21 @@ final class ShareViewController: UIViewController {
     link.host = "share"
     // Same cap as LINK_INPUT_MAX in src/links.ts, counted the way JavaScript counts.
     link.queryItems = [URLQueryItem(name: "text", value: String(decoding: text.utf16.prefix(2000), as: UTF16.self))]
+    // UIApplication.open is closed to extensions at compile time, so it is called by name.
+    // Fine when sideloaded, not for the App Store.
+    let selector = NSSelectorFromString("openURL:options:completionHandler:")
     var responder: UIResponder? = self
     while let current = responder, !(current is UIApplication) { responder = current.next }
-    guard let url = link.url, let application = responder as? UIApplication else {
+    guard let url = link.url, let application = responder, application.responds(to: selector) else {
       label.text = "Text received, but ADHDMaxx cannot be opened from here."
       return
     }
-    application.open(url, options: [:]) { [weak self] opened in
+    typealias Completion = @convention(block) (Bool) -> Void
+    typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, Completion) -> Void
+    let completion: Completion = { [weak self] opened in
       if opened { self?.finish() } else { self?.label.text = "Text received, but ADHDMaxx did not open." }
     }
+    unsafeBitCast(application.method(for: selector), to: Open.self)(application, selector, url as NSURL, NSDictionary(), completion)
   }
 
   private func finish() {

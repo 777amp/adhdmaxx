@@ -1,4 +1,4 @@
-# Plan: 0.62.0 (S67 share extension test)
+# Plan: 0.63.0 (S67 share extension test)
 1. [x] Bare share extension passes one text string to the app, without App Groups.
 2. [ ] Build iOS IPA compiles it and SideStore signs it.
 3. [ ] Device checks in Settings > Testing.

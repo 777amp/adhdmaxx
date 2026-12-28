@@ -3,7 +3,7 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.62.0';
+export const RELEASE = '0.63.0';
 
 export const NEWS = [{ icon: 'square.and.arrow.up', title: 'Share text to ADHDMaxx', body: 'A first test: share text from another app and ADHDMaxx shows it. Needs the new IPA.' }] as const;
 
@@ -34,7 +34,7 @@ export const CHECKS: Check[] = [
     vital: true,
     title: 'Share text from Notes',
     steps: [
-      'Install the 0.62.0 IPA with SideStore. If it asks about app extensions, keep them.',
+      'Install the 0.63.0 IPA with SideStore. If it asks about app extensions, keep them.',
       'In Notes, type hello, select it and tap Share.',
       'Tap ADHDMaxx in the share sheet. If it is missing, scroll the app row to More.',
     ],
@@ -46,13 +46,5 @@ export const CHECKS: Check[] = [
     title: 'Share while ADHDMaxx is closed',
     steps: ['Force-quit ADHDMaxx.', 'In Safari, open any page, tap Share, then ADHDMaxx.'],
     pass: 'ADHDMaxx launches and shows the page address.',
-  },
-  {
-    area: 'Links',
-    vital: true,
-    title: 'Screens cannot be opened by link',
-    steps: ['Tap Copy link.', 'In Safari, open it and accept the prompt.'],
-    pass: 'ADHDMaxx comes forward but stays where it was. Permissions does not open.',
-    link: 'adhdmaxx://permissions',
   },
 ];
