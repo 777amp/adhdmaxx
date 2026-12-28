@@ -3,7 +3,8 @@
 Canonical instructions for Claude, Codex, Kilo and other coding agents. Agent-specific files must link to or import these rules instead of copying them.
 
 ## Objective
-Develop a small, maintainable Expo / React Native mini-app host for iPhone. Prioritize reliable live development, strict TypeScript, mobile UX, secure isolation and free-tier-compatible builds.
+Develop a maintainable, iPhone-first Expo / React Native platform for independently installable micro-applications and executable scripts. Prioritize a stable, versioned SDK, reliable runtime, strict TypeScript, secure isolation, native capabilities, mobile UX and free-tier-compatible builds.
+
 
 ## Reuse Before Building (mandatory)
 1. Inspect the current repository for an existing implementation.
@@ -14,22 +15,38 @@ Develop a small, maintainable Expo / React Native mini-app host for iPhone. Prio
 6. Do not add a framework, dependency, plugin architecture or abstraction without an immediate demonstrated need.
 
 ## Efficient Workflow
-- Understand affected modules and contracts before editing. Use targeted file reads, symbol lookup and AST/LSP search first.
-- Make the smallest cohesive change; avoid unrelated refactoring or hypothetical features.
-- Use package scripts or Just recipes instead of inventing repeated shell command sequences.
-- Validate changed functionality before running broad checks. Never claim checks or device testing that did not occur.
-- Diagnose each failure before retrying; avoid repeating an identical failed action.
-- Check official documentation against the installed Expo SDK rather than guessing.
+- Read AGENTS.md, the active roadmap, docs/STATUS.md and PLAN.md before implementation.
+- Complete 2–3 related checkpoints per batch in dependency order.
+- Use targeted file reads, symbol lookup and AST/LSP search before broad repository inspection.
+- Read only documentation and source files relevant to the current batch.
+- Inspect existing implementations and contracts before editing.
+- Make the smallest cohesive change; avoid unrelated refactoring or speculative features.
+- Use existing package scripts or Just recipes.
+- Validate affected functionality before running broad checks.
+- Diagnose failures before retrying; do not repeat identical failed actions.
+- Check official documentation against installed dependency versions.
 - Record actual changes, validation evidence and unresolved limitations concisely.
 
-## Platform and Security
+
+## Platform, Performance and Security
 - Expo / React Native / TypeScript, iPhone-first.
-- JS, TypeScript and WebAssembly are planned. No Python execution or downloaded native binaries.
-- Imported mini-app code must eventually run in a restricted guest runtime; host access requires explicit, narrow permissions.
-- Avoid Apple paid-account entitlements and unnecessary native extensions unless explicitly approved.
-- Distinguish JS-only changes from changes requiring native IPA rebuild.
-- Preserve the user's existing Expo token, Tailscale connections and development service arrangements. Do not replace host settings without a concrete need.
-- Never commit credentials, private keys or personal infrastructure values; never echo secret values.
+- Maintain and validate supported JavaScript, TypeScript, TSX and WebAssembly execution capabilities.
+- No Python execution or downloaded native executables.
+- Prioritize runtime reliability, execution performance, UI responsiveness and resource efficiency.
+- Scripts and micro-applications share SDK and runtime infrastructure while retaining distinct execution lifecycles.
+- Use the lightest effective isolation strategy to prevent individual applications from freezing, crashing or destabilizing the host.
+- Share runtime resources and host services where practical. Minimize memory duplication, initialization costs, serialization and bridge calls.
+- Prefer asynchronous and off-thread execution for expensive operations where supported.
+- Reuse runtime instances where beneficial without compromising application state or reliability.
+- Benchmark significant runtime and architectural changes against existing implementations.
+- Maintain practical permission enforcement, filesystem boundaries and credential protection without disproportionate performance overhead.
+- Avoid unnecessary sandboxing, security abstractions and runtime duplication.
+- Maintain clear boundaries between public SDK contracts, runtime implementations and native modules.
+- Distinguish Expo Go, development build and production build capabilities.
+- Distinguish JS-only changes from changes requiring native IPA rebuilds.
+- Obtain approval before introducing native rebuild requirements, paid-account entitlements or significant dependencies.
+- Preserve existing Expo credentials, Tailscale connections and development services.
+- Never commit or expose credentials, private keys or personal infrastructure values.
 
 ## Repository Discipline
 - No unused scaffolding, empty directories, redundant docs or speculative dependencies.
@@ -40,31 +57,63 @@ Develop a small, maintainable Expo / React Native mini-app host for iPhone. Prio
 ## Delivery
 Report affected files, actual checks, what remains untested and blockers. No invented successes.
 
-## Delivery Docs
-Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALIDATION,ARCHITECTURE,CHANGELOG,POTENTIAL}.md and give exact device test steps.
+## Active Roadmap
+- Active roadmap: docs/roadmaps/Roadmap-1.md
+- Read only the active roadmap during routine development.
+- Do not load future or completed roadmaps unless a specific dependency requires it.
+- docs/ROADMAP.md is a compact roadmap index, not an implementation plan.
+- Update checkpoint statuses only when supported by implementation and validation evidence.
+- Once all required checkpoints and acceptance criteria are satisfied, update the roadmap index, STATUS.md and the active roadmap pointer in AGENTS.md.
+- Do not advance while required checkpoints remain incomplete or blocked.
+- Preserve completed roadmaps as historical records.
 
 ## Patch Delivery
-- Before any work, read docs/STATUS.md and docs/ROADMAP.md.
-- Keep only the last 3 releases in docs/{CHANGELOG,STATUS,VALIDATION}.md; in the same patch move older entries to the file of the same name in docs/archive/. Read the archive only when needed.
-- Ship changes as adhdmaxx-X.Y.Z-patch.zip: changed files only, repo-relative paths, with exact unzip, apply and check commands.
-- Version-bump every change. Never ship package.json, the lockfile or app.json whole.
-- docs/ROADMAP.md (v2) is the permanent master roadmap. Its one-time replacement of v1 (archived in docs/archive/ROADMAP-v1.md) was authorized; from now on only tick supported items or append.
-- Read docs/DESIGN.md before any UI change.
-- PLAN.md holds only the current batch. Update docs/STATUS.md and docs/CHANGELOG.md in every patch.
+- Ship changes as adhdmaxx-X.Y.Z-patch.zip.
+- Include changed files only, using repository-relative paths and a guarded apply.mjs.
+- Version-bump every patch.
+- Modify package.json, app.json and lockfiles through targeted changes; never ship wholesale replacements.
+- PLAN.md contains only the current implementation batch, checkpoint IDs and acceptance criteria.
+- Update docs/STATUS.md and docs/CHANGELOG.md every patch.
+- Keep only the last 3 releases in docs/{CHANGELOG,STATUS,VALIDATION}.md; move older entries to corresponding files in docs/archive/.
+- Read archived documentation only when required.
+- Read docs/DESIGN.md before UI changes.
+- Update architecture, validation, SDK documentation and public types when affected.
+- Provide the exact apply, validation and cleanup command.
+- Never deliver a complete project ZIP unless explicitly requested.
 
 ## Patch Command
-- Give one line in a code block, with the real version: `git pull origin main && unzip -o adhdmaxx-X.Y.Z-patch.zip && node apply.mjs && rm apply.mjs adhdmaxx-X.Y.Z-patch.zip && { npx biome check --write .; npm run lint; CI=1 npx expo install --check; true; } && npm test && npm run typecheck && giddy -y && git push origin main`
-- Lint, format and Expo version warnings never stop the line; failing tests or type errors do. Run `npm run check` with `apply.mjs` present before delivering.
-- No start command: an Expo service picks up updates.
+- Provide one terminal command in a code block using the actual patch version.
+- Command format:
 
-## User Feedback (mandatory)
-- Terminal one-liners go in a code block.
-- Every patch updates Settings > Testing (`src/testing.ts`): numbered steps, what a pass looks like, and buttons that create every resource. No hand-typed or pasted code, no computer needed.
-- Never ask for a test without its exact steps. A file that does nothing until code loads it must come with that code.
-- Test apps have unique, versioned names and fixed ids; never make the user find one among duplicates.
+  git pull --ff-only origin main && unzip -o adhdmaxx-X.Y.Z-patch.zip && node apply.mjs && npm test && npm run typecheck && rm apply.mjs adhdmaxx-X.Y.Z-patch.zip && giddy -y && git push origin main
+
+- Run npm run check with apply.mjs present before delivering the patch.
+- Run formatting fixes only against affected files.
+- Report lint, formatting and Expo dependency warnings separately.
+- Failing tests or type errors must prevent commit and push.
+- Retain the patch ZIP until required validation passes.
+- Do not provide a start command; the existing Expo service handles updates.
+
+## Testing and User Feedback
+- Terminal commands must be provided in code blocks.
+- Report affected files, actual checks, untested functionality and blockers.
+- Every patch updates RELEASE in src/testing.ts.
+- Update Settings > Testing with relevant numbered device tests, expected results and buttons that generate required test resources.
+- Device tests must not require hand-typed code or a computer.
+- Test packages must have unique versioned names and stable identifiers.
+- Never request a test without exact execution steps and expected results.
+- Add automated regression tests for changed behavior.
+- Record automated and physical-device validation separately.
 - Selecting a file must not hide the code the user needs to edit.
-- Editor screen is for code; app settings sit behind the gear beside Run.
-- Bump `RELEASE` in `src/testing.ts` every patch; the Testing screen opens once per release.
-- New host calls go into `sdk/host.d.ts` and `src/reference.ts`.
-- Change the tests page with the tests for the new functionality you create.
-- If updating the SDK, add the new SDK information
+- The editor is for code; application settings remain behind the gear beside Run.
+- New host APIs must update sdk/host.d.ts and src/reference.ts.
+- SDK changes must update public types, API documentation, compatibility information, examples and relevant tests.
+
+## Architecture
+- docs/ARCHITECTURE.md — Host, SDK, runtime and native module boundaries.
+- sdk/host.d.ts — Public host API declarations.
+- src/reference.ts — In-app SDK reference.
+- src/testing.ts — Device diagnostics, fixtures and release validation.
+- docs/DESIGN.md — UI conventions and interaction requirements.
+- Read architecture documentation relevant to the affected component before changing its contracts.
+- Keep architecture documentation synchronized with implemented behavior.

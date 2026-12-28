@@ -1,0 +1,23 @@
+# ADHDMaxx — Roadmap 4: Runtime reliability and execution
+
+Baseline: 0.53.3.
+
+Prerequisite: Roadmap-3.md.
+
+Next roadmap: Roadmap-5.md.
+
+Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ] pending. Record automated and physical-device validation separately.
+
+## 3 — Runtime reliability and execution
+
+- [ ] S30 Audit JavaScript execution, module resolution, asynchronous operations, execution contexts, and runtime error propagation.
+- [ ] S31 Validate TypeScript transpilation, TSX compilation, module imports, diagnostics, and source mapping. Clearly distinguish transpilation from native execution.
+- [ ] S32 Validate WebAssembly loading, compilation, instantiation, memory handling, imports, exports, and JavaScript interoperability.
+- [ ] S33 Improve runtime isolation, resource ownership, execution limits, cancellation, cleanup, and protection against unresponsive scripts.
+- [ ] S34 Audit application switching, suspended sessions, retained views, runtime disposal, memory pressure, and restoration behavior.
+- [ ] S35 Implement reliable execution-state persistence and recovery where technically supported. Do not claim arbitrary suspended JavaScript can always resume after process termination.
+- [ ] S36 Establish consistent runtime diagnostics, structured errors, stack traces, source locations, and execution logs.
+- [ ] S37 Evaluate worker-based execution and cooperative asynchronous processing for expensive operations. Implement only where supported and beneficial.
+- [ ] S38 Measure execution startup, compilation overhead, launch latency, memory consumption, and responsiveness. Optimize measured bottlenecks.
+
+Acceptance: Supported execution environments behave predictably, failures remain isolated, resources are cleaned up, and expensive operations avoid unnecessarily blocking the interface.
