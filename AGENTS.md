@@ -45,6 +45,7 @@ Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALI
 
 ## Patch Delivery
 - Before any work, read docs/STATUS.md and docs/ROADMAP.md.
+- Keep only the last 3 releases in docs/{CHANGELOG,STATUS,VALIDATION}.md; in the same patch move older entries to the file of the same name in docs/archive/. Read the archive only when needed.
 - Ship changes as adhdmaxx-X.Y.Z-patch.zip: changed files only, repo-relative paths, with exact unzip, apply and check commands.
 - Version-bump every change. Never ship package.json, the lockfile or app.json whole.
 - docs/ROADMAP.md (v2) is the permanent master roadmap. Its one-time replacement of v1 (archived in docs/archive/ROADMAP-v1.md) was authorized; from now on only tick supported items or append.

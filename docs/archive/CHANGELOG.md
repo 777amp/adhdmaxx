@@ -1,0 +1,288 @@
+# Changelog archive
+
+## 0.54.1
+- AGENTS.md: lint and format issues no longer stop the patch command.
+
+## 0.54.0
+- Install and update sheets have Allow switches for requested permissions and hosts.
+- Updates and rollbacks remove permissions and hosts the release no longer asks for. Exports list an app’s grants if it has no `needs`.
+- Console only in Development mode; top bar only with Top bar on (two-finger tap reveals it).
+- Removed the hosts bypass warning and the "no permissions" and "not verified" lines.
+
+## 0.53.3
+- AGENTS.md: patch one-liner now pulls, applies, checks, runs `giddy -y` and pushes.
+
+## 0.53.2
+- Removed the leftover "WASM test" button from the Add menu. An app already created from it stays; uninstall it from its options.
+
+## 0.53.1
+- Fix: Edit mode no longer hides apps under the top bar; the title is the workspace name.
+
+## 0.53.0
+- Rearrange by dragging in an Edit mode on the launcher; the up/down order sheet is gone.
+
+## 0.52.0
+- R60: install sheet and app settings warn that Allowed hosts can be bypassed.
+
+## 0.51.0
+- R60: network lockdown runs in child frames (WebRTC bypass confirmed on a device).
+
+## 0.50.0
+- R61: development runs log their finish time; undo history is bounded by size.
+- R62: a test keeps docs/SDK.md in step with the SDK reference.
+
+## 0.49.0
+- Two-finger reveal shows the gear beside Stop.
+- R52: manifest `needs` is listed at install (the example kit needed manual grants).
+- R60: 8 open requests per run; limitations recorded in ARCHITECTURE.md.
+
+## 0.48.0
+- R51: example packages (TypeScript kit, HTML page), saved as .zip from Testing.
+- R50: code audit found no further change; device check pending.
+- Testing lists only the current patch's checks.
+
+## 0.47.0
+- Test hints: the current step floats over the screen being tested; drag, step, minimize, close.
+- R43: `host.` completions in the editor. Live static analysis rejected (see PLAN.md).
+- R50: HTML mini-apps use the app's dark palette; links and controls use the tint.
+
+## 0.46.0
+- R30–R32: install/update sheet with version change, release notes, progress, retry and completion; rollback asks first. New optional manifest `changelog`.
+- R31: host releases show as What’s New in Testing.
+- R40/R41: console panel with filters, search, copy, clear, restart, empty state and show/hide.
+- R42: save status, file row opens Files, SDK reference button and search.
+- Fix: mini-app `section` components no longer gain separators (0.44.0 regression).
+
+## 0.44.0
+- R20: global settings with large title, icon rows, chevrons, inset separators and footers.
+- R21: workspace and mini-app settings state their scope; all options kept.
+- R22: revoking permissions and removing test apps now ask first.
+
+## 0.43.0
+- R11: pin badge, folder rename/remove, app counts in the switcher, icons in the app menu, actions on empty workspaces. Layout choice now lives only in Edit workspace.
+- R12: live preview in workspace settings; small/medium/large grid icons, kept in export/import.
+- R13 deferred until R10 layouts are accepted on a device.
+
+## 0.42.0
+- R00: roadmap v1 archived verbatim; AGENTS.md records the replacement.
+- R01/R02: docs/DESIGN.md with screen inventory and reference map.
+- Dark mode uses Claude-inspired colours on every native screen, including the editor; light mode uses iOS system colours (the workspace alabaster palette is gone).
+- `npm run check` no longer lints References/.
+
+## 0.41.7
+- Workspace-specific light and charcoal palettes, native system fonts and symbol icons.
+- Adaptive classic/compact grids; grouped and compact list modes; existing wide tiles retained.
+- Separate workspace editing sheet with layout selection, order controls and existing customization access.
+- List options are now explicitly reachable; all existing app management and launch paths are retained.
+- Four targeted workspace regression tests and a versioned device fixture.
+
+## 0.41.6
+- ESLint clean: fixed all react-hooks, unused-import and duplicate-import findings.
+- Biome added for lint and formatting; `npm run check` now runs the whole suite.
+- Run screen rebuilds stay keyed to their app; a failed build still shows its error on Restart.
+- Editor resets search state on file switch without an extra render; folder tiles use a real component.
+
+## 0.41.5
+- Uninstall keeps the app listed until its data is cleared, so it can be retried.
+- Parallel runs share a package download; only version 1 .wasm files import.
+- Saving a workspace no longer freezes an unedited Home; a #folder stays selectable.
+- Stale error banners, popup timers and error-line jumps are cleared; update prompts list launcher access.
+
+## 0.41.4
+- Deleting another file keeps the open one; blank workspace names are ignored.
+- A package that fails to load can be retried; packages named like object members download.
+- The 12-workspace limit includes Home; export keeps a color background.
+- Errors in .tsx and .jsx link to their line; rows center and tall images fit; edits clear the error highlight.
+
+## 0.41.3
+- `export` after code on the same line compiles; console accepts circular values and BigInt.
+- The 10 s startup limit starts when the app loads and is not reset by host calls.
+- Folder reload checks file sizes first; bad stored workspace icons no longer crash.
+- Undo survives the TypeScript switch; failed notification cleanup can be retried.
+
+## 0.41.2
+- Imports check the size on disk before reading a file.
+- The editor saves only what changed and reloads on return; import clears typed tags and hosts.
+- Valid names for .wasm loaders; quick workspace switches no longer overwrite each other.
+- Run screen shows load errors; backgrounding keeps a Failed status.
+
+## 0.41.1
+- Redirects are checked before they are followed; oversize downloads stop early.
+- Export refuses packages that import would reject; UTF-8 bytes count; the root manifest.json wins.
+- Oversize or invalid host calls fail instead of hanging.
+
+## 0.41.0
+- Editor opens on Settings, with Files and Code tabs.
+
+## 0.40.1
+- Test fix: copies now expect launcher permission off.
+
+## 0.40.0
+- host.launcher: change the workspace and app icons from a mini-app (Allow launcher changes).
+- Emoji, SF Symbol or photo icons; workspace background color or photo.
+- manifest.json accepts icon and color.
+
+## 0.39.0
+- JSX/TSX and React; npm imports (from esm.sh, cached for offline use).
+- Save to folder / Reload from folder through Files.
+
+## 0.38.1
+- Removed the Reorder button and reorder mode.
+
+## 0.38.0
+- Launcher: squircle icon grid, folders, per-app icon and color.
+- Workspace dropdown and popup menus replace action sheets.
+- Workspaces: icon, icon shape, hidden names, more colors.
+
+## 0.37.0
+- Mini-apps run full screen. Per app: Development mode (bar, tools, console) and Top bar.
+- A two-finger tap, a failure or a freeze brings up the bar with Exit.
+- Apps opened full screen restart after returning from the background.
+
+## 0.36.1
+- Patch fix: includes the 0.35.1 files that 0.36.0 assumed were already applied.
+
+## 0.36.0
+- Templates are your own mini-apps: hold one, Use as template. Removed the four built-in templates; they are packages in `examples/`.
+- Fixed: text in settings rows sat above center.
+
+## 0.35.1
+- Fixed: toggle names were invisible inside a row (To-do list template).
+
+## 0.35.0
+- I-08: built-in modules `sdk/store` and `sdk/format`.
+- I-09: `sdk/ui` components.
+- I-10: templates (Counter, To-do list, Notes, Converter) under + > From template.
+
+## 0.34.0
+- I-05: deactivate and activate mini-apps.
+- I-06: importing a package with the same `id` offers an update that keeps data, permissions and name.
+- I-07: roll back to the previous version; Delete is now Uninstall.
+
+## 0.33.0
+- I-04: packages are validated and confirmed before installing; broken scripts or JSON are refused.
+- I-11: exports carry SHA-256 checksums that import verifies.
+- New dependency: @noble/hashes.
+
+## 0.32.0
+- H-09: stored workspaces drop deleted apps and invalid values on load.
+- H-10: export and import a workspace as .json (app references, not app code).
+- I-03: manifest `version` and `sdk`; packages needing a newer host API are refused.
+
+## 0.31.0
+- G-09: editor text size, indent, line numbers and auto indent in Settings.
+- H-03 to H-08: workspaces with their own apps, order, layout and color.
+- Folders can be duplicated.
+- Grid layout and Sort by name moved to Workspace settings.
+
+## 0.30.0
+- G-08: folder tree, rename, move and duplicate files.
+- G-10: tap an error to open its line, lines for required files, console filter, search, copy and clear.
+
+## 0.29.0
+- G-05: line numbers, sideways scrolling, auto indent, indent and outdent.
+- G-06: undo and redo per file.
+- G-07: find and replace.
+
+## 0.28.0
+- F-12: "did you mean" errors, warnings, Inspect UI, draw failures contained, oversized trees rejected instead of hanging.
+- G-04: syntax colors for JS, TS, JSON, HTML and CSS.
+- New dependency: prismjs.
+
+## 0.27.0
+- F-09: `input`, `toggle`, `stepper`, `picker`.
+- F-11: `navigation` and `screen` with native push, back button and swipe back.
+- Handler ids from the last 8 redraws keep working, so fast typing is not lost.
+
+## 0.26.0
+- F-08: native button, menu and sheet.
+- F-10: `onPress`/`onClose` handlers and `host.ui.mount(state, view)`.
+- Tapping empty page space closes the keyboard.
+
+## 0.25.0
+- F-05 to F-07: `host.ui.render(tree)` draws native layouts, text, icons and images.
+- Removed the keyboard accessory bar in mini-apps.
+
+## 0.24.0
+- F-03: `--host-*` colors, safe-area padding, Dynamic Type and overflow defaults for guest pages.
+- F-04: the run screen stays above the keyboard; the console hides while typing.
+
+## 0.23.0
+- E-13: Settings > Permissions, revoke one or all per app.
+- F-02: packaged .html files load packaged CSS and scripts via `<link>` and `<script src>`.
+
+## 0.22.0
+- E-11: `host.notify.schedule/cancel/list` ("Allow notifications"), `host.location()` ("Allow location").
+- E-12: `host.on(appstate|theme|location|notification)`, released on Stop and leave.
+- New dependencies: expo-location, expo-notifications.
+
+## 0.21.0
+- E-10: `host.photos.pick/take`, "Allow camera and photos".
+- E-14: `sdk/host.d.ts`, docs/SDK.md, Settings > SDK reference.
+- Testing page redesigned; opens once after each update.
+
+## 0.20.0
+- E-08: `host.clipboard.read/write` ("Allow clipboard"), `host.share(text)`.
+- E-09: `host.device()`, `host.haptics(type)`.
+
+## 0.19.1
+- Label on the "Allowed hosts" box.
+
+## 0.19.0
+- E-06: `host.secrets.get/set/remove` (iOS keychain via expo-secure-store), "Allow secrets".
+- E-07: `host.fetch` over HTTPS to "Allowed hosts" only; 8 s, 80 KB response.
+
+## 0.18.0
+- Gear on the run screen opens the editor.
+- E-04: capability registry, `host.capabilities`. E-05: `host.fs.read/write/list/remove` (text, 1 MB, 100 files).
+
+## 0.17.0
+- Settings > Testing with generated test apps and ZIPs.
+- Editor: app settings behind a gear; selecting .wasm keeps the code visible and offers to load it.
+- D-12: `await host.wasm(path)` returns a module's exports. AGENTS.md: user feedback rules.
+
+## 0.16.1
+- Fixed: editor import reads files as bytes; ZIP imports as a new app; main.ts/main.js replace the main source.
+- Added .wasm assets, UTF-8 and ZIP checks, clearer import errors, test fixtures.
+
+## 0.16.0
+TypeScript (types stripped), WASM test sample.
+
+## 0.14.0
+require() modules, return values, clearer errors, hang watchdog, stop on leave/background.
+
+## 0.12.0
+ZIP import/export, multi-file apps, assets via host.files, folders and tags.
+
+## 0.10.0
+SF Symbols, theme setting, grouped layouts, keyboard Done, safe-area console, VoiceOver and large text support.
+
+## 0.9.0
+Log levels, error filter, error line numbers.
+
+## 0.8.0
+Pin mini-apps; stable ids.
+
+## 0.7.0
+Stop button; master roadmap restored.
+
+## 0.6.0\nImport .js files and manifest v1 packages.\n\n## 0.5.0
+Search, sort by name, share code, editor keyboard fix.
+
+## 0.4.0
+Hold menu (edit, duplicate, delete), Settings screen.
+
+## 0.3.0
+Design tokens, shared components, screen states.
+
+## 0.2.3
+CSP base-uri/form-action, message rate limit, storage quota.
+
+## 0.2.2
+Runner: content no longer under header; console hidden when empty.
+
+## 0.2.1
+Fix 5 type errors (FlatList slots, WebView generic).
+
+## 0.2.0
+Launcher, editor, WebView runtime (host API v1), storage permission. `npm test` 2/2.

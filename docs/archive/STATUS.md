@@ -1,0 +1,25 @@
+# Status archive
+
+0.54.1: patch command no longer stops on lint; no app change. 0.54.0 device checks still pending.
+
+0.54.0: permissions and hosts allowed at install, updates remove dropped ones, run screen chrome follows its switches. Automated: npm test 101/101, typecheck, lint and biome pass. Device check pending.
+
+0.53.3: patch command updated; no app change.
+
+0.53.2: WASM test button removed; device check pending.
+
+0.53.1: Edit mode header overlap fixed; device check pending.
+
+0.53.0: drag-to-arrange (R13 drag part); device feel unverified.
+
+0.52.0: child-frame bypass blocked (no complete fix in Expo Go); warning added. Next: fixes from use.
+
+0.51.0: child-frame lockdown, device probe pending. Run times 147/126/120 ms: no speed fix needed. R63 deferred: Expo Go stays until the app behaves as wanted.
+
+0.50.0: R61 and R62 partial; waiting on device timings and the 0.49.0 frame probe. Next: frame gap, R63.
+
+0.49.0: R52 implemented, R60 partial (child-frame WebRTC open); device validation pending. Next: R61, R62.
+
+0.48.0: R51 implemented, R50 code-audited; device validation pending. Next: R52, R60.
+
+0.47.0: test hints, R43 and first R50 fix (HTML theme) implemented; device validation pending (also R10–R12, R20–R22, R30–R32, R40–R42); R13 deferred. Automated: npm test 94/94; eslint, biome and typecheck pass (expo install --check not run). Next: finish R50 audit (React/TSX, keyboard, fullscreen), R51.

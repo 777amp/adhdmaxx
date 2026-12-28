@@ -2,7 +2,7 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.0';
+export const RELEASE = '0.55.1';
 
 export const NEWS = [{ icon: 'calendar', title: 'Date and time picker', body: 'Mini-apps can show the native iOS date and time control.' }] as const;
 

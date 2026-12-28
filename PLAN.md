@@ -1,5 +1,4 @@
-# Plan: 0.55.0 — Date and time control
-1. [x] datetime node in schema, renderer, types, reference.  2. [x] Fix test app escaping, add parse test.
-- Chose @react-native-community/datetimepicker (in Expo Go); rejected typed text and a custom picker.
-- src/{ui-schema.ts,render.tsx,reference.ts,core.ts}, sdk/host.d.ts — the control.
-- src/testing.ts, tests/core.test.ts — checks. docs/*, versions — 0.55.0.
+# Plan: 0.55.1 — Archive old doc entries
+1. [x] Keep 3 releases in CHANGELOG, STATUS, VALIDATION; move the rest to docs/archive/; add the rule.
+- Rejected deleting: an archive stays searchable.
+- AGENTS.md — rule. docs/ARCHITECTURE.md — kept the R63 decision. src/testing.ts, versions — 0.55.1.
