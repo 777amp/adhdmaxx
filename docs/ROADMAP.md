@@ -12,14 +12,14 @@ Complete 2–3 related checkpoints per patch batch, in order unless a documented
 
 ## Roadmap index
 
-Active roadmap: `docs/Roadmaps/Roadmap-1.md`.
+Active roadmap: `docs/Roadmaps/Roadmap-3.md`.
 
 | Roadmap | Phase | Requires | Status |
 |---|---|---|---|
-| [Roadmap-1.md](Roadmaps/Roadmap-1.md) | Transition and SDK baseline | Baseline | Active |
-| [Roadmap-2.md](Roadmaps/Roadmap-2.md) | Scripts and micro-application architecture | Roadmap-1 | Pending |
-| [Roadmap-3.md](Roadmaps/Roadmap-3.md) | SDK consolidation and public contracts | Roadmap-2 | Pending |
-| [Roadmap-4.md](Roadmaps/Roadmap-4.md) | Runtime reliability and execution | Roadmap-3 | Pending |
+| [Roadmap-1.md](Roadmaps/Roadmap-1.md) | Transition and SDK baseline | Baseline | Done |
+| [Roadmap-3.md](Roadmaps/Roadmap-3.md) | SDK consolidation and public contracts | Roadmap-1 | Active |
+| [Roadmap-2.md](Roadmaps/Roadmap-2.md) | Scripts and micro-application architecture | Roadmap-3 | Pending |
+| [Roadmap-4.md](Roadmaps/Roadmap-4.md) | Runtime reliability and execution | Roadmap-2 | Pending |
 | [Roadmap-5.md](Roadmaps/Roadmap-5.md) | SDK testing and compatibility | Roadmap-4 | Pending |
 | [Roadmap-6.md](Roadmaps/Roadmap-6.md) | Native development build migration | Roadmap-5 | Pending |
 | [Roadmap-7.md](Roadmaps/Roadmap-7.md) | Native SDK expansion | Roadmap-6 | Pending |

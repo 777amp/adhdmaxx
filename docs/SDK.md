@@ -7,6 +7,9 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 - `host.files[path]`: Text of a packaged file; bytes for .wasm.
 - `await host.wasm(path)`: Exports of a packaged .wasm module.
 
+## Errors
+A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `limit`, `unsupported` or `failed` (anything else, such as a network error). Check the code, not the message.
+
 ## storage (needs Allow storage)
 - `await host.storage.get(key)`: Saved value or null.
 - `await host.storage.set(key, value)`: Saves a JSON value.

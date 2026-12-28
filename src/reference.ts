@@ -7,6 +7,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ['host.capabilities', 'Available capabilities and their versions.'],
       ['host.files[path]', 'Text of a packaged file; bytes for .wasm.'],
       ['await host.wasm(path)', 'Exports of a packaged .wasm module.'],
+      ['error.code', 'On a rejected host call: permission, invalid, limit, unsupported or failed.'],
     ],
   },
   {

@@ -227,14 +227,15 @@ export function guestHtml(code: string, files: Record<string, string> = {}, pack
 ${LOCKDOWN}
 const post = m => window.ReactNativeWebView.postMessage(JSON.stringify(m));
 const pending = new Map(); let next = 0;
+const bad = (code, message) => Object.assign(new Error(message), { code });
 const call = (method, key, value) => new Promise((ok, no) => {
   // The host drops off-contract messages without a reply, so refuse them here.
-  if (typeof key !== 'string') return no(new Error('Key or name must be text'));
-  if (key.length > (method === 'net.fetch' ? 2000 : 200)) return no(new Error('Key, name or URL is too long'));
-  if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > ${MAX}) return no(new Error('Message is too large (limit 100 KB)'));
+  if (typeof key !== 'string') return no(bad('invalid', 'Key or name must be text'));
+  if (key.length > (method === 'net.fetch' ? 2000 : 200)) return no(bad('limit', 'Key, name or URL is too long'));
+  if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > ${MAX}) return no(bad('limit', 'Message is too large (limit 100 KB)'));
   pending.set(++next, { ok, no }); post({ id: next, method, key, value });
 });
-window.__reply = (id, good, v) => { const p = pending.get(id); pending.delete(id); p && (good ? p.ok(v) : p.no(Object.assign(new Error(v), { host: true }))); };
+window.__reply = (id, good, v, code) => { const p = pending.get(id); pending.delete(id); p && (good ? p.ok(v) : p.no(Object.assign(new Error(v), { host: true, code: code || 'failed' }))); };
 const files = ${assets};
 for (const p of Object.keys(files)) if (/\\.wasm$/i.test(p)) files[p] = Uint8Array.from(atob(files[p]), c => c.charCodeAt(0));
 Object.freeze(files);
@@ -283,7 +284,7 @@ window.__emit = (name, data) => { for (const fn of [...(listeners.get(name) || [
   try { Promise.resolve(fn(data)).catch(fail); } catch (e) { fail(e); }
 } };
 const on = async (name, fn) => {
-  if (typeof fn !== 'function') throw new Error('host.on needs a function');
+  if (typeof fn !== 'function') throw bad('invalid', 'host.on needs a function');
   const set = listeners.get(name) || new Set();
   listeners.set(name, set);
   const entry = data => fn(data);
@@ -296,7 +297,7 @@ const on = async (name, fn) => {
 let tables = [], serial = 0;
 const wire = (node, table, depth) => {
   if (typeof node === 'function') { const id = 'h' + ++serial; table.set(id, node); return id; }
-  if (depth > 40) throw new Error('UI tree is too deep');
+  if (depth > 40) throw bad('limit', 'UI tree is too deep');
   if (Array.isArray(node)) return node.map(n => wire(n, table, depth + 1));
   if (!node || typeof node !== 'object') return node;
   return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, wire(v, table, depth + 1)]));
@@ -306,7 +307,7 @@ const render = async root => {
   tables = [table, ...before].slice(0, 8);
   try {
     // The host drops larger messages without a reply, which would hang the call.
-    if (JSON.stringify(wired).length > 2900000) throw new Error('UI tree is too large (limit 2.9 MB). Use smaller images.');
+    if (JSON.stringify(wired).length > 2900000) throw bad('limit', 'UI tree is too large (limit 2.9 MB). Use smaller images.');
     return await call('ui.render', '', { version: 1, root: wired });
   }
   catch (e) { tables = before; throw e; }
@@ -316,7 +317,7 @@ window.__ui = (id, value) => {
   if (fn) try { Promise.resolve(fn(value)).catch(fail); } catch (e) { fail(e); }
 };
 const mount = async (initial, view) => {
-  if (typeof view !== 'function') throw new Error('host.ui.mount needs a view function');
+  if (typeof view !== 'function') throw bad('invalid', 'host.ui.mount needs a view function');
   const state = Object.assign({}, initial);
   let queued;
   // Several set() calls in one turn draw once.
@@ -327,7 +328,7 @@ const mount = async (initial, view) => {
   await set();
   return { state, set };
 };
-const small = (method, key, v) => JSON.stringify(v).length > 90000 ? Promise.reject(new Error('Image is too large (limit 90 KB)')) : call(method, key, v);
+const small = (method, key, v) => JSON.stringify(v).length > 90000 ? Promise.reject(bad('limit', 'Image is too large (limit 90 KB)')) : call(method, key, v);
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).map(([n, c]) => [n, c.version])))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v) }),

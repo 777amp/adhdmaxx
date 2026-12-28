@@ -58,7 +58,7 @@ Develop a maintainable, iPhone-first Expo / React Native platform for independen
 Report affected files, actual checks, what remains untested and blockers. No invented successes.
 
 ## Active Roadmap
-- Active roadmap: docs/Roadmaps/Roadmap-1.md
+- Active roadmap: docs/Roadmaps/Roadmap-3.md
 - Read only the active roadmap during routine development.
 - Do not load future or completed roadmaps unless a specific dependency requires it.
 - docs/ROADMAP.md is a compact roadmap index, not an implementation plan.
@@ -112,6 +112,8 @@ Report affected files, actual checks, what remains untested and blockers. No inv
 ## User Feedback Log
 - Settings > Testing shows only the current patch's checks. A patch with nothing to test ships `CHECKS = []`; never carry old checks over.
 - What’s New is its own sheet without boilerplate footer text; it links to Tests only when a check is `vital`.
+- SDK work comes before scripts, since both share the SDK.
+- Device behavior is assumed fine unless the user reports it broken. Ask for the exact information needed instead of holding work back.
 - A patch must change something useful; do not ship a docs-only patch on its own.
 
 ## Architecture

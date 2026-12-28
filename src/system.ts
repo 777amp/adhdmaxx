@@ -1,4 +1,5 @@
 /** Native notifications, location and event sources. */
+import { HostError } from './errors.ts';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { Appearance, AppState } from 'react-native';
@@ -24,7 +25,7 @@ export const notifier: Notifier = {
 
 const permitLocation = async () => {
   if (!(await Location.requestForegroundPermissionsAsync()).granted) {
-    throw new Error('Location access is off. Allow it for Expo Go in iOS Settings.');
+    throw new HostError('permission', 'Location access is off. Allow it for Expo Go in iOS Settings.');
   }
 };
 const point = ({ coords }: Location.LocationObject) => ({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy ?? null });

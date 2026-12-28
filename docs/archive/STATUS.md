@@ -1,5 +1,7 @@
 # Status archive
 
+0.55.2: Roadmap 1 batch 1. 103/103 tests, typecheck, lint, biome pass; `expo install --check` not run (no network). 0.55.0 device check pending.
+
 0.55.1: older doc entries archived; no app change. 0.55.0 device check pending.
 
 0.55.0: date and time control; test app syntax error fixed. Device check pending.

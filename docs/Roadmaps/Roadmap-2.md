@@ -2,9 +2,9 @@
 
 Baseline: 0.53.3.
 
-Prerequisite: Roadmap-1.md.
+Prerequisite: Roadmap-3.md.
 
-Next roadmap: Roadmap-3.md.
+Next roadmap: Roadmap-4.md.
 
 Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ] pending. Record automated and physical-device validation separately.
 

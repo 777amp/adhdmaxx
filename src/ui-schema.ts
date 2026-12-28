@@ -1,4 +1,5 @@
 /** Native UI schema, version 1. Guest trees are untrusted: only known components and props pass. */
+import { HostError } from './errors.ts';
 export const UI_VERSION = 1;
 export const UI_LIMITS = { depth: 10, nodes: 500, text: 10_000, image: 2_000_000 };
 
@@ -123,10 +124,10 @@ function suggest(word: string, known: string[]): string {
 /** Returns a clean copy of the tree, or throws naming the bad node. */
 export function parseUi(message: unknown): UiNode {
   const { version, root } = (message ?? {}) as { version?: unknown; root?: unknown };
-  if (version !== UI_VERSION) throw new Error(`Unsupported UI version: ${String(version)}`);
+  if (version !== UI_VERSION) throw new HostError('unsupported', `Unsupported UI version: ${String(version)}`);
   let count = 0;
   const visit = (node: unknown, path: string, depth: number, parent = ''): UiNode => {
-    const fail = (why: string) => new Error(`${why} at ${path}`);
+    const fail = (why: string) => new HostError('invalid', `${why} at ${path}`);
     if (!node || typeof node !== 'object' || Array.isArray(node)) throw fail('Expected a component');
     if (depth > UI_LIMITS.depth) throw fail(`Deeper than ${UI_LIMITS.depth}`);
     if (++count > UI_LIMITS.nodes) throw fail(`More than ${UI_LIMITS.nodes} components`);
