@@ -31,6 +31,8 @@ export type MiniApp = {
   needs?: string[];
   pinned?: boolean;
   files?: Record<string, string>;
+  /** Listed without code, files or previous code; `loadApp` reads them. */
+  light?: boolean;
   folder?: string;
   tags?: string[];
   ts?: boolean;

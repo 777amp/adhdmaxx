@@ -2329,8 +2329,8 @@ test('a check that ships a test app has a button to open it', () => {
   for (const c of CHECKS) if (c.app) assert.ok(c.open, c.title);
 });
 
-test('the library is stored one record per app and only changes are written', async () => {
-  const data = new Map<string, string>([['library', JSON.stringify({ grid: true, apps: [{ id: 'a', code: '1' }, { id: 'b', code: '2' }] })]]);
+test('the library keeps code apart and a light app cannot overwrite it', async () => {
+  const data = new Map<string, string>([['library', JSON.stringify({ grid: true, apps: [{ id: 'a', code: '1' }, { id: 'b', code: '2', files: { f: 'x' }, previous: { code: '0', version: '1' } }] })]]);
   const written: string[] = [];
   const records = {
     getItem: async (k: string) => data.get(k) ?? null,
@@ -2339,18 +2339,35 @@ test('the library is stored one record per app and only changes are written', as
     multiSet: async (pairs: [string, string][]) => pairs.forEach(([k, v]) => (written.push(k), data.set(k, v))),
     multiRemove: async (keys: string[]) => keys.forEach((k) => data.delete(k)),
   };
-  type L = { grid: boolean; apps: { id: string; code: string }[] };
+  type A = { id: string; code: string; name?: string; files?: Record<string, string>; previous?: { code: string; version?: string }; light?: boolean };
+  type L = { grid: boolean; apps: A[] };
   const initial: L = { grid: false, apps: [] };
-  const first = shelf<L>(records);
-  const moved = await first.read(initial);
-  assert.deepEqual(written, ['app:a', 'app:b', 'library']);
-  assert.deepEqual(JSON.parse(data.get('library')!).apps, ['a', 'b']);
+  const store = shelf<L>(records);
+  const moved = await store.read(initial);
+  assert.deepEqual(written, ['src:a', 'src:b', 'app:a', 'app:b', 'library']);
+  assert.deepEqual(moved.apps[1], { id: 'b', code: '', light: true, previous: { code: '', version: '1' } });
+  const b = moved.apps[1]!;
+  assert.deepEqual(await store.full(b), { id: 'b', code: '2', files: { f: 'x' }, previous: { code: '0', version: '1' } });
+
+  // Renaming an unloaded app leaves its code alone; writing code to one is refused.
   written.length = 0;
-  await first.save({ ...moved, apps: [{ id: 'b', code: '3' }] });
+  await store.save({ ...moved, apps: [moved.apps[0]!, { ...b, name: 'B' }] });
   assert.deepEqual(written, ['app:b', 'library']);
-  assert.equal(data.has('app:a'), false);
-  assert.deepEqual(await shelf<L>(records).read(initial), { grid: true, apps: [{ id: 'b', code: '3' }] });
-  data.delete('app:b');
+  const renamed = (await store.read(initial)).apps[1]!;
+  await assert.rejects(store.save({ ...moved, apps: [{ ...renamed, code: 'new' }] }), /before its code was loaded/);
+  await assert.rejects(store.save({ ...moved, apps: [{ ...renamed, id: 'copy' }] }), /before its code was loaded/);
+  assert.equal((await shelf<L>(records).full(renamed)).code, '2');
+
+  await store.save({ ...moved, apps: [renamed] });
+  assert.equal(data.has('src:a'), false);
+
+  // A 0.63.4 record with its code inside is split on first read.
+  data.set('library', JSON.stringify({ grid: true, apps: ['old'] }));
+  data.set('app:old', JSON.stringify({ id: 'old', code: '9' }));
+  const again = shelf<L>(records);
+  assert.equal((await again.full((await again.read(initial)).apps[0]!)).code, '9');
+  assert.equal(JSON.parse(data.get('app:old')!).code, '');
+  data.delete('app:old');
   await assert.rejects(shelf<L>(records).read(initial), /could not be read/);
 });
 

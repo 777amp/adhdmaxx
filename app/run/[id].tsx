@@ -7,7 +7,7 @@ import { WebView } from 'react-native-webview';
 import { Console } from '../../src/console';
 import { compilePlace, errorText, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
-import { addRun, addTiming, clearState, load, loadState, packageSource, update } from '../../src/store';
+import { addRun, addTiming, clearState, load, loadApp, loadState, packageSource, update } from '../../src/store';
 import { RELEASE } from '../../src/testing';
 import { heapBytes, SESSION, watchStall, type Run as TestRun } from '../../src/report';
 import { compile } from '../../src/compile';
@@ -223,10 +223,9 @@ export default function Run() {
     useCallback(() => {
       let left = false;
       setRevealed(false);
-      load().then(
-        (l) => {
+      loadApp(id).then(
+        (found) => {
           if (!left) {
-            const found = l.apps.find((a) => a.id === id);
             setLoadError('');
             grants.current = [];
             input.current = handoff.take(id) ?? input.current;

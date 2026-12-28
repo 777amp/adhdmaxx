@@ -16,7 +16,7 @@ import { collect } from './npm';
 import { grantKeys } from './permissions';
 import { parseProgress } from './run-sdk';
 import { admit, callOptions, headless, keepLog, orphaned, outcome, type Outcome, type Status } from './script';
-import { clearState, load, loadState, packageSource } from './store';
+import { clearState, load, loadApp, loadState, packageSource } from './store';
 
 type Job = {
   key: string;
@@ -93,6 +93,7 @@ export function useCalls() {
       app = admit(apps, name, chain, jobs.current.size + preparing.current - 1, started.current);
       started.current += 1;
       try {
+        app = (await loadApp(app.id))!;
         const out = compile(app.code, app.files, app.ts);
         const packages = await collect(out.code, out.files, packageSource);
         html = guestHtml(out.code, out.files, packages, input, { report: true, saved: await loadState(app.id) });

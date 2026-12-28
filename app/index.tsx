@@ -12,7 +12,7 @@ import { notifier } from '../src/system';
 import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { mb } from '../src/limits';
 import { readCapped } from '../src/read-capped';
-import { load, remove, update, type Library } from '../src/store';
+import { load, loadApp, remove, update, type Library } from '../src/store';
 import { NEWS, RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
 import { ArrangeGrid } from '../src/arrange-grid';
@@ -145,14 +145,14 @@ export default function Home() {
   const importFailed = (e: unknown) => Alert.alert('Import failed', e instanceof Error ? e.message : String(e));
   const fromOne = (id: string) => {
     const next = newId();
-    update((l) => join({ ...l, apps: fromTemplate(l.apps, id, next) }, next)).then((l) => {
+    update((l) => join({ ...l, apps: fromTemplate(l.apps, id, next) }, next), [id]).then((l) => {
       setLib(l);
       router.push(`/edit/${next}`);
     }, fail);
   };
   const duplicate = (id: string) => {
     const next = newId();
-    update((l) => join({ ...l, apps: copyApp(l.apps, id, next) }, next)).then(setLib, fail);
+    update((l) => join({ ...l, apps: copyApp(l.apps, id, next) }, next), [id]).then(setLib, fail);
   };
   const confirmDelete = (app: MiniApp) =>
     Alert.alert(`Uninstall ${app.name}?`, 'Its stored data is deleted too.', [
@@ -160,8 +160,8 @@ export default function Home() {
       { text: 'Uninstall', style: 'destructive', onPress: () => remove(app.id).then(refresh, fail) },
     ]);
   const pin = (id: string) => update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? { ...a, pinned: !a.pinned } : a)) })).then(setLib, fail);
-  const replace = (id: string, next: (a: MiniApp) => MiniApp) =>
-    update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? next(a) : a)) })).then(
+  const replace = (id: string, next: (a: MiniApp) => MiniApp, full: string[] = []) =>
+    update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === id ? next(a) : a)) }), full).then(
       (l) => {
         setLib(l);
         return true;
@@ -173,7 +173,7 @@ export default function Home() {
     );
   // An update or rollback can remove Notifications; its scheduled ones go too.
   const swap = (app: MiniApp, next: (a: MiniApp) => MiniApp) =>
-    replace(app.id, next).then((ok) => (ok && app.notify && !next(app).notify ? clearNotifications(notifier, app.id).catch(fail) : undefined));
+    replace(app.id, next, [app.id]).then((ok) => (ok && app.notify && !next(app).notify ? clearNotifications(notifier, app.id).catch(fail) : undefined));
   const setActive = (app: MiniApp) => {
     replace(app.id, (a) => ({ ...a, disabled: !a.disabled })).then((ok) => {
       if (ok && !app.disabled) clearNotifications(notifier, app.id).catch(fail);
@@ -195,7 +195,9 @@ export default function Home() {
       [
         'Share code',
         () => {
-          Share.share({ title: app.name, message: app.code }).catch(fail);
+          loadApp(app.id)
+            .then((a) => Share.share({ title: app.name, message: a!.code }))
+            .catch(fail);
         },
       ],
       [
@@ -207,7 +209,7 @@ export default function Home() {
       [
         'Export .zip',
         () => {
-          exportZip(app).catch((e) => Alert.alert('Export failed', String(e)));
+          loadApp(app.id).then((a) => exportZip(a!)).catch((e) => Alert.alert('Export failed', String(e)));
         },
       ],
     ];
@@ -215,7 +217,7 @@ export default function Home() {
     choices.push([
       'Save to folder',
       () => {
-        saveToFolder(app).catch(failed);
+        loadApp(app.id).then((a) => saveToFolder(a!)).catch(failed);
       },
     ]);
     choices.push([

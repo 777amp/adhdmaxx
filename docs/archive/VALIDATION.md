@@ -1,5 +1,8 @@
 # Validation archive
 
+## 0.63.3
+Automated: tests and typecheck pass (author sandbox). Move and quota logic tested against Node SQLite, not expo-sqlite. Device: Testing checks 1-2 pending.
+
 ## 0.63.2
 Automated: tests and typecheck pass (author sandbox). Device: Testing checks 1-3 pending. The npm limit has no device check.
 
