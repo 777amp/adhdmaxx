@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { launcherMetrics } from '../src/workspace-style.ts';
-import { arrange, exportWorkspace, importWorkspace, listGroups, moved, renameFolder, repair, tiles, type Workspace } from '../src/workspaces.ts';
+import { arrange, exportWorkspace, importWorkspace, listGroups, renameFolder, repair, tiles, type Workspace } from '../src/workspaces.ts';
+import { moveTo } from '../src/drag.ts';
+
+const step = (list: { id: string; pinned?: boolean }[], id: string, by: number) => moveTo(list, id, list.findIndex((i) => i.id === id) + by).map((i) => i.id);
 
 test('launcher adapts to width, density and larger text', () => {
   assert.equal(launcherMetrics(393, 'grid', 1).columns, 4);
@@ -30,8 +33,8 @@ test('grouped layout persists and manual order cannot cross pin boundary', () =>
   const lib = { apps, workspaces: [w] };
   assert.equal(repair(lib).workspaces[0]!.layout, 'grouped');
   assert.equal(importWorkspace(lib, exportWorkspace(w, apps), 'new').lib.workspaces.at(-1)!.layout, 'grouped');
-  assert.deepEqual(moved(arrange(apps, w), 'b', -1), ['a', 'b', 'c']);
-  assert.deepEqual(moved(arrange(apps, w), 'b', 1), ['a', 'c', 'b']);
+  assert.deepEqual(step(arrange(apps, w), 'b', -1), ['a', 'b', 'c']);
+  assert.deepEqual(step(arrange(apps, w), 'b', 1), ['a', 'c', 'b']);
 });
 
 test('icon size scales grid tiles, persists and rejects junk', () => {

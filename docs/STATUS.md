@@ -1,3 +1,5 @@
+0.53.0: drag-to-arrange (R13 drag part); device feel unverified.
+
 0.52.0: child-frame bypass blocked (no complete fix in Expo Go); warning added. Next: fixes from use.
 
 0.51.0: child-frame lockdown, device probe pending. Run times 147/126/120 ms: no speed fix needed. R63 deferred: Expo Go stays until the app behaves as wanted.

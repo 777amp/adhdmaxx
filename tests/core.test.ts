@@ -2,7 +2,7 @@ import { groups, patchApp, CAPABILITIES, copyApp, denied, guestHtml, limiter, ne
 import { MODULE, compile } from '../src/compile.ts';
 import { readCapped } from '../src/read-capped.ts';
 import { wasmName, copyFile, copyFolder, fileTree, renameFile, checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';
-import { setMember, activeWorkspace, arrange, members, moved, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';
+import { setMember, activeWorkspace, arrange, members, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles } from '../src/workspaces.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -31,6 +31,9 @@ import { EXAMPLES, exampleZip, KIT } from '../src/examples.ts';
 import { complete } from '../src/complete.ts';
 import { startIndex } from '../src/hint.ts';
 import { dark } from '../src/theme.ts';
+import { moveTo, slotAt } from '../src/drag.ts';
+
+const step = (list: { id: string; pinned?: boolean }[], id: string, by: number) => moveTo(list, id, list.findIndex((i) => i.id === id) + by).map((i) => i.id);
 
 test('bridge drops off-contract messages', () => {
   for (const bad of ['x', 'null', '{"method":"eval"}', '{"method":"storage.get","id":"1;alert()","key":"a"}', 'a'.repeat(100_001)]) assert.equal(parseEvent(bad), null);
@@ -818,8 +821,8 @@ test('workspaces keep old settings, collections, order and Home', () => {
     shown.map((a) => a.id),
     ['c', 'b', 'a'],
   );
-  assert.deepEqual(moved(shown, 'a', -1), ['c', 'a', 'b']);
-  assert.deepEqual(moved(shown, 'b', -1), ['c', 'b', 'a']); // cannot pass a pinned app
+  assert.deepEqual(step(shown, 'a', -1), ['c', 'a', 'b']);
+  assert.deepEqual(step(shown, 'b', -1), ['c', 'b', 'a']); // cannot pass a pinned app
   assert.equal(removeWorkspace(added, 'w').active, 'home');
   assert.equal(removeWorkspace(added, 'home'), added);
   assert.throws(() => saveWorkspace(old, { id: 'x', name: ' ' }), /name/);
@@ -1255,4 +1258,10 @@ test('the lockdown script removes network APIs and hides frame windows', () => {
   vm.runInNewContext(LOCKDOWN, { window });
   assert.deepEqual([window.RTCPeerConnection, new Frame().contentWindow, window.ReactNativeWebView], [undefined, null, undefined]);
   assert.ok(guestHtml('').includes(LOCKDOWN));
+});
+
+test('a dragged point maps to a slot inside the list', () => {
+  assert.equal(slotAt(150, 120, 100, 104, 4, 6), 5);
+  assert.equal(slotAt(-20, -20, 100, 104, 4, 6), 0);
+  assert.equal(slotAt(999, 999, 100, 104, 4, 6), 5);
 });

@@ -13,7 +13,7 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 - [~] R10 Validate 0.41.7 classic grid, compact grid, grouped list, compact list and wide tiles on iPhone; fix regressions before expanding.
 - [x] R11 Refine workspace switching, search, folders, pinned apps, empty states and contextual actions against references.
 - [x] R12 Refine workspace editing: reorder, membership, appearance preview, icon shape/size/labels, wallpaper and layout persistence; preserve existing configurations.
-- [ ] R13 Evaluate direct drag-and-drop and optional dock after core layouts are accepted; implement only if useful and Expo-compatible.
+- [~] R13 Evaluate direct drag-and-drop and optional dock after core layouts are accepted; implement only if useful and Expo-compatible.
 
 ## 2 — Settings and navigation
 - [x] R20 Redesign global settings from supplied references: compact native grouped rows, clear hierarchy, appropriate controls and navigation.

@@ -1,4 +1,5 @@
-# Plan: 0.52.0 — Honest network warning
-1. [x] Warning at install and beside Allowed hosts.
-2. [!] Blocked: `srcdoc` frames expose WebRTC (rejected: wrapping every HTML sink, still bypassable).
-Next: fixes from the user's own use in Expo Go; revisit native blocking with the standalone build (unverified).
+# Plan: 0.53.0 — Workspace arranging
+1. [x] Edit mode with drag on the launcher — src/arrange-grid.tsx, src/drag.ts, app/index.tsx.
+2. [x] Remove the order sheet; one "Workspace settings" entry.
+Decisions: PanResponder (rejected: new gesture dependencies). Folders move as one tile.
+Next: merge "Sort by name" and layout choice clearly in Workspace settings, from the user's feedback.

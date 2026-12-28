@@ -94,15 +94,6 @@ export function arrange(apps: MiniApp[], w: Workspace): MiniApp[] {
   return [...apps].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (w.byName ? a.name.localeCompare(b.name) : at(a) - at(b)));
 }
 
-/** The order after moving one app a step. It cannot cross between pinned and unpinned. */
-export function moved(shown: MiniApp[], id: string, step: 1 | -1): string[] {
-  const ids = shown.map((a) => a.id);
-  const i = ids.indexOf(id),
-    j = i + step;
-  if (i >= 0 && shown[j] && !!shown[j]!.pinned === !!shown[i]!.pinned) [ids[i], ids[j]] = [ids[j]!, ids[i]!];
-  return ids;
-}
-
 /** Rows of the launcher. A wide app takes a whole row. */
 export function rows<T extends { id: string }>(apps: T[], columns: number, wide: string[] = []): T[][] {
   const out: T[][] = [];

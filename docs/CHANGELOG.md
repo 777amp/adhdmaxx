@@ -1,3 +1,6 @@
+## 0.53.0
+- Rearrange by dragging in an Edit mode on the launcher; the up/down order sheet is gone.
+
 ## 0.52.0
 - R60: install sheet and app settings warn that Allowed hosts can be bypassed.
 

@@ -14,13 +14,14 @@ import { readCapped } from '../src/read-capped';
 import { load, remove, update, type Library } from '../src/store';
 import { RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
+import { ArrangeGrid } from '../src/arrange-grid';
 import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile, workspaceColor } from '../src/launcher';
 import { Action, confirmDestructive, Icon, size, space, State, type IconName } from '../src/ui';
-import { activeWorkspace, arrange, FILE_MAX, importWorkspace, LAYOUTS, listGroups, members, moved, renameFolder, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
+import { activeWorkspace, arrange, FILE_MAX, importWorkspace, listGroups, members, renameFolder, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
 
 import { launcherMetrics } from '../src/workspace-style';
 
-type Panel = { type: 'spaces' | 'add' | 'templates' | 'order' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };
+type Panel = { type: 'spaces' | 'add' | 'templates' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };
 
 export default function Home() {
   const [lib, setLib] = useState<Library>();
@@ -28,6 +29,7 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
   const [panel, setPanel] = useState<Panel>();
+  const [editing, setEditing] = useState(false);
   const pending = useRef<() => void>(undefined);
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const ws = lib ? activeWorkspace(lib) : undefined;
@@ -168,6 +170,7 @@ export default function Home() {
   const toggle = (list: string[] = [], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   const actions = (app: MiniApp) => {
     const choices: [string, () => void][] = [
+      ['Rearrange apps', () => setEditing(true)],
       ['Edit', () => router.push(`/edit/${app.id}`)],
       ['Duplicate', () => duplicate(app.id)],
       [
@@ -255,163 +258,186 @@ export default function Home() {
   const tags = all.filter((g) => g.startsWith('#'));
   const inFolder = panel?.type === 'folder' ? shown.filter((a) => a.folder === panel.name) : [];
   const run = (id: string) => router.push(`/run/${id}`);
-  const reorder = (id: string, step: 1 | -1) =>
-    update((l) => {
-      const w = activeWorkspace(l);
-      return saveWorkspace(l, { ...w, byName: false, order: moved(arrange(members(l.apps, w), w), id, step) });
-    }).then(setLib, fail);
+  /** Folders move as one tile, so the saved order is every app of every tile. */
+  const entriesAll = tiles(ordered, true);
+  const reorder = (ids: string[]) => change(() => ({ byName: false, order: ids.flatMap((id) => entriesAll.find((e) => e.id === id)?.apps.map((a) => a.id) ?? []) }));
 
   return (
     <>
       <Stack.Screen
         options={{
-          title: '',
-          headerSearchBarOptions: {
-            placeholder: 'Search',
-            autoCapitalize: 'none',
-            onChangeText: (e) => setQuery(e.nativeEvent.text),
-            onCancelButtonPress: () => setQuery(''),
-          },
+          title: editing ? 'Edit' : '',
+          headerSearchBarOptions: editing
+            ? undefined
+            : {
+                placeholder: 'Search',
+                autoCapitalize: 'none',
+                onChangeText: (e) => setQuery(e.nativeEvent.text),
+                onCancelButtonPress: () => setQuery(''),
+              },
           contentStyle: { backgroundColor: workspaceColor.bg },
-          headerLeft: () => <WorkspaceButton label="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
-          headerRight: () => <WorkspaceButton label="Add" icon="plus" onPress={() => setPanel({ type: 'add' })} />,
+          headerLeft: editing ? () => null : () => <WorkspaceButton label="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
+          headerRight: editing ? () => <Action title="Done" onPress={() => setEditing(false)} /> : () => <WorkspaceButton label="Add" icon="plus" onPress={() => setPanel({ type: 'add' })} />,
         }}
       />
       <Backdrop value={ws?.background}>
-        <FlatList
-          contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: space.l, gap: icons ? space.s : 0 }}
-          keyboardDismissMode="on-drag"
-          data={lines}
-          keyExtractor={({ row }) => `${columns}:${row[0]!.id}`}
-          contentInsetAdjustmentBehavior="automatic"
-          ListHeaderComponent={
-            lib ? (
-              <View style={{ gap: space.s }}>
-                {error ? <State error={error} retry={refresh} /> : null}
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Workspace ${ws!.name}`}
-                    accessibilityHint="Switches workspace"
-                    onPress={() => setPanel({ type: 'spaces' })}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, flexShrink: 1 }}
-                  >
-                    <Squircle icon={ws!.icon ?? 'house.fill'} tint={ws!.accent ?? 'blue'} side={28} circle={circle} />
-                    <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 23, fontWeight: '600', color: workspaceColor.text, flexShrink: 1 }}>
-                      {ws!.name}
-                    </Text>
-                    <Icon name="chevron.down" size={16} tint={workspaceColor.dim} />
-                  </Pressable>
-                  <WorkspaceButton label="Edit workspace" icon="slider.horizontal.3" onPress={() => setPanel({ type: 'order' })} />
-                </View>
-                {tags.length ? (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    <Chips options={Object.fromEntries([['', 'All'], ...tags.map((t) => [t, t])])} value={active} onPick={setGroup} />
-                  </ScrollView>
-                ) : null}
-              </View>
-            ) : error ? (
-              <State error={error} retry={refresh} />
-            ) : undefined
-          }
-          ListEmptyComponent={
-            error ? undefined : (
-              <View>
-                <State
-                  loading={!lib}
-                  icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined}
-                  message={lib ? (query ? 'No matches' : ws?.apps ? 'Tap + to add a mini-app, or pick apps in Workspace settings.' : 'No mini-apps. Tap + to add one.') : undefined}
-                />
-                {lib && !query ? <Action title="Add mini-app" onPress={() => setPanel({ type: 'add' })} /> : null}
-                {lib && !query && ws?.apps ? <Action title="Choose apps" onPress={() => router.push(`/workspace?id=${ws.id}`)} /> : null}
-              </View>
-            )
-          }
-          renderItem={({ item: { row, heading, last } }) =>
-            !icons ? (
-              <View>
-                {heading ? (
-                  <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '600', color: workspaceColor.dim, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 6 }}>
-                    {heading}
-                  </Text>
-                ) : null}
-                <View
-                  style={{
-                    paddingHorizontal: 8,
-                    ...(layout === 'grouped' && {
-                      backgroundColor: workspaceColor.fill,
-                      borderTopLeftRadius: heading ? 12 : 0,
-                      borderTopRightRadius: heading ? 12 : 0,
-                      borderBottomLeftRadius: last ? 12 : 0,
-                      borderBottomRightRadius: last ? 12 : 0,
-                    }),
-                  }}
-                >
-                  {row[0]!.app ? (
-                    <MenuList app={row[0]!.app} last={last} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
-                  ) : (
-                    <MenuRow
-                      label={row[0]!.folder!}
-                      detail={String(row[0]!.apps.length)}
-                      lead={<FolderIcon apps={row[0]!.apps} side={36} />}
-                      onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })}
-                      onLongPress={() => folderOptions(row[0]!.folder!)}
-                    />
-                  )}
-                </View>
-              </View>
-            ) : (
-              <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
-                {row.map((e) =>
-                  e.app ? (
-                    <AppTile
-                      key={e.id}
-                      app={e.app}
-                      hideName={ws!.hideNames}
-                      side={side}
-                      circle={circle}
-                      wide={wide.includes(e.id)}
-                      onPress={() => run(e.id)}
-                      onOptions={() => setPanel({ type: 'app', id: e.id })}
-                    />
-                  ) : (
-                    <Tile
-                      key={e.id}
-                      label={e.folder!}
-                      hint="Opens the folder"
-                      hideName={ws!.hideNames}
-                      onPress={() => setPanel({ type: 'folder', name: e.folder! })}
-                      onOptions={() => folderOptions(e.folder!)}
+        {editing && ws ? (
+          <ArrangeGrid
+            key={ws.id}
+            columns={icons ? columns : 1}
+            items={entriesAll.map((e) => ({
+              id: e.id,
+              label: e.app?.name ?? e.folder!,
+              pinned: e.apps.some((a) => a.pinned),
+              lead: e.app ? <AppIcon app={e.app} side={icons ? side : 34} circle={circle} /> : <FolderIcon apps={e.apps} side={icons ? side : 36} />,
+            }))}
+            onMove={reorder}
+            onSettings={() => {
+              setEditing(false);
+              router.push(`/workspace?id=${ws.id}`);
+            }}
+          />
+        ) : (
+          <FlatList
+            contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: space.l, gap: icons ? space.s : 0 }}
+            keyboardDismissMode="on-drag"
+            data={lines}
+            keyExtractor={({ row }) => `${columns}:${row[0]!.id}`}
+            contentInsetAdjustmentBehavior="automatic"
+            ListHeaderComponent={
+              lib ? (
+                <View style={{ gap: space.s }}>
+                  {error ? <State error={error} retry={refresh} /> : null}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Workspace ${ws!.name}`}
+                      accessibilityHint="Switches workspace"
+                      onPress={() => setPanel({ type: 'spaces' })}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, flexShrink: 1 }}
                     >
-                      <FolderIcon apps={e.apps} side={side} />
-                    </Tile>
-                  ),
-                )}
-                {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => (
-                  <View key={i} style={{ flex: 1 }} />
-                ))}
-              </View>
-            )
-          }
-        />
+                      <Squircle icon={ws!.icon ?? 'house.fill'} tint={ws!.accent ?? 'blue'} side={28} circle={circle} />
+                      <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 23, fontWeight: '600', color: workspaceColor.text, flexShrink: 1 }}>
+                        {ws!.name}
+                      </Text>
+                      <Icon name="chevron.down" size={16} tint={workspaceColor.dim} />
+                    </Pressable>
+                    <Action
+                      title="Edit"
+                      onPress={() => {
+                        setQuery('');
+                        setGroup('');
+                        setEditing(true);
+                      }}
+                    />
+                  </View>
+                  {tags.length ? (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                      <Chips options={Object.fromEntries([['', 'All'], ...tags.map((t) => [t, t])])} value={active} onPick={setGroup} />
+                    </ScrollView>
+                  ) : null}
+                </View>
+              ) : error ? (
+                <State error={error} retry={refresh} />
+              ) : undefined
+            }
+            ListEmptyComponent={
+              error ? undefined : (
+                <View>
+                  <State
+                    loading={!lib}
+                    icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined}
+                    message={lib ? (query ? 'No matches' : ws?.apps ? 'Tap + to add a mini-app, or pick apps in Workspace settings.' : 'No mini-apps. Tap + to add one.') : undefined}
+                  />
+                  {lib && !query ? <Action title="Add mini-app" onPress={() => setPanel({ type: 'add' })} /> : null}
+                  {lib && !query && ws?.apps ? <Action title="Choose apps" onPress={() => router.push(`/workspace?id=${ws.id}`)} /> : null}
+                </View>
+              )
+            }
+            renderItem={({ item: { row, heading, last } }) =>
+              !icons ? (
+                <View>
+                  {heading ? (
+                    <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '600', color: workspaceColor.dim, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 6 }}>
+                      {heading}
+                    </Text>
+                  ) : null}
+                  <View
+                    style={{
+                      paddingHorizontal: 8,
+                      ...(layout === 'grouped' && {
+                        backgroundColor: workspaceColor.fill,
+                        borderTopLeftRadius: heading ? 12 : 0,
+                        borderTopRightRadius: heading ? 12 : 0,
+                        borderBottomLeftRadius: last ? 12 : 0,
+                        borderBottomRightRadius: last ? 12 : 0,
+                      }),
+                    }}
+                  >
+                    {row[0]!.app ? (
+                      <MenuList app={row[0]!.app} last={last} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
+                    ) : (
+                      <MenuRow
+                        label={row[0]!.folder!}
+                        detail={String(row[0]!.apps.length)}
+                        lead={<FolderIcon apps={row[0]!.apps} side={36} />}
+                        onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })}
+                        onLongPress={() => folderOptions(row[0]!.folder!)}
+                      />
+                    )}
+                  </View>
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
+                  {row.map((e) =>
+                    e.app ? (
+                      <AppTile
+                        key={e.id}
+                        app={e.app}
+                        hideName={ws!.hideNames}
+                        side={side}
+                        circle={circle}
+                        wide={wide.includes(e.id)}
+                        onPress={() => run(e.id)}
+                        onOptions={() => setPanel({ type: 'app', id: e.id })}
+                      />
+                    ) : (
+                      <Tile
+                        key={e.id}
+                        label={e.folder!}
+                        hint="Opens the folder"
+                        hideName={ws!.hideNames}
+                        onPress={() => setPanel({ type: 'folder', name: e.folder! })}
+                        onOptions={() => folderOptions(e.folder!)}
+                      >
+                        <FolderIcon apps={e.apps} side={side} />
+                      </Tile>
+                    ),
+                  )}
+                  {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => (
+                    <View key={i} style={{ flex: 1 }} />
+                  ))}
+                </View>
+              )
+            }
+          />
+        )}
       </Backdrop>
       <Sheet
         open={!!panel}
         at={panel?.type === 'spaces' ? 'top' : panel?.type === 'folder' ? 'center' : 'bottom'}
         title={
-          panel?.type === 'order'
-            ? 'Edit workspace'
-            : panel?.type === 'spaces'
-              ? 'Workspaces'
-              : panel?.type === 'folder'
-                ? panel.name
-                : panel?.type === 'add'
-                  ? 'Add'
-                  : panel?.type === 'templates'
-                    ? 'Templates'
-                    : panel?.type === 'move'
-                      ? 'Move to folder'
-                      : picked?.name
+          panel?.type === 'spaces'
+            ? 'Workspaces'
+            : panel?.type === 'folder'
+              ? panel.name
+              : panel?.type === 'add'
+                ? 'Add'
+                : panel?.type === 'templates'
+                  ? 'Templates'
+                  : panel?.type === 'move'
+                    ? 'Move to folder'
+                    : picked?.name
         }
         onClose={() => close()}
         onDismiss={flush}
@@ -431,7 +457,7 @@ export default function Home() {
                 }}
               />
             ))}
-            <MenuRow label="Customize" icon="paintbrush" onPress={() => close(() => router.push(`/workspace?id=${ws!.id}`))} />
+            <MenuRow label="Workspace settings" icon="paintbrush" onPress={() => close(() => router.push(`/workspace?id=${ws!.id}`))} />
             <MenuRow label="New workspace" icon="plus" onPress={() => close(createWorkspace)} />
             <MenuRow
               label="Import workspace"
@@ -442,31 +468,6 @@ export default function Home() {
                 })
               }
             />
-          </>
-        )}
-        {panel?.type === 'order' && ws && (
-          <>
-            <Chips
-              options={LAYOUTS}
-              value={layout}
-              onPick={(next) => {
-                change(() => ({ layout: next }));
-              }}
-            />
-            <MenuRow label="Appearance and apps" icon="paintbrush" onPress={() => close(() => router.push(`/workspace?id=${ws.id}`))} />
-            <Text accessibilityRole="header" style={{ color: workspaceColor.dim, fontSize: 13, marginTop: space.s }}>
-              Order
-            </Text>
-            {ordered.map((a, i) => (
-              <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.row }}>
-                <AppIcon app={a} side={34} />
-                <Text style={{ flex: 1, color: workspaceColor.text, fontSize: 16 }}>{a.name}</Text>
-                {a.pinned ? <Icon name="pin.fill" size={14} tint={workspaceColor.dim} /> : null}
-                <WorkspaceButton label={`Move ${a.name} up`} icon="chevron.up" disabled={i === 0 || !!ordered[i - 1]?.pinned !== !!a.pinned} onPress={() => reorder(a.id, -1)} />
-                <WorkspaceButton label={`Move ${a.name} down`} icon="chevron.down" disabled={i === ordered.length - 1 || !!ordered[i + 1]?.pinned !== !!a.pinned} onPress={() => reorder(a.id, 1)} />
-              </View>
-            ))}
-            <MenuRow label="Done" icon="checkmark" onPress={() => close()} />
           </>
         )}
         {panel?.type === 'add' && (
@@ -562,6 +563,7 @@ export default function Home() {
 
 const ACTION_ICONS: Record<string, IconName> = {
   Edit: 'pencil',
+  'Rearrange apps': 'arrow.up.arrow.down',
   Duplicate: 'plus.square.on.square',
   'Share code': 'square.and.arrow.up',
   Pin: 'pin',
