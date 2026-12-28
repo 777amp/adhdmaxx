@@ -199,6 +199,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
   const vault = vaultOf();
   let saved: Record<string, unknown> = {};
   let copied = '';
+  const aborts = new Map<string, AbortController>();
   const notifier = notifierOf();
   const none = () => () => {};
   const events = createEvents({ appstate: none, theme: none, location: none, notification: none }, () => {});
@@ -227,9 +228,20 @@ const runHost = async (app: NonNullable<Check['app']>) => {
             saved = next ?? saved;
             return window.__reply(m.id, true, result);
           }
+          if (m.method === 'net.abort') {
+            aborts.get(m.key)?.abort();
+            return window.__reply(m.id, true, null);
+          }
+          const abort = new AbortController();
+          aborts.set(String(m.id), abort);
+          const fetcher = async (url: string) => {
+            await new Promise((done) => setTimeout(done));
+            if (abort.signal.aborted) throw new Error('Aborted');
+            return reply(url);
+          };
           const result =
             m.method === 'net.fetch'
-              ? await netFetch(m.key, m.value, app.hosts ?? [], async (url) => reply(url), new AbortController())
+              ? await netFetch(m.key, m.value, app.hosts ?? [], fetcher, abort)
               : m.method.startsWith('secrets.')
                 ? await secretCall(vault, app.id, m.method, m.key, m.value)
                 : m.method.startsWith('notify.')
@@ -248,6 +260,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
   };
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(app.code, app.files))![1]!, {
     window,
+    AbortController,
     document: { createElement: () => ({ style: {} }), body: { append: () => {} } },
     setInterval: () => 0,
     setTimeout: (f: () => void) => queueMicrotask(f),
@@ -546,6 +559,7 @@ test('a tap outside a field closes the keyboard; a scroll does not', () => {
   const window: any = { ReactNativeWebView: { postMessage: () => {} } };
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(''))![1]!, {
     window,
+    AbortController,
     setInterval: () => 0,
     document: { activeElement: { blur: () => blurred++ } },
     addEventListener: (n: string, f: (e: unknown) => void) => {
@@ -1330,4 +1344,12 @@ test('storage and secrets can be listed and removed', async () => {
   assert.deepEqual(await secretCall(vault, 'x', 'secrets.list', ''), ['k']);
   assert.equal(await secretCall(vault, 'x', 'secrets.remove', 'k'), true);
   assert.equal(await secretCall(vault, 'x', 'secrets.remove', 'k'), false);
+});
+
+test('requests report timeout settings and network failures by code', async () => {
+  const fail = async () => {
+    throw new TypeError('Network request failed');
+  };
+  await assert.rejects(netFetch('https://a.com/', {}, ['a.com'], fail, new AbortController()), { code: 'network' });
+  await assert.rejects(netFetch('https://a.com/', { timeout: 5 }, ['a.com'], fail, new AbortController()), { code: 'invalid' });
 });

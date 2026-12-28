@@ -1,5 +1,5 @@
 /** Types for the `host` object inside a mini-app (API version 1). */
-export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'failed';
+export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'failed';
 /** What a rejected host call throws. */
 export interface HostError extends Error {
   code: ErrorCode;
@@ -74,8 +74,8 @@ export interface Host {
   secrets: { get(name: string): Promise<string | null>; set(name: string, text: string): Promise<null>; remove(name: string): Promise<boolean>; list(): Promise<string[]> };
   fetch(
     url: string,
-    init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string },
-  ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string }>;
+    init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal },
+  ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string; json(): unknown }>;
   clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
   share(text: string): Promise<boolean>;
   device(): Promise<{ os: string; version: string; width: number; height: number; fontScale: number; theme: 'light' | 'dark'; locale: string; app: string }>;

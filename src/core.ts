@@ -40,7 +40,7 @@ export const CAPABILITIES = {
   storage: { version: 2, permission: 'storage', methods: ['storage.get', 'storage.set', 'storage.remove', 'storage.keys'] },
   fs: { version: 1, permission: 'storage', methods: ['fs.read', 'fs.write', 'fs.list', 'fs.remove'] },
   secrets: { version: 2, permission: 'secrets', methods: ['secrets.get', 'secrets.set', 'secrets.remove', 'secrets.list'] },
-  net: { version: 1, permission: 'network', methods: ['net.fetch'] },
+  net: { version: 2, permission: 'network', methods: ['net.fetch', 'net.abort'] },
   clipboard: { version: 1, permission: 'clipboard', methods: ['clipboard.read', 'clipboard.write'] },
   share: { version: 1, permission: null, methods: ['share.text'] },
   device: { version: 1, permission: null, methods: ['device.info'] },
@@ -329,6 +329,16 @@ const mount = async (initial, view) => {
   return { state, set };
 };
 const small = (method, key, v) => JSON.stringify(v).length > 90000 ? Promise.reject(bad('limit', 'Image is too large (limit 90 KB)')) : call(method, key, v);
+const request = (url, init) => {
+  const { signal, ...options } = init || {};
+  if (signal && signal.aborted) return Promise.reject(bad('cancelled', 'Request cancelled'));
+  const id = String(next + 1);
+  const job = call('net.fetch', String(url), init && options);
+  const abort = () => call('net.abort', id).catch(() => {});
+  if (signal) signal.addEventListener('abort', abort, { once: true });
+  return job.then(r => ({ ...r, json: () => JSON.parse(r.text) }))
+    .finally(() => signal && signal.removeEventListener('abort', abort));
+};
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).map(([n, c]) => [n, c.version])))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
@@ -336,7 +346,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   fs: Object.freeze({ read: p => call('fs.read', p), write: (p, t) => call('fs.write', p, t),
     list: () => call('fs.list', ''), remove: p => call('fs.remove', p) }),
   secrets: Object.freeze({ get: n => call('secrets.get', n), set: (n, v) => call('secrets.set', n, v), remove: n => call('secrets.remove', n), list: () => call('secrets.list', '') }),
-  fetch: (url, init) => call('net.fetch', String(url), init),
+  fetch: request,
   clipboard: Object.freeze({ read: () => call('clipboard.read', ''), write: t => call('clipboard.write', '', t) }),
   share: t => call('share.text', '', t), device: () => call('device.info', ''), haptics: type => call('haptics.play', String(type)),
   photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }),

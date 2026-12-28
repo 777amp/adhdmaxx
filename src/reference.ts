@@ -7,7 +7,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ['host.capabilities', 'Available capabilities and their versions.'],
       ['host.files[path]', 'Text of a packaged file; bytes for .wasm.'],
       ['await host.wasm(path)', 'Exports of a packaged .wasm module.'],
-      ['error.code', 'On a rejected host call: permission, invalid, limit, unsupported or failed.'],
+      ['error.code', 'On a rejected host call: permission, invalid, limit, unsupported, network, timeout, cancelled or failed.'],
     ],
   },
   {
@@ -40,7 +40,11 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ['await host.secrets.list()', 'Secret names, never values.'],
     ],
   },
-  { group: 'net', permission: 'Allowed hosts', calls: [['await host.fetch(url, init)', 'HTTPS only. Gives status, ok, headers, text.']] },
+  {
+    group: 'net',
+    permission: 'Allowed hosts',
+    calls: [['await host.fetch(url, init)', 'HTTPS only. Gives status, ok, headers, text, json(). init takes timeout (1000–30000 ms, default 8000) and signal from an AbortController.']],
+  },
   {
     group: 'clipboard',
     permission: 'Allow clipboard',

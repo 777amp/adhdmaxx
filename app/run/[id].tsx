@@ -93,7 +93,7 @@ export default function Run() {
   const beat = useRef(0);
   const busy = useRef(0);
   const [waiting, setWaiting] = useState(0);
-  const requests = useRef(new Set<AbortController>());
+  const requests = useRef(new Map<number, AbortController>());
   const events = useRef<ReturnType<typeof createEvents>>(null);
   const cancel = useCallback(() => {
     events.current?.clear();
@@ -281,14 +281,17 @@ export default function Run() {
         reply(true, null);
       } else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
-      else if (m.method === 'net.fetch') {
+      else if (m.method === 'net.abort') {
+        requests.current.get(Number(m.key))?.abort();
+        reply(true, null);
+      } else if (m.method === 'net.fetch') {
         if (requests.current.size >= NET_OPEN_MAX) return reply(false, `Too many requests at once (limit ${NET_OPEN_MAX})`, 'limit');
         const abort = new AbortController();
-        requests.current.add(abort);
+        requests.current.set(m.id, abort);
         try {
           reply(true, await netFetch(m.key, m.value, app.hosts ?? [], fetch, abort));
         } finally {
-          requests.current.delete(abort);
+          requests.current.delete(m.id);
         }
       } else if (m.method.startsWith('launcher.')) {
         let result: unknown = null;

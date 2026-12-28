@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.6';
+export const RELEASE = '0.55.7';
 
-export const NEWS = [{ icon: 'externaldrive', title: 'Storage and secrets', body: 'Mini-apps can now list and remove saved values and secret names.' }] as const;
+export const NEWS = [{ icon: 'network', title: 'Better requests', body: 'Mini-apps can cancel requests, set a timeout and read JSON.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -20,20 +20,22 @@ export type Check = {
   expect?: string;
 };
 
-const DATA = `await host.storage.set('a', 1);
-await host.secrets.set('k', 'v');
-const out = [await host.storage.keys(), await host.storage.remove('a'), await host.storage.remove('a')];
-out.push(await host.secrets.list(), await host.secrets.remove('k'));
+const NET = `const stop = new AbortController();
+const first = host.fetch('https://example.com', { signal: stop.signal });
+stop.abort();
+const out = [];
+try { await first; out.push('finished'); } catch (e) { out.push(e.code); }
+out.push((await host.fetch('https://example.com', { timeout: 10000 })).status);
 return out.join(' ');`;
 
 export const CHECKS: Check[] = [
   {
-    title: 'Saved data and secrets',
+    title: 'Cancel a request',
     vital: true,
-    app: { id: 'test-0556-data', name: 'Test 0.55.6 data', code: DATA, storage: true, secrets: true, devMode: true },
+    app: { id: 'test-0557-net', name: 'Test 0.55.7 net', code: NET, storage: false, hosts: ['example.com'], devMode: true },
     open: 'run',
-    steps: ['Tap Run.'],
-    pass: 'The console shows Result: a true false k true.',
-    expect: 'a true false k true',
+    steps: ['Stay online and tap Run.'],
+    pass: 'The console shows Result: cancelled 200.',
+    expect: 'cancelled 200',
   },
 ];

@@ -13,7 +13,7 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 - [ ] S20 Consolidate existing developer-facing capabilities into a coherent, versioned public SDK. Preserve functional implementations wherever possible.
 - [x] S21 Standardize API naming, asynchronous behavior, return values, error contracts, capability detection, and unsupported-operation handling.
 - [x] S22 Consolidate filesystem, workspace, storage, preferences, secrets, and data persistence APIs.
-- [ ] S23 Consolidate networking, HTTP requests, authentication helpers, connectivity handling, and request cancellation APIs.
+- [x] S23 Consolidate networking, HTTP requests, authentication helpers, connectivity handling, and request cancellation APIs.
 - [ ] S24 Consolidate native UI, HTML, React/TSX, navigation, dialogs, reusable components, theming, and accessibility APIs.
 - [ ] S25 Consolidate execution, lifecycle, logging, progress, cancellation, inter-script communication, and event APIs.
 - [ ] S26 Consolidate JavaScript, TypeScript, module loading, WebAssembly, and supported runtime interoperability APIs.

@@ -1,6 +1,7 @@
 /** HTTPS requests made by the host for a guest, only to hosts the user listed. */
 import { HostError } from './errors.ts';
 export const NET_TIMEOUT = 8000;
+const TIMEOUT_MAX = 30_000;
 const BODY_MAX = 80_000;
 // Stops a streamed download early; UTF-8 needs at most 3 bytes per counted character.
 const BYTES_MAX = BODY_MAX * 3;
@@ -73,7 +74,8 @@ export async function netFetch(url: string, init: unknown, hosts: string[], fetc
     if (!hosts.includes(host)) throw new HostError('permission', `Host not allowed: ${host}. Add it in the app's settings.`);
   };
   allow(url);
-  const { method = 'GET', headers = {}, body } = (init ?? {}) as { method?: unknown; headers?: unknown; body?: unknown };
+  const { method = 'GET', headers = {}, body, timeout = NET_TIMEOUT } = (init ?? {}) as { method?: unknown; headers?: unknown; body?: unknown; timeout?: unknown };
+  if (typeof timeout !== 'number' || !(timeout >= 1000 && timeout <= TIMEOUT_MAX)) throw new HostError('invalid', 'Timeout is 1000 to 30000 milliseconds');
   const verb = String(method).toUpperCase();
   if (!METHODS.includes(verb)) throw new HostError('invalid', `Method not allowed: ${verb}`);
   if (typeof headers !== 'object' || !headers || Object.values(headers).some((v) => typeof v !== 'string')) throw new HostError('invalid', 'Headers must be text');
@@ -82,7 +84,7 @@ export async function netFetch(url: string, init: unknown, hosts: string[], fetc
   const timer = setTimeout(() => {
     late = true;
     abort.abort();
-  }, NET_TIMEOUT);
+  }, timeout);
   try {
     let target = url,
       method = verb,
@@ -114,7 +116,10 @@ export async function netFetch(url: string, init: unknown, hosts: string[], fetc
       return { status: res.status, ok: res.ok, headers: out, text };
     }
   } catch (e) {
-    throw late ? new Error('Request timed out') : e;
+    if (late) throw new HostError('timeout', 'Request timed out');
+    if (abort.signal.aborted) throw new HostError('cancelled', 'Request cancelled');
+    if (e instanceof HostError) throw e;
+    throw new HostError('network', e instanceof Error ? e.message : String(e));
   } finally {
     clearTimeout(timer);
   }

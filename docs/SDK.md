@@ -8,7 +8,7 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 - `await host.wasm(path)`: Exports of a packaged .wasm module.
 
 ## Errors
-A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `limit`, `unsupported` or `failed` (anything else, such as a network error). Check the code, not the message.
+A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `limit`, `unsupported`, `network` (no connection or bad redirect), `timeout`, `cancelled` or `failed` (anything else). Check the code, not the message.
 
 ## storage (needs Allow storage)
 - `await host.storage.get(key)`: Saved value or null.
@@ -29,7 +29,7 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 - `await host.secrets.list()`: Secret names, never values (`capabilities.secrets` 2).
 
 ## net (needs Allowed hosts)
-- `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text.
+- `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–30000 ms, default 8000. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
 
 ## clipboard (needs Allow clipboard)
 - `await host.clipboard.read()`: Clipboard text.
