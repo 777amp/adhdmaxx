@@ -94,7 +94,7 @@ export interface Host {
     set(patch: { layout?: 'list' | 'grid' | 'compact' | 'dashboard'; color?: string; icon?: string | null; shape?: 'squircle' | 'circle'; names?: boolean; background?: string | null }): Promise<null>;
     app(name: string, patch: { icon?: string | null; color?: string; folder?: string | null }): Promise<null>;
   };
-  /** Draws a native screen in place of the page. Call again to update it. */
+  /** Draws a native screen in place of the page. Call again to update it. Apps only: scripts have no screen. */
   ui: {
     render(root: UiNode): Promise<null>;
     /** Draws view(state) again after each set(). */

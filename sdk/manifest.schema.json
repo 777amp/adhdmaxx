@@ -10,6 +10,7 @@
     "entry": { "type": "string", "description": "ZIP package" },
     "id": { "type": "string", "pattern": "^[\\w.-]{1,64}$" },
     "version": { "type": "string", "pattern": "^\\d{1,5}\\.\\d{1,5}\\.\\d{1,5}$" },
+    "type": { "enum": ["script", "app"], "description": "Default app" },
     "sdk": { "type": "integer", "minimum": 1 },
     "requires": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } },
     "needs": { "type": "array", "items": { "type": "string", "pattern": "^(storage|secrets|clipboard|photos|notify|location|launcher|net:[a-z0-9.-]{1,80})$" } },

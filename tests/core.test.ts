@@ -1,4 +1,21 @@
-import { groups, patchApp, CAPABILITIES, copyApp, denied, guestHtml, limiter, newId, parseEvent, packageMeta, parseImport, visibleApps, fromTemplate, WASM_SAMPLE, LOCKDOWN } from '../src/core.ts';
+import {
+  groups,
+  patchApp,
+  CAPABILITIES,
+  copyApp,
+  denied,
+  guestHtml,
+  limiter,
+  newId,
+  parseEvent,
+  packageMeta,
+  parseImport,
+  visibleApps,
+  fromTemplate,
+  unsupported,
+  WASM_SAMPLE,
+  LOCKDOWN,
+} from '../src/core.ts';
 import { MODULE, compile } from '../src/compile.ts';
 import { readCapped } from '../src/read-capped.ts';
 import { wasmName, copyFile, copyFolder, fileTree, renameFile, checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';
@@ -223,6 +240,8 @@ const runHost = async (app: NonNullable<Check['app']>) => {
       if (!m?.id) return out.push(JSON.parse(s));
       queueMicrotask(async () => {
         try {
+          const never = unsupported(app, m.method);
+          if (never) return window.__reply(m.id, false, never, 'unsupported');
           const refused = denied(app, m.method, m.key);
           if (refused) throw new Error(refused);
           if (m.method === 'ui.render') parseUi(m.value);
@@ -1443,4 +1462,19 @@ test('the manifest schema, permissions and SDK docs agree with the code', () => 
   );
   const docs = readFileSync('docs/SDK.md', 'utf8');
   for (const name of Object.keys(CAPABILITIES)) assert.match(docs, new RegExp(`\\b${name === 'net' ? 'fetch' : name === 'events' ? 'on' : name}\\b`));
+});
+
+test('script type survives import, export and update; apps are unchanged', () => {
+  const json = (type?: string) => JSON.stringify({ manifest: 1, name: 'S', id: 's', code: 'return 1', type });
+  const pack = parseImport('s.json', json('script'));
+  assert.equal(pack.kind, 'script');
+  assert.equal(parseImport('s.json', json('app')).kind, undefined);
+  assert.throws(() => parseImport('s.json', json('daemon')), /type/);
+  const installed = { ...pack, id: 'i', storage: false };
+  const next = updateApp(installed, parseImport('s.json', json()));
+  assert.equal(next.kind, undefined);
+  assert.equal(rollback(next).kind, 'script');
+  assert.equal(readPackage(zipApp(installed)).pack.kind, 'script');
+  assert.equal(unsupported({}, 'ui.render'), null);
+  assert.ok(unsupported({ kind: 'script' }, 'events.on'));
 });

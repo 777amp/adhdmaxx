@@ -3,7 +3,11 @@ import { verify } from './integrity.ts';
 import { SDK_MODULES } from './sdk-modules.ts';
 
 export const API_VERSION = 1;
+/** A script runs once and returns a result; an app stays open. Both share the runtime. */
+export type Kind = 'script' | 'app';
 export type MiniApp = {
+  /** Unset means app. */
+  kind?: Kind;
   id: string;
   name: string;
   code: string;
@@ -35,7 +39,17 @@ export type MiniApp = {
   tint?: import('./workspaces').Accent;
 };
 /** The parts of a mini-app a package update replaces. */
-export type Release = { code: string; files?: Record<string, string>; ts?: boolean; version?: string; sdk?: number; requires?: Record<string, number>; changelog?: string; needs?: string[] };
+export type Release = {
+  kind?: Kind;
+  code: string;
+  files?: Record<string, string>;
+  ts?: boolean;
+  version?: string;
+  sdk?: number;
+  requires?: Record<string, number>;
+  changelog?: string;
+  needs?: string[];
+};
 /** Versioned capability registry: what a guest may call, and whether it needs the Allow storage switch. */
 export const CAPABILITIES = {
   storage: { version: 2, permission: 'storage', methods: ['storage.get', 'storage.set', 'storage.remove', 'storage.keys'] },
@@ -58,6 +72,9 @@ export const CAPABILITIES = {
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
 export const capability = (method: string) => Object.values(CAPABILITIES).find((c) => (c.methods as readonly string[]).includes(method));
+/** Why a script may not make this call, or null. */
+export const unsupported = (app: Pick<MiniApp, 'kind'>, method: string) =>
+  app.kind === 'script' && (method === 'ui.render' || method === 'events.on') ? 'Scripts have no screen or events; set the manifest "type" to "app"' : null;
 /** Why a call is refused, or null. Hosts are checked per request in net.ts. */
 export function denied(app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'launcher'>, method: string, key = ''): string | null {
   // A subscription needs the permission of what it listens to.
@@ -113,7 +130,8 @@ export const groups = (apps: MiniApp[]) => [...new Set([...apps.flatMap((a) => (
 export const IMPORT_MAX = 100_000;
 
 /** I-03: the manifest's own version, and the oldest host API it runs on. */
-export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown; changelog?: unknown; needs?: unknown; requires?: unknown }): {
+export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown; icon?: unknown; color?: unknown; changelog?: unknown; needs?: unknown; requires?: unknown; type?: unknown }): {
+  kind?: Kind;
   requires?: Record<string, number>;
   needs?: string[];
   changelog?: string;
@@ -139,6 +157,8 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   if (version !== undefined && (typeof version !== 'string' || !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version))) throw new Error('manifest "version" must look like 1.0.0');
   if (sdk !== undefined && (!Number.isInteger(sdk) || (sdk as number) < 1)) throw new Error('manifest "sdk" must be a whole number, 1 or higher');
   if ((sdk as number) > API_VERSION) throw new Error(`Needs host API ${sdk}; this ADHDMaxx has ${API_VERSION}. Update ADHDMaxx.`);
+  const { type } = m;
+  if (type !== undefined && type !== 'script' && type !== 'app') throw new Error('manifest "type" must be "script" or "app"');
   const { requires } = m;
   if (requires !== undefined) {
     if (!requires || typeof requires !== 'object' || Array.isArray(requires)) throw new Error('manifest "requires" must look like {"ui": 4}');
@@ -150,6 +170,7 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   }
   return {
     ...look,
+    ...(type === 'script' && { kind: 'script' as const }),
     ...(requires !== undefined && { requires: requires as Record<string, number> }),
     ...(version !== undefined && { version: version as string }),
     ...(sdk !== undefined && { sdk: sdk as number }),
@@ -161,7 +182,7 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
 export function parseImport(
   file: string,
   text: string,
-): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string; changelog?: string; needs?: string[]; requires?: Record<string, number> } {
+): { name: string; code: string; ts?: boolean; version?: string; sdk?: number; packageId?: string; changelog?: string; needs?: string[]; requires?: Record<string, number>; kind?: Kind } {
   if (text.length > IMPORT_MAX) throw new Error('File is too large');
   const [, base = '', ext = ''] = /^(.*)\.(js|ts|json)$/i.exec(file) ?? [];
   if (!ext) throw new Error('Choose a .js, .ts, .json or .zip file. For .wasm, open a mini-app and use Add file.');

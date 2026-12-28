@@ -98,6 +98,10 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
   {
+    group: 'Scripts and apps',
+    calls: [['"type": "script" | "app"', 'Manifest. A script ends when it returns; it has no screen or events. Default app.']],
+  },
+  {
     group: 'ui',
     calls: [
       ['await host.ui.alert(message, { title })', 'Native alert.'],

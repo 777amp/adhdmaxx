@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.11';
+export const RELEASE = '0.55.12';
 
-export const NEWS = [{ icon: 'hand.raised', title: 'Ask for permission', body: 'Mini-apps can check what they may do and ask you for more.' }] as const;
+export const NEWS = [{ icon: 'terminal', title: 'Scripts', body: 'Mark a mini-app as a script to run it once and see its result.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -20,19 +20,20 @@ export type Check = {
   expect?: string;
 };
 
-const ASK = `const before = (await host.permissions.list()).includes('clipboard');
-const ok = await host.permissions.request('clipboard');
-await host.clipboard.write('ok');
-return [before, ok, await host.clipboard.read()].join(' ');`;
+const SCRIPT = `try {
+  await host.ui.render({ type: 'divider' });
+} catch (e) {
+  return 'no screen: ' + e.code;
+}`;
 
 export const CHECKS: Check[] = [
   {
-    title: 'Ask for a permission',
+    title: 'Run a script',
     vital: true,
-    app: { id: 'test-05511-ask', name: 'Test 0.55.11 ask', code: ASK, storage: false, devMode: true },
+    app: { id: 'test-05512-script', name: 'Test 0.55.12 script', kind: 'script', code: SCRIPT, storage: false },
     open: 'run',
-    steps: ['Tap Run.', 'Tap Allow.'],
-    pass: 'The console shows Result: false true ok.',
-    expect: 'false true ok',
+    steps: ['Tap Run.', 'Wait 10 seconds.', 'Tap Run again.'],
+    pass: 'Both runs show Finished and Result: no screen: unsupported, with no error.',
+    expect: 'no screen: unsupported',
   },
 ];

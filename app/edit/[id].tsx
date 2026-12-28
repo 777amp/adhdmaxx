@@ -288,6 +288,9 @@ export default function Edit() {
               />
             </Section>
             <Section title="Display" footer="This mini-app only.">
+              <Row label="Run as script">
+                <Switch accessibilityLabel="Run as script" value={app.kind === 'script'} onValueChange={(on) => save({ kind: on ? 'script' : undefined })} />
+              </Row>
               <Row label="Development mode">
                 <Switch accessibilityLabel="Development mode" value={!!app.devMode} onValueChange={(devMode) => save({ devMode })} />
               </Row>

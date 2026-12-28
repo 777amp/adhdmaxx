@@ -141,3 +141,8 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 - `"requires": {"ui": 4}` refuses import where a capability is older.
 - Host API 1 only gains calls and options; each addition raises that capability's version.
 - Deprecation: mark `@deprecated` in `sdk/host.d.ts`, warn in the console, keep for one host API version.
+
+## Scripts and apps
+- `"type": "script" | "app"`: manifest field, default app. Local mini-apps: gear > Run as script.
+- A script ends when its main code returns: pending requests are cancelled and the page is closed. Await what you need.
+- Scripts have dialogs, but `ui.render` and `host.on` reject with `unsupported`.

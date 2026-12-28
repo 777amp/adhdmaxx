@@ -14,7 +14,7 @@ import { compilePlace, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
 import { packageSource, fsCall, load, secrets, update, storageCall } from '../../src/store';
 import { compile } from '../../src/compile';
-import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, type Level, type MiniApp } from '../../src/core';
+import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, type Level, type MiniApp } from '../../src/core';
 import { createDialogs, type Dialogs } from '../../src/dialogs';
 import { deviceCall, type Native } from '../../src/device';
 import { createEvents } from '../../src/events';
@@ -185,7 +185,9 @@ export default function Run() {
     },
     [cancel, log],
   );
-  const dev = !!app?.devMode;
+  const script = app?.kind === 'script';
+  // A script's output is its point, so its console is always available.
+  const dev = !!app?.devMode || script;
   const [built, setBuilt] = useState<{ for: MiniApp; html: string }>();
   const html = built && built.for === app ? built.html : undefined;
   useEffect(() => {
@@ -247,9 +249,11 @@ export default function Run() {
     });
     return () => sub.remove();
   }, []);
+  const finished = script && status === 'Done';
   // Once the guest has pinged, 5 s of silence means its thread is stuck.
   useEffect(() => {
-    if (status === 'Stopped' || !app) return;
+    // A finished script has no guest left to watch.
+    if (status === 'Stopped' || finished || !app) return;
     let last = Date.now();
     const t = setInterval(() => {
       const now = Date.now();
@@ -260,7 +264,7 @@ export default function Run() {
       last = now;
     }, 1000);
     return () => clearInterval(t);
-  }, [status, app, stop]);
+  }, [status, finished, app, stop]);
   const startup = useRef({ run: -1, spent: 0 });
   useEffect(() => {
     // Counts only while the guest is loaded and no host call is open: the share sheet and paste prompt wait for the user.
@@ -289,6 +293,10 @@ export default function Run() {
       // R61: build, load and first run, as the user feels it.
       if (dev) log(`Finished in ${Date.now() - began.current} ms`);
       if (m.result !== undefined) log(`Result: ${m.result}`);
+      if (script) {
+        cancel();
+        setProgress(null);
+      }
       return setStatus((s) => (s === 'Running' ? 'Done' : s));
     }
     if (m.method === 'error') {
@@ -300,6 +308,8 @@ export default function Run() {
     const reply = (ok: boolean, v: unknown, code?: ErrorCode) =>
       run === current.current && target?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)},${JSON.stringify(code)});true;`);
     const held = grants.current.length ? withGrants(app, [...grantKeys(app), ...grants.current]) : app;
+    const never = unsupported(app, m.method);
+    if (never) return reply(false, never, 'unsupported');
     const refused = denied(held, m.method, m.key);
     if (refused) return reply(false, refused, 'permission');
     busy.current += 1;
@@ -389,7 +399,7 @@ export default function Run() {
     if (isRevealTap(tap.current, e.nativeEvent.timestamp)) setRevealed((v) => !v);
     tap.current = null;
   };
-  const stopOrRestart = broken ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} /> : <Action title="Stop" icon="stop.fill" danger onPress={() => stop()} />;
+  const stopOrRestart = broken || finished ? <Action title="Restart" icon="arrow.clockwise" onPress={restart} /> : <Action title="Stop" icon="stop.fill" danger onPress={() => stop()} />;
 
   return (
     <View
@@ -459,7 +469,13 @@ export default function Run() {
           </View>
         </View>
       )}
-      {html && status !== 'Stopped' && (
+      {finished && (
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <State message="Finished" />
+          <Action title="Run again" icon="arrow.clockwise" onPress={restart} />
+        </View>
+      )}
+      {html && status !== 'Stopped' && !finished && (
         <View style={{ flex: 1 }}>
           {/* Stays mounted under a native screen: it is what runs the guest. */}
           <View style={{ flex: 1 }} accessibilityElementsHidden={!!ui}>

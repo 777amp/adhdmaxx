@@ -22,6 +22,7 @@ export type Pack = {
   packageId?: string;
   changelog?: string;
   needs?: string[];
+  kind?: 'script' | 'app';
 };
 
 export function toBase64(bytes: Uint8Array): string {
@@ -68,14 +69,14 @@ export function zipApp(
       Pick<MiniApp, 'storage' | 'secrets' | 'clipboard' | 'photos' | 'notify' | 'location' | 'launcher' | 'hosts'>
     >,
 ): Uint8Array {
-  const { name, code, files = {}, folder, tags, ts, version, sdk, requires, packageId, changelog, needs, icon, tint } = app;
+  const { name, code, files = {}, folder, tags, ts, version, sdk, requires, packageId, changelog, needs, icon, tint, kind } = app;
   // An app written here has no manifest list yet: what it was granted is what it asks for.
   const asks = needs?.length ? needs : grantKeys(app);
   checkFiles(files);
   const entry = ts ? 'main.ts' : ENTRY;
   const all = {
     ...files,
-    'manifest.json': JSON.stringify({ manifest: 1, name, entry, folder, tags, version, sdk, requires, id: packageId, changelog, needs: asks.length ? asks : undefined, icon, color: tint }),
+    'manifest.json': JSON.stringify({ manifest: 1, name, entry, folder, tags, version, sdk, requires, type: kind, id: packageId, changelog, needs: asks.length ? asks : undefined, icon, color: tint }),
     [entry]: code,
   };
   const bytes = Object.fromEntries(Object.entries(all).map(([p, t]) => [p, isBinary(p) ? fromBase64(t) : strToU8(t)]));
