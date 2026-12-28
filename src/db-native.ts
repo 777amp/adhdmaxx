@@ -1,0 +1,69 @@
+/** expo-sqlite is loaded only when the build contains it, so older IPAs keep working. */
+import { requireOptionalNativeModule } from 'expo';
+import { unavailable } from './core';
+import { inTurn, type Db, type SqlBridge } from './db';
+import { HostError } from './errors';
+
+const MAX_ROWS = 1000;
+const MAX_RESULT = 500_000;
+/** 4 KB pages: about 20 MB per mini-app. */
+const MAX_PAGES = 5000;
+
+const present = !!requireOptionalNativeModule('ExpoSQLite');
+if (!present) {
+  unavailable.add('sql');
+  unavailable.add('kv');
+}
+const sqlite = () => require('expo-sqlite') as typeof import('expo-sqlite');
+const file = (app: string) => `app-${app.replace(/[^\w-]/g, (c) => `_${c.charCodeAt(0)}_`)}.db`;
+const open = new Map<string, Promise<import('expo-sqlite').SQLiteDatabase>>();
+
+const connect = (app: string) => {
+  let db = open.get(app);
+  if (!db) {
+    db = sqlite()
+      .openDatabaseAsync(file(app))
+      .then(async (d) => {
+        await d.execAsync(`PRAGMA max_page_count = ${MAX_PAGES}`);
+        return d;
+      });
+    db.catch(() => open.delete(app));
+    open.set(app, db);
+  }
+  return db;
+};
+
+export const sqlBridge: SqlBridge | null = present
+  ? {
+      async open(app): Promise<Db> {
+        const db = await connect(app);
+        return {
+          async run(sql, params) {
+            const statement = await db.prepareAsync(sql);
+            try {
+              const result = await statement.executeAsync<Record<string, unknown>>(params as (string | number | boolean | null)[]);
+              const rows: Record<string, unknown>[] = [];
+              let size = 0;
+              for await (const row of result) {
+                if (Object.values(row).some((v) => v instanceof Uint8Array)) throw new HostError('invalid', 'Blob columns are not supported; use hex() or text');
+                size += JSON.stringify(row).length;
+                if (rows.length >= MAX_ROWS || size > MAX_RESULT) throw new HostError('limit', `Result is over ${MAX_ROWS} rows or ${MAX_RESULT} characters; use LIMIT`);
+                rows.push(row);
+              }
+              return { rows, changes: result.changes, lastId: result.lastInsertRowId };
+            } finally {
+              await statement.finalizeAsync();
+            }
+          },
+          transaction: (work) => db.withTransactionAsync(work),
+        };
+      },
+      remove: (app) =>
+        inTurn(app, async () => {
+          const db = await connect(app);
+          open.delete(app);
+          await db.closeAsync();
+          await sqlite().deleteDatabaseAsync(file(app));
+        }),
+    }
+  : null;

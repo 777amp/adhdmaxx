@@ -131,6 +131,34 @@ export interface Host {
     changes(watch: string): Promise<{ changed: boolean; version: string }>;
     unwatch(watch: string): Promise<null>;
   };
+  /** capabilities.crypto (0.60.0+ build). Data and keys are base64; hashes are hex. */
+  crypto: {
+    hash(data: string, algorithm?: 'sha256' | 'sha384' | 'sha512'): Promise<string>;
+    hmac(key: string, data: string, algorithm?: 'sha256' | 'sha384' | 'sha512'): Promise<string>;
+    /** AES-256-GCM. Gives nonce, ciphertext and tag together. */
+    encrypt(key: string, data: string): Promise<string>;
+    decrypt(key: string, data: string): Promise<string>;
+    random(length?: number): Promise<string>;
+    /** PBKDF2-SHA256 job; its result is { key }. */
+    derive(password: string, salt: string, options?: { iterations?: number; length?: number }): Promise<string>;
+    job(job: string): Promise<{ state: 'running' | 'done' | 'failed' | 'cancelled'; done: number; total: number; result?: { key: string }; code?: string; error?: string }>;
+    cancel(job: string): Promise<null>;
+  };
+  /** Needs Allow storage and capabilities.kv. */
+  kv: {
+    get(key: string): Promise<unknown>;
+    set(key: string, value: unknown): Promise<null>;
+    remove(key: string): Promise<boolean>;
+    keys(): Promise<string[]>;
+  };
+  /** Needs Allow storage and capabilities.sql. One database per mini-app. */
+  sql: {
+    query(sql: string, params?: (string | number | boolean | null)[]): Promise<{ rows: Record<string, unknown>[]; changes: number; lastId: number }>;
+    /** All or nothing. */
+    batch(statements: (string | [string, (string | number | boolean | null)[]?])[]): Promise<{ changes: number }>;
+    /** Runs the steps not yet applied; gives the schema version. */
+    migrate(steps: string[]): Promise<number>;
+  };
   /** Needs Allow launcher changes. */
   launcher: {
     get(): Promise<{ workspace: Record<string, unknown>; apps: { id: string; name: string; folder?: string; icon?: string; color?: string }[] }>;

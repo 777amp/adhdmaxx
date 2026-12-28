@@ -5,8 +5,8 @@ Goal: external file editing, ZIP, watching/streaming/hashing, crypto/SQLite/KV, 
 1. [x] 0.58.0 S65a: pickFile, stat, mkdir/move/delete, conflict-checked writes.
 2. [x] 0.58.0 S65b: native ZIP zip/unzip as cancellable jobs with progress.
 3. [x] 0.59.0 S65c: watch/changes, chunked read/write, streamed file hashing.
-4. [ ] 0.60.0 S65d: CryptoKit ops, per-app SQLite + KV (expo-sqlite).
-5. [ ] 0.61.0 S65e: compute jobs (PBKDF2), job limits/cleanup, device benchmark.
+4. [x] 0.60.0 S65d: CryptoKit ops, per-app SQLite + KV (expo-sqlite).
+5. [x] 0.60.0 S65e: compute jobs (PBKDF2), job limits/cleanup, device benchmark.
 
 ## Acceptance
 Automated checks pass per batch; native items stay [~] until S68-B device test.
@@ -24,3 +24,5 @@ Automated checks pass per batch; native items stay [~] until S68-B device test.
 - src/folders.ts, src/core.ts, sdk/host.d.ts, src/reference.ts, docs/SDK.md — folders v2 API.
 - app/run/[id].tsx — cancel jobs on leave; a called script's jobs are not cancelled with the screen.
 - src/errors.ts — `conflict` code. tests/core.test.ts, src/testing.ts — tests, device checks.
+- 0.60.0: src/{crypto,db}.ts (+ -native loaders), ios/Crypto.swift — S65d/e in one patch; next is S68-B IPA.
+- PBKDF2 on CryptoKit HMAC for progress/cancel (CommonCrypto: neither). No worker pool beyond Jobs.

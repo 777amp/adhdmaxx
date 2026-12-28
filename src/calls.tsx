@@ -7,6 +7,10 @@ import { errorText } from './logs';
 import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, type MiniApp, type Request } from './core';
 import { errorCode } from './errors';
 import { GUEST_PROPS } from './guest';
+import { releaseCrypto } from './crypto';
+import { cryptoBridge } from './crypto-native';
+import { releaseFolders } from './folders';
+import { folderBridge } from './folders-native';
 import { serviceCall } from './host-call';
 import { collect } from './npm';
 import { grantKeys } from './permissions';
@@ -46,6 +50,11 @@ export function useCalls() {
       const job = jobs.current.get(k);
       if (!job) continue;
       jobs.current.delete(k);
+      // Native jobs end with the last run of their mini-app.
+      if (![...jobs.current.values()].some((j) => j.app.id === job.app.id)) {
+        releaseFolders(folderBridge, job.app.id);
+        releaseCrypto(cryptoBridge, job.app.id);
+      }
       job.requests.forEach((c) => {
         c.abort();
       });

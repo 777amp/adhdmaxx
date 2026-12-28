@@ -100,6 +100,30 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ['await host.folders.watch(id, path) / changes(watch) / unwatch(watch)', 'Poll for changes to a file or folder.'],
     ],
   },
+  {
+    group: 'crypto',
+    calls: [
+      ['await host.crypto.hash(data, algorithm) / hmac(key, data, algorithm)', 'Hex digest of base64 data. Needs the development build.'],
+      ['await host.crypto.encrypt(key, data) / decrypt(key, data)', 'AES-256-GCM with a 32-byte base64 key.'],
+      ['await host.crypto.random(length)', 'Secure random bytes as base64.'],
+      ['await host.crypto.derive(password, salt, { iterations, length })', 'Starts a PBKDF2-SHA256 job.'],
+      ['await host.crypto.job(job) / cancel(job)', 'Progress, { key } or cancellation.'],
+    ],
+  },
+  {
+    group: 'kv',
+    permission: 'Allow storage',
+    calls: [['await host.kv.get(key) / set(key, value) / remove(key) / keys()', 'JSON values in this mini-app\u2019s database.']],
+  },
+  {
+    group: 'sql',
+    permission: 'Allow storage',
+    calls: [
+      ['await host.sql.query(sql, params)', '{ rows, changes, lastId }. One statement.'],
+      ['await host.sql.batch([[sql, params]])', 'All in one transaction.'],
+      ['await host.sql.migrate([sql])', 'Applies the steps not yet run.'],
+    ],
+  },
   { group: 'location', permission: 'Allow location', calls: [['await host.location()', '{ latitude, longitude, accuracy }.']] },
   {
     group: 'Pages',

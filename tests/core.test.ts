@@ -1,3 +1,5 @@
+import { cryptoCall, releaseCrypto } from '../src/crypto.ts';
+import { checkSql, dbCall, type Db } from '../src/db.ts';
 import { admit, callOptions, headless, keepLog, orphaned } from '../src/script.ts';
 import {
   groups,
@@ -1610,6 +1612,8 @@ const jobs = [host.storage.get('k'), host.storage.set('k', 1), host.storage.remo
   host.clipboard.read(), host.clipboard.write('t'), host.share('t'), host.device(), host.haptics('light'),
   host.photos.pick(), host.photos.take(), host.notify.schedule('n', {}), host.notify.cancel('n'), host.notify.list(), host.location(),
   host.folders.readChunk('i', 'a'), host.folders.writeChunk('i', 'a', ''), host.folders.hash('i', 'a'), host.folders.watch('i'), host.folders.changes('w'), host.folders.unwatch('w'), host.folders.pick(), host.folders.list(), host.folders.remove('i'), host.folders.entries('i'), host.folders.read('i', 'a'), host.folders.write('i', 'a', 't'), host.folders.pickFile(), host.folders.stat('i'), host.folders.mkdir('i', 'a'), host.folders.move('i', 'a', 'b'), host.folders.delete('i', 'a'), host.folders.zip('i', 'a', 'b'), host.folders.unzip('i', 'a', 'b'), host.folders.job('j'), host.folders.cancel('j'),
+  host.crypto.hash(''), host.crypto.hmac('', ''), host.crypto.encrypt('', ''), host.crypto.decrypt('', ''), host.crypto.random(), host.crypto.derive('p', ''), host.crypto.job('j'), host.crypto.cancel('j'),
+  host.kv.get('k'), host.kv.set('k', 1), host.kv.remove('k'), host.kv.keys(), host.sql.query('SELECT 1'), host.sql.batch([]), host.sql.migrate([]),
   host.launcher.get(), host.launcher.set({}), host.launcher.app('a', {}),
   host.on('appstate', () => {}).then(off => off()),
   host.ui.render({ type: 'divider' }), host.ui.alert('m'), host.ui.confirm('m'), host.ui.choose('t', ['a']), host.ui.prompt('t'), host.ui.announce('a'),
@@ -2073,4 +2077,43 @@ test('folders: chunks are bounded; hashes and watches belong to their mini-app',
   releaseFolders(bridge, 'w');
   assert.deepEqual(log.at(-1), ['unwatch', watch]);
   await assert.rejects(call('w', 'folders.changes', watch), hostCode('invalid'));
+});
+
+test('SQL stays inside its own database', () => {
+  const code = (c: string) => (e: unknown) => (e as { code?: string }).code === c;
+  for (const sql of ["ATTACH 'x.db' AS x", '/* a */ detach x', "VACUUM INTO 'y'", 'PRAGMA max_page_count = 9', 'SELECT load_extension(1)']) assert.throws(() => checkSql(sql), code('permission'), sql);
+  assert.throws(() => checkSql('COMMIT'), code('invalid'));
+  assert.throws(() => checkSql('SELECT 1; SELECT 2'), code('invalid'));
+  assert.equal(checkSql("SELECT 'attach; pragma' AS note;"), "SELECT 'attach; pragma' AS note;");
+});
+
+test('migrations run only the new steps and refuse a newer database', async () => {
+  let version = 1;
+  const ran: string[] = [];
+  const db: Db = {
+    run: async (sql) => {
+      ran.push(sql);
+      const set = /^PRAGMA user_version = (\d+)$/.exec(sql);
+      if (set) version = Number(set[1]);
+      return { rows: sql === 'PRAGMA user_version' ? [{ user_version: version }] : [], changes: 0, lastId: 0 };
+    },
+    transaction: (work) => work(),
+  };
+  const bridge = { open: async () => db, remove: async () => {} };
+  assert.equal(await dbCall(bridge, 'm', 'sql.migrate', '', ['CREATE TABLE a (n)', 'CREATE TABLE b (n)']), 2);
+  assert.ok(!ran.includes('CREATE TABLE a (n)') && ran.includes('CREATE TABLE b (n)'));
+  await assert.rejects(dbCall(bridge, 'm', 'sql.migrate', '', ['CREATE TABLE a (n)']), { code: 'conflict' });
+});
+
+test('crypto jobs belong to their mini-app and end with it', async () => {
+  const cancelled: string[] = [];
+  let next = 0;
+  const bridge = { crypto: async () => '', derive: async () => `job${++next}`, job: async () => ({ state: 'running' }), cancel: async (id: string) => void cancelled.push(id) };
+  const args = { password: 'p', salt: '' };
+  const job = (await cryptoCall(bridge, 'c', 'crypto.derive', '', args)) as string;
+  await assert.rejects(cryptoCall(bridge, 'other', 'crypto.job', job), { code: 'invalid' });
+  for (let i = 0; i < 3; i++) await cryptoCall(bridge, 'c', 'crypto.derive', '', args);
+  await assert.rejects(cryptoCall(bridge, 'c', 'crypto.derive', '', args), { code: 'limit' });
+  releaseCrypto(bridge, 'c');
+  assert.equal(cancelled.length, 4);
 });

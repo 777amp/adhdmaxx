@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import type { MiniApp } from './core';
+import { sqlBridge } from './db-native';
 import { keepTiming, type Marks, type Timing } from './report';
 import { uninstall } from './install';
 import { fsApply, storageApply, type Files } from './fs';
@@ -113,6 +114,7 @@ export const remove = (id: string) =>
       () => serial(() => AsyncStorage.removeItem(`data:${id}`)),
       () => serial(() => AsyncStorage.removeItem(`fs:${id}`)),
       () => clearState(id),
+      async () => sqlBridge?.remove(id),
       () => serial(() => AsyncStorage.removeItem(`folders:${id}`)),
       () => serial(() => clearSecrets(vault, id)),
       () => serial(() => clearNotifications(notifier, id)),

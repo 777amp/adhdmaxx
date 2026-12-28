@@ -84,4 +84,4 @@ Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `sr
 - S38, measured on the build machine (not a phone): compile of 95 KB JS or TS about 11 ms, page assembly under 1 ms. No change justified until device timings say otherwise.
 
 ## Local native modules
-They live in `modules/`, load with `requireOptionalNativeModule`, and a missing one is dropped from `host.capabilities`. `adhd-folders`: folder picker, bookmarks and coordinated file access; grants are stored per mini-app in JS.
+They live in `modules/`, load with `requireOptionalNativeModule`, and a missing one is dropped from `host.capabilities`. `adhd-folders`: folder picker, bookmarks and coordinated file access; grants are stored per mini-app in JS. The same module holds CryptoKit and PBKDF2 jobs. `host.sql` and `host.kv` use expo-sqlite, one file per mini-app, loaded only when the build has it.
