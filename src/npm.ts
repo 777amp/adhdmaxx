@@ -19,7 +19,11 @@ export async function collect(code: string, files: Record<string, string>, get: 
   const mods: Packages['mods'] = {},
     alias: Packages['alias'] = {};
   let total = 0;
-  const local = (s: string) => /^(\.|\/|[a-z]+:)/i.test(s) || Object.hasOwn(SDK_MODULES, s) || ['', '.js', '.ts', '.jsx', '.tsx', '.json'].some((x) => Object.hasOwn(files, s + x));
+  const local = (s: string) =>
+    /^(\.|\/|[a-z]+:)/i.test(s) ||
+    Object.hasOwn(SDK_MODULES, s) ||
+    ['', '.js', '.ts', '.jsx', '.tsx', '.json'].some((x) => Object.hasOwn(files, s + x)) ||
+    ['.js', '.ts', '.jsx', '.tsx'].some((x) => Object.hasOwn(files, `${s}/index${x}`));
   const bare = async (source: string) => {
     for (const [, , spec = ''] of source.matchAll(APP_REQUIRE)) {
       if (!spec || local(spec) || Object.hasOwn(alias, spec)) continue;

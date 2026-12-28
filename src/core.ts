@@ -345,9 +345,11 @@ for (const path of Object.keys(files).sort()) {
   }
   document.body.appendChild(page.content);
 }
-const wasm = async (path, imports) => {
-  if (!(files[path] instanceof Uint8Array)) throw new Error('No .wasm file: ' + path);
-  return (await WebAssembly.instantiate(files[path], imports)).instance.exports;
+const wasm = async (name, imports) => {
+  const path = resolve('', name);
+  if (!(files[path] instanceof Uint8Array)) throw new Error('No .wasm file: ' + name);
+  try { return (await WebAssembly.instantiate(files[path], imports)).instance.exports; }
+  catch (e) { if (e && typeof e === 'object') e.message = path + ': ' + e.message; throw e; }
 };
 const listeners = new Map();
 window.__emit = (name, data) => { for (const fn of [...(listeners.get(name) || [])]) {
@@ -458,7 +460,10 @@ const fail = e => {
   post({ method: 'error', name: e && e.name, file, text: String(e && e.message || e), line: line > 0 && line <= last ? line : undefined });
 };
 onerror = (m, u, l, c, e) => fail(e || m); onunhandledrejection = e => fail(e.reason);
-const text = v => { try { return typeof v === 'string' ? v : JSON.stringify(v); } catch { return String(v); } };
+// JSON alone would print errors, maps and sets as {} and drop undefined.
+const plain = (k, v) => v instanceof Error ? v.name + ': ' + v.message : v instanceof Map || v instanceof Set ? [...v]
+  : typeof v === 'bigint' ? String(v) : typeof v === 'function' ? '[function ' + (v.name || 'anonymous') + ']' : v;
+const text = v => { try { return typeof v === 'string' ? v : JSON.stringify(plain('', v), plain) ?? String(v); } catch { return String(v); } };
 const done = v => {
   const message = { method: 'done', result: v === undefined ? undefined : String(text(v)).slice(0, 2000) };
 ${
@@ -496,8 +501,8 @@ const load = (from, request) => {
     return cache.get(request).exports;
   }
   const base = resolve(/^\\.\\.?\\//.test(request) ? from : '', request);
-  const path = [base, base + '.ts', base + '.js', base + '.tsx', base + '.jsx', base + '.json'].find(p => /\\.(tsx?|jsx?|json)$/i.test(p) && Object.hasOwn(files, p));
-  if (!path) throw new Error('Module not found: ' + request);
+  const path = [base, ...['.ts', '.js', '.tsx', '.jsx', '.json'].map(x => base + x), ...['.ts', '.js', '.tsx', '.jsx'].map(x => base + '/index' + x)].find(p => /\\.(tsx?|jsx?|json)$/i.test(p) && Object.hasOwn(files, p));
+  if (!path) throw new Error('Module not found: ' + request + (from ? ' (from ' + from + ')' : ''));
   if (cache.has(path)) return cache.get(path).exports;
   const module = { exports: {} };
   cache.set(path, module);

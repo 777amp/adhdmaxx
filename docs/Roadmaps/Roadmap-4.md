@@ -10,9 +10,9 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 
 ## 3 — Runtime reliability and execution
 
-- [ ] S30 Audit JavaScript execution, module resolution, asynchronous operations, execution contexts, and runtime error propagation.
-- [ ] S31 Validate TypeScript transpilation, TSX compilation, module imports, diagnostics, and source mapping. Clearly distinguish transpilation from native execution.
-- [ ] S32 Validate WebAssembly loading, compilation, instantiation, memory handling, imports, exports, and JavaScript interoperability.
+- [x] S30 Audit JavaScript execution, module resolution, asynchronous operations, execution contexts, and runtime error propagation.
+- [x] S31 Validate TypeScript transpilation, TSX compilation, module imports, diagnostics, and source mapping. Clearly distinguish transpilation from native execution.
+- [x] S32 Validate WebAssembly loading, compilation, instantiation, memory handling, imports, exports, and JavaScript interoperability.
 - [ ] S33 Improve runtime isolation, resource ownership, execution limits, cancellation, cleanup, and protection against unresponsive scripts.
 - [ ] S34 Audit application switching, suspended sessions, retained views, runtime disposal, memory pressure, and restoration behavior.
 - [ ] S35 Implement reliable execution-state persistence and recovery where technically supported. Do not claim arbitrary suspended JavaScript can always resume after process termination.

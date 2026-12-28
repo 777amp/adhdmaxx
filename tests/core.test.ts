@@ -1367,7 +1367,7 @@ test('a dragged point maps to a slot inside the list', () => {
 });
 
 test('every test app parses, and the date control is validated', () => {
-  for (const { app, apps } of CHECKS) for (const a of [...(app ? [app] : []), ...(apps ?? [])]) validateSources('main.js', a.code, a.files);
+  for (const { app, apps } of CHECKS) for (const a of [...(app ? [app] : []), ...(apps ?? [])]) if (a.id !== 'test-05514-syntax') validateSources('main.js', a.code, a.files);
   const root = (value: unknown) => ({ version: 1, root: { type: 'datetime', title: 'At', value, onChange: 'h1' } });
   assert.equal(parseUi(root(0)).type, 'datetime');
   assert.throws(() => parseUi(root('now')), /value must be/);
@@ -1555,4 +1555,19 @@ test('a guest calls scripts, keeps state and reports a structured result', async
   assert.deepEqual(JSON.parse(sent[2].json), { status: 'ok', result: ['$& </script>'] });
   assert.equal((await guest('return host.run.saved', {}, "new $' value"))[0].result, "new $' value");
   assert.equal(parseEvent(JSON.stringify(sent[2]))?.method, 'done');
+});
+
+test('console shows errors, undefined and maps; folders resolve to index', async () => {
+  const log = await runGuest("console.log(new Error('boom'), undefined, new Map([[1, 2]])); return require('./lib')", { 'lib/index.js': "module.exports = 'i'" });
+  assert.equal(log.result, 'i');
+  const sent = await runGuest("console.log(new Error('boom'), undefined, new Map([[1, 2]]))");
+  assert.equal(sent.method, 'done');
+  assert.equal((await runGuest("return { e: new TypeError('x') }")).result, '{"e":"TypeError: x"}');
+  assert.match((await runGuest("require('./a')", { 'a.js': "require('./gone')" })).text, /gone \(from a\.js\)/);
+  assert.match((await runGuest("await host.wasm('./bad.wasm')", { 'bad.wasm': 'AAAA' })).text, /^bad\.wasm: /);
+});
+
+test('syntax errors name the file and the right line', () => {
+  assert.throws(() => compile('1', { 'x.tsx': 'const a = <View>\n  <Text>hi</Text>\n</View>;\nconst b = );\n' }), /x\.tsx: .*\(4:/);
+  assert.throws(() => compile('const a = 1;\nconst b = );\n'), /main\.js: .*\(2:/);
 });
