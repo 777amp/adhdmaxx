@@ -52,6 +52,7 @@ export const CAPABILITIES = {
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
   ui: { version: 4, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
   wasm: { version: 1, permission: null, methods: [] },
+  run: { version: 1, permission: null, methods: ['run.progress', 'run.open'] },
 } as const;
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
 export const capability = (method: string) => Object.values(CAPABILITIES).find((c) => (c.methods as readonly string[]).includes(method));
@@ -215,7 +216,8 @@ body{font:-apple-system-body;font-family:-apple-system;color:var(--host-text);ma
 img,video,canvas,svg{max-width:100%}pre{overflow-x:auto}a{color:var(--host-tint)}input,select,textarea{accent-color:var(--host-tint)}
 button,input,select,textarea{font:inherit;max-width:100%;min-height:44px;padding:0 16px}`;
 
-export function guestHtml(code: string, files: Record<string, string> = {}, packages: import('./npm').Packages = { mods: {}, alias: {} }): string {
+export function guestHtml(code: string, files: Record<string, string> = {}, packages: import('./npm').Packages = { mods: {}, alias: {} }, input: unknown = null): string {
+  const given = JSON.stringify(input ?? null).replace(/</g, '\\u003c');
   const npm = JSON.stringify(packages).replace(/</g, '\\u003c');
   const assets = JSON.stringify(files).replace(/</g, '\\u003c');
   const source = JSON.stringify(code).replace(/</g, '\\u003c');
@@ -328,6 +330,12 @@ const mount = async (initial, view) => {
   await set();
   return { state, set };
 };
+// Coalesced, so a tight loop cannot trip the message limit.
+let step, stepping;
+const progress = (value, label) => {
+  step = { value, label };
+  return stepping ||= new Promise(ok => setTimeout(ok, 100)).then(() => { stepping = undefined; return call('run.progress', '', step); });
+};
 const small = (method, key, v) => JSON.stringify(v).length > 90000 ? Promise.reject(bad('limit', 'Image is too large (limit 90 KB)')) : call(method, key, v);
 const request = (url, init) => {
   const { signal, ...options } = init || {};
@@ -353,6 +361,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm,
   notify: Object.freeze({ schedule: (n, o) => call('notify.schedule', String(n), o), cancel: n => call('notify.cancel', String(n)), list: () => call('notify.list', '') }),
   location: () => call('location.get', ''), on,
   launcher: Object.freeze({ get: () => call('launcher.get', ''), set: patch => small('launcher.set', '', patch), app: (name, patch) => small('launcher.app', String(name), patch) }),
+  run: Object.freeze({ input: ${given}, progress, open: (name, input) => call('run.open', String(name), input) }),
   ui: Object.freeze({ render, mount,
     alert: (message, o) => call('ui.alert', '', { ...o, message }), confirm: (message, o) => call('ui.confirm', '', { ...o, message }),
     choose: (title, options) => call('ui.choose', '', { title, options }), prompt: (title, o) => call('ui.prompt', '', { ...o, title }),
@@ -412,7 +421,7 @@ const load = (from, request) => {
   }
   return module.exports;
 };
-const logger = { log: say('log'), warn: say('warn'), error: say('error') };
+const logger = { log: say('log'), warn: say('warn'), error: say('error'), info: say('log'), debug: say('log') };
 setInterval(() => post({ method: 'ping' }), 1000);
 // iOS keeps the keyboard open on taps outside a field, so close it. A drag is a scroll, not a tap.
 if (typeof addEventListener === 'function') {

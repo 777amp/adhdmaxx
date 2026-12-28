@@ -6,7 +6,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActionSheetIOS, Alert, Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Share, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActionSheetIOS, Alert, Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Share, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { Console } from '../../src/console';
@@ -25,9 +25,10 @@ import { outline, warnings } from '../../src/ui-diagnostics';
 import { parseUi, type UiNode } from '../../src/ui-schema';
 import { launcherCall } from '../../src/launcher-sdk';
 import { NET_OPEN_MAX, netFetch } from '../../src/net';
+import { findTarget, handoff, parseProgress, type Progress } from '../../src/run-sdk';
 import { notifyCall } from '../../src/notify';
 import { currentLocation, notifier, sources } from '../../src/system';
-import { Action, color, size, State } from '../../src/ui';
+import { Action, color, font, size, space, State } from '../../src/ui';
 
 let jumpSeq = 0;
 
@@ -112,6 +113,9 @@ export default function Run() {
   const [ui, setUi] = useState<UiNode | null>(null);
   const [app, setApp] = useState<MiniApp | null>();
   const [off, setOff] = useState(false);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  // Survives Restart and a trip to the editor.
+  const input = useRef<unknown>(null);
   const [loadError, setLoadError] = useState('');
   const [run, setRun] = useState(0);
   const allow = useRef(limiter());
@@ -152,6 +156,7 @@ export default function Run() {
     busy.current = 0;
     setWaiting(0);
     setUi(null);
+    setProgress(null);
     setLogs([]);
     setConsoleOpen(undefined);
     setSearching(false);
@@ -187,7 +192,7 @@ export default function Run() {
     (async () => {
       const out = compile(app.code, app.files, app.ts);
       const packages = await collect(out.code, out.files, packageSource);
-      if (!left) setBuilt({ for: app, html: guestHtml(out.code, out.files, packages) });
+      if (!left) setBuilt({ for: app, html: guestHtml(out.code, out.files, packages, input.current) });
     })().catch((e) => {
       if (left) return;
       const error = e instanceof Error ? e.message : String(e);
@@ -208,6 +213,7 @@ export default function Run() {
           if (!left) {
             const found = l.apps.find((a) => a.id === id);
             setLoadError('');
+            input.current = handoff.take(id) ?? input.current;
             setOff(!!found?.disabled);
             setApp(found && !found.disabled ? found : null);
             compileError.current = undefined;
@@ -306,6 +312,16 @@ export default function Run() {
             }
         }
         reply(true, null);
+      } else if (m.method === 'run.progress') {
+        if (run === current.current) setProgress(parseProgress(m.value));
+        reply(true, null);
+      } else if (m.method === 'run.open') {
+        const target = findTarget((await load()).apps, m.key, app.id);
+        const ok = await dialogs('ui.confirm', { message: `Open ${target.name}?`, ok: 'Open' });
+        if (!ok || run !== current.current) return reply(true, false);
+        handoff.set(target.id, m.value);
+        reply(true, true);
+        router.replace(`/run/${target.id}`);
       } else if (m.method.startsWith('ui.')) reply(true, await dialogs(m.method, m.value));
       else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
       else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
@@ -414,6 +430,19 @@ export default function Run() {
           <State error={logs.at(-1)?.text ?? 'This mini-app stopped.'} />
           <Action title="Restart" onPress={restart} />
           <Action title="Close" onPress={() => router.back()} />
+        </View>
+      )}
+      {progress && !broken && (
+        <View
+          accessibilityRole="progressbar"
+          accessibilityLabel={progress.label || 'Progress'}
+          accessibilityValue={{ min: 0, max: 100, now: Math.round((progress.value ?? 0) * 100) }}
+          style={{ paddingHorizontal: space.m, paddingVertical: space.s, gap: space.xs }}
+        >
+          {progress.label ? <Text style={[font.caption, { color: color.dim }]}>{progress.label}</Text> : null}
+          <View style={{ height: 4, borderRadius: 2, backgroundColor: color.line }}>
+            <View style={{ height: 4, borderRadius: 2, width: `${(progress.value ?? 0) * 100}%`, backgroundColor: color.tint }} />
+          </View>
         </View>
       )}
       {html && status !== 'Stopped' && (

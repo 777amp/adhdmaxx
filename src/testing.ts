@@ -2,9 +2,9 @@
 import type { MiniApp } from './core';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.55.8';
+export const RELEASE = '0.55.9';
 
-export const NEWS = [{ icon: 'bubble.left.and.text.bubble.right', title: 'Native dialogs', body: 'Mini-apps can show alerts, confirmations, choices and text prompts.' }] as const;
+export const NEWS = [{ icon: 'arrow.right.circle', title: 'Scripts work together', body: 'Mini-apps can show progress and open each other with data.' }] as const;
 
 export type Check = {
   /** The update may not work without this check: What’s New links to the tests. */
@@ -20,19 +20,18 @@ export type Check = {
   expect?: string;
 };
 
-const DIALOGS = `await host.ui.alert('Tap OK');
-const sure = await host.ui.confirm('Tap Yes', { ok: 'Yes' });
-const pick = await host.ui.choose('Tap Blue', ['Red', 'Blue']);
-const name = await host.ui.prompt('Tap OK', { value: 'Sam' });
-return [sure, pick, name].join(' ');`;
+const SENDER = `await host.run.progress(0.5, 'Sending');
+await new Promise((done) => setTimeout(done, 2000));
+await host.run.open('Test 0.55.9 receiver', 'hello');`;
 
 export const CHECKS: Check[] = [
   {
-    title: 'Dialogs',
+    title: 'Progress and hand-off',
     vital: true,
-    app: { id: 'test-0558-dialogs', name: 'Test 0.55.8 dialogs', code: DIALOGS, storage: false, devMode: true },
+    apps: [{ id: 'test-0559-receiver', name: 'Test 0.55.9 receiver', code: 'return host.run.input;', storage: false, devMode: true }],
+    app: { id: 'test-0559-sender', name: 'Test 0.55.9 sender', code: SENDER, storage: false, devMode: true },
     open: 'run',
-    steps: ['Tap Run.', 'Follow the instruction in each of the four dialogs.'],
-    pass: 'The console shows Result: true Blue Sam.',
+    steps: ['Tap Run and watch for a half-filled bar.', 'Tap Open when asked.'],
+    pass: 'A bar labelled Sending shows for 2 s, then the receiver logs Result: hello.',
   },
 ];

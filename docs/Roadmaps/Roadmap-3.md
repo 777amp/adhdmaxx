@@ -15,7 +15,7 @@ Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ]
 - [x] S22 Consolidate filesystem, workspace, storage, preferences, secrets, and data persistence APIs.
 - [x] S23 Consolidate networking, HTTP requests, authentication helpers, connectivity handling, and request cancellation APIs.
 - [x] S24 Consolidate native UI, HTML, React/TSX, navigation, dialogs, reusable components, theming, and accessibility APIs.
-- [ ] S25 Consolidate execution, lifecycle, logging, progress, cancellation, inter-script communication, and event APIs.
+- [x] S25 Consolidate execution, lifecycle, logging, progress, cancellation, inter-script communication, and event APIs.
 - [ ] S26 Consolidate JavaScript, TypeScript, module loading, WebAssembly, and supported runtime interoperability APIs.
 - [ ] S27 Standardize permission declarations, capability discovery, permission requests, enforcement, revocation, and permission-related errors.
 - [ ] S28 Establish complete TypeScript declarations, manifest schemas, SDK version metadata, compatibility policies, and deprecation mechanisms.

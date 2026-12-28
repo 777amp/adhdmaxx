@@ -27,6 +27,7 @@ import { deviceCall, type Native } from '../src/device.ts';
 import { netFetch, parseHosts } from '../src/net.ts';
 import { clearSecrets, secretCall, type Vault } from '../src/secrets.ts';
 import { createDialogs, type Dialogs } from '../src/dialogs.ts';
+import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
 import { EXAMPLES, exampleZip, KIT } from '../src/examples.ts';
 import { complete } from '../src/complete.ts';
@@ -250,11 +251,13 @@ const runHost = async (app: NonNullable<Check['app']>) => {
                   ? await notifyCall(notifier, app.id, m.method, m.key, m.value)
                   : m.method === 'ui.render'
                     ? null
-                    : m.method.startsWith('ui.')
-                      ? await dialogs(m.method, m.value)
-                      : m.method === 'events.on'
-                        ? await events.on(m.key)
-                        : await deviceCall(native, m.method, m.key, m.value);
+                    : m.method === 'run.progress'
+                      ? parseProgress(m.value) && null
+                      : m.method.startsWith('ui.')
+                        ? await dialogs(m.method, m.value)
+                        : m.method === 'events.on'
+                          ? await events.on(m.key)
+                          : await deviceCall(native, m.method, m.key, m.value);
           window.__reply(m.id, true, result);
         } catch (e) {
           window.__reply(m.id, false, (e as Error).message, (e as { code?: string }).code ?? (denied(app, m.method, m.key) ? 'permission' : 'failed'));
@@ -1367,7 +1370,8 @@ test('requests report timeout settings and network failures by code', async () =
 });
 
 test('dialogs resolve through the guest and reject bad input', async () => {
-  const app = { ...CHECKS[0]!.app! };
+  const code = "return [await host.ui.confirm('a'), await host.ui.choose('b', ['Red', 'Blue']), await host.ui.prompt('c', { value: 'Sam' })].join(' ');";
+  const app = { id: 'd', name: 'd', code, storage: false };
   assert.equal((await runHost(app)).result, 'true Blue Sam');
   const call = createDialogs({ ...dialogsOf(), choose: async () => -1 });
   assert.equal(await call('ui.choose', { title: 'a', options: ['x'] }), null);
@@ -1385,4 +1389,21 @@ test('dialogs open one at a time and cannot loop', async () => {
   await assert.rejects(call('ui.alert', { message: 'a' }), { code: 'limit' });
   time += 1001;
   assert.equal(await call('ui.alert', { message: 'a' }), null);
+});
+
+test('progress coalesces, input reaches the guest, targets are exact', async () => {
+  const code = "host.run.progress(0.1); await host.run.progress(0.9, 'Nearly'); console.info(host.run.input); return host.run.input;";
+  assert.equal((await runHost({ id: 'r', name: 'r', code, storage: false })).result, 'null');
+  assert.match(guestHtml('', {}, undefined, '</script>'), /input: "\\u003c\/script>"/);
+  assert.deepEqual(parseProgress({ value: 0.9 }), { value: 0.9, label: '' });
+  assert.equal(parseProgress({ value: null }), null);
+  assert.throws(() => parseProgress({ value: 2 }), { code: 'invalid' });
+  const apps = [
+    { id: 'a', name: 'One' },
+    { id: 'b', name: 'Two' },
+  ];
+  assert.equal(findTarget(apps, ' two ', 'a').id, 'b');
+  assert.throws(() => findTarget(apps, 'One', 'a'), { code: 'invalid' });
+  handoff.set('b', 'x');
+  assert.deepEqual([handoff.take('b'), handoff.take('b')], ['x', null]);
 });
