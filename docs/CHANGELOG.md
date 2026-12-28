@@ -1,3 +1,6 @@
+## 0.54.1
+- AGENTS.md: lint and format issues no longer stop the patch command.
+
 ## 0.54.0
 - Install and update sheets have Allow switches for requested permissions and hosts.
 - Updates and rollbacks remove permissions and hosts the release no longer asks for. Exports list an app’s grants if it has no `needs`.

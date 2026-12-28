@@ -3,7 +3,7 @@ import type { MiniApp } from './core';
 import { zipApp } from './pack.ts';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.54.0';
+export const RELEASE = '0.54.1';
 
 export const NEWS = [
   { icon: 'checkmark.shield', title: 'Allow at install', body: 'Switch on permissions and hosts while installing. Updates can add or remove them.' },

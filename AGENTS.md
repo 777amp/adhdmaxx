@@ -52,7 +52,8 @@ Follow docs/ROADMAP.md in order, 2–3 items per batch; update docs/{STATUS,VALI
 - PLAN.md holds only the current batch. Update docs/STATUS.md and docs/CHANGELOG.md in every patch.
 
 ## Patch Command
-- Give one line in a code block, with the real version: `git pull origin main && unzip -o adhdmaxx-X.Y.Z-patch.zip && node apply.mjs && npm test && npm run check && rm apply.mjs adhdmaxx-X.Y.Z-patch.zip && giddy -y && git push origin main`
+- Give one line in a code block, with the real version: `git pull origin main && unzip -o adhdmaxx-X.Y.Z-patch.zip && node apply.mjs && rm apply.mjs adhdmaxx-X.Y.Z-patch.zip && { npx biome check --write .; npm run lint; CI=1 npx expo install --check; true; } && npm test && npm run typecheck && giddy -y && git push origin main`
+- Lint, format and Expo version warnings never stop the line; failing tests or type errors do. Run `npm run check` with `apply.mjs` present before delivering.
 - No start command: an Expo service picks up updates.
 
 ## User Feedback (mandatory)
