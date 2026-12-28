@@ -2,6 +2,13 @@
 
 Canonical instructions for Claude, Codex, Kilo and other coding agents. Agent-specific files must link to or import these rules instead of copying them.
 
+## Mandatory Session Start
+- Read this entire AGENTS.md through EOF; continue past tool preview limits.
+- Read docs/CODEBASE_CONTEXT.md before broad source exploration. If missing or stale, regenerate with `python3 scripts/context.py` when available; otherwise use targeted searches.
+- Use the index to locate files, symbols and imports; source remains authoritative.
+- Read the active roadmap, docs/STATUS.md, PLAN.md and docs/ISSUES.md before implementation.
+- Use the Expo skill when available for relevant Expo work.
+
 ## Objective
 Develop a maintainable, iPhone-first Expo / React Native platform for independently installable micro-applications and executable scripts. Prioritize a stable, versioned SDK, reliable runtime, strict TypeScript, secure isolation, native capabilities, mobile UX and free-tier-compatible builds.
 
@@ -15,15 +22,15 @@ Develop a maintainable, iPhone-first Expo / React Native platform for independen
 6. Do not add a framework, dependency, plugin architecture or abstraction without an immediate demonstrated need.
 
 ## Efficient Workflow
-- Read AGENTS.md, the active roadmap, docs/STATUS.md and PLAN.md before implementation.
-- Complete 2–3 related checkpoints per batch in dependency order.
+- Follow Mandatory Session Start; do not repeat unchanged context reads within a session.
+- Complete 2–3 related checkpoints per batch in dependency order. Deliver cumulative patches only when explicitly requested.
 - Use targeted file reads, symbol lookup and AST/LSP search before broad repository inspection.
 - Read only documentation and source files relevant to the current batch.
 - Inspect existing implementations and contracts before editing.
 - Make the smallest cohesive change; avoid unrelated refactoring or speculative features.
 - Use existing package scripts or Just recipes.
 - Validate affected functionality before running broad checks.
-- Diagnose failures before retrying; do not repeat identical failed actions.
+- Diagnose failures before retrying; do not repeat identical failed actions. After one meaningfully different unsuccessful approach, record the issue and defer further investigation unless it blocks required work.
 - Check official documentation against installed dependency versions.
 - Record actual changes, validation evidence and unresolved limitations concisely.
 
@@ -44,7 +51,7 @@ Develop a maintainable, iPhone-first Expo / React Native platform for independen
 ## Platform, Performance and Security
 - Expo / React Native / TypeScript, iPhone-first.
 - Maintain and validate supported JavaScript, TypeScript, TSX and WebAssembly execution capabilities.
-- No Python execution or downloaded native executables.
+- No Python execution or downloaded native executables inside the application runtime. Python is permitted for development tooling and packaging.
 - Prioritize runtime reliability, execution performance, UI responsiveness and resource efficiency.
 - Scripts and micro-applications share SDK and runtime infrastructure while retaining distinct execution lifecycles.
 - Use the lightest effective isolation strategy to prevent individual applications from freezing, crashing or destabilizing the host.
@@ -63,7 +70,7 @@ Develop a maintainable, iPhone-first Expo / React Native platform for independen
 
 ## Repository Discipline
 - No unused scaffolding, empty directories, redundant docs or speculative dependencies.
-- Keep generated artifacts out of git except lockfiles and required tracked files.
+- Keep generated artifacts out of git except lockfiles and required tracked files. The generated docs/CODEBASE_CONTEXT.md is a permitted development-context artifact; regenerate after source changes when available.
 - Keep one canonical AGENTS.md; specialized agent adapters should be lightweight.
 - Update architectural docs only for actual decisions and boundaries.
 

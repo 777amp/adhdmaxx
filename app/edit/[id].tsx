@@ -19,6 +19,7 @@ import { useKeyboardInset } from '../../src/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips } from '../../src/launcher';
 import { Action, Field, Row, Section, space, State } from '../../src/ui';
+import { HintTarget } from '../../src/hint-target';
 
 export default function Edit() {
   const { id, from, file, line, at } = useLocalSearchParams<{ id: string; from?: string; file?: string; line?: string; at?: string }>();
@@ -236,6 +237,7 @@ export default function Edit() {
             ) : (
               <View style={{ flexDirection: 'row' }}>
                 <Action title="SDK reference" icon="book" onPress={() => router.push('/reference')} />
+                <HintTarget label="Run">
                 <Action
                   title="Run"
                   icon="play.fill"
@@ -245,6 +247,7 @@ export default function Edit() {
                     else router.push(`/run/${id}?from=edit`);
                   }}
                 />
+                </HintTarget>
               </View>
             ),
         }}

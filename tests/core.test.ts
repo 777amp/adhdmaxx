@@ -55,7 +55,7 @@ import { findTarget, handoff, parseProgress } from '../src/run-sdk.ts';
 import { CHECKS, type Check } from '../src/testing.ts';
 import { EXAMPLES, exampleZip, KIT, REACT, VAULT } from '../src/examples.ts';
 import { complete } from '../src/complete.ts';
-import { startIndex } from '../src/hint.ts';
+import { placeBubble, startIndex, targetFor } from '../src/hint.ts';
 import { dark } from '../src/theme.ts';
 import { moveTo, slotAt } from '../src/drag.ts';
 
@@ -2128,4 +2128,12 @@ test('a failed migration names its step and database version', async () => {
   };
   const bridge = { open: async () => db, remove: async () => {} };
   await assert.rejects(dbCall(bridge, 'm', 'sql.migrate', '', ['CREATE TABLE t (n)']), /step 1 failed on a version 0 database/);
+});
+
+test('hint bubbles pick the longest named target and never cover it', () => {
+  assert.equal(targetFor('Tap Run again.', ['Run', 'Run again']), 'Run again');
+  assert.equal(targetFor('Running now.', ['Run']), undefined);
+  const screen = { width: 400, height: 800 };
+  assert.equal(placeBubble({ x: 300, y: 50, width: 44, height: 44 }, screen).top, 102);
+  assert.equal(placeBubble({ x: 0, y: 700, width: 44, height: 44 }, screen).bottom, 108);
 });

@@ -42,6 +42,11 @@ export default function Settings() {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.m, gap: space.l }}>
       {error ? <State error={error} /> : null}
+      <Section title="Updates">
+        <Row icon="sparkles" tile="systemOrange" label="What’s New" onPress={() => router.push('/whatsnew')} />
+        <Row icon="checklist" tile="systemGreen" label="What to test" value={CHECKS.length ? `${CHECKS.length}` : 'None'} onPress={() => router.push('/testing')} />
+        <Row icon="number" label="Version" value={Constants.expoConfig?.version ?? ''} />
+      </Section>
       {!prefs ? (
         error ? null : (
           <State loading />
@@ -73,12 +78,9 @@ export default function Settings() {
         <Row icon="hand.raised.fill" tile="systemBlue" label="Permissions" onPress={() => router.push('/permissions')} />
       </Section>
       <Section title="Development">
-        <Row icon="sparkles" tile="systemOrange" label="What’s New" onPress={() => router.push('/whatsnew')} />
-        <Row icon="checklist" tile="systemGreen" label="What to test" value={CHECKS.length ? `${CHECKS.length}` : 'None'} onPress={() => router.push('/testing')} />
         <Row icon="book.fill" tile="systemPurple" label="SDK reference" onPress={() => router.push('/reference')} />
       </Section>
       <Section title="About">
-        <Row label="Version" value={Constants.expoConfig?.version ?? ''} />
         <Row label="Running in" value={Constants.executionEnvironment === 'storeClient' ? 'Expo Go' : 'Development build'} />
         <Row label="Host API" value={String(API_VERSION)} />
       </Section>

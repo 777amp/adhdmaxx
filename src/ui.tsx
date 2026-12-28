@@ -1,4 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { HintTarget } from './hint-target';
 import { Children, isValidElement, type ReactNode } from 'react';
 import { Alert, ActivityIndicator, Appearance, DynamicColorIOS, useWindowDimensions, PlatformColor, Pressable, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 import { dark, light } from './theme';
@@ -81,7 +82,15 @@ export function Section({ title, footer, separators = true, children }: { title?
 }
 
 /** A settings row. `onPress` makes it a button with a chevron; `icon` adds a coloured symbol tile. */
-export function Row({ label, value, icon, tile = 'systemGray', onPress, children }: { label: string; value?: string; icon?: IconName; tile?: string; onPress?: () => void; children?: ReactNode }) {
+export function Row(props: Parameters<typeof RowView>[0]) {
+  return (
+    <HintTarget label={props.label}>
+      <RowView {...props} />
+    </HintTarget>
+  );
+}
+
+function RowView({ label, value, icon, tile = 'systemGray', onPress, children }: { label: string; value?: string; icon?: IconName; tile?: string; onPress?: () => void; children?: ReactNode }) {
   const body = (
     <View
       accessible={!children && !onPress}

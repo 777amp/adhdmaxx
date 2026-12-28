@@ -31,6 +31,7 @@ import { exitLine } from '../../src/script';
 import { findTarget, handoff, parseProgress, type Progress } from '../../src/run-sdk';
 import { sources } from '../../src/system';
 import { Action, color, font, size, space, State } from '../../src/ui';
+import { HintTarget } from '../../src/hint-target';
 
 let jumpSeq = 0;
 
@@ -413,14 +414,14 @@ export default function Run() {
                   {ui && status !== 'Stopped' ? <Action title="Inspect UI" icon="list.bullet.indent" onPress={() => log(outline(ui))} /> : null}
                   <Action title={showConsole ? 'Hide console' : 'Show console'} icon="terminal" onPress={() => setConsoleOpen(!showConsole)} />
                   {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
-                  {stopOrRestart}
+                  <HintTarget label="Run">{stopOrRestart}</HintTarget>
                 </View>
               )
             : chrome.exit
               ? () => (
                   <View style={{ flexDirection: 'row' }}>
                     {app ? <Action title="Edit app" icon="gearshape" onPress={() => router.push(`/edit/${id}?from=run`)} /> : null}
-                    {stopOrRestart}
+                    <HintTarget label="Run">{stopOrRestart}</HintTarget>
                   </View>
                 )
               : undefined,
@@ -451,7 +452,9 @@ export default function Run() {
       {finished && (
         <View style={{ flex: 1, justifyContent: 'center' }}>
           <State message="Finished" />
-          <Action title="Run again" icon="arrow.clockwise" onPress={restart} />
+          <HintTarget label="Run again">
+            <Action title="Run again" icon="arrow.clockwise" onPress={restart} />
+          </HintTarget>
         </View>
       )}
       {calls.view}
