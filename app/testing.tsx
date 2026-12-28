@@ -1,11 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { endHint, startHint } from '../src/hint';
 import { byArea, judged, report, toggleMark, type Mark, type Marks, type Runs } from '../src/report';
-import { load, loadMarks, loadRuns, loadTimings, remove, saveMarks, update } from '../src/store';
+import { clearRuns, load, loadMarks, loadRuns, loadTimings, remove, saveMarks, update } from '../src/store';
 import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
 import { CHECKS, RELEASE, type Check } from '../src/testing';
 import { Action, color, confirmDestructive, font, Icon, size, space } from '../src/ui';
@@ -21,11 +21,17 @@ export default function Testing() {
       .catch((e) => Alert.alert('Could not load results', String(e)));
   }, []);
   const [runs, setRuns] = useState<Runs>({});
+  // Run all: the checks still to run, first one in progress.
+  const queue = useRef<Check[] | null>(null);
+  const next = useRef<(latest: Runs) => void>(() => {});
   // Read again on the way back from a run.
   useFocusEffect(
     useCallback(() => {
       loadRuns(RELEASE)
-        .then(setRuns)
+        .then((latest) => {
+          setRuns(latest);
+          next.current(latest);
+        })
         .catch((e) => Alert.alert('Could not load results', String(e)));
     }, []),
   );
@@ -41,8 +47,8 @@ export default function Testing() {
     await Share.share({ message: report(RELEASE, `${Platform.OS} ${Platform.Version}`, CHECKS, all, await loadTimings(RELEASE), latest) });
   };
   // Fixed ids, so opening a check again resets its app instead of adding another.
-  const open = async (check: Check) => {
-    startHint(check);
+  const open = async (check: Check, auto = false) => {
+    if (!auto) startHint(check);
     if (check.open === 'reference') return router.push('/reference');
     const added = [...(check.app ? [check.app] : []), ...(check.apps ?? [])];
     await update((l) => {
@@ -52,7 +58,36 @@ export default function Testing() {
     if (check.open === 'home') return router.dismissAll();
     if (check.open === 'settings') return router.push('/settings');
     if (check.open === 'data') return router.push(`/data/${check.app!.id}`);
-    router.push(check.open === 'permissions' ? '/permissions' : check.open === 'edit' ? `/edit/${check.app!.id}` : `/run/${check.app!.id}?check=${encodeURIComponent(check.title)}`);
+    router.push(
+      check.open === 'permissions' ? '/permissions' : check.open === 'edit' ? `/edit/${check.app!.id}` : `/run/${check.app!.id}?check=${encodeURIComponent(check.title)}${auto ? '&auto=1' : ''}`,
+    );
+  };
+  // Kept current after each render, so the focus effect calls the latest one.
+  useEffect(() => {
+    next.current = (latest) => {
+      const list = queue.current;
+      if (!list) return;
+      // Back without a result means the person left: stop there.
+      if (!latest[list[0]!.title]?.length) {
+        queue.current = null;
+        return;
+      }
+      list.shift();
+      if (list[0]) open(list[0], true).catch(failed);
+      else {
+        queue.current = null;
+        setTimeout(() => exportReport().catch(failed), 600);
+      }
+    };
+  });
+  const runAll = async () => {
+    endHint();
+    const list = CHECKS.filter((c) => c.open === 'run' && c.app && c.judge);
+    if (!list[0]) return;
+    await clearRuns(RELEASE);
+    setRuns({});
+    queue.current = list;
+    await open(list[0], true);
   };
   const saveFile = async ({ file, text }: NonNullable<Check['saves']>[number]) => {
     const out = new File(Paths.cache, file);
@@ -76,6 +111,7 @@ export default function Testing() {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.m, gap: space.m }}>
       {CHECKS.length ? null : <Text style={[font.body, { color: color.dim }]}>Nothing to test in this update.</Text>}
+      {CHECKS.some((c) => c.judge) ? <Action title="Run all" icon="play.fill" onPress={() => runAll().catch(failed)} /> : null}
       {byArea(CHECKS).map((group) => (
         <View key={group.area} style={{ gap: space.s }}>
           <Text accessibilityRole="header" style={[font.caption, { color: color.dim, fontWeight: '600', paddingHorizontal: space.m }]}>

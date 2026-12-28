@@ -134,6 +134,7 @@ export const loadMarks = (release: string) => serial(async () => (await read<Rec
 export const saveMarks = (release: string, marks: Marks) => serial(() => write('testmarks', { [release]: marks }));
 const runs = async (release: string) => (await read<Record<string, Runs>>('testruns', {}))[release] ?? {};
 export const loadRuns = (release: string) => serial(() => runs(release));
+export const clearRuns = (release: string) => serial(() => write('testruns', { [release]: {} }));
 export const addRun = (release: string, title: string, next: Run) =>
   serial(async () => {
     const all = await runs(release);

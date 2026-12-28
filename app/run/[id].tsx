@@ -63,7 +63,7 @@ const dialogs = createDialogs({
 } satisfies Dialogs);
 
 export default function Run() {
-  const { id, from, check, shortcut } = useLocalSearchParams<{ id: string; from?: string; check?: string; shortcut?: string }>();
+  const { id, from, check, auto, shortcut } = useLocalSearchParams<{ id: string; from?: string; check?: string; auto?: string; shortcut?: string }>();
   const { top, bottom } = useSafeAreaInsets();
   const [revealed, setRevealed] = useState(false);
   const tap = useRef<Tap | null>(null);
@@ -159,9 +159,13 @@ export default function Run() {
     (status: TestRun['status'], output: string) => {
       if (status === 'ok') answer(output, null);
       else answer(null, output);
-      if (check) addRun(RELEASE, check, { status, output, session: SESSION }).catch((e) => log(String(e), 'warn'));
+      if (check)
+        addRun(RELEASE, check, { status, output, session: SESSION })
+          // Run all: go back so Testing can start the next check.
+          .then(() => auto && setTimeout(() => router.back(), 300))
+          .catch((e) => log(String(e), 'warn'));
     },
-    [answer, check, log],
+    [answer, auto, check, log],
   );
   const stop = useCallback(
     (reason?: string) => {
