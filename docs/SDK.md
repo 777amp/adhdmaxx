@@ -146,3 +146,21 @@ Optional list shown at install with an Allow switch for each: `storage`, `secret
 - `"type": "script" | "app"`: manifest field, default app. Local mini-apps: gear > Run as script.
 - A script ends when its main code returns: pending requests are cancelled and the page is closed. Await what you need.
 - Scripts have dialogs, but `ui.render` and `host.on` reject with `unsupported`.
+
+## Script calls (`capabilities.run` 2)
+- `await host.run.call(name, { input, timeout, signal })` resolves to `{ status: 'ok' | 'error' | 'cancelled' | 'timeout', result, error, logs, ms }`. It rejects only when the call cannot start: `permission`, `invalid` (no such name), `unsupported` (not a script), `limit`.
+- Needs `needs: ["scripts"]` / Allow running scripts. The script uses its own grants, so this grant lets the caller use whatever the scripts here can do.
+- Limits: 3 deep, no cycles, 4 at once, 20 per run, timeout 100-30000 ms (default 10000), result 45 KB, last 100 log lines.
+- A called script has no screen: `ui.*`, `events.*`, `permissions.request` and `run.open` are `unsupported`.
+- `await host.run.save(value)` and `host.run.saved`: see below.
+- Arguments are `host.run.input`; the result is the returned value (JSON). Progress from a called script is checked but not shown.
+
+## Lifecycle and recovery
+| Moment | Script | App |
+|---|---|---|
+| Start | runs once; `run.input`, `run.saved` set | same, stays open |
+| Suspend / resume | iOS pauses it; time away does not count against limits | `host.on('appstate', fn)` |
+| End | returns (`ok`), throws (`error`), Stop or leaving (`cancelled`), limit (`timeout`) | Stop or leaving |
+| Persisted | `run.save` until it succeeds | `run.save` until `save(null)` or uninstall |
+
+There is no termination callback and no resume of suspended JavaScript after iOS kills the process: save as you go, and continue from `host.run.saved`.

@@ -11,6 +11,15 @@ export interface Photo {
   height: number;
 }
 
+/** How a called script ended. */
+export interface Outcome {
+  status: 'ok' | 'error' | 'cancelled' | 'timeout';
+  result: unknown;
+  error: string | null;
+  logs: string[];
+  ms: number;
+}
+
 export interface Position {
   latitude: number;
   longitude: number;
@@ -124,6 +133,12 @@ export interface Host {
     progress(value: number | null, label?: string): Promise<null>;
     /** Asks the user, then replaces this run with the named mini-app. False if declined. */
     open(name: string, input?: unknown): Promise<boolean>;
+    /** Needs capabilities.run 2 and Allow running scripts. Runs a script with its own grants and no screen. */
+    call(name: string, options?: { input?: unknown; timeout?: number; signal?: AbortSignal }): Promise<Outcome>;
+    /** What the last unfinished run kept with save(), else null. */
+    readonly saved: unknown;
+    /** Keeps up to 100 KB for recovery; null clears it. A script that succeeds clears it. */
+    save(value: unknown): Promise<null>;
   };
   /** Resolves to a function that unsubscribes. */
   on<K extends keyof Events>(name: K, handler: (data: Events[K]) => void): Promise<() => Promise<void>>;

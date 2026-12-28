@@ -66,7 +66,7 @@ export function checkFiles(files: Record<string, string>) {
 
 export function zipApp(
   app: Omit<Pack, 'files'> & { files?: Pack['files']; icon?: string; tint?: string } & Partial<
-      Pick<MiniApp, 'storage' | 'secrets' | 'clipboard' | 'photos' | 'notify' | 'location' | 'launcher' | 'hosts'>
+      Pick<MiniApp, 'storage' | 'secrets' | 'clipboard' | 'photos' | 'notify' | 'location' | 'launcher' | 'scripts' | 'hosts'>
     >,
 ): Uint8Array {
   const { name, code, files = {}, folder, tags, ts, version, sdk, requires, packageId, changelog, needs, icon, tint, kind } = app;

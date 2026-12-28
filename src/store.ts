@@ -78,6 +78,14 @@ export const fsCall = (app: string, method: string, path: string, value?: unknow
     if (next) await write(`fs:${app}`, next);
     return result;
   });
+/** What host.run.save kept: recovery after a stopped, failed or killed run. */
+export const loadState = (app: string) => serial(() => read<unknown>(`state:${app}`, null));
+export const saveState = (app: string, value: unknown) =>
+  serial(async () => {
+    await write(`state:${app}`, value ?? null);
+    return null;
+  });
+export const clearState = (app: string) => serial(() => AsyncStorage.removeItem(`state:${app}`));
 const vault: Vault = {
   get: (k) => SecureStore.getItemAsync(k),
   set: (k, v) => SecureStore.setItemAsync(k, v),
@@ -91,6 +99,7 @@ export const remove = async (id: string) => {
   const done = await Promise.allSettled([
     serial(() => AsyncStorage.removeItem(`data:${id}`)),
     serial(() => AsyncStorage.removeItem(`fs:${id}`)),
+    clearState(id),
     serial(() => clearSecrets(vault, id)),
     serial(() => clearNotifications(notifier, id)),
   ]);

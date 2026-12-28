@@ -1,78 +1,32 @@
-import { errorCode, HostError, type ErrorCode } from '../../src/errors';
-import * as Clipboard from 'expo-clipboard';
-import Constants from 'expo-constants';
-import * as Haptics from 'expo-haptics';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
+import { errorCode, type ErrorCode } from '../../src/errors';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActionSheetIOS, Alert, Appearance, AppState, Dimensions, type GestureResponderEvent, Platform, Share, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, ActionSheetIOS, Alert, AppState, type GestureResponderEvent, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { Console } from '../../src/console';
 import { compilePlace, type Entry, type Place } from '../../src/logs';
 import { collect } from '../../src/npm';
-import { packageSource, fsCall, load, secrets, update, storageCall } from '../../src/store';
+import { clearState, load, loadState, packageSource, update } from '../../src/store';
 import { compile } from '../../src/compile';
-import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, type Level, type MiniApp } from '../../src/core';
+import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, withSaved, type Level, type MiniApp } from '../../src/core';
 import { createDialogs, type Dialogs } from '../../src/dialogs';
-import { deviceCall, type Native } from '../../src/device';
 import { createEvents } from '../../src/events';
 import { useKeyboardInset } from '../../src/keyboard';
 import { isRevealTap, runChrome, trackTap, type Tap } from '../../src/layout';
 import { Boundary, Rendered, Screens, Scroll, useScreens } from '../../src/render';
 import { outline, warnings } from '../../src/ui-diagnostics';
 import { parseUi, type UiNode } from '../../src/ui-schema';
-import { launcherCall } from '../../src/launcher-sdk';
-import { NET_OPEN_MAX, netFetch } from '../../src/net';
 import { grantKeys, needLabel, requestable, withGrants } from '../../src/permissions';
+import { useCalls } from '../../src/calls';
+import { GUEST_PROPS } from '../../src/guest';
+import { serviceCall } from '../../src/host-call';
+import { exitLine } from '../../src/script';
 import { findTarget, handoff, parseProgress, type Progress } from '../../src/run-sdk';
-import { notifyCall } from '../../src/notify';
-import { currentLocation, notifier, sources } from '../../src/system';
+import { sources } from '../../src/system';
 import { Action, color, font, size, space, State } from '../../src/ui';
 
 let jumpSeq = 0;
-
-const native: Native = {
-  location: currentLocation,
-  readClipboard: () => Clipboard.getStringAsync(),
-  writeClipboard: (text) => Clipboard.setStringAsync(text),
-  share: async (message) => (await Share.share({ message })).action === Share.sharedAction,
-  info: () => {
-    const { width, height, fontScale } = Dimensions.get('window');
-    return {
-      os: Platform.OS,
-      version: String(Platform.Version),
-      width,
-      height,
-      fontScale,
-      theme: Appearance.getColorScheme() === 'dark' ? 'dark' : 'light',
-      locale: Intl.DateTimeFormat().resolvedOptions().locale,
-      app: Constants.expoConfig?.version ?? '',
-    };
-  },
-  haptic: (type) => {
-    if (type === 'selection') return Haptics.selectionAsync();
-    if (type === 'success' || type === 'warning' || type === 'error') {
-      const kind = { success: Haptics.NotificationFeedbackType.Success, warning: Haptics.NotificationFeedbackType.Warning, error: Haptics.NotificationFeedbackType.Error };
-      return Haptics.notificationAsync(kind[type]);
-    }
-    const style = { light: Haptics.ImpactFeedbackStyle.Light, medium: Haptics.ImpactFeedbackStyle.Medium, heavy: Haptics.ImpactFeedbackStyle.Heavy };
-    return Haptics.impactAsync(style[type]);
-  },
-  photo: async (source) => {
-    if (source === 'take' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-      throw new HostError('permission', 'Camera access is off. Allow it for Expo Go in iOS Settings.');
-    }
-    const picked = await (source === 'take' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'] });
-    const asset = picked.assets?.[0];
-    if (picked.canceled || !asset) return null;
-    const context = ImageManipulator.manipulate(asset.uri);
-    if (Math.max(asset.width, asset.height) > 1024) context.resize(asset.width >= asset.height ? { width: 1024 } : { height: 1024 });
-    const out = await (await context.renderAsync()).saveAsync({ base64: true, compress: 0.6, format: SaveFormat.JPEG });
-    return { uri: `data:image/jpeg;base64,${out.base64}`, width: out.width, height: out.height };
-  },
-};
 
 const dialogs = createDialogs({
   alert: (title, message) => new Promise((done) => Alert.alert(title, message, [{ text: 'OK', onPress: () => done() }])),
@@ -129,14 +83,20 @@ export default function Run() {
   const [waiting, setWaiting] = useState(0);
   const requests = useRef(new Map<number, AbortController>());
   const events = useRef<ReturnType<typeof createEvents>>(null);
+  const calls = useCalls();
+  const { cancelAll } = calls;
+  // host.run.saved for the next guest, kept current across Restart.
+  const saved = useRef<unknown>(null);
+  const [keep, setKeep] = useState<unknown>(null);
   const cancel = useCallback(() => {
+    cancelAll();
     events.current?.clear();
     events.current = null;
     requests.current.forEach((c) => {
       c.abort();
     });
     requests.current.clear();
-  }, []);
+  }, [cancelAll]);
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');
   const [logs, setLogs] = useState<Entry[]>([]);
   // Undefined follows the run: shown after a failure, or in development once something is logged.
@@ -168,6 +128,7 @@ export default function Run() {
     began.current = Date.now();
     beat.current = 0;
     current.current += 1;
+    setKeep(saved.current);
     setRun(current.current);
     // A failed build has no guest to restart: show its error again.
     const failed = compileError.current;
@@ -182,6 +143,7 @@ export default function Run() {
       current.current += 1;
       setStatus('Stopped');
       if (reason) log(reason, 'error');
+      else log(exitLine('cancelled', Date.now() - began.current), 'warn');
     },
     [cancel, log],
   );
@@ -190,6 +152,8 @@ export default function Run() {
   const dev = !!app?.devMode || script;
   const [built, setBuilt] = useState<{ for: MiniApp; html: string }>();
   const html = built && built.for === app ? built.html : undefined;
+  // One page per run, so a save during a run does not reload it.
+  const page = useMemo(() => (html === undefined ? undefined : { run, html: withSaved(html, keep) }), [html, run, keep]);
   useEffect(() => {
     compileError.current = undefined;
     if (!app) return;
@@ -197,7 +161,9 @@ export default function Run() {
     (async () => {
       const out = compile(app.code, app.files, app.ts);
       const packages = await collect(out.code, out.files, packageSource);
-      if (!left) setBuilt({ for: app, html: guestHtml(out.code, out.files, packages, input.current) });
+      saved.current = await loadState(app.id);
+      if (!left) setKeep(saved.current);
+      if (!left) setBuilt({ for: app, html: guestHtml(out.code, out.files, packages, input.current, { saved: saved.current }) });
     })().catch((e) => {
       if (left) return;
       const error = e instanceof Error ? e.message : String(e);
@@ -291,15 +257,19 @@ export default function Run() {
     }
     if (m.method === 'done') {
       // R61: build, load and first run, as the user feels it.
-      if (dev) log(`Finished in ${Date.now() - began.current} ms`);
+      if (dev) log(exitLine('ok', Date.now() - began.current));
       if (m.result !== undefined) log(`Result: ${m.result}`);
       if (script) {
+        // Finished work needs no recovery.
+        clearState(app.id).catch((e) => log(String(e), 'warn'));
+        saved.current = null;
         cancel();
         setProgress(null);
       }
       return setStatus((s) => (s === 'Running' ? 'Done' : s));
     }
     if (m.method === 'error') {
+      if (script) log(exitLine('error', Date.now() - began.current), 'error');
       setStatus('Failed');
       const at = m.file ? `${m.file}${m.line ? `:${m.line}` : ''}: ` : m.line ? `Line ${m.line}: ` : '';
       return log(`${at}${m.name && m.name !== 'Error' ? `${m.name}: ` : ''}${m.text}`, 'error', m.file || m.line ? { file: m.file, line: m.line } : undefined);
@@ -315,8 +285,7 @@ export default function Run() {
     busy.current += 1;
     setWaiting((n) => n + 1);
     try {
-      if (m.method.startsWith('storage.')) reply(true, await storageCall(app.id, m.method, m.key, m.value));
-      else if (m.method === 'ui.render') {
+      if (m.method === 'ui.render') {
         if (run === current.current) {
           const tree = parseUi(m.value);
           setUi(tree);
@@ -346,36 +315,19 @@ export default function Run() {
         handoff.set(target.id, m.value);
         reply(true, true);
         router.replace(`/run/${target.id}`);
-      } else if (m.method.startsWith('ui.')) reply(true, await dialogs(m.method, m.value));
-      else if (m.method.startsWith('fs.')) reply(true, await fsCall(app.id, m.method, m.key, m.value));
-      else if (m.method.startsWith('secrets.')) reply(true, await secrets(app.id, m.method, m.key, m.value));
-      else if (m.method === 'net.abort') {
-        requests.current.get(Number(m.key))?.abort();
-        reply(true, null);
-      } else if (m.method === 'net.fetch') {
-        if (requests.current.size >= NET_OPEN_MAX) return reply(false, `Too many requests at once (limit ${NET_OPEN_MAX})`, 'limit');
-        const abort = new AbortController();
-        requests.current.set(m.id, abort);
-        try {
-          reply(true, await netFetch(m.key, m.value, held.hosts ?? [], fetch, abort));
-        } finally {
-          requests.current.delete(m.id);
-        }
-      } else if (m.method.startsWith('launcher.')) {
-        let result: unknown = null;
-        await update((l) => {
-          const r = launcherCall(l, m.method, m.key, m.value);
-          result = r.result;
-          return r.lib;
-        });
-        reply(true, result);
-      } else if (m.method.startsWith('notify.')) reply(true, await notifyCall(notifier, app.id, m.method, m.key, m.value));
+      } else if (m.method === 'run.call') reply(true, await calls.call(`r${run}`, [app.id], m.id, m.key, m.value));
+      else if (m.method === 'run.abort') reply(true, calls.abort(`r${run}`, m.key));
+      else if (m.method.startsWith('ui.')) reply(true, await dialogs(m.method, m.value));
       else if (m.method.startsWith('events.')) {
         events.current ??= createEvents(sources(app.id), (name, data) => {
           if (run === current.current) web.current?.injectJavaScript(`window.__emit(${JSON.stringify(name)},${JSON.stringify(data)});true;`);
         });
         reply(true, m.method === 'events.on' ? await events.current.on(m.key) : events.current.off(m.key));
-      } else reply(true, await deviceCall(native, m.method, m.key, m.value));
+      } else {
+        const result = await serviceCall(app, held.hosts ?? [], m, requests.current);
+        if (m.method === 'run.save') saved.current = m.value ?? null;
+        reply(true, result);
+      }
     } catch (e) {
       reply(false, e instanceof Error ? e.message : String(e), errorCode(e));
     } finally {
@@ -475,26 +427,17 @@ export default function Run() {
           <Action title="Run again" icon="arrow.clockwise" onPress={restart} />
         </View>
       )}
-      {html && status !== 'Stopped' && !finished && (
+      {calls.view}
+      {page && status !== 'Stopped' && !finished && (
         <View style={{ flex: 1 }}>
           {/* Stays mounted under a native screen: it is what runs the guest. */}
           <View style={{ flex: 1 }} accessibilityElementsHidden={!!ui}>
             <WebView<object>
-              key={run}
+              {...GUEST_PROPS}
+              key={page.run}
               ref={web}
-              source={{ html }}
+              source={{ html: page.html }}
               injectedJavaScriptBeforeContentLoaded={LOCKDOWN}
-              injectedJavaScriptBeforeContentLoadedForMainFrameOnly={false}
-              originWhitelist={['*']}
-              onShouldStartLoadWithRequest={(r) => r.url === 'about:blank'}
-              incognito
-              setSupportMultipleWindows={false}
-              javaScriptCanOpenWindowsAutomatically={false}
-              sharedCookiesEnabled={false}
-              allowFileAccess={false}
-              mediaCapturePermissionGrantType="deny"
-              allowsLinkPreview={false}
-              hideKeyboardAccessoryView
               onMessage={(e) => onMessage(e.nativeEvent.data)}
               onContentProcessDidTerminate={() => {
                 // iOS may reclaim a paused page: start it again, once per trip away.

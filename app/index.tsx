@@ -17,7 +17,7 @@ import { pickImage } from '../src/pick-image';
 import { ArrangeGrid } from '../src/arrange-grid';
 import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile, workspaceColor } from '../src/launcher';
 import { Action, confirmDestructive, Icon, size, space, State, type IconName } from '../src/ui';
-import { activeWorkspace, arrange, FILE_MAX, importWorkspace, listGroups, members, renameFolder, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
+import { activeWorkspace, arrange, byKind, FILE_MAX, importWorkspace, listGroups, members, renameFolder, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
 
 import { launcherMetrics } from '../src/workspace-style';
 
@@ -43,10 +43,13 @@ export default function Home() {
   const circle = ws?.shape === 'circle';
   const wide = layout === 'dashboard' && icons ? (ws?.wide ?? []) : [];
   const entries = tiles(shown, !query && !active);
-  const lines =
+  const lines = byKind(entries).flatMap((kind) =>
     layout === 'grouped'
-      ? listGroups(entries).flatMap((g) => g.entries.map((entry, i) => ({ row: [entry], heading: i === 0 ? g.title : undefined, last: i === g.entries.length - 1 })))
-      : rows(entries, columns, wide).map((row) => ({ row, heading: undefined, last: false }));
+      ? listGroups(kind.entries).flatMap((g, at) =>
+          g.entries.map((entry, i) => ({ row: [entry], title: at === 0 && i === 0 ? kind.title : undefined, heading: i === 0 ? g.title : undefined, last: i === g.entries.length - 1 })),
+        )
+      : rows(kind.entries, columns, wide).map((row, i) => ({ row, title: i === 0 ? kind.title : undefined, heading: undefined, last: false })),
+  );
   const ordered = ws ? arrange(inside, ws) : [];
   const flush = () => {
     clearTimeout(closing.current);
@@ -356,72 +359,79 @@ export default function Home() {
                 </View>
               )
             }
-            renderItem={({ item: { row, heading, last } }) =>
-              !icons ? (
-                <View>
-                  {heading ? (
-                    <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '600', color: workspaceColor.dim, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 6 }}>
-                      {heading}
-                    </Text>
-                  ) : null}
-                  <View
-                    style={{
-                      paddingHorizontal: 8,
-                      ...(layout === 'grouped' && {
-                        backgroundColor: workspaceColor.fill,
-                        borderTopLeftRadius: heading ? 12 : 0,
-                        borderTopRightRadius: heading ? 12 : 0,
-                        borderBottomLeftRadius: last ? 12 : 0,
-                        borderBottomRightRadius: last ? 12 : 0,
-                      }),
-                    }}
-                  >
-                    {row[0]!.app ? (
-                      <MenuList app={row[0]!.app} last={last} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
-                    ) : (
-                      <MenuRow
-                        label={row[0]!.folder!}
-                        detail={String(row[0]!.apps.length)}
-                        lead={<FolderIcon apps={row[0]!.apps} side={36} />}
-                        onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })}
-                        onLongPress={() => folderOptions(row[0]!.folder!)}
-                      />
-                    )}
+            renderItem={({ item: { row, title, heading, last } }) => (
+              <View>
+                {title ? (
+                  <Text accessibilityRole="header" style={{ fontSize: 17, fontWeight: '600', color: workspaceColor.text, paddingTop: 12, paddingBottom: 4, paddingHorizontal: 6 }}>
+                    {title}
+                  </Text>
+                ) : null}
+                {!icons ? (
+                  <View>
+                    {heading ? (
+                      <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '600', color: workspaceColor.dim, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 6 }}>
+                        {heading}
+                      </Text>
+                    ) : null}
+                    <View
+                      style={{
+                        paddingHorizontal: 8,
+                        ...(layout === 'grouped' && {
+                          backgroundColor: workspaceColor.fill,
+                          borderTopLeftRadius: heading ? 12 : 0,
+                          borderTopRightRadius: heading ? 12 : 0,
+                          borderBottomLeftRadius: last ? 12 : 0,
+                          borderBottomRightRadius: last ? 12 : 0,
+                        }),
+                      }}
+                    >
+                      {row[0]!.app ? (
+                        <MenuList app={row[0]!.app} last={last} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
+                      ) : (
+                        <MenuRow
+                          label={row[0]!.folder!}
+                          detail={String(row[0]!.apps.length)}
+                          lead={<FolderIcon apps={row[0]!.apps} side={36} />}
+                          onPress={() => setPanel({ type: 'folder', name: row[0]!.folder! })}
+                          onLongPress={() => folderOptions(row[0]!.folder!)}
+                        />
+                      )}
+                    </View>
                   </View>
-                </View>
-              ) : (
-                <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
-                  {row.map((e) =>
-                    e.app ? (
-                      <AppTile
-                        key={e.id}
-                        app={e.app}
-                        hideName={ws!.hideNames}
-                        side={side}
-                        circle={circle}
-                        wide={wide.includes(e.id)}
-                        onPress={() => run(e.id)}
-                        onOptions={() => setPanel({ type: 'app', id: e.id })}
-                      />
-                    ) : (
-                      <Tile
-                        key={e.id}
-                        label={e.folder!}
-                        hint="Opens the folder"
-                        hideName={ws!.hideNames}
-                        onPress={() => setPanel({ type: 'folder', name: e.folder! })}
-                        onOptions={() => folderOptions(e.folder!)}
-                      >
-                        <FolderIcon apps={e.apps} side={side} />
-                      </Tile>
-                    ),
-                  )}
-                  {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => (
-                    <View key={i} style={{ flex: 1 }} />
-                  ))}
-                </View>
-              )
-            }
+                ) : (
+                  <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
+                    {row.map((e) =>
+                      e.app ? (
+                        <AppTile
+                          key={e.id}
+                          app={e.app}
+                          hideName={ws!.hideNames}
+                          side={side}
+                          circle={circle}
+                          wide={wide.includes(e.id)}
+                          onPress={() => run(e.id)}
+                          onOptions={() => setPanel({ type: 'app', id: e.id })}
+                        />
+                      ) : (
+                        <Tile
+                          key={e.id}
+                          label={e.folder!}
+                          hint="Opens the folder"
+                          hideName={ws!.hideNames}
+                          onPress={() => setPanel({ type: 'folder', name: e.folder! })}
+                          onOptions={() => folderOptions(e.folder!)}
+                        >
+                          <FolderIcon apps={e.apps} side={side} />
+                        </Tile>
+                      ),
+                    )}
+                    {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => (
+                      <View key={i} style={{ flex: 1 }} />
+                    ))}
+                  </View>
+                )}
+              </View>
+            )}
           />
         )}
       </Backdrop>
@@ -475,11 +485,20 @@ export default function Home() {
         {panel?.type === 'add' && (
           <>
             <MenuRow
+              label="New mini-app"
+              icon="square.grid.2x2"
+              onPress={() =>
+                close(() => {
+                  add({ name: 'Untitled', code: "console.log('Hello');", devMode: true }).catch(fail);
+                })
+              }
+            />
+            <MenuRow
               label="New script"
               icon="curlybraces"
               onPress={() =>
                 close(() => {
-                  add({ name: 'Untitled', code: "console.log('Hello');", devMode: true }).catch(fail);
+                  add({ name: 'Untitled', kind: 'script', code: "return 'Hello';", devMode: true }).catch(fail);
                 })
               }
             />
@@ -593,7 +612,7 @@ function AppTile({
   onOptions: () => void;
 }) {
   return (
-    <Tile pinned={app.pinned} label={app.name} hint="Runs the app" hideName={hideName} wide={wide} onPress={onPress} onOptions={onOptions}>
+    <Tile pinned={app.pinned} label={app.name} hint={app.kind === 'script' ? 'Runs the script' : 'Runs the app'} hideName={hideName} wide={wide} onPress={onPress} onOptions={onOptions}>
       <AppIcon app={app} side={side} circle={circle} />
     </Tile>
   );
@@ -619,7 +638,7 @@ function MenuList({ app, last, onPress, onOptions }: { app: MiniApp; last: boole
     <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: last ? 0 : 0.5, borderBottomColor: workspaceColor.line }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[app.name, app.pinned && 'pinned', app.disabled && 'deactivated'].filter(Boolean).join(', ')}
+        accessibilityLabel={[app.name, app.kind === 'script' && 'script', app.pinned && 'pinned', app.disabled && 'deactivated'].filter(Boolean).join(', ')}
         onPress={onPress}
         onLongPress={onOptions}
         style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 5, opacity: pressed ? 0.5 : 1 })}
@@ -627,7 +646,7 @@ function MenuList({ app, last, onPress, onOptions }: { app: MiniApp; last: boole
         <AppIcon app={app} side={34} />
         <View style={{ flex: 1, gap: 1 }}>
           <Text style={{ fontSize: 16, color: workspaceColor.text }}>{app.name}</Text>
-          <Text style={{ fontSize: 12, color: workspaceColor.dim }}>{app.disabled ? 'Deactivated' : app.ts ? 'TypeScript' : 'JavaScript'}</Text>
+          <Text style={{ fontSize: 12, color: workspaceColor.dim }}>{app.disabled ? 'Deactivated' : `${app.kind === 'script' ? 'Script · ' : ''}${app.ts ? 'TypeScript' : 'JavaScript'}`}</Text>
         </View>
         {app.pinned ? <Icon name="pin.fill" size={13} tint={workspaceColor.dim} /> : null}
       </Pressable>
