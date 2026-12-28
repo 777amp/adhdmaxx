@@ -8,6 +8,7 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 - `await host.wasm(path, imports)`: Exports of a packaged .wasm module. `imports` needs `capabilities.wasm` 2.
 
 ## Modules
+- A folder import resolves to its `index` file (0.55.14). TypeScript types are removed, not checked.
 - `.js`, `.ts`, `.jsx`, `.tsx` and `.json` files load with `require`, `import` or `await import()`.
 - Modules run as CommonJS: top-level `await` works in the main script, not in a required file.
 

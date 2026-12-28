@@ -23,16 +23,32 @@ export function strip(source: string, path: string, ts = /\.tsx?$/i.test(path)) 
       return run(jsx);
     } catch (e) {
       if (!jsx || !ts) throw e;
-      return run(false);
+      // A .ts entry can look like JSX. If neither parse works, the first error is the real one.
+      try {
+        return run(false);
+      } catch {
+        throw e;
+      }
     }
   } catch (e) {
     throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
+function check(source: string, path: string) {
+  try {
+    transform(source, { transforms: ['imports'], disableESTransforms: true });
+  } catch (e) {
+    throw new Error(`${path}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 export function compile(code: string, files: Record<string, string> = {}, ts = false) {
+  const main = strip(code, ts ? 'main.ts' : 'main.js', ts);
+  // Untouched JavaScript was never parsed: do it here, so a syntax error has a line.
+  if (main === code) check(code, ts ? 'main.ts' : 'main.js');
   return {
-    code: strip(code, ts ? 'main.ts' : 'main.js', ts),
+    code: main,
     files: Object.fromEntries(Object.entries(files).map(([p, t]) => [p, /\.([jt]sx|ts|js)$/i.test(p) ? strip(t, p) : t])),
   };
 }
