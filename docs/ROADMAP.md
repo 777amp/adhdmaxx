@@ -21,12 +21,14 @@ Active roadmap: `docs/Roadmaps/Roadmap-6.md`.
 | [Roadmap-2.md](Roadmaps/Roadmap-2.md) | Scripts and micro-application architecture | Roadmap-3 | Done |
 | [Roadmap-4.md](Roadmaps/Roadmap-4.md) | Runtime reliability and execution | Roadmap-2 | Done |
 | [Roadmap-5.md](Roadmaps/Roadmap-5.md) | SDK testing and compatibility | Roadmap-4 | Done |
-| [Roadmap-6.md](Roadmaps/Roadmap-6.md) | Native development build migration | Roadmap-5 | Active (S51 on awaits approval) |
-| [Roadmap-7.md](Roadmaps/Roadmap-7.md) | Native SDK expansion | Roadmap-6 | Pending |
+| [Roadmap-6.md](Roadmaps/Roadmap-6.md) | Phase A — Native development foundation | Roadmap-5 | Active (native implementation awaits approval) |
+| [Roadmap-7.md](Roadmaps/Roadmap-7.md) | Phases B–E — Filesystem/compute, iOS integration, networking/developer tools, runtime/UI | Roadmap-6 | Pending |
 | [Roadmap-8.md](Roadmaps/Roadmap-8.md) | Developer SDK distribution and documentation | Roadmap-7 | Pending |
 | [Roadmap-9.md](Roadmaps/Roadmap-9.md) | Micro-app ecosystem and iterative expansion | Roadmap-8 | Pending |
 | [Roadmap-10.md](Roadmaps/Roadmap-10.md) | Deferred product refinements and inherited checkpoints | Roadmap-9 | Pending |
 | [Roadmap-11.md](Roadmaps/Roadmap-11.md) | Stable platform release | Roadmap-10 | Pending |
+
+Native build cadence: one planned manually dispatched IPA and physical-device validation gate per phase (A–E); reuse the installed compatible IPA for JS-only phases. Complete multiple small patch batches before each build. Free Apple account + SideStore by default; external notifications remain with Bark. See Roadmap-6.md for the shared build policy.
 
 Roadmap-10 has an inherited release dependency: R64 is closed by S106 in Roadmap-11. Track it as awaiting release closure while executing Roadmap-11; do not mark it complete early.
 
