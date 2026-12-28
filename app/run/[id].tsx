@@ -75,7 +75,9 @@ export default function Run() {
   const { top, bottom } = useSafeAreaInsets();
   const [revealed, setRevealed] = useState(false);
   const tap = useRef<Tap | null>(null);
-  const paused = useRef(false);
+  // Leaving the app pauses a run; it does not end it.
+  const [away, setAway] = useState(false);
+  const wasAway = useRef(false);
   const { height } = useWindowDimensions();
   const web = useRef<WebView<object>>(null);
   const { ref: keyboardRef, inset: keyboardInset } = useKeyboardInset();
@@ -148,12 +150,6 @@ export default function Run() {
     [cancel, log],
   );
   const dev = !!app?.devMode;
-  const statusRef = useRef(status),
-    devRef = useRef(dev);
-  useEffect(() => {
-    statusRef.current = status;
-    devRef.current = dev;
-  });
   const [built, setBuilt] = useState<{ for: MiniApp; html: string }>();
   const html = built && built.for === app ? built.html : undefined;
   useEffect(() => {
@@ -208,33 +204,29 @@ export default function Run() {
   );
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'background') {
-        // A failed or stopped run keeps its status; only its native work is released.
-        if (statusRef.current === 'Running' || statusRef.current === 'Done') {
-          paused.current = true;
-          stop('Stopped in background');
-        } else cancel();
-      }
-      // As its own app, it simply starts again when you come back.
-      else if (s === 'active' && paused.current && !devRef.current) {
-        paused.current = false;
-        restart();
-      }
+      if (s === 'background') wasAway.current = true;
+      setAway(s === 'background');
     });
     return () => sub.remove();
-  }, [stop, restart, cancel]);
+  }, []);
   // Once the guest has pinged, 5 s of silence means its thread is stuck.
   useEffect(() => {
     if (status === 'Stopped' || !app) return;
+    let last = Date.now();
     const t = setInterval(() => {
-      if (!busy.current && beat.current && Date.now() - beat.current > 5000) stop('Stopped: app not responding');
+      const now = Date.now();
+      // Silence while the app is away, or across a gap in this timer, is iOS pausing everything.
+      if (AppState.currentState !== 'active' || now - last > 2500) {
+        if (beat.current) beat.current = now;
+      } else if (!busy.current && beat.current && now - beat.current > 5000) stop('Stopped: app not responding');
+      last = now;
     }, 1000);
     return () => clearInterval(t);
   }, [status, app, stop]);
   const startup = useRef({ run: -1, spent: 0 });
   useEffect(() => {
     // Counts only while the guest is loaded and no host call is open: the share sheet and paste prompt wait for the user.
-    if (status !== 'Running' || !app || !html || waiting) return;
+    if (status !== 'Running' || !app || !html || waiting || away) return;
     if (startup.current.run !== run) startup.current = { run, spent: 0 };
     const clock = startup.current,
       since = Date.now();
@@ -243,7 +235,7 @@ export default function Run() {
       clearTimeout(t);
       clock.spent += Date.now() - since;
     };
-  }, [status, run, app, html, waiting, stop]);
+  }, [status, run, app, html, waiting, away, stop]);
 
   const onMessage = async (raw: string) => {
     if (status === 'Stopped' || run !== current.current) return;
@@ -415,7 +407,12 @@ export default function Run() {
               allowsLinkPreview={false}
               hideKeyboardAccessoryView
               onMessage={(e) => onMessage(e.nativeEvent.data)}
-              onContentProcessDidTerminate={() => stop('Guest process ended')}
+              onContentProcessDidTerminate={() => {
+                // iOS may reclaim a paused page: start it again, once per trip away.
+                if (!wasAway.current) return stop('Guest process ended');
+                wasAway.current = false;
+                restart();
+              }}
               style={{ flex: 1, backgroundColor: 'transparent' }}
             />
           </View>
