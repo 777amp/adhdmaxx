@@ -1,5 +1,8 @@
 # Validation archive
 
+## 0.55.18
+Automated: see STATUS.md. Device (pending): Settings > Testing.
+
 ## 0.55.17
 Automated: see STATUS.md. Device (pending): Settings > Testing, checks 1-2.
 

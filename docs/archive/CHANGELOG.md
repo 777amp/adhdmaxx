@@ -1,5 +1,8 @@
 # Changelog archive
 
+## 0.55.18
+- Vault and React reference packages; package lifecycle, integrity and uninstall tests.
+
 ## 0.55.17
 - Capability matrix and contract tests; missing .wasm rejects with `invalid`.
 

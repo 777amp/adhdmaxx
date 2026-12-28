@@ -87,7 +87,7 @@ return text + ', files ' + files + ', secrets ' + secrets;
 export const REACT = {
   name: 'Example React',
   packageId: 'example.react',
-  version: '1.0.0',
+  version: '1.0.1',
   ts: true,
   code: "import './app';",
   files: {
@@ -96,8 +96,9 @@ import { createRoot } from 'react-dom/client';
 
 function App() {
   const [count, setCount] = useState(0);
-  const [theme, setTheme] = useState('unchanged');
+  const [theme, setTheme] = useState('loading');
   useEffect(() => {
+    host.device().then((d: { theme: string }) => setTheme(d.theme));
     const stop = host.on('theme', setTheme);
     return () => void stop.then((off: () => void) => off());
   }, []);

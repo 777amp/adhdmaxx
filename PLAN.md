@@ -1,7 +1,7 @@
-# Plan: 0.55.20 — Roadmap 5 batch 4 (S47)
-Goal: old packages, saved apps and SDK methods keep working.
+# Plan: 0.55.21 — device report follow-up
+Goal: close the React theme failure.
 
-1. [x] S47 — tests: old manifests, pre-0.54.0 rollback, old library, frozen method list.
-2. [~] S48 — blocked: needs iPhone results. Run Settings > Testing, Export report, paste it back.
+1. [~] S48 — 0.55.20 on iOS 27.2.1: vault, quota, report pass; React count passes, theme stayed "unchanged".
+2. [~] Theme: example reads the current theme at start; retest tells whether theme events arrive.
 
-Next: record the report, close S48 (and S38 timings), then Roadmap 6.
+Next: theme retest, S38 timings, then Roadmap 6.
