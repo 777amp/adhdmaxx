@@ -3,6 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { backgroundReport, probeBackground } from '../src/background';
 import { endHint, startHint } from '../src/hint';
 import { byArea, judged, report, toggleMark, type Mark, type Marks, type Runs } from '../src/report';
 import { clearRuns, load, loadMarks, loadRuns, loadTimings, remove, saveMarks, update } from '../src/store';
@@ -23,6 +24,7 @@ export default function Testing() {
   const [runs, setRuns] = useState<Runs>({});
   // Run all: the checks still to run, first one in progress.
   const queue = useRef<Check[] | null>(null);
+  const asked = useRef<number | null>(null);
   const next = useRef<(latest: Runs) => void>(() => {});
   // Read again on the way back from a run.
   useFocusEffect(
@@ -44,7 +46,7 @@ export default function Testing() {
   const exportReport = async () => {
     const latest = await loadRuns(RELEASE);
     const all = { ...marks, ...judged(CHECKS, latest) };
-    await Share.share({ message: report(RELEASE, `${Platform.OS} ${Platform.Version}`, CHECKS, all, await loadTimings(RELEASE), latest) });
+    await Share.share({ message: report(RELEASE, `${Platform.OS} ${Platform.Version}`, CHECKS, all, await loadTimings(RELEASE), latest, await backgroundReport(asked.current)) });
   };
   // Fixed ids, so opening a check again resets its app instead of adding another.
   const open = async (check: Check, auto = false) => {
@@ -85,6 +87,8 @@ export default function Testing() {
     const list = CHECKS.filter((c) => c.open === 'run' && c.app && c.judge);
     if (!list[0]) return;
     await clearRuns(RELEASE);
+    // A failure here shows as FAIL in the report; the other checks still run.
+    asked.current = await probeBackground().catch(() => Date.now());
     setRuns({});
     queue.current = list;
     await open(list[0], true);

@@ -2465,3 +2465,7 @@ test('a job keeps its checkpoint, is interrupted when cut off, and is replaced o
   assert.notEqual(nextJob(done, 'job.save', {}, 'b', 4).id, first.id);
   assert.throws(() => nextJob(null, 'job.save', { progress: 2 }, 'a', 1));
 });
+
+test('the report ends with the background lines', () => {
+  assert.match(report('1', 'ios', [], {}, [], {}, 'Background: available'), /\n\nBackground: available$/);
+});

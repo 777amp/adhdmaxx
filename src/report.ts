@@ -68,7 +68,7 @@ const timingLine = (t: Timing) =>
   ].join(', ');
 export const keepTiming = (list: readonly Timing[], next: Timing) => [...list, next].slice(-10);
 
-export function report(release: string, device: string, checks: readonly Check[], marks: Marks, timings: readonly Timing[] = [], runs: Runs = {}): string {
+export function report(release: string, device: string, checks: readonly Check[], marks: Marks, timings: readonly Timing[] = [], runs: Runs = {}, extra = ''): string {
   const word = (title: string) => (marks[title] === 'pass' ? 'PASS' : marks[title] === 'fail' ? 'FAIL' : 'not run');
   const lines = byArea(checks).flatMap((g) => [
     '',
@@ -79,5 +79,6 @@ export function report(release: string, device: string, checks: readonly Check[]
     ]),
   ]);
   if (timings.length) lines.push('', 'Timings', ...timings.map(timingLine));
+  if (extra) lines.push('', extra);
   return [`ADHDMaxx ${release} device report`, device, ...lines].join('\n');
 }

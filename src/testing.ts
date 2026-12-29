@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.63.15';
+export const RELEASE = '0.64.0';
 
-export const NEWS = [{ icon: 'clock.arrow.circlepath', title: 'Resumable jobs', body: 'Apps can keep progress and a checkpoint, then resume after being stopped.' }] as const;
+export const NEWS = [{ icon: 'moon', title: 'Background task', body: 'Needs the new IPA. Run all also tries the background task and reports when it ran.' }] as const;
 
 export type Check = {
   area: string;
@@ -33,7 +33,7 @@ const starts =
   (runs: Run[]): Mark | undefined =>
     runs.some((r) => r.output.startsWith(word)) ? 'pass' : undefined;
 
-const jobApp = (code: string): MiniApp => ({ id: 'test-job', name: 'Test 0.63.15 Job', storage: false, devMode: true, code });
+const jobApp = (code: string): MiniApp => ({ id: 'test-job', name: 'Test 0.64.0 Job', storage: false, devMode: true, code });
 const saveJob = jobApp(`await host.job.clear();
 await host.job.save({ progress: 0.5, checkpoint: { next: 3 } });
 const job = await host.job.get();

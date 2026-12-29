@@ -60,7 +60,7 @@ Build gate C — iOS integration IPA.
 - [ ] S67b Local notifications and locally driven Live Activities; test WidgetKit extension signing separately. Do not require remote APNs or remote Live Activity updates. Preserve Bark for GitHub/Jericho notifications.
 - [x] S61 Investigate BGContinuedProcessingTask, BGProcessingTask, background URLSession and short-running background extensions; document iOS version, lifecycle, signing and entitlement constraints. Prefer CPU work; background GPU access remains conditional on provisioning/device validation.
 - [~] S62 Implement persistent background job identity, progress, cancellation, expiration, checkpoints, results and recovery.
-- [ ] S63 Implement eligible user-initiated native background processing; never promise indefinite WebView or RN JS execution or unrestricted scheduling.
+- [~] S63 Implement eligible user-initiated native background processing; never promise indefinite WebView or RN JS execution or unrestricted scheduling.
 - [ ] S64 Native background file transfers, including progress, recovery and system-managed URLSession behavior; document force-quit limits.
 - [ ] S68-C Build/validate gate C: test actual SideStore signing with share/widget extensions, App Intents, deep links, local notifications/activities, Spotlight and background transitions, interruptions, cancellation and recovery. If optional extensions cannot be signed, retain the last working core build, document the blocker and seek a scope decision before advancing.
 

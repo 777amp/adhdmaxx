@@ -1,3 +1,4 @@
+import { startBackground } from '../src/background';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Alert, useColorScheme } from 'react-native';
@@ -103,3 +104,5 @@ export default function Layout() {
     </ThemeProvider>
   );
 }
+
+startBackground().catch((e) => console.warn('background', e));
