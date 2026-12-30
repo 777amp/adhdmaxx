@@ -30,7 +30,7 @@ Use `--feature` for feature version bumps and `--base BASE_COMMIT` for explicitl
 
 ### Known readiness issue
 
-At inspected commit 3192e87, the tracked template is `tools/agent/templates/apply.js` while agent-patch.py expects `tools/agent/templates/apply.mjs`. The user intends to rename it. Until the actual test input is verified fixed, patch generation may fail with an installer-template error. This analysis does not change the tool or assume the correction happened.
+T-01 confirmed the supplied export contained `tools/agent/templates/apply.js` while `agent-patch.py` expects `apply.mjs`; the agent could not use automated packaging. Its default `agent-check.py` invocation also failed. See [reproduced tooling failures and test matrix](FAILURES/T-01-AGENT-TOOLS.md). An isolated candidate fixed both root causes and passed 13/13 fixture tests, but full-workflow verification is pending; later exports may already be corrected.
 
 ## Further improvements to evaluate, not implemented here
 
@@ -44,7 +44,7 @@ At inspected commit 3192e87, the tracked template is `tools/agent/templates/appl
 
 | Intervention | Implementation status | Verified efficiency outcome |
 | --- | --- | --- |
-| T01–T06 | Present in repository | Pending |
+| T01–T06 | Present; T-01 exposed check CLI and patch-template defects in the supplied export | Isolated candidate: 13/13 tests; efficiency effect pending |
 | T07 | User reports complete | Pending |
 | T08 | Single-base capability present; optional | Pending / not applicable unless requested |
 
