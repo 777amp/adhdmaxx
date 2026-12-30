@@ -142,7 +142,7 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 ## ui
 - `await host.ui.alert(message, { title })`: Native alert. (`capabilities.ui` 4).
 - `await host.ui.confirm(message, { title, ok, destructive })`: True if confirmed. (`capabilities.ui` 4).
-- `await host.ui.choose(title, options)`: Action sheet of up to 20 texts. The chosen text, or null. (`capabilities.ui` 4).
+- `await host.ui.choose(title, options)`: Action sheet of up to 100 texts. The chosen text, or null. (`capabilities.ui` 4).
 - `await host.ui.prompt(title, { message, value, secure })`: Text input dialog. The text, or null. (`capabilities.ui` 4).
 - `await host.ui.announce(text)`: VoiceOver reads it. (`capabilities.ui` 4).
 - One dialog at a time, 5 back to back at most; more rejects with `limit`.
