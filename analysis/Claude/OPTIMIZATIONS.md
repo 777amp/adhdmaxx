@@ -49,3 +49,5 @@ T-01 confirmed the supplied export contained `tools/agent/templates/apply.js` wh
 | T08 | Single-base capability present; optional | Pending / not applicable unless requested |
 
 Do not mark any intervention successful until a result transcript provides evidence.
+
+T-01 result: only T03 (agent-version) has visible proof of successful use. See [T-01](TESTS/T-01.md).

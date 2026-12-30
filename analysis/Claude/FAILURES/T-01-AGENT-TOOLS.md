@@ -41,6 +41,6 @@ The original test failures and corrected candidate pass were independently repro
 
 ## Research notes
 
-Only two tools (`agent-init.py`, `agent-version.py`) were confirmed successfully used within T-01, and `agent-check.py` failed. `agent-context.py` and `agent-checkpoint.py` were not observed as executed; **not using a tool does not establish a defect**. Manual context retrieval, reruns and installer construction should be assessed in the full T-01 command audit with source evidence and scope/validation requirements, not automatically counted as wasted effort.
+Correction after the command audit: only `agent-version.py` has visible proof of success; `agent-init.py` was requested but its output is not visible. `agent-check.py` failed. `agent-context.py` and `agent-checkpoint.py` were not observed as executed; **not using a tool does not establish a defect**. Manual context retrieval, reruns and installer construction should be assessed in the full T-01 command audit with source evidence and scope/validation requirements, not automatically counted as wasted effort.
 
-**Status:** Reproduced; candidates passed isolated tests; full workflow verification pending. No application code or agent tools are changed by this documentation commit.
+**Status:** Reproduced; candidates passed isolated tests; full workflow verification pending. Command audit: [T-01](../TESTS/T-01.md). No application code or agent tools are changed by this documentation commit.

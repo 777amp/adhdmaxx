@@ -7,7 +7,7 @@ Scope: Claude coding efficiency on ADHDMaxx, using the single full Claude export
 | ID | Evidence | Grade | State |
 | --- | --- | --- | --- |
 | [PRE-01](PRE-OPTIMIZE/PRE-01.md) | 2026-12-30; 0.68.0 → 0.70.1; 0.71.0 attempted | 65/100 (C) | Baseline assessed; incomplete evidence noted |
-| [T-01](TESTS/T-01.md) | 2026-12-30 Bluetooth/local-network session; full transcript received | Analysis pending | Valid test; utility failures reproduced separately |
+| [T-01](TESTS/T-01.md) | 2026-12-30 Bluetooth/local-network session; full transcript received | 56/100 (D) | Complete; tools only partly working |
 
 - [Grading method](GRADING.md)
 - [Optimization register and tool mapping](OPTIMIZATIONS.md)
