@@ -112,6 +112,7 @@ export const CAPABILITIES = {
   worker: { version: 1, permission: null, methods: [] },
   run: { version: 2, permission: null, methods: ['run.progress', 'run.open', 'run.call', 'run.abort', 'run.save'] },
   job: { version: 1, permission: null, methods: ['job.get', 'job.save', 'job.done', 'job.clear'] },
+  transfer: { version: 1, permission: 'network', methods: ['transfer.start', 'transfer.list', 'transfer.read', 'transfer.remove'] },
 } as const;
 /** Capabilities whose native module is missing from this build. */
 export const unavailable = new Set<keyof typeof CAPABILITIES>();
@@ -152,7 +153,7 @@ export type Event =
 const MAX = 100_000;
 const UI_MAX = 3_000_000;
 /** Calls that carry an app's data may be far larger than other messages. */
-const DATA_METHOD = /^(done$|run\.save$|net\.fetch$|(storage|fs|kv|sql|folders|crypto|clipboard|share)\.)/;
+const DATA_METHOD = /^(done$|run\.save$|net\.fetch$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer)\.)/;
 const DATA_MAX = CALL_MAX + 1000;
 
 /** Assigned once; data is keyed by it, so renaming or editing never changes it. */
@@ -378,7 +379,7 @@ const call = (method, key, value) => new Promise((ok, no) => {
   // The host drops off-contract messages without a reply, so refuse them here.
   if (typeof key !== 'string') return no(bad('invalid', 'Key or name must be text'));
   if (key.length > (method === 'net.fetch' ? 2000 : 200)) return no(bad('limit', 'Key, name or URL is too long'));
-  const data = /^(run[.]save$|net[.]fetch$|(storage|fs|kv|sql|folders|crypto|clipboard|share)[.])/.test(method);
+  const data = /^(run[.]save$|net[.]fetch$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer)[.])/.test(method);
   if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > (data ? ${DATA_MAX} : ${MAX})) return no(bad('limit', 'Message is too large (limit ' + (data ? '${mb(CALL_MAX)}' : '100 KB') + ')'));
   pending.set(++next, { ok, no }); post({ id: next, method, key, value });
 });
@@ -513,6 +514,8 @@ const invoke = (name, options) => {
 };
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   job: Object.freeze({ get: () => call('job.get', ''), save: v => call('job.save', '', v), done: r => call('job.done', '', r), clear: () => call('job.clear', '') }),
+  transfer: Object.freeze({ start: u => call('transfer.start', '', String(u)), list: () => call('transfer.list', ''),
+    read: id => call('transfer.read', String(id)), remove: id => call('transfer.remove', String(id)) }),
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
     remove: k => call('storage.remove', k), keys: () => call('storage.keys', '') }),

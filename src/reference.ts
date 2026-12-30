@@ -214,6 +214,15 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
   {
+    group: 'transfer',
+    calls: [
+      ['const id = await host.transfer.start(url)', 'Needs network access to the host. Downloads in the background, up to 100 MB; 5 at once.'],
+      ['await host.transfer.list()', '{ id, url, status, received, total, error }; status is running, done or failed.'],
+      ['await host.transfer.read(id)', 'A finished file as base64, up to 7 MB.'],
+      ['await host.transfer.remove(id)', 'Cancels it and deletes the file.'],
+    ],
+  },
+  {
     group: 'events',
     calls: [
       ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],

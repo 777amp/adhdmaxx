@@ -204,6 +204,14 @@ export interface Host {
     done(result?: unknown): Promise<Job>;
     clear(): Promise<null>;
   };
+  /** capabilities.transfer 1. Background downloads from allowed hosts. */
+  transfer: {
+    start(url: string): Promise<string>;
+    list(): Promise<{ id: string; url: string; status: 'running' | 'done' | 'failed'; received: number; total: number; error?: string }[]>;
+    /** Base64, up to 7 MB. */
+    read(id: string): Promise<string>;
+    remove(id: string): Promise<null>;
+  };
   /** Needs capabilities.run. */
   run: {
     /** What the opening mini-app passed to open(), else null. */

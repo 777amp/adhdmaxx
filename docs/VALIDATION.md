@@ -1,3 +1,6 @@
+## 0.66.0
+- Not compiled or run: no Xcode or packages in sandbox.
+
 ## 0.65.1
 - Not compiled: no Xcode in sandbox. IPA build pending.
 
