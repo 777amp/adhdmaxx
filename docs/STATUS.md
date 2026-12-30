@@ -1,6 +1,6 @@
+0.71.0: Bluetooth LE and local network written; IPA build and device checks pending. 0.70.x checks (shared text file, resume) still open and use the same IPA.
+
+0.70.1: 0.70.0 report: file share and background upload passed; shared text file gave its path (fixed, device check pending). Resume not device-tested.
+
+
 0.70.0: phase C code complete; uploads, resume and opening text files written, IPA build and device checks pending (S68-C).
-
-
-0.69.0: 0.68.0 device report (iOS 27.2.1) passed 8/8: activities, widget, Spotlight, share to app, background download, jobs. File share device check pending. S63 has only been seen on forced runs with the app active.
-
-0.68.0: widget and Live Activity written, build, signing and device checks pending.

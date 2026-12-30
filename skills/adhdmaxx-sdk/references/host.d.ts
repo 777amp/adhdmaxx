@@ -222,6 +222,28 @@ export interface Host {
     read(id: string): Promise<string>;
     remove(id: string): Promise<null>;
   };
+  /** capabilities.bluetooth 1. Needs Allow Bluetooth. Foreground; connections end with the run. UUIDs such as "180F". */
+  bluetooth: {
+    state(): Promise<'on' | 'off' | 'denied' | 'unsupported' | 'unknown'>;
+    /** Strongest signal first. seconds 1 to 30 (default 5). */
+    scan(options?: { seconds?: number; services?: string[] }): Promise<{ id: string; name: string; rssi: number; services: string[] }[]>;
+    /** Connects and lists services. At most 4 per mini-app. */
+    connect(id: string): Promise<{ uuid: string; characteristics: { uuid: string; read: boolean; write: boolean; writeWithoutResponse: boolean; notify: boolean }[] }[]>;
+    /** Base64. */
+    read(id: string, service: string, characteristic: string): Promise<string>;
+    /** Up to 512 bytes as base64. response false uses write without response. */
+    write(id: string, service: string, characteristic: string, data: string, options?: { response?: boolean }): Promise<null>;
+    subscribe(id: string, service: string, characteristic: string): Promise<null>;
+    /** Values received since the last call, the newest 100. */
+    changes(id: string, service: string, characteristic: string): Promise<string[]>;
+    disconnect(id: string): Promise<null>;
+  };
+  /** capabilities.network 1. */
+  network: {
+    status(): Promise<{ online: boolean; type: 'wifi' | 'cellular' | 'wired' | 'other' | 'none'; expensive: boolean; constrained: boolean }>;
+    /** Needs Allow local network. type such as "_http._tcp"; host and port are absent when a service did not resolve. */
+    discover(type: string, options?: { seconds?: number }): Promise<{ name: string; host?: string; port?: number }[]>;
+  };
   /** Needs capabilities.run. */
   run: {
     /** What the opening mini-app passed to open(), else null. */

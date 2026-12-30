@@ -241,6 +241,29 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
   {
+    group: 'bluetooth',
+    calls: [
+      ['await host.bluetooth.state()', "Needs Allow Bluetooth. 'on', 'off', 'denied', 'unsupported' or 'unknown'."],
+      ['await host.bluetooth.scan({ seconds, services })', 'Nearby LE devices, strongest first: { id, name, rssi, services }. 1 to 30 s.'],
+      ['await host.bluetooth.connect(id)', 'Connects and returns services and characteristics. At most 4; connections end with the run.'],
+      ['await host.bluetooth.read(id, service, characteristic)', 'The value as base64.'],
+      ['await host.bluetooth.write(id, service, characteristic, data, { response })', 'Up to 512 bytes as base64.'],
+      ['await host.bluetooth.subscribe(id, service, characteristic)', 'Starts collecting changes.'],
+      ['await host.bluetooth.changes(id, service, characteristic)', 'Values since the last call, the newest 100.'],
+      ['await host.bluetooth.disconnect(id)', 'Ends the connection.'],
+    ],
+  },
+  {
+    group: 'network',
+    calls: [
+      ['await host.network.status()', '{ online, type, expensive, constrained }.'],
+      [
+        'await host.network.discover(type, { seconds })',
+        'Needs Allow local network. { name, host, port } for each service. Types: _http._tcp, _https._tcp, _ssh._tcp, _sftp-ssh._tcp, _smb._tcp, _ipp._tcp, _ipps._tcp, _printer._tcp, _airplay._tcp, _raop._tcp, _googlecast._tcp, _hap._tcp, _companion-link._tcp, _workstation._tcp.',
+      ],
+    ],
+  },
+  {
     group: 'events',
     calls: [
       ['const off = await host.on(name, fn)', 'appstate, theme, location (needs Allow location), notification (needs Allow notifications).'],

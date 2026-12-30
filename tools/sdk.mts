@@ -1,4 +1,5 @@
 /** S70: builds the standalone SDK from the authoritative contracts. `npm run sdk`. */
+/// <reference types="node" />
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

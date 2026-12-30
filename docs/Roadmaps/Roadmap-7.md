@@ -70,11 +70,13 @@ Build gate C — iOS integration IPA.
 Build gate D — networking and developer tools IPA.
 
 - [ ] N-D01 Improve HTTP and WebSocket clients, including streaming, cancellation, timeouts, redirects and per-app network permission enforcement.
-- [ ] N-D02 Local network discovery and connectivity monitoring, with explicit user permissions and platform constraints.
+- [~] N-D02 Local network discovery and connectivity monitoring, with explicit user permissions and platform constraints.
+  - 0.71.0: status and Bonjour discovery written (`modules/adhd-radio`); no change events yet. Build and device checks pending.
 - [ ] N-D03 SSH and SFTP using maintained compatible libraries; validate host keys and keep credentials in secure host storage.
 - [ ] N-D04 Native Git operations via maintained compatible implementations; scope filesystem access and credentials, avoid spawning arbitrary executables.
 - [ ] N-D05 Remote MCP connectivity with supported transports, authentication, tool discovery and per-app authorization; use TypeScript when sufficient.
-- [ ] N-D06 Bluetooth Low Energy scanning, connection, data exchange and lifecycle/permission handling.
+- [~] N-D06 Bluetooth Low Energy scanning, connection, data exchange and lifecycle/permission handling.
+  - 0.71.0: central role, foreground only, written (`modules/adhd-radio`). Build and device checks pending.
 - [ ] S68-D Build/validate gate D: test physical device networking, local network, transfers, SSH/SFTP, Git, MCP, BLE and permission denial/revocation; do not depend on paid services.
 
 ### Phase E — Runtime and UI expansion

@@ -22,6 +22,8 @@ import { parseUi, type UiNode } from '../../src/ui-schema';
 import { grantKeys, needLabel, requestable, withGrants } from '../../src/permissions';
 import { useCalls } from '../../src/calls';
 import { GUEST_PROPS } from '../../src/guest';
+import { releaseBluetooth } from '../../src/bluetooth';
+import { bluetoothBridge } from '../../src/bluetooth-native';
 import { releaseCrypto } from '../../src/crypto';
 import { cryptoBridge } from '../../src/crypto-native';
 import { releaseFolders } from '../../src/folders';
@@ -106,6 +108,7 @@ export default function Run() {
     requests.current.clear();
     releaseFolders(folderBridge, id);
     releaseCrypto(cryptoBridge, id);
+    releaseBluetooth(bluetoothBridge, id);
     interruptJob(id).catch(() => {});
   }, [cancelAll, id]);
   const [status, setStatus] = useState<'Running' | 'Done' | 'Failed' | 'Stopped'>('Running');

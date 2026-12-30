@@ -1,4 +1,6 @@
 import { transferCall, type TransferBridge } from '../src/transfer.ts';
+import { bluetoothCall, type BluetoothBridge } from '../src/bluetooth.ts';
+import { networkCall, SERVICE_TYPES, type NetworkBridge } from '../src/network.ts';
 import { parseOpened } from '../src/links.ts';
 import { distribution } from '../tools/sdk.mts';
 import { cryptoCall, releaseCrypto } from '../src/crypto.ts';
@@ -102,6 +104,8 @@ test('a copy gets a new id and no storage permission', () => {
     photos: false,
     notify: false,
     folders: false,
+    bluetooth: false,
+    lan: false,
     location: false,
     launcher: false,
     scripts: false,
@@ -1656,6 +1660,8 @@ const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clea
   host.folders.readChunk('i', 'a'), host.folders.writeChunk('i', 'a', ''), host.folders.hash('i', 'a'), host.folders.watch('i'), host.folders.changes('w'), host.folders.unwatch('w'), host.folders.pick(), host.folders.list(), host.folders.remove('i'), host.folders.entries('i'), host.folders.read('i', 'a'), host.folders.write('i', 'a', 't'), host.folders.pickFile(), host.folders.stat('i'), host.folders.mkdir('i', 'a'), host.folders.move('i', 'a', 'b'), host.folders.delete('i', 'a'), host.folders.zip('i', 'a', 'b'), host.folders.unzip('i', 'a', 'b'), host.folders.job('j'), host.folders.cancel('j'),
   host.crypto.hash(''), host.crypto.hmac('', ''), host.crypto.encrypt('', ''), host.crypto.decrypt('', ''), host.crypto.random(), host.crypto.derive('p', ''), host.crypto.job('j'), host.crypto.cancel('j'),
   host.kv.get('k'), host.kv.set('k', 1), host.kv.remove('k'), host.kv.keys(), host.sql.query('SELECT 1'), host.sql.batch([]), host.sql.migrate([]),
+  host.bluetooth.state(), host.bluetooth.scan(), host.bluetooth.connect('i'), host.bluetooth.read('i', '180F', '2A19'), host.bluetooth.write('i', '180F', '2A19', ''), host.bluetooth.subscribe('i', '180F', '2A19'), host.bluetooth.changes('i', '180F', '2A19'), host.bluetooth.disconnect('i'),
+  host.network.status(), host.network.discover('_http._tcp'),
   host.launcher.get(), host.launcher.set({}), host.launcher.app('a', {}),
   host.on('appstate', () => {}).then(off => off()),
   host.ui.render({ type: 'divider' }), host.ui.alert('m'), host.ui.confirm('m'), host.ui.choose('t', ['a']), host.ui.prompt('t'), host.ui.announce('a'),
@@ -1683,7 +1689,7 @@ test('every capability method is reachable from the guest and gated by its permi
     [],
   );
   const none = { storage: false };
-  const all = { storage: true, secrets: true, hosts: ['a.com'], clipboard: true, photos: true, notify: true, location: true, folders: true, launcher: true, scripts: true };
+  const all = { storage: true, secrets: true, hosts: ['a.com'], clipboard: true, photos: true, notify: true, location: true, folders: true, bluetooth: true, lan: true, launcher: true, scripts: true };
   for (const c of Object.values(CAPABILITIES))
     for (const m of c.methods) {
       if (c.permission) assert.ok(denied(none, m), m);
@@ -2502,5 +2508,50 @@ test('uploads check the host, method and file before the bridge', async () => {
 
 test('only files iOS put in the Inbox are opened', () => {
   assert.ok(parseOpened('file:///var/x/Documents/Inbox/a%20b.txt'));
-  for (const bad of ['file:///var/x/Documents/a.txt', 'file:///var/x/Documents/Inbox/../a', 'file:///var/x/Documents/Inbox/%2e%2e', 'https://a.com/Documents/Inbox/a']) assert.equal(parseOpened(bad), null, bad);
+  for (const bad of ['file:///var/x/Documents/a.txt', 'file:///var/x/Documents/Inbox/../a', 'file:///var/x/Documents/Inbox/%2e%2e', 'https://a.com/Documents/Inbox/a'])
+    assert.equal(parseOpened(bad), null, bad);
+});
+
+test('the share extension sends a file’s text, not its path', () => {
+  const swift = readFileSync('plugins/share/ShareViewController.swift', 'utf8');
+  assert.ok(swift.indexOf('file.isFileURL') < swift.indexOf('(value as? URL)?.absoluteString'));
+  assert.match(swift, /String\(contentsOf: file, encoding: \.utf8\)/);
+});
+
+test('bluetooth checks arguments before the native side sees them', async () => {
+  const seen: unknown[][] = [];
+  const bridge = new Proxy({} as BluetoothBridge, {
+    get:
+      (_, name) =>
+      async (...args: unknown[]) =>
+        void seen.push([name, ...args]),
+  });
+  const call = (method: string, value?: unknown) => bluetoothCall(bridge, 'a', method, 'd', value);
+  await call('bluetooth.scan', { services: ['180F'], seconds: 2 });
+  await call('bluetooth.write', { service: '180F', characteristic: '2A19', data: 'AQ==' });
+  assert.deepEqual(seen, [
+    ['scan', 'a', ['180F'], 2],
+    ['write', 'a', 'd', '180F', '2A19', 'AQ==', true],
+  ]);
+  await assert.rejects(call('bluetooth.scan', { services: ['battery'] }), /UUID/);
+  await assert.rejects(call('bluetooth.scan', { seconds: 31 }), /1 to 30/);
+  await assert.rejects(call('bluetooth.read', { service: '180F' }), /characteristic/);
+  await assert.rejects(call('bluetooth.write', { service: '180F', characteristic: '2A19', data: 'A'.repeat(688) }), /512/);
+  assert.equal(seen.length, 2);
+  await assert.rejects(bluetoothCall(null, 'a', 'bluetooth.state', ''), /0\.71\.0/);
+  const off = { state: () => Promise.reject(Object.assign(new Error('off'), { code: 'permission' })) } as unknown as BluetoothBridge;
+  await assert.rejects(bluetoothCall(off, 'a', 'bluetooth.state', ''), { code: 'permission' });
+});
+
+test('network discovery needs the grant and a declared type', async () => {
+  const bridge: NetworkBridge = { status: async () => ({ online: true }), discover: async () => [] };
+  assert.deepEqual(await networkCall(bridge, 'network.discover', '_http._tcp'), []);
+  await assert.rejects(networkCall(bridge, 'network.discover', '_evil._tcp'), /one of/);
+  await assert.rejects(networkCall(bridge, 'network.discover', '_http._tcp', { seconds: 60 }), /1 to 15/);
+  const app = { storage: false };
+  assert.equal(denied(app, 'network.status'), null);
+  assert.match(denied(app, 'network.discover')!, /Local network/);
+  assert.match(denied(app, 'bluetooth.scan')!, /Bluetooth/);
+  const plist = JSON.parse(readFileSync('app.json', 'utf8')).expo.ios.infoPlist;
+  assert.deepEqual(plist.NSBonjourServices, [...SERVICE_TYPES]);
 });

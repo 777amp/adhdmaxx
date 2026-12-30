@@ -1,5 +1,7 @@
 /** Host calls that need no screen: shared by the run screen and called scripts. */
 import type { MiniApp, Request } from './core';
+import { bluetoothCall } from './bluetooth';
+import { bluetoothBridge } from './bluetooth-native';
 import { cryptoCall } from './crypto';
 import { cryptoBridge } from './crypto-native';
 import { dbCall } from './db';
@@ -11,6 +13,8 @@ import { folderBridge } from './folders-native';
 import { launcherCall } from './launcher-sdk';
 import { native } from './native';
 import { NET_OPEN_MAX, netFetch } from './net';
+import { networkCall } from './network';
+import { networkBridge } from './network-native';
 import { notifyCall } from './notify';
 import { folderGrants, fsCall, jobCall, saveState, secrets, storageCall, update } from './store';
 import { notifier } from './system';
@@ -22,6 +26,8 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
   if (m.method.startsWith('storage.')) return storageCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('fs.')) return fsCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('folders.')) return folderCall(folderBridge, folderGrants, app.id, m.method, m.key, m.value);
+  if (m.method.startsWith('bluetooth.')) return bluetoothCall(bluetoothBridge, app.id, m.method, m.key, m.value);
+  if (m.method.startsWith('network.')) return networkCall(networkBridge, m.method, m.key, m.value);
   if (m.method.startsWith('crypto.')) return cryptoCall(cryptoBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('sql.') || m.method.startsWith('kv.')) return dbCall(sqlBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('secrets.')) return secrets(app.id, m.method, m.key, m.value);
