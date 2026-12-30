@@ -99,7 +99,6 @@ export default function Edit() {
         setApp(found ?? null);
         // Typed drafts are older than what was just read.
         setTags(undefined);
-        setHosts(undefined);
         setVersion(undefined);
       }, fail);
     }, [id, fail]),
@@ -152,7 +151,6 @@ export default function Edit() {
       setApp(done.app);
       setVersion(undefined);
       setTags(undefined);
-      setHosts(undefined);
       setOpen(ENTRY);
       return;
     }

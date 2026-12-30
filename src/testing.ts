@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.73.0';
+export const RELEASE = '0.73.1';
 
-export const NEWS = [{ icon: 'globe', title: 'Open network', body: 'Mini apps reach any host, with no allow list. The page\u2019s own fetch and WebSocket work too.' }] as const;
+export const NEWS = [{ icon: 'wrench', title: 'Typecheck fixed', body: 'The editor no longer calls a removed setting. Tests and agent rules fixed. No new IPA needed for this update.' }] as const;
 
 export type Check = {
   area: string;

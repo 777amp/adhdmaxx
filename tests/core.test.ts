@@ -32,7 +32,7 @@ import { readCapped } from '../src/read-capped.ts';
 import { wasmName, copyFile, copyFolder, fileTree, renameFile, checkFiles, decodeText, parseZip, readAsset, readPackage, zipApp } from '../src/pack.ts';
 import { setMember, activeWorkspace, arrange, members, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles, byKind } from '../src/workspaces.ts';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { dataCall, prepare } from '../src/data-store.ts';
@@ -202,7 +202,28 @@ test('TypeScript compiles, imports modules and keeps lines; WASM runs in the sam
   assert.equal(parseZip(zipApp({ name: 'T', code: '', ts: true })).ts, true);
 });
 
-const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
+// Exports strip .zip files, so a missing ZIP fixture is built here. A real file still wins.
+const zipped = (level: 0 | 6) =>
+  zipSync(
+    {
+      'manifest.json': strToU8('{"manifest":1,"name":"Fixture","entry":"main.ts"}'),
+      'main.ts': strToU8("import { add } from './lib/math';\nimport config from './data/config.json';\nconst wasm: any = await host.wasm('bin/add.wasm');\nreturn wasm.add(add(config.a, config.b), 0);"),
+      'lib/math.ts': strToU8('export const add = (a: number, b: number): number => a + b;'),
+      'data/config.json': strToU8('{"a":7,"b":8}'),
+      'style.css': strToU8('body { margin: 0 }'),
+      'bin/add.wasm': new Uint8Array(readFileSync(new URL('./fixtures/add.wasm', import.meta.url))),
+    },
+    { level },
+  );
+const BUILT: Record<string, () => Uint8Array> = {
+  'project-stored.zip': () => zipped(0),
+  'project-deflated.zip': () => zipped(6),
+  'broken.zip': () => zipped(6).slice(0, 40),
+};
+const fixture = (name: string) => {
+  const url = new URL(`./fixtures/${name}`, import.meta.url);
+  return !existsSync(url) && BUILT[name] ? BUILT[name]() : new Uint8Array(readFileSync(url));
+};
 
 test('regression: editor import reads a ZIP as binary and restores the TS project', async () => {
   for (const name of ['project-stored.zip', 'project-deflated.zip']) {
