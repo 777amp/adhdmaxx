@@ -112,6 +112,7 @@ export const CAPABILITIES = {
   worker: { version: 1, permission: null, methods: [] },
   run: { version: 2, permission: null, methods: ['run.progress', 'run.open', 'run.call', 'run.abort', 'run.save'] },
   job: { version: 1, permission: null, methods: ['job.get', 'job.save', 'job.done', 'job.clear'] },
+  activity: { version: 1, permission: null, methods: ['activity.show', 'activity.end'] },
   transfer: { version: 1, permission: 'network', methods: ['transfer.start', 'transfer.list', 'transfer.read', 'transfer.remove'] },
 } as const;
 /** Capabilities whose native module is missing from this build. */
@@ -514,6 +515,7 @@ const invoke = (name, options) => {
 };
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   job: Object.freeze({ get: () => call('job.get', ''), save: v => call('job.save', '', v), done: r => call('job.done', '', r), clear: () => call('job.clear', '') }),
+  activity: Object.freeze({ show: o => call('activity.show', '', o), end: () => call('activity.end', '') }),
   transfer: Object.freeze({ start: u => call('transfer.start', '', String(u)), list: () => call('transfer.list', ''),
     read: id => call('transfer.read', String(id)), remove: id => call('transfer.remove', String(id)) }),
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),

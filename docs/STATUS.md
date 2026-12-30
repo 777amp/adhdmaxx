@@ -1,3 +1,5 @@
+0.68.0: widget and Live Activity written, build, signing and device checks pending.
+
 0.67.0: Spotlight and share-to-app written, build and device checks pending. 0.66.2 background download passed.
 
 0.66.0: S64 downloads written, IPA build unverified.

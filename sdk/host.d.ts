@@ -204,6 +204,11 @@ export interface Host {
     done(result?: unknown): Promise<Job>;
     clear(): Promise<null>;
   };
+  /** capabilities.activity 1. One Live Activity per app. */
+  activity: {
+    show(options: { title: string; text?: string; progress?: number }): Promise<null>;
+    end(): Promise<null>;
+  };
   /** capabilities.transfer 1. Background downloads from allowed hosts. */
   transfer: {
     start(url: string): Promise<string>;

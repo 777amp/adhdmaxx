@@ -1643,7 +1643,7 @@ test('errors carry a code and a trace through packaged files', async () => {
 
 /** Every public call, from the guest side. A method added without a caller here fails the next test. */
 const EVERY_CALL = `const c = new AbortController();
-const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clear(), host.transfer.start('https://a.com'), host.transfer.list(), host.transfer.read('i'), host.transfer.remove('i'), host.storage.get('k'), host.storage.set('k', 1), host.storage.remove('k'), host.storage.keys(),
+const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clear(), host.transfer.start('https://a.com'), host.activity.show({ title: 't' }), host.activity.end(), host.transfer.list(), host.transfer.read('i'), host.transfer.remove('i'), host.storage.get('k'), host.storage.set('k', 1), host.storage.remove('k'), host.storage.keys(),
   host.fs.read('a'), host.fs.write('a', 'b'), host.fs.list(), host.fs.remove('a'), host.fs.append('a', 'b'), host.fs.size('a'),
   host.secrets.get('n'), host.secrets.set('n', 'v'), host.secrets.remove('n'), host.secrets.list(),
   host.fetch('https://a.com', { signal: c.signal }), host.run.call('s', { signal: c.signal }),

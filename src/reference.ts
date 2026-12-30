@@ -214,6 +214,13 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
   {
+    group: 'activity',
+    calls: [
+      ['await host.activity.show({ title, text, progress })', 'Starts or updates this app’s Live Activity. progress is 0 to 1, or leave it out. Start it while the app is open.'],
+      ['await host.activity.end()', 'Removes it.'],
+    ],
+  },
+  {
     group: 'transfer',
     calls: [
       ['const id = await host.transfer.start(url)', 'Needs network access to the host. Downloads in the background, up to 100 MB; 5 at once.'],

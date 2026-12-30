@@ -1,3 +1,6 @@
+## 0.68.0
+- Launcher widget and `host.activity` Live Activities (S67b, part). Needs a new IPA.
+
 ## 0.67.0
 - Spotlight lists apps with Allow links on (S67a). Shared text can be sent to one of them (S67, part). Needs a new IPA.
 

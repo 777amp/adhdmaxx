@@ -17,6 +17,7 @@ import type { Grant, GrantStore } from './folders';
 import { repair, type Workspace } from './workspaces';
 import { clearSecrets, secretCall, type Vault } from './secrets';
 import { publishScripts } from './shortcuts-native';
+import { activityBridge } from './activity';
 import { indexApps } from './spotlight';
 
 export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark'; seenTests?: string; editor?: Partial<EditorPrefs>; workspaces?: Workspace[]; active?: string };
@@ -181,6 +182,7 @@ export const remove = (id: string) =>
       () => serial(() => AsyncStorage.removeItem(`fs:${id}`)),
       () => clearState(id),
       async () => transferBridge?.remove(id, null),
+      async () => activityBridge?.end(id),
       () => jobCall(id, 'job.clear', null),
       async () => sqlBridge?.remove(id),
       async () => {

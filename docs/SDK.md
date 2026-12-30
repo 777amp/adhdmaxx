@@ -242,6 +242,10 @@ There is no termination callback and no resume of suspended JavaScript after iOS
 - `await host.job.done(result)`
 - `await host.job.clear()`
 
+`host.activity` (capability `activity` 1):
+- `await host.activity.show({ title, text, progress })`: Starts or updates this app’s Live Activity. progress is 0 to 1, or leave it out. Start it while the app is open.
+- `await host.activity.end()`: Removes it.
+
 `host.transfer` (capability `transfer` 1, network permission) downloads in the background. Redirects are followed by iOS; a file from a host that is not allowed is discarded, but that host still receives the request. A force-quit cancels running downloads.
 - `const id = await host.transfer.start(url)`: Needs network access to the host. Downloads in the background, up to 100 MB; 5 at once.
 - `await host.transfer.list()`: { id, url, status, received, total, error }; status is running, done or failed.
@@ -278,6 +282,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | worker | 1 | experimental | `host.worker(path)`; device check pending |
 | run | 2 | experimental | script calls not device-tested |
 | job | 1 | experimental | device check pending |
+| activity | 1 | experimental | device check pending |
 | transfer | 1 | experimental | device check pending |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.
