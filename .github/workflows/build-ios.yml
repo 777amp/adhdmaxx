@@ -9,7 +9,7 @@ concurrency:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
@@ -79,6 +79,42 @@ jobs:
         with:
           path: ~/Library/Caches/CocoaPods
           key: ios-pod-downloads-v1-arm64-xcode27.2-${{ steps.toolchain.outputs.pods }}-${{ hashFiles('package-lock.json', 'ios/Podfile', 'ios/Podfile.properties.json', 'ios/Podfile.lock') }}
+      - name: Restore Rust SSH dependency downloads
+        uses: actions/cache@v5
+        with:
+          path: ~/.cargo/registry
+          key: ios-adhd-ssh-cargo-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('modules/adhd-ssh/rust/Cargo.lock') }}
+          restore-keys: |
+            ios-adhd-ssh-cargo-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build Rust SSH static library
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
+              sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
+          fi
+          rustup toolchain install stable --profile minimal
+          export RUSTUP_TOOLCHAIN=stable
+          rustup run stable rustc --version
+          rustup run stable cargo --version
+          read -r _ rust_version _ <<< "$(rustup run stable rustc --version)"
+          if ! [[ "$rust_version" =~ ^([0-9]+)\.([0-9]+)\. ]] ||
+             (( BASH_REMATCH[1] < 1 || (BASH_REMATCH[1] == 1 && BASH_REMATCH[2] < 89) )); then
+            echo "::error::Rust 1.89 or newer is required; found $rust_version"
+            exit 1
+          fi
+          export CC_aarch64_apple_ios="$(xcrun --sdk iphoneos --find clang)"
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/modules/adhd-ssh/rust/target"
+          rustup run stable bash modules/adhd-ssh/build-rust.sh 2>&1 | tee "$RUNNER_TEMP/rust-build.log"
+          library=modules/adhd-ssh/ios/libadhd_ssh.a
+          test -s "$library"
+          test "$(xcrun lipo -archs "$library")" = arm64
+          xcrun nm -gU "$library" > "$RUNNER_TEMP/adhd-ssh-symbols.txt"
+          grep -Eq '[[:space:]]_adhd_ssh_run$' "$RUNNER_TEMP/adhd-ssh-symbols.txt"
+          grep -Eq '[[:space:]]_adhd_ssh_free$' "$RUNNER_TEMP/adhd-ssh-symbols.txt"
+          echo "Verified arm64 SSH archive and both C ABI symbols"
       - name: Install native dependencies
         timeout-minutes: 20
         working-directory: ios
@@ -201,6 +237,8 @@ jobs:
         with:
           name: ios-build-logs-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/rust-build.log
+            ${{ runner.temp }}/adhd-ssh-symbols.txt
             ${{ runner.temp }}/pod-install.log
             ${{ runner.temp }}/xcodebuild.log
           if-no-files-found: ignore
