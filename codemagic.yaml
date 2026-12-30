@@ -1,0 +1,149 @@
+workflows:
+  ios-unsigned:
+    name: ADHDMaxx unsigned IPA (M2)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: 27.2
+      node: 24
+      groups:
+        - adhdmaxx_secrets
+      vars:
+        CI: "1"
+        EXPO_NO_TELEMETRY: "1"
+        COCOAPODS_DISABLE_STATS: "true"
+    cache:
+      cache_paths:
+        - $HOME/.npm
+        - $HOME/Library/Caches/CocoaPods
+    scripts:
+      - name: Verify toolchain and notify
+        script: |
+          set -euo pipefail
+          if [ -n "${BARK_DEVICE_KEY:-}" ]; then
+            curl -fsS --max-time 8 "https://api.day.app/$BARK_DEVICE_KEY" --data-urlencode "title=ADHDMaxx IPA (Codemagic)" --data-urlencode "body=Runner allocated" --data-urlencode "url=https://codemagic.io/app/$CM_APP_ID/build/$CM_BUILD_ID" >/dev/null 2>&1 || true
+          fi
+          test "$(uname -m)" = arm64
+          xcodebuild -version | grep -Fx 'Xcode 27.2'
+          node -v | grep -E '^v24\.'
+          pod --version
+          command -v gh
+          : "${GH_TOKEN:?Configure GH_TOKEN in adhdmaxx_secrets}"
+      - name: Install dependencies
+        script: |
+          set -euo pipefail
+          npm ci --prefer-offline --no-audit --no-fund
+          if [ -n "${BARK_DEVICE_KEY:-}" ]; then
+            curl -fsS --max-time 8 "https://api.day.app/$BARK_DEVICE_KEY" --data-urlencode "title=ADHDMaxx IPA (Codemagic)" --data-urlencode "body=npm dependencies installed" --data-urlencode "url=https://codemagic.io/app/$CM_APP_ID/build/$CM_BUILD_ID" >/dev/null 2>&1 || true
+          fi
+      - name: Fingerprint and Expo prebuild
+        script: |
+          set -euo pipefail
+          export RUNNER_TEMP="$CM_BUILD_DIR/.cm-build"
+          mkdir -p "$RUNNER_TEMP"
+          set -euo pipefail
+          node -e "require('@expo/fingerprint').createFingerprintAsync('.', { platforms: ['ios'] }).then((f) => require('fs').writeFileSync(process.env.RUNNER_TEMP + '/fingerprint', f.hash))"
+          echo "Native fingerprint: $(cat "$RUNNER_TEMP/fingerprint")"
+          npx --no-install expo prebuild --platform ios --no-install
+          if [ -n "${BARK_DEVICE_KEY:-}" ]; then
+            curl -fsS --max-time 8 "https://api.day.app/$BARK_DEVICE_KEY" --data-urlencode "title=ADHDMaxx IPA (Codemagic)" --data-urlencode "body=Expo prebuild completed" --data-urlencode "url=https://codemagic.io/app/$CM_APP_ID/build/$CM_BUILD_ID" >/dev/null 2>&1 || true
+          fi
+      - name: Install CocoaPods
+        script: |
+          set -euo pipefail
+          export RUNNER_TEMP="$CM_BUILD_DIR/.cm-build"
+          mkdir -p "$RUNNER_TEMP"
+          cd ios
+          pod install 2>&1 | tee "$RUNNER_TEMP/pod-install.log"
+          if [ -n "${BARK_DEVICE_KEY:-}" ]; then
+            curl -fsS --max-time 8 "https://api.day.app/$BARK_DEVICE_KEY" --data-urlencode "title=ADHDMaxx IPA (Codemagic)" --data-urlencode "body=CocoaPods installed" --data-urlencode "url=https://codemagic.io/app/$CM_APP_ID/build/$CM_BUILD_ID" >/dev/null 2>&1 || true
+          fi
+      - name: Compile unsigned device app
+        script: |
+          set -euo pipefail
+          export RUNNER_TEMP="$CM_BUILD_DIR/.cm-build"
+          mkdir -p "$RUNNER_TEMP"
+          if [ -n "${BARK_DEVICE_KEY:-}" ]; then
+            curl -fsS --max-time 8 "https://api.day.app/$BARK_DEVICE_KEY" --data-urlencode "title=ADHDMaxx IPA (Codemagic)" --data-urlencode "body=Xcode compilation starting" --data-urlencode "url=https://codemagic.io/app/$CM_APP_ID/build/$CM_BUILD_ID" >/dev/null 2>&1 || true
+          fi
+          set -euo pipefail
+          shopt -s nullglob
+          workspaces=(ios/*.xcworkspace)
+          if [ "${#workspaces[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one generated iOS workspace."
+            exit 1
+          fi
+          workspace="${workspaces[0]}"
+          scheme=$(basename "$workspace" .xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Debug \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/build" \
+            -showBuildTimingSummary \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+      - name: Package and verify IPA
+        script: |
+          export RUNNER_TEMP="$CM_BUILD_DIR/.cm-build"
+          mkdir -p "$RUNNER_TEMP"
+          if [ -n "${BARK_DEVICE_KEY:-}" ]; then
+            curl -fsS --max-time 8 "https://api.day.app/$BARK_DEVICE_KEY" --data-urlencode "title=ADHDMaxx IPA (Codemagic)" --data-urlencode "body=Compilation succeeded; packaging IPA" --data-urlencode "url=https://codemagic.io/app/$CM_APP_ID/build/$CM_BUILD_ID" >/dev/null 2>&1 || true
+          fi
+          set -euo pipefail
+          shopt -s nullglob
+          apps=("$RUNNER_TEMP"/build/Build/Products/Debug-iphoneos/*.app)
+          if [ "${#apps[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one built iOS application."
+            exit 1
+          fi
+          app="${apps[0]}"
+          version=$(node -p "require('./app.json').expo.version")
+          bundle=$(node -p "require('./app.json').expo.ios.bundleIdentifier")
+          built=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          [ "$built" = "$bundle" ] || { echo "Bundle id is $built, expected $bundle"; exit 1; }
+          executable=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")
+          [ "$(lipo -archs "$app/$executable")" = arm64 ] || { echo "::error::App is not device ARM64."; exit 1; }
+          mkdir -p out "$RUNNER_TEMP/ipa/Payload"
+          ditto "$app" "$RUNNER_TEMP/ipa/Payload/$(basename "$app")"
+          ipa="ADHDMaxx-$version-cm-$CM_BUILD_ID.ipa"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry -3 "$CM_BUILD_DIR/out/$ipa" Payload)
+          unzip -tq "out/$ipa"
+          unzip -Z1 "out/$ipa" > "$RUNNER_TEMP/ipa-entries"
+          grep -Eq '^Payload/[^/]+\.app/Info\.plist$' "$RUNNER_TEMP/ipa-entries"
+          grep -Fx "Payload/$(basename "$app")/$executable" "$RUNNER_TEMP/ipa-entries"
+          grep -Fx "Payload/$(basename "$app")/PlugIns/ADHDMaxxShare.appex/Info.plist" "$RUNNER_TEMP/ipa-entries"
+          grep -Fx "Payload/$(basename "$app")/PlugIns/ADHDMaxxShare.appex/ADHDMaxxShare" "$RUNNER_TEMP/ipa-entries"
+          grep -Fx "Payload/$(basename "$app")/PlugIns/ADHDMaxxWidget.appex/ADHDMaxxWidget" "$RUNNER_TEMP/ipa-entries"
+          {
+            echo "commit: $(git rev-parse HEAD)"
+            echo "version: $version"
+            echo "bundle: $bundle"
+            echo "fingerprint: $(cat "$RUNNER_TEMP/fingerprint")"
+            xcodebuild -version | tr '\n' ' '; echo
+            echo "node: $(node -v)"
+            echo "architecture: arm64"
+            echo "cocoapods: $(pod --version)"
+            shasum -a 256 ios/Podfile.lock
+            (cd out && shasum -a 256 "$ipa")
+          } > out/build.txt
+          cat out/build.txt
+      - name: Publish GitHub prerelease
+        script: |
+          set -euo pipefail
+          shopt -s nullglob
+          ipas=(out/*.ipa)
+          test "${#ipas[@]}" -eq 1
+          tag="ios-build-cm-$CM_BUILD_ID"
+          gh release create "$tag" "${ipas[0]}" out/build.txt --repo 777amp/adhdmaxx --target "$(git rev-parse HEAD)" --prerelease --title "ADHDMaxx Codemagic $CM_BUILD_ID" --notes-file out/build.txt
+          if [ -n "${BARK_DEVICE_KEY:-}" ]; then
+            curl -fsS --max-time 8 "https://api.day.app/$BARK_DEVICE_KEY" --data-urlencode "title=ADHDMaxx IPA (Codemagic)" --data-urlencode "body=Build succeeded; GitHub prerelease published" --data-urlencode "url=https://codemagic.io/app/$CM_APP_ID/build/$CM_BUILD_ID" >/dev/null 2>&1 || true
+          fi
+    artifacts:
+      - out/*.ipa
+      - out/build.txt
+      - .cm-build/*.log
+    publishing:
+      scripts:
+          - name: Notify final status
+            script: |
+              if [ -n "${BARK_DEVICE_KEY:-}" ]; then
+                curl -fsS --max-time 8 "https://api.day.app/$BARK_DEVICE_KEY" --data-urlencode "title=ADHDMaxx IPA (Codemagic)" --data-urlencode "body=Build finished: $CM_BUILD_STATUS" --data-urlencode "url=https://codemagic.io/app/$CM_APP_ID/build/$CM_BUILD_ID" >/dev/null 2>&1 || true
+              fi
