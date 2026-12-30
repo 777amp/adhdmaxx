@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.71.2';
+export const RELEASE = '0.71.3';
 
-export const NEWS = [{ icon: 'wrench', title: 'Bluetooth connect test', body: 'Picking a device now connects to it. No new IPA needed.' }] as const;
+export const NEWS = [{ icon: 'wrench', title: 'Behind the scenes', body: 'Development tools updated. No app changes and no new IPA.' }] as const;
 
 export type Check = {
   area: string;

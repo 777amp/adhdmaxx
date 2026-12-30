@@ -13,7 +13,10 @@ ARTIFACTS = ROOT / ".agent" / "artifacts"
 TEMPLATE = ROOT / "tools/agent/templates/apply.mjs"
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--base", default="HEAD")
+parser.add_argument(
+    "--base", action="append",
+    help="revision the patch must apply over; repeat for several (default HEAD)"
+)
 parser.add_argument("--dry-run", action="store_true")
 parser.add_argument("--output", type=Path)
 args = parser.parse_args()
@@ -49,7 +52,7 @@ def safe_path(name):
     blocked = {
         "node_modules", ".agent", ".expo",
         "__MACOSX", "__pycache__", ".DS_Store",
-        ".env", "credentials.json"
+        ".env", ".npmrc", "credentials.json"
     }
 
     if (
@@ -63,10 +66,14 @@ def safe_path(name):
 
     return ROOT / name
 
-def base_content(name):
+def base_mode(base, name):
+    listing = git("--literal-pathspecs", "ls-tree", base, "--", name)
+    return listing.split()[0].decode() if listing else None
+
+def base_content(base, name):
     result = subprocess.run(
         ["git", "-C", str(ROOT),
-         "show", f"{base}:{name}"],
+         "cat-file", "blob", f"{base}:{name}"],
         capture_output=True
     )
     return (
@@ -75,9 +82,20 @@ def base_content(name):
         else None
     )
 
-base = git(
-    "rev-parse", "--verify", args.base + "^{commit}"
-).decode().strip()
+bases = []
+for revision in args.base or ["HEAD"]:
+    try:
+        bases.append(git(
+            "rev-parse", "--verify", revision + "^{commit}"
+        ).decode().strip())
+    except subprocess.CalledProcessError:
+        abort(f"Unknown base revision: {revision}")
+
+# False on filesystems that cannot record the executable bit.
+track_modes = subprocess.run(
+    ["git", "-C", str(ROOT), "config", "--bool", "core.filemode"],
+    capture_output=True, text=True
+).stdout.strip() != "false"
 
 version = json.loads(
     (ROOT / "package.json").read_text()
@@ -86,34 +104,54 @@ version = json.loads(
 if not re.fullmatch(r"\d+\.\d+\.\d+", version):
     abort("Unsupported package version")
 
-old_package = base_content("package.json")
-if old_package is None:
-    abort("Base package.json missing")
+def numbers(value):
+    return tuple(map(int, value.split(".")))
 
-old_version = json.loads(old_package)["version"]
+old_versions = []
+for base in bases:
+    old_package = base_content(base, "package.json")
+    if old_package is None:
+        abort("Base package.json missing")
+    old_versions.append(json.loads(old_package)["version"])
+    if numbers(version) <= numbers(old_versions[-1]):
+        abort("Patch requires a version bump")
 
-if tuple(map(int, version.split("."))) <= tuple(
-    map(int, old_version.split("."))
+# Refuse to package files that disagree about the version.
+for name, read in (
+    ("app.json", lambda t: json.loads(t)["expo"]["version"]),
+    ("package-lock.json", lambda t: json.loads(t)["version"]),
+    ("src/testing.ts", lambda t: (re.findall(
+        r"\bRELEASE(?:\s*:\s*string)?\s*=\s*[\"']([^\"']+)", t
+    ) or [version])[0]),
 ):
-    abort("Patch requires a version bump")
+    if (ROOT / name).is_file():
+        other = read((ROOT / name).read_text(encoding="utf-8"))
+        if other != version:
+            abort(f"{name} says {other}, package.json says {version}")
 
-changed = set(paths(git(
-    "diff", "--no-renames", "--name-only",
-    "-z", base, "--"
-)))
+changed = set()
+for base in bases:
+    changed.update(paths(git(
+        "diff", "--no-renames", "--name-only", "-z", base, "--"
+    )))
 
-changed.update(paths(git(
-    "ls-files", "--others",
-    "--exclude-standard", "-z"
-)))
+# The tools' own logs and artifacts are never part of a patch.
+changed.update(
+    name for name in paths(git(
+        "ls-files", "--others",
+        "--exclude-standard", "-z"
+    ))
+    if not name.startswith(".agent/")
+)
 
 if not changed:
     abort("No changes detected")
 
 manifest = {
     "version": version,
-    "base": base,
-    "baseVersion": old_version,
+    "base": bases[0],
+    "baseVersion": old_versions[0],
+    "baseVersions": list(dict.fromkeys(old_versions)),
     "files": []
 }
 
@@ -121,7 +159,6 @@ payload = {}
 
 for name in sorted(changed):
     path = safe_path(name)
-    before = base_content(name)
 
     if path.is_symlink():
         abort(f"Symlink unsupported: {name}")
@@ -129,32 +166,47 @@ for name in sorted(changed):
     if not path.resolve().is_relative_to(ROOT):
         abort(f"Path escapes repository: {name}")
 
-    if path.exists():
+    befores = [base_content(base, name) for base in bases]
+    modes = [base_mode(base, name) for base in bases]
+    replaced_by_directory = path.is_dir() and any(
+        m in ("100644", "100755") for m in modes
+    )
+    hashes = list(dict.fromkeys(
+        None if b is None else digest(b) for b in befores
+    ))
+
+    if path.exists() and not replaced_by_directory:
         if not path.is_file():
             abort(f"Not a regular file: {name}")
 
         after = path.read_bytes()
+        mode = None
+        if track_modes:
+            mode = "755" if path.stat().st_mode & 0o100 else "644"
+        old = [{"100755": "755", "100644": "644"}.get(m, "644") for m in modes]
 
-        if before == after:
+        if all(b == after for b in befores) and (
+            mode is None or all(m == mode for m in old)
+        ):
             continue
 
         payload[name] = after
-
         entry = {
             "path": name,
             "operation": "write",
-            "before": digest(before)
-                if before is not None else None,
+            "before": hashes,
             "after": digest(after)
         }
+        if mode and any(m != mode for m in old):
+            entry["mode"] = mode
     else:
-        if before is None:
+        if all(b is None for b in befores):
             continue
 
         entry = {
             "path": name,
             "operation": "delete",
-            "before": digest(before),
+            "before": hashes,
             "after": None
         }
 
@@ -229,16 +281,16 @@ with tempfile.TemporaryDirectory() as temp:
     output.write_bytes(candidate.read_bytes())
 
 print(f"\nPATCH: {output}")
-print(f"BASE: {base[:12]}")
+print("BASE: " + ", ".join(b[:12] for b in bases))
 print(f"FILES: {len(manifest['files'])}")
 print(f"SIZE: {output.stat().st_size:,} bytes")
 print(f"SHA256: {digest(output.read_bytes())}")
 print("PASS: ZIP layout and payload integrity")
 
-print("\nAPPLY COMMAND:")
-print(
+# AGENTS.md owns the release command; the built-in text is only a fallback.
+command = (
     "git pull --ff-only origin main"
-    f" && patch={filename}"
+    " && patch=adhdmaxx-X.Y.Z-patch.zip"
     ' && stage=$(mktemp -d)'
     ' && unzip -o "$patch" -d "$stage"'
     ' && node "$stage/apply.mjs"'
@@ -247,3 +299,12 @@ print(
     ' && rm -- "$patch"'
     ' && giddy -y && git push origin main'
 )
+agents = ROOT / "AGENTS.md"
+if agents.is_file():
+    for line in agents.read_text(encoding="utf-8").splitlines():
+        if line.strip().startswith("git pull --ff-only"):
+            command = line.strip()
+            break
+
+print("\nAPPLY COMMAND:")
+print(command.replace("X.Y.Z", version))

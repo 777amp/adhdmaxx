@@ -50,4 +50,6 @@ T-01 confirmed the supplied export contained `tools/agent/templates/apply.js` wh
 
 Do not mark any intervention successful until a result transcript provides evidence.
 
+0.71.3 ships fixed tools with tests in `tools/agent/tests/`, which addresses the readiness issue above; real-session verification is T-02.
+
 T-01 result: only T03 (agent-version) has visible proof of successful use. See [T-01](TESTS/T-01.md).

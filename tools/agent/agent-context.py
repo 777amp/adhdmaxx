@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
 import argparse
+import signal
 import re
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# Exit quietly when output is piped to `head`.
+if hasattr(signal, "SIGPIPE"):
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+
 parser = argparse.ArgumentParser()
-parser.add_argument("query")
+parser.add_argument("query", nargs="?")
+parser.add_argument("--outline", nargs="+", metavar="FILE")
 parser.add_argument("--regex", action="store_true")
 parser.add_argument("--scope", nargs="+", default=[
     "src", "sdk", "tests", "test",
-    "docs", "modules", "app", "examples"
+    "docs", "modules", "app", "examples",
+    "plugins", "tools"
 ])
 parser.add_argument("--context", type=int, default=6)
 parser.add_argument("--max-files", type=int, default=8)
@@ -26,15 +33,47 @@ if min(
 ) < 1 or args.context < 0:
     parser.error("Invalid output limits")
 
-pattern = re.compile(
-    args.query if args.regex else re.escape(args.query),
-    re.IGNORECASE
+DECLARATION = re.compile(
+    r"^(#{1,4} |\s*(export\s|(public |private )?(final )?(class|struct|func|enum) "
+    r"|(async )?function |def |test\(|(Async)?Function\())"
+    r"|^(const|let|type|interface) "
 )
+
+if args.outline:
+    out = []
+    for name in args.outline:
+        full = (ROOT / name).resolve()
+        if not full.is_relative_to(ROOT) or not full.is_file():
+            parser.error(f"not a repository file: {name}")
+        lines = full.read_text(encoding="utf-8", errors="replace").splitlines()
+        out.append(f"=== {name} ({len(lines)} lines) ===")
+        out.extend(
+            f"{n:5d} | {line[:160]}"
+            for n, line in enumerate(lines, 1)
+            if DECLARATION.search(line)
+        )
+    text = "\n".join(out)
+    if len(text) > args.max_chars:
+        text = text[:args.max_chars] + "\n[truncated: outline fewer files]"
+    print(text)
+    raise SystemExit(0)
+
+if args.query is None:
+    parser.error("give a query or --outline FILE")
+
+try:
+    pattern = re.compile(
+        args.query if args.regex else re.escape(args.query),
+        re.IGNORECASE
+    )
+except re.error as error:
+    parser.error(f"invalid regex: {error}")
 
 EXTENSIONS = {
     ".ts", ".tsx", ".js", ".jsx", ".mjs",
     ".swift", ".kt", ".java", ".cpp", ".h",
-    ".md", ".json", ".rs", ".c", ".py"
+    ".md", ".json", ".rs", ".c", ".py",
+    ".mts", ".cjs"
 }
 
 EXCLUDED = {

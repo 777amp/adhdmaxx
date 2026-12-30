@@ -74,7 +74,8 @@ if lock.get("version") != old:
 if lock.get("packages", {}).get("", {}).get("version") != old:
     abort("Lockfile root package version mismatch")
 
-update_json("package.json", 1)
+if update_json("package.json", 1)["version"] != new:
+    abort("package.json update failed")
 updated_app = update_json("app.json", 1)
 updated_lock = update_json("package-lock.json", 2)
 
@@ -102,10 +103,15 @@ updated, count = pattern.subn(
     source
 )
 
-if count != 1:
+if count == 1:
+    updates[path] = updated
+elif len(re.findall(
+    r'\b(?:const|let)\s+RELEASE(?:\s*:\s*string)?\s*=\s*["\']'
+    + re.escape(new) + r'["\']', source
+)) == 1:
+    print(f"NOTE: RELEASE is already {new}")
+else:
     abort("Expected exactly one matching RELEASE declaration")
-
-updates[path] = updated
 
 print(f"VERSION: {old} -> {new}")
 

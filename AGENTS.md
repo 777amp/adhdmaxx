@@ -56,7 +56,7 @@ New host APIs require updates to sdk/host.d.ts and src/reference.ts. SDK changes
 Validation
 
 * Use existing package scripts or Just recipes. Validate changed behavior and add focused regression tests.
-* Update RELEASE in src/testing.ts every patch.
+* Every patch updates RELEASE in src/testing.ts; agent-version.py does this.
 * Retain unresolved device checks across patches until Jericho confirms them.
 * Distinguish automated checks from physical-device validation.
 * Run focused sandbox checks with available dependencies; defer full checks to Jericho when resources are limited. Do not install dependencies solely for optional sandbox validation.
@@ -68,7 +68,7 @@ Patch Delivery
 
 * Deliver adhdmaxx-X.Y.Z-patch.zip containing changed files only. No standalone docs-only patches or full project ZIPs unless explicitly requested.
 * Version-bump every patch: 0.x.y for fixes, including native fixes; 0.x.0 for features.
-* Make targeted package.json, app.json and lockfile changes; no wholesale replacements.
+* Change only the version fields of package.json, app.json and the lockfile (agent-version.py). The installer replaces a file only when its current content matches an expected base.
 * ZIP root must contain guarded apply.mjs and files/ directly, without a wrapper directory.
 * Resolve payload paths relative to apply.mjs and destinations relative to the current Git repository root.
 * Verify ZIP layout and external-staging application.
@@ -81,87 +81,24 @@ git pull --ff-only origin main && patch=adhdmaxx-X.Y.Z-patch.zip && stage=$(mkte
 
 ## Agent Tools
 
-Use preconfigured utilities in tools/agent/ instead of
-recreating deterministic operations. Treat them as CLI tools.
-Use --help for additional arguments. Inspect source only
-when troubleshooting or modifying a tool.
+Claude runs these; Jericho only applies the delivered patch. Use them instead of writing equivalent scripts. Run from the repository root; use --help for options and read their source only to fix them.
 
-### Initialize
-Once per session:
-    python3 tools/agent/agent-init.py
+| When | Command |
+| --- | --- |
+| Session start | `python3 tools/agent/agent-init.py` |
+| Find code or docs | `python3 tools/agent/agent-context.py "readChunk" --scope src sdk --max-chars 8000` |
+| Before reading a large file | `python3 tools/agent/agent-context.py --outline src/core.ts` |
+| Validate (test and typecheck) | `python3 tools/agent/agent-check.py` (also: `typecheck`, `lint`, `check`) |
+| Bump version | `python3 tools/agent/agent-version.py --fix` or `--feature` (preview: `--dry-run`) |
+| Record progress | `python3 tools/agent/agent-checkpoint.py update <ID> --status partial --summary "..."` (also: `list`, `show`, `report`) |
+| Package | `python3 tools/agent/agent-patch.py` (preview: `--dry-run`) |
 
-### Context
-Find relevant implementation, types, tests and documentation:
-    python3 tools/agent/agent-context.py "readChunk"
+Rules:
 
-Restrict search scope and output:
-    python3 tools/agent/agent-context.py "readChunk" --scope src sdk --max-chars 8000
-
-### Validation
-Run tests and typecheck with compact output:
-    python3 tools/agent/agent-check.py
-
-Run individual or full checks:
-    python3 tools/agent/agent-check.py typecheck
-    python3 tools/agent/agent-check.py check
-
-Full logs are in .agent/logs/. Read only when necessary.
-
-### Version
-Preview a version bump:
-    python3 tools/agent/agent-version.py --fix --dry-run
-
-Apply the appropriate bump:
-    python3 tools/agent/agent-version.py --fix
-    python3 tools/agent/agent-version.py --feature
-
-### Checkpoints
-Inspect current progress:
-    python3 tools/agent/agent-checkpoint.py list
-
-Record implementation evidence:
-    python3 tools/agent/agent-checkpoint.py update S68 --status implemented --summary "API implemented" --validation passed --evidence "Tests passed"
-
-Record pending device validation:
-    python3 tools/agent/agent-checkpoint.py update S68 --status partial --summary "Native API implemented" --device-required --validation deferred --next "Verify on device"
-
-Generate progress summary:
-    python3 tools/agent/agent-checkpoint.py report
-
-Use actual checkpoint IDs and evidence.
-Update canonical roadmap documents accordingly.
-
-### Patch
-Preview changed files:
-    python3 tools/agent/agent-patch.py --dry-run
-
-Generate patch:
-    python3 tools/agent/agent-patch.py
-
-Cumulative patch, only when explicitly requested:
-    python3 tools/agent/agent-patch.py --base BASE_COMMIT
-
-Verify external-staging application before delivery.
-
-agent-patch.py automatically packages
-tools/agent/templates/apply.mjs as the root apply.mjs
-inside each patch ZIP.
-
-Do not read, modify, or regenerate the template unless
-diagnosing a packaging or installation failure.
-
-Verify the generated installer against a disposable
-baseline checkout using external staging:
-    node /path/to/extracted/patch/apply.mjs --dry-run
-    node /path/to/extracted/patch/apply.mjs
-
-Never apply the generated patch to the already-modified
-development workspace.
-
-### Rules
-- Exclude tool implementations from routine exploration.
-- Execute tools only when relevant to the current task.
-- Never bypass failed validation.
-- Never fabricate evidence or checkpoint completion.
-- Do not install dependencies solely for optional checks.
-- Repository export and Dropbox upload are host-side only.
+* Never hand-edit version numbers or RELEASE, and never write a patch installer. If a tool fails, report its output and fix the tool.
+* Do not pipe check or version commands without `set -o pipefail`; a pipe can hide a failure. agent-check.py ends with `RESULT:`.
+* If agent-check.py reports missing node_modules, follow the Validation rules above and report the checks as not run.
+* Checkpoint IDs come from PLAN.md, docs/ROADMAP.md, docs/STATUS.md or docs/Roadmaps/. Completion needs passed validation and evidence; a device confirmation counts only for the update it is given with. Full logs are in .agent/logs/.
+* agent-patch.py packages from HEAD. To also support earlier releases, only when requested, repeat `--base COMMIT` for each.
+* Before delivery, apply the patch to a disposable clean checkout with external staging (`node <stage>/apply.mjs --dry-run`, then without it) and validate there. Never apply it to the working tree.
+* After changing a tool: `python3 -m unittest discover -s tools/agent/tests`.

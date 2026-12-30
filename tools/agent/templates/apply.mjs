@@ -65,7 +65,7 @@ function safePath(base, relative) {
         fail(`Symlink rejected: ${current}`);
       }
     } catch (error) {
-      if (error.code !== "ENOENT") throw error;
+      if (!["ENOENT", "ENOTDIR"].includes(error.code)) throw error;
     }
   }
 
@@ -76,9 +76,48 @@ function readExisting(file) {
   try {
     return fs.readFileSync(file);
   } catch (error) {
-    if (error.code === "ENOENT") return null;
+    if (["ENOENT", "ENOTDIR", "EISDIR"].includes(error.code)) {
+      return null;
+    }
     throw error;
   }
+}
+
+function modeOf(file) {
+  try {
+    return fs.statSync(file).mode & 0o777;
+  } catch {
+    return null;
+  }
+}
+
+// A directory may become a file only if the patch deletes all of it.
+function checkReplaceable(directory, deletions) {
+  for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
+    const child = path.join(directory, item.name);
+    if (item.isDirectory()) checkReplaceable(child, deletions);
+    else if (!deletions.has(child)) {
+      fail(`Directory not empty after patch: ${child}`);
+    }
+  }
+}
+
+function removeEmpty(directory) {
+  for (let current = directory; current !== root;
+       current = path.dirname(current)) {
+    try {
+      fs.rmdirSync(current);
+    } catch {
+      return;
+    }
+  }
+}
+
+function removeTree(directory) {
+  for (const item of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (item.isDirectory()) removeTree(path.join(directory, item.name));
+  }
+  fs.rmdirSync(directory);
 }
 
 const operations = [];
@@ -92,12 +131,16 @@ try {
     )
   ).version;
 
-  if (currentVersion !== manifest.baseVersion) {
+  const accepted = [...manifest.baseVersions, manifest.version];
+
+  if (!accepted.includes(currentVersion)) {
     fail(
-      `Expected ${manifest.baseVersion}, ` +
+      `Expected ${manifest.baseVersions.join(" or ")}, ` +
       `found ${currentVersion}`
     );
   }
+
+  const mismatched = [];
 
   // Preflight every operation before writing.
   for (const entry of manifest.files) {
@@ -117,8 +160,11 @@ try {
       ? null
       : hash(previous);
 
-    if (actualHash !== entry.before) {
-      fail(`Base content mismatch: ${entry.path}`);
+    // Already-applied content is accepted, so a rerun is harmless.
+    if (actualHash !== entry.after &&
+        !entry.before.includes(actualHash)) {
+      mismatched.push(entry.path);
+      continue;
     }
 
     let content = null;
@@ -142,9 +188,31 @@ try {
       entry,
       destination,
       previous,
+      previousMode: modeOf(destination),
       content
     });
   }
+
+  if (mismatched.length) {
+    fail(`Base content mismatch:\n  ${mismatched.join("\n  ")}`);
+  }
+
+  const deletions = new Set(
+    operations.filter(o => o.entry.operation === "delete")
+      .map(o => o.destination)
+  );
+
+  for (const { entry, destination } of operations) {
+    if (entry.operation !== "write") continue;
+    if (fs.existsSync(destination) &&
+        fs.statSync(destination).isDirectory()) {
+      checkReplaceable(destination, deletions);
+    }
+  }
+
+  // Deletions run first so paths can change between file and directory.
+  operations.sort((a, b) =>
+    (a.entry.operation === "write") - (b.entry.operation === "write"));
 
   if (process.argv.includes("--dry-run")) {
     console.log(
@@ -164,13 +232,21 @@ try {
       applied.push(operation);
 
       if (entry.operation === "delete") {
-        fs.unlinkSync(destination);
+        if (operation.previous !== null) fs.unlinkSync(destination);
+        removeEmpty(path.dirname(destination));
       } else {
+        if (fs.existsSync(destination) &&
+            fs.statSync(destination).isDirectory()) {
+          removeTree(destination);
+        }
         fs.mkdirSync(
           path.dirname(destination),
           { recursive: true }
         );
         fs.writeFileSync(destination, content);
+        if (entry.mode) {
+          fs.chmodSync(destination, parseInt(entry.mode, 8));
+        }
       }
 
       console.log(
@@ -187,9 +263,12 @@ try {
     for (const operation of applied.reverse()) {
       try {
         if (operation.previous === null) {
-          fs.rmSync(operation.destination, {
-            force: true
-          });
+          if (operation.entry.operation === "write" &&
+              fs.existsSync(operation.destination) &&
+              fs.statSync(operation.destination).isFile()) {
+            fs.unlinkSync(operation.destination);
+            removeEmpty(path.dirname(operation.destination));
+          }
         } else {
           fs.mkdirSync(
             path.dirname(operation.destination),
@@ -200,6 +279,7 @@ try {
             operation.destination,
             operation.previous
           );
+          fs.chmodSync(operation.destination, operation.previousMode);
         }
       } catch (rollbackError) {
         console.error(

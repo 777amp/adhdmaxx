@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -12,17 +13,36 @@ parser = argparse.ArgumentParser()
 parser.add_argument(
     "checks",
     nargs="*",
-    choices=["test", "typecheck", "check"],
-    default=["test", "typecheck"]
+    metavar="CHECK",
+    help="test, typecheck, check or lint (default: test typecheck)",
 )
 parser.add_argument("--max-errors", type=int, default=20)
 args = parser.parse_args()
+
+if args.max_errors < 1:
+    parser.error("--max-errors must be at least 1")
+
+args.checks = args.checks or ["test", "typecheck"]
+allowed = {"test", "typecheck", "check", "lint"}
+for check in args.checks:
+    if check not in allowed:
+        parser.error(
+            f"invalid check: {check!r}; "
+            "choose test, typecheck, check or lint"
+        )
+args.checks = list(dict.fromkeys(args.checks))
+
+package = ROOT / "package.json"
+if package.is_file() and not (ROOT / "node_modules").is_dir():
+    data = json.loads(package.read_text(encoding="utf-8"))
+    if data.get("dependencies") or data.get("devDependencies"):
+        sys.exit("ERROR: node_modules missing; run npm ci first")
 
 LOGS.mkdir(parents=True, exist_ok=True)
 
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 ERROR = re.compile(
-    r"error|fail|exception|TS\d{4}",
+    r"^\s*not ok\b|error|fail|exception|TS\d{4}|\u2716",
     re.IGNORECASE
 )
 SUMMARY = re.compile(
@@ -30,7 +50,8 @@ SUMMARY = re.compile(
     re.IGNORECASE
 )
 
-failed = False
+failed = []
+NOISE = re.compile(r"^\s*(ok \d+|# fail 0\b)")
 
 for check in args.checks:
     log = LOGS / f"{check}.log"
@@ -38,13 +59,16 @@ for check in args.checks:
     print(f"\n=== {check.upper()} ===", flush=True)
 
     with log.open("w", encoding="utf-8") as output:
-        result = subprocess.run(
-            ["npm", "run", check],
-            cwd=ROOT,
-            stdout=output,
-            stderr=subprocess.STDOUT,
-            text=True
-        )
+        try:
+            result = subprocess.run(
+                ["npm", "run", check],
+                cwd=ROOT,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                text=True
+            )
+        except FileNotFoundError:
+            sys.exit("ERROR: npm not found on PATH")
 
     content = ANSI.sub(
         "", log.read_text(
@@ -63,13 +87,13 @@ for check in args.checks:
         for line in summaries[-6:]:
             print(line[:500])
     else:
-        failed = True
+        failed.append(check)
         print(f"FAIL (exit {result.returncode})")
 
         errors = list(dict.fromkeys(
             line.strip()
             for line in lines
-            if ERROR.search(line)
+            if ERROR.search(line) and not NOISE.search(line)
         ))
 
         for line in errors[:args.max_errors]:
@@ -86,4 +110,6 @@ for check in args.checks:
 
     print(f"Full log: {log.relative_to(ROOT)}")
 
+# Last line states the verdict, so it survives `| tail`.
+print(f"\nRESULT: {'FAIL (' + ', '.join(failed) + ')' if failed else 'PASS'}")
 sys.exit(1 if failed else 0)

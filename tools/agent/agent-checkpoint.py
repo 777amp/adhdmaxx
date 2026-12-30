@@ -39,6 +39,11 @@ update.add_argument("--next", default="")
 
 args = parser.parse_args()
 
+if args.command == "update":
+    args.evidence = [e for e in args.evidence if e.strip()]
+    if not (args.device_confirmed or "").strip():
+        args.device_confirmed = None
+
 def abort(message):
     raise SystemExit(f"ERROR: {message}")
 
@@ -79,13 +84,12 @@ def known_checkpoint(checkpoint):
         re.IGNORECASE
     )
 
-    for name in (
-        "PLAN.md",
-        "docs/ROADMAP.md",
-        "docs/STATUS.md"
+    for file in (
+        ROOT / "PLAN.md",
+        ROOT / "docs/ROADMAP.md",
+        ROOT / "docs/STATUS.md",
+        *sorted((ROOT / "docs/Roadmaps").glob("*.md"))
     ):
-        file = ROOT / name
-
         if file.is_file() and pattern.search(
             file.read_text(encoding="utf-8")
         ):
@@ -180,10 +184,8 @@ elif args.command == "update":
         or bool(args.device_confirmed)
     )
 
-    device_confirmed = (
-        args.device_confirmed
-        or previous.get("device_confirmed")
-    )
+    # A confirmation covers only the update it was given with.
+    device_confirmed = args.device_confirmed
 
     if args.status == "complete":
         if args.validation != "passed":
