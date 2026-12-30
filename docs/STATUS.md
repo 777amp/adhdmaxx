@@ -1,3 +1,5 @@
+0.66.0: S64 downloads written, IPA build unverified.
+
 0.65.1: second AdhdBackground compile fix written, IPA build unverified. S63 device checks pending.
 
 0.65.0: AdhdBackground compile fix written, IPA build unverified. S63 device checks pending.

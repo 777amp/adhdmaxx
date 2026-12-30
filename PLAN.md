@@ -3,6 +3,7 @@
 2. [x] S61 (docs/BACKGROUND.md) Investigate BGContinuedProcessingTask, BGProcessingTask, background URLSession: limits, signing, Expo vs local Swift.
 3. [~] S62 (0.63.15) `host.job`: identity, progress, checkpoint, result, recovery. Device check pending.
 4. [~] S63 (0.65.1) `expo-background-task` task with run log, scene-less launch workaround. IPA build and device checks pending.
+5. [~] S64 (0.66.0) Local Swift background downloads as `host.transfer`. Rejected: expo-file-system (no recovery). Uploads and resume left out. IPA build and device checks pending.
 
 ## Acceptance
 Run all finishes without taps per check; `npm test`, `npm run typecheck`.

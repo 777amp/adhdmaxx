@@ -14,6 +14,8 @@ import { NET_OPEN_MAX, netFetch } from './net';
 import { notifyCall } from './notify';
 import { folderGrants, fsCall, jobCall, saveState, secrets, storageCall, update } from './store';
 import { notifier } from './system';
+import { transferCall } from './transfer';
+import { transferBridge } from './transfer-native';
 
 export async function serviceCall(app: MiniApp, hosts: string[], m: Request, requests: Map<number, AbortController>): Promise<unknown> {
   if (m.method.startsWith('storage.')) return storageCall(app.id, m.method, m.key, m.value);
@@ -23,6 +25,7 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
   if (m.method.startsWith('sql.') || m.method.startsWith('kv.')) return dbCall(sqlBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('secrets.')) return secrets(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('job.')) return jobCall(app.id, m.method, m.value);
+  if (m.method.startsWith('transfer.')) return transferCall(transferBridge, app.id, hosts, m.method, m.key, m.value);
   if (m.method === 'run.save') return saveState(app.id, m.value);
   if (m.method === 'net.abort') {
     requests.get(Number(m.key))?.abort();

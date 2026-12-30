@@ -1,3 +1,4 @@
+import { transferBridge } from './transfer-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import type { MiniApp } from './core';
@@ -177,6 +178,7 @@ export const remove = (id: string) =>
       () => serial(() => AsyncStorage.removeItem(`data:${id}`)),
       () => serial(() => AsyncStorage.removeItem(`fs:${id}`)),
       () => clearState(id),
+      async () => transferBridge?.remove(id, null),
       () => jobCall(id, 'job.clear', null),
       async () => sqlBridge?.remove(id),
       async () => {
