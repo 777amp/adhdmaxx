@@ -7,7 +7,8 @@ description: >-
   `host.secrets`, `host.fetch`, `host.folders`, `host.crypto`, `host.run`,
   `host.on`, `host.wasm`, `host.worker`, `host.launcher`, `host.notify`,
   `host.photos`, `host.location`, `host.clipboard`, `host.permissions`, `host.share`,
-  `host.job`, `host.activity`, `host.transfer`), the
+  `host.job`, `host.activity`, `host.transfer`, `host.stream`, `host.socket`,
+  `host.bluetooth`, `host.network`, `host.ssh`), the
   built-in modules (`sdk/store`, `sdk/format`, `sdk/ui`), ADHDMaxx `manifest.json`
   v1 packages (`.json` or `.zip`), `adhdmaxx://run/` deep links, or Shortcuts
   scripts. Do not use for modifying the Expo/React Native host app itself.
@@ -15,7 +16,7 @@ description: >-
 
 # ADHDMaxx Mini-App SDK (Host API v1)
 
-This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`, default) and scripts (`"type": "script"`) that run inside the Host API v1 guest sandbox.
+This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`, default) and scripts (`"type": "script"`) that run inside the Host API v1 guest WebView.
 
 ## Progressive Disclosure — Read Only What You Need
 
@@ -32,7 +33,7 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
 
 ## Essential Rules
 
-1. **Runtime**: Guest WebView sandbox exposing global `host` (`host.version === 1`).
+1. **Runtime**: Guest WebView exposing global `host` (`host.version === 1`).
 2. **Modules**: CommonJS (`require`, `import`, `await import()`). Supports `.js`, `.ts`, `.jsx`, `.tsx`, `.json`. TypeScript types are **stripped, not checked**. Folder imports resolve to `index.*`. **Top-level `await` works only in the main entry script**, not in `require()`d files.
 3. **npm packages**: `require('pkg@1.2.3')` downloads from `esm.sh` on first run and caches offline. Always pin versions (only `react`, `react-dom`, `three` are pinned automatically). Limits: 500 files, 30 MB.
 4. **Errors**: Always check `error.code`, never `error.message`.
@@ -44,6 +45,13 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
    - **Script**: exits when main code returns — **await all async work**. Dialogs work, `ui.render`/`mount` and `host.on` reject `unsupported`.
    - **Called script** (`host.run.call`): **no screen** — `ui.*`, `events.*`, `photos.*`, `share`, `permissions.request`, and `run.open` all reject `unsupported`.
 7. **Recovery & Security**: iOS can terminate suspended JS with no callback — checkpoint with `await host.run.save(value)` and resume from `host.run.saved`. Treat `host.run.input` as untrusted. Keep secrets in `host.secrets`, never in `storage`, `kv`, or `sql`.
+
+## Networking and devices
+
+- Network access is open: no allow list and no network permission. `fetch`, `WebSocket` and `EventSource` work in the page, and so do `host.fetch`, `host.stream` (read a response as it arrives) and `host.socket` (text WebSocket).
+- `host.ssh.exec` runs one command (0.74.0 IPA; no SFTP yet).
+- `host.network` gives status and local discovery; discovery needs `lan`.
+- `host.bluetooth` (LE, app open) needs `bluetooth`.
 
 ## Minimal Templates
 
