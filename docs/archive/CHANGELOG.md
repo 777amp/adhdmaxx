@@ -1,3 +1,6 @@
+## 0.70.1
+- Fix: a text file shared to ADHDMaxx sends its text, not its path. Needs a new IPA.
+
 ## 0.70.0
 - `host.transfer.upload` and `resume` (transfer 2, S64). Text files can be opened in ADHDMaxx (S67). Needs a new IPA.
 

@@ -2562,3 +2562,23 @@ test('choose takes a full Bluetooth scan', async () => {
   assert.equal(await dialogs('ui.choose', { title: 't', options }), 'd99');
   await assert.rejects(dialogs('ui.choose', { title: 't', options: [...options, 'x'] }), { code: 'invalid' });
 });
+
+test('the Bluetooth connect check connects to the device that was picked', async () => {
+  const code = CHECKS.find((c) => c.app?.id === 'test-ble-connect')!.app!.code;
+  const found = [
+    { id: 'aaaa1111', name: '', rssi: -40 },
+    { id: 'bbbb2222', name: 'Headphones', rssi: -50 },
+  ];
+  const run = async (answer: (options: string[]) => string | null) => {
+    const connected: string[] = [];
+    const host = {
+      bluetooth: { scan: async () => [...found], connect: async (id: string) => (connected.push(id), []), disconnect: async () => null },
+      // The real contract: the chosen text, or null.
+      ui: { choose: async (_: string, options: string[]) => answer(options) },
+    };
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+    return [await new AsyncFunction('host', code)(host), connected];
+  };
+  assert.deepEqual(await run((o) => o[1]!), ['PASS: No name, 0 services, nothing readable', ['aaaa1111']]);
+  assert.deepEqual(await run(() => null), ['FAILED: nothing chosen', []]);
+});

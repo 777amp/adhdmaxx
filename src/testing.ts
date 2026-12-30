@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.71.1';
+export const RELEASE = '0.71.2';
 
-export const NEWS = [{ icon: 'list.bullet', title: 'Full Bluetooth list', body: 'The connect test lists every device found. No new IPA needed.' }] as const;
+export const NEWS = [{ icon: 'wrench', title: 'Bluetooth connect test', body: 'Picking a device now connects to it. No new IPA needed.' }] as const;
 
 export type Check = {
   area: string;
@@ -46,9 +46,9 @@ const connectApp = radio(
   `const found = (await host.bluetooth.scan({ seconds: 8 })).sort((a, b) => !a.name - !b.name);
 if (!found.length) return 'FAILED: no device found';
 const names = found.map((d, i) => ((i + 1) + '. ' + (d.name || 'No name ' + d.id.slice(0, 4)).slice(0, 70) + ' (' + d.rssi + ' dBm)'));
-const pick = await host.ui.choose('Connect to', names);
-if (pick < 0) return 'FAILED: nothing chosen';
-const device = found[pick];
+const choice = await host.ui.choose('Connect to', names);
+if (choice === null) return 'FAILED: nothing chosen';
+const device = found[names.indexOf(choice)];
 const services = await host.bluetooth.connect(device.id);
 let read = 'nothing readable';
 for (const s of services) {
