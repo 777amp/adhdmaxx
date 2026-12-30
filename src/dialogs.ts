@@ -59,7 +59,7 @@ export function createDialogs(native: Dialogs, now: () => number = Date.now) {
     if (method === 'ui.choose') {
       const title = text(o.title, 'title', 100);
       const options = o.options;
-      if (!Array.isArray(options) || !options.length || options.length > 20 || !options.every((x) => typeof x === 'string' && x && x.length <= 100)) throw invalid('options must be 1 to 20 texts');
+      if (!Array.isArray(options) || !options.length || options.length > 100 || !options.every((x) => typeof x === 'string' && x && x.length <= 100)) throw invalid('options must be 1 to 100 texts');
       const list = options as string[];
       return show(async () => list[await native.choose(title, list)] ?? null);
     }

@@ -1,3 +1,6 @@
+## 0.70.0
+- Automated: npm test and typecheck. Swift not compiled or run.
+
 ## 0.69.0
 - Automated: npm test and typecheck. File share not run on device.
 

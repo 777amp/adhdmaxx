@@ -158,7 +158,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     calls: [
       ['await host.ui.alert(message, { title })', 'Native alert.'],
       ['await host.ui.confirm(message, { title, ok, destructive })', 'True if confirmed.'],
-      ['await host.ui.choose(title, options)', 'Action sheet of up to 20 texts. The chosen text, or null.'],
+      ['await host.ui.choose(title, options)', 'Action sheet of up to 100 texts. The chosen text, or null.'],
       ['await host.ui.prompt(title, { message, value, secure })', 'Text input dialog. The text, or null.'],
       ['await host.ui.announce(text)', 'VoiceOver reads it.'],
       ['await host.ui.render(node)', 'Native screen. Call again to update it.'],

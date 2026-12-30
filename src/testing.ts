@@ -3,12 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.71.0';
+export const RELEASE = '0.71.1';
 
-export const NEWS = [
-  { icon: 'dot.radiowaves.left.and.right', title: 'Bluetooth', body: 'Needs the new IPA. Mini-apps you allow can scan for and talk to Bluetooth LE devices.' },
-  { icon: 'network', title: 'Network', body: 'Mini-apps can read the connection type, and with your permission find devices on your local network.' },
-] as const;
+export const NEWS = [{ icon: 'list.bullet', title: 'Full Bluetooth list', body: 'The connect test lists every device found. No new IPA needed.' }] as const;
 
 export type Check = {
   area: string;
@@ -46,9 +43,9 @@ return (found.length ? 'PASS' : 'FAILED') + ': found ' + found.length + ' device
 const connectApp = radio(
   'test-ble-connect',
   'Maxx Bluetooth connect',
-  `const found = (await host.bluetooth.scan({ seconds: 6 })).filter(d => d.name).slice(0, 15);
-if (!found.length) return 'FAILED: no named device found';
-const names = found.map((d, i) => (i + 1) + '. ' + d.name);
+  `const found = (await host.bluetooth.scan({ seconds: 8 })).sort((a, b) => !a.name - !b.name);
+if (!found.length) return 'FAILED: no device found';
+const names = found.map((d, i) => ((i + 1) + '. ' + (d.name || 'No name ' + d.id.slice(0, 4)).slice(0, 70) + ' (' + d.rssi + ' dBm)'));
 const pick = await host.ui.choose('Connect to', names);
 if (pick < 0) return 'FAILED: nothing chosen';
 const device = found[pick];
@@ -61,7 +58,7 @@ for (const s of services) {
   catch (e) { read = c.uuid + ' refused: ' + e.message; }
 }
 await host.bluetooth.disconnect(device.id);
-return 'PASS: ' + device.name + ', ' + services.length + ' services, ' + read;`,
+return 'PASS: ' + (device.name || 'No name') + ', ' + services.length + ' services, ' + read;`,
 );
 const statusApp = radio(
   'test-net-status',
@@ -96,7 +93,7 @@ export const CHECKS: Check[] = [
     area: 'Bluetooth',
     title: 'Connect and read from a device',
     after: 'Needs the scan to pass, and a device that accepts connections: a fitness band, heart-rate strap, smart bulb, or a second phone running the free LightBlue app with a virtual device.',
-    steps: ['Tap Run, wait for the list, then pick the device.'],
+    steps: ['Tap Run and wait about 8 seconds for the list.', 'Scroll to your device and pick it. Named devices come first; a higher signal (-40 beats -80) is closer.'],
     pass: 'PASS with the device name and its services',
     app: connectApp,
     open: 'run',

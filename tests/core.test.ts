@@ -2555,3 +2555,10 @@ test('network discovery needs the grant and a declared type', async () => {
   const plist = JSON.parse(readFileSync('app.json', 'utf8')).expo.ios.infoPlist;
   assert.deepEqual(plist.NSBonjourServices, [...SERVICE_TYPES]);
 });
+
+test('choose takes a full Bluetooth scan', async () => {
+  const dialogs = createDialogs({ choose: async (_: string, list: string[]) => list.length - 1 } as unknown as Parameters<typeof createDialogs>[0]);
+  const options = Array.from({ length: 100 }, (_, i) => `d${i}`);
+  assert.equal(await dialogs('ui.choose', { title: 't', options }), 'd99');
+  await assert.rejects(dialogs('ui.choose', { title: 't', options: [...options, 'x'] }), { code: 'invalid' });
+});
