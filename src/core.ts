@@ -70,7 +70,7 @@ export const CAPABILITIES = {
   storage: { version: 2, permission: 'storage', methods: ['storage.get', 'storage.set', 'storage.remove', 'storage.keys'] },
   fs: { version: 2, permission: 'storage', methods: ['fs.read', 'fs.write', 'fs.append', 'fs.size', 'fs.list', 'fs.remove'] },
   secrets: { version: 2, permission: 'secrets', methods: ['secrets.get', 'secrets.set', 'secrets.remove', 'secrets.list'] },
-  net: { version: 2, permission: 'network', methods: ['net.fetch', 'net.abort'] },
+  net: { version: 3, permission: 'network', methods: ['net.fetch', 'net.abort', 'net.stream', 'net.socket', 'net.read', 'net.send', 'net.close'] },
   clipboard: { version: 1, permission: 'clipboard', methods: ['clipboard.read', 'clipboard.write'] },
   share: { version: 2, permission: null, methods: ['share.text', 'share.file'] },
   device: { version: 1, permission: null, methods: ['device.info'] },
@@ -166,7 +166,7 @@ export type Event =
 const MAX = 100_000;
 const UI_MAX = 3_000_000;
 /** Calls that carry an app's data may be far larger than other messages. */
-const DATA_METHOD = /^(done$|run\.save$|net\.fetch$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer)\.)/;
+const DATA_METHOD = /^(done$|run\.save$|net\.(fetch|stream|socket|send)$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer)\.)/;
 const DATA_MAX = CALL_MAX + 1000;
 
 /** Assigned once; data is keyed by it, so renaming or editing never changes it. */
@@ -334,7 +334,7 @@ export function parseEvent(raw: string): Event | null {
         ...(trace.length && { trace }),
       };
     }
-    if (typeof m?.method === 'string' && capability(m.method) && Number.isInteger(m.id) && typeof m.key === 'string' && m.key.length <= (m.method === 'net.fetch' ? 2000 : 200)) {
+    if (typeof m?.method === 'string' && capability(m.method) && Number.isInteger(m.id) && typeof m.key === 'string' && m.key.length <= (/^net\.(fetch|stream|socket)$/.test(m.method) ? 2000 : 200)) {
       return { id: m.id, method: m.method, key: m.key, value: m.value };
     }
   } catch {}
@@ -395,8 +395,8 @@ const bad = (code, message) => Object.assign(new Error(message), { code });
 const call = (method, key, value) => new Promise((ok, no) => {
   // The host drops off-contract messages without a reply, so refuse them here.
   if (typeof key !== 'string') return no(bad('invalid', 'Key or name must be text'));
-  if (key.length > (method === 'net.fetch' ? 2000 : 200)) return no(bad('limit', 'Key, name or URL is too long'));
-  const data = /^(run[.]save$|net[.]fetch$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer)[.])/.test(method);
+  if (key.length > (/^net[.](fetch|stream|socket)$/.test(method) ? 2000 : 200)) return no(bad('limit', 'Key, name or URL is too long'));
+  const data = /^(run[.]save$|net[.](fetch|stream|socket|send)$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer)[.])/.test(method);
   if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > (data ? ${DATA_MAX} : ${MAX})) return no(bad('limit', 'Message is too large (limit ' + (data ? '${mb(CALL_MAX)}' : '100 KB') + ')'));
   pending.set(++next, { ok, no }); post({ id: next, method, key, value });
 });
@@ -520,6 +520,19 @@ const request = (url, init) => {
   return job.then(r => ({ ...r, json: () => JSON.parse(r.text) }))
     .finally(() => signal && signal.removeEventListener('abort', abort));
 };
+// Opening can be cancelled by signal; so can an open stream, by the same id.
+const opened = (method, url, init) => {
+  const { signal, ...options } = init || {};
+  if (signal && signal.aborted) return Promise.reject(bad('cancelled', 'Request cancelled'));
+  const id = String(next + 1);
+  const job = call(method, String(url), options);
+  if (signal) signal.addEventListener('abort', () => call('net.abort', id).catch(() => {}), { once: true });
+  return job;
+};
+const stream = (url, init) => opened('net.stream', url, init).then(r => { const { id, ...head } = r || {}; return Object.freeze({ ...head,
+  read: o => call('net.read', String(id), o).then(parts => parts && parts.join('')), cancel: () => call('net.close', String(id)) }); });
+const socket = (url, init) => opened('net.socket', url, init).then(r => { const id = r && r.id; return Object.freeze({
+  send: text => call('net.send', String(id), text), receive: o => call('net.read', String(id), o), close: () => call('net.close', String(id)) }); });
 const invoke = (name, options) => {
   const { signal, input, timeout } = options || {};
   if (signal && signal.aborted) return Promise.reject(bad('cancelled', 'Call cancelled'));
@@ -549,7 +562,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
     append: (p, t) => call('fs.append', p, t), size: p => call('fs.size', p),
     list: () => call('fs.list', ''), remove: p => call('fs.remove', p) }),
   secrets: Object.freeze({ get: n => call('secrets.get', n), set: (n, v) => call('secrets.set', n, v), remove: n => call('secrets.remove', n), list: () => call('secrets.list', '') }),
-  fetch: request,
+  fetch: request, stream, socket,
   clipboard: Object.freeze({ read: () => call('clipboard.read', ''), write: t => call('clipboard.write', '', t) }),
   share: t => t && typeof t === 'object' ? call('share.file', String(t.file)) : call('share.text', '', t), device: () => call('device.info', ''), haptics: type => call('haptics.play', String(type)),
   photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }),

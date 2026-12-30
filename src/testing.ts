@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.71.3';
+export const RELEASE = '0.72.0';
 
-export const NEWS = [{ icon: 'wrench', title: 'Behind the scenes', body: 'Development tools updated. No app changes and no new IPA.' }] as const;
+export const NEWS = [{ icon: 'globe', title: 'Streaming and WebSockets', body: 'host.stream reads a response as it arrives, host.socket opens wss connections, and fetch takes a redirect mode.' }] as const;
 
 export type Check = {
   area: string;
@@ -29,93 +29,40 @@ export type Check = {
 };
 
 const passes = (runs: Run[]): Mark | undefined => (runs.at(-1)!.output.startsWith('PASS') ? 'pass' : 'fail');
-const radio = (id: string, name: string, code: string): MiniApp => ({ id, name, storage: false, devMode: true, bluetooth: true, lan: true, code });
+const online = (id: string, name: string, hosts: string[], code: string): MiniApp => ({ id, name, storage: false, devMode: true, hosts, code });
 
-const scanApp = radio(
-  'test-ble-scan',
-  'Maxx Bluetooth scan',
-  `const state = await host.bluetooth.state();
-if (state !== 'on') return 'FAILED: Bluetooth is ' + state;
-const found = await host.bluetooth.scan({ seconds: 6 });
-const names = found.filter(d => d.name).slice(0, 5).map(d => d.name).join(', ');
-return (found.length ? 'PASS' : 'FAILED') + ': found ' + found.length + ' devices. ' + names;`,
+const streamApp = online(
+  'test-net-stream',
+  'Maxx Stream',
+  ['httpbin.org'],
+  `const s = await host.stream('https://httpbin.org/drip?numbytes=5&duration=3&delay=0', { timeout: 20000 });
+let text = '', reads = 0;
+for (let part = await s.read(); part !== null; part = await s.read()) { text += part; reads++; }
+return (s.ok && text.length === 5 ? 'PASS' : 'FAILED') + ': ' + text.length + ' characters in ' + reads + ' reads';`,
 );
-const connectApp = radio(
-  'test-ble-connect',
-  'Maxx Bluetooth connect',
-  `const found = (await host.bluetooth.scan({ seconds: 8 })).sort((a, b) => !a.name - !b.name);
-if (!found.length) return 'FAILED: no device found';
-const names = found.map((d, i) => ((i + 1) + '. ' + (d.name || 'No name ' + d.id.slice(0, 4)).slice(0, 70) + ' (' + d.rssi + ' dBm)'));
-const choice = await host.ui.choose('Connect to', names);
-if (choice === null) return 'FAILED: nothing chosen';
-const device = found[names.indexOf(choice)];
-const services = await host.bluetooth.connect(device.id);
-let read = 'nothing readable';
-for (const s of services) {
-  const c = s.characteristics.find(c => c.read);
-  if (!c) continue;
-  try { read = c.uuid + ' = ' + await host.bluetooth.read(device.id, s.uuid, c.uuid); break; }
-  catch (e) { read = c.uuid + ' refused: ' + e.message; }
-}
-await host.bluetooth.disconnect(device.id);
-return 'PASS: ' + (device.name || 'No name') + ', ' + services.length + ' services, ' + read;`,
+const socketApp = online(
+  'test-net-socket',
+  'Maxx WebSocket',
+  ['ws.postman-echo.com'],
+  `const s = await host.socket('wss://ws.postman-echo.com/raw', { timeout: 20000 });
+await s.send('hello maxx');
+const got = await s.receive();
+await s.close();
+return (got && got.includes('hello maxx') ? 'PASS' : 'FAILED') + ': ' + got;`,
 );
-const statusApp = radio(
-  'test-net-status',
-  'Maxx Network status',
-  `const n = await host.network.status();
-return (n.online ? 'PASS' : 'FAILED') + ': ' + n.type + (n.expensive ? ', expensive' : '') + (n.constrained ? ', low data' : '');`,
+const redirectApp = online(
+  'test-net-redirect',
+  'Maxx Redirect',
+  ['httpbin.org'],
+  `const url = 'https://httpbin.org/redirect-to?url=https%3A%2F%2Fexample.com';
+const held = await host.fetch(url, { redirect: 'manual', timeout: 20000 });
+let refused = 'followed';
+try { await host.fetch(url, { timeout: 20000 }); } catch (e) { refused = e.code; }
+return (held.status === 302 && refused === 'permission' ? 'PASS' : 'FAILED') + ': ' + held.status + ', ' + refused;`,
 );
-const findDevicesApp = radio(
-  'test-net-discover',
-  'Maxx Network discovery',
-  `const found = [];
-for (const type of ['_airplay._tcp', '_ipp._tcp', '_smb._tcp', '_http._tcp', '_companion-link._tcp']) {
-  for (const s of await host.network.discover(type, { seconds: 3 })) found.push(type + ' ' + s.name + (s.host ? ' ' + s.host + ':' + s.port : ''));
-}
-return (found.length ? 'PASS' : 'FAILED') + ': ' + found.length + ' found. ' + found.slice(0, 6).join('; ');`,
-);
-
-const findApp: MiniApp = { id: 'test-find', name: 'Maxx Findme', storage: false, devMode: true, links: true, code: `host.ui.render({ type: 'text', value: 'GOT ' + (host.run.input ?? 'nothing') });` };
 
 export const CHECKS: Check[] = [
-  {
-    area: 'Bluetooth',
-    vital: true,
-    title: 'Scan for Bluetooth devices',
-    steps: ['Turn Bluetooth on and keep a Bluetooth device nearby (watch, TV, earbuds in pairing mode).', 'Tap Run. Tap Allow if iOS asks.'],
-    pass: 'PASS: found 1 or more devices',
-    app: scanApp,
-    open: 'run',
-    judge: passes,
-  },
-  {
-    area: 'Bluetooth',
-    title: 'Connect and read from a device',
-    after: 'Needs the scan to pass, and a device that accepts connections: a fitness band, heart-rate strap, smart bulb, or a second phone running the free LightBlue app with a virtual device.',
-    steps: ['Tap Run and wait about 8 seconds for the list.', 'Scroll to your device and pick it. Named devices come first; a higher signal (-40 beats -80) is closer.'],
-    pass: 'PASS with the device name and its services',
-    app: connectApp,
-    open: 'run',
-    judge: passes,
-  },
-  { area: 'Network', title: 'Connection type', steps: ['Tap Run.'], pass: 'PASS: wifi or cellular', app: statusApp, open: 'run', judge: passes },
-  {
-    area: 'Network',
-    title: 'Find devices on Wi-Fi',
-    steps: ['Join a Wi-Fi network with a Mac, Apple TV, printer or HomePod on it.', 'Tap Run and allow Local Network.', 'If it finds nothing the first time, tap Run again.'],
-    pass: 'PASS: 1 or more found',
-    app: findDevicesApp,
-    open: 'run',
-    judge: passes,
-  },
-  {
-    area: 'Share',
-    vital: true,
-    title: 'Share a text file to ADHDMaxx',
-    steps: ['In Files, hold maxx.txt, tap Share, then ADHDMaxx.', 'Tap Send to Maxx Findme.'],
-    pass: 'GOT hello',
-    app: findApp,
-    open: 'home',
-  },
+  { area: 'Network', vital: true, title: 'Streamed response', steps: ['Tap Run and wait a few seconds.'], pass: 'PASS: 5 characters, in 2 or more reads', app: streamApp, open: 'run', judge: passes },
+  { area: 'Network', title: 'WebSocket echo', steps: ['Tap Run.'], pass: 'PASS: hello maxx', app: socketApp, open: 'run', judge: passes },
+  { area: 'Network', title: 'Redirect stays on allowed hosts', steps: ['Tap Run.'], pass: 'PASS: 302, permission', app: redirectApp, open: 'run', judge: passes },
 ];

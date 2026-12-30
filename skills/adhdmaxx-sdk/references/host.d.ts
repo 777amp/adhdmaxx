@@ -93,8 +93,15 @@ export interface Host {
   secrets: { get(name: string): Promise<string | null>; set(name: string, text: string): Promise<null>; remove(name: string): Promise<boolean>; list(): Promise<string[]> };
   fetch(
     url: string,
-    init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal },
+    init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal; redirect?: 'follow' | 'manual' | 'error' },
   ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string; json(): unknown }>;
+  /** A response read as it arrives (capabilities.net 3). Takes the same init as fetch. */
+  stream(
+    url: string,
+    init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal; redirect?: 'follow' | 'manual' | 'error' },
+  ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; read(options?: { timeout?: number }): Promise<string | null>; cancel(): Promise<null> }>;
+  /** A wss:// WebSocket with text messages (capabilities.net 3). receive() gives what has arrived, or null once closed. */
+  socket(url: string, options?: { timeout?: number; signal?: AbortSignal }): Promise<{ send(text: string): Promise<null>; receive(options?: { timeout?: number }): Promise<string[] | null>; close(): Promise<null> }>;
   clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
   /** Text, or one of this app's host.fs files (capabilities.share 2, needs storage). */
   share(content: string | { file: string }): Promise<boolean>;

@@ -43,7 +43,9 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 - `await host.secrets.list()`: Secret names, never values (`capabilities.secrets` 2).
 
 ## net (needs Allowed hosts)
-- `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–30000 ms, default 8000. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
+- `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–120000 ms, default 8000. `init.redirect`: `'follow'` (default, up to 5, every target checked), `'manual'` or `'error'`. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
+- `await host.stream(url, init)` (`capabilities.net` 3): status, ok, headers, `read()` and `cancel()`. `read()` gives the text that has arrived, or null at the end; `read({ timeout })` rejects `timeout` and leaves the stream open. There is no total size limit.
+- `await host.socket(url, { timeout, signal })`: `wss://` to an allowed host, text only. `send(text)`, `receive()` (array of messages, or null once closed), `close()`. Unread messages past 5 MB close it. Streams, sockets and requests share the limit of 8, and all close when the run ends.
 
 ## folders (needs Allow folders)
 Needs the development build. Elsewhere `capabilities.folders` is absent and calls reject `unsupported`.
@@ -281,7 +283,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | storage | 2 | implemented | 200 MB per app, 10 MB per call |
 | fs | 2 | implemented | text files only; 10 MB per call |
 | secrets | 2 | implemented | Expo Go shares its keychain |
-| net | 2 | partial | redirect and frame limits unverified on device |
+| net | 3 | partial | streams, sockets, redirect and frame limits unverified on device |
 | clipboard | 1 | implemented |  |
 | share | 2 | implemented | text, or one host.fs file |
 | device | 1 | implemented |  |

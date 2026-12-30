@@ -4,12 +4,14 @@
 3. [x] S70 part (0.69.0) Generated SDK distribution with a drift test.
 4. [~] S64 (0.70.0) Background uploads and download resume. Upload passed on iPhone (0.70.0); resume unverified.
 5. [~] S67 (0.70.0) Open a text file in ADHDMaxx (document types, no App Group). IPA build and device check pending.
-6. [~] S67 (0.70.1) Shared text file sends its contents. IPA build and device check pending.
+6. [x] S67 (0.70.1) Shared text file sends its contents. Passed on iPhone (0.71.2 report).
 
 
 ## Phase D start (Jericho, 2026-12-30, before gate C is confirmed)
-7. [~] N-D06 (0.71.0) `host.bluetooth`, LE central. IPA build and device check pending.
-8. [~] N-D02 (0.71.0) `host.network` status and Bonjour discovery. IPA build and device check pending.
+7. [~] N-D06 (0.71.0) `host.bluetooth`, LE central. Scan, connect and read passed (0.71.2 report); write and subscribe unverified.
+8. [~] N-D02 (0.71.0) `host.network` status and Bonjour discovery. Passed (0.71.2 report); no change events yet.
+9. [~] N-D01 (0.72.0) `host.stream`, `host.socket`, redirect modes. JS only; device checks pending.
+10. [ ] N-D03 SSH and SFTP. Needs Jericho's approval of a native library and a new IPA.
 
 ## Acceptance
 `npm test`, `npm run typecheck`; one 0.71.0 IPA covers the device checks for 4 to 8.

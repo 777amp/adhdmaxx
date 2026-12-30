@@ -2,6 +2,7 @@ import { transferCall, type TransferBridge } from '../src/transfer.ts';
 import { bluetoothCall, type BluetoothBridge } from '../src/bluetooth.ts';
 import { networkCall, SERVICE_TYPES, type NetworkBridge } from '../src/network.ts';
 import { parseOpened } from '../src/links.ts';
+import { netSocket, netStream, type Socket } from '../src/stream.ts';
 import { distribution } from '../tools/sdk.mts';
 import { cryptoCall, releaseCrypto } from '../src/crypto.ts';
 import { checkSql, dbCall, firstRun, type Db } from '../src/db.ts';
@@ -1654,7 +1655,7 @@ const EVERY_CALL = `const c = new AbortController();
 const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clear(), host.transfer.start('https://a.com'), host.share({ file: 'a' }), host.transfer.upload('https://a.com', 'a'), host.transfer.resume('i'), host.activity.show({ title: 't' }), host.activity.end(), host.transfer.list(), host.transfer.read('i'), host.transfer.remove('i'), host.storage.get('k'), host.storage.set('k', 1), host.storage.remove('k'), host.storage.keys(),
   host.fs.read('a'), host.fs.write('a', 'b'), host.fs.list(), host.fs.remove('a'), host.fs.append('a', 'b'), host.fs.size('a'),
   host.secrets.get('n'), host.secrets.set('n', 'v'), host.secrets.remove('n'), host.secrets.list(),
-  host.fetch('https://a.com', { signal: c.signal }), host.run.call('s', { signal: c.signal }),
+  host.fetch('https://a.com', { signal: c.signal }), host.stream('https://a.com').then(s => Promise.all([s.read(), s.cancel()])), host.socket('wss://a.com').then(s => s.send('t')), host.run.call('s', { signal: c.signal }),
   host.clipboard.read(), host.clipboard.write('t'), host.share('t'), host.device(), host.haptics('light'),
   host.photos.pick(), host.photos.take(), host.notify.schedule('n', {}), host.notify.cancel('n'), host.notify.list(), host.location(),
   host.folders.readChunk('i', 'a'), host.folders.writeChunk('i', 'a', ''), host.folders.hash('i', 'a'), host.folders.watch('i'), host.folders.changes('w'), host.folders.unwatch('w'), host.folders.pick(), host.folders.list(), host.folders.remove('i'), host.folders.entries('i'), host.folders.read('i', 'a'), host.folders.write('i', 'a', 't'), host.folders.pickFile(), host.folders.stat('i'), host.folders.mkdir('i', 'a'), host.folders.move('i', 'a', 'b'), host.folders.delete('i', 'a'), host.folders.zip('i', 'a', 'b'), host.folders.unzip('i', 'a', 'b'), host.folders.job('j'), host.folders.cancel('j'),
@@ -2563,22 +2564,40 @@ test('choose takes a full Bluetooth scan', async () => {
   await assert.rejects(dialogs('ui.choose', { title: 't', options: [...options, 'x'] }), { code: 'invalid' });
 });
 
-test('the Bluetooth connect check connects to the device that was picked', async () => {
-  const code = CHECKS.find((c) => c.app?.id === 'test-ble-connect')!.app!.code;
-  const found = [
-    { id: 'aaaa1111', name: '', rssi: -40 },
-    { id: 'bbbb2222', name: 'Headphones', rssi: -50 },
-  ];
-  const run = async (answer: (options: string[]) => string | null) => {
-    const connected: string[] = [];
-    const host = {
-      bluetooth: { scan: async () => [...found], connect: async (id: string) => (connected.push(id), []), disconnect: async () => null },
-      // The real contract: the chosen text, or null.
-      ui: { choose: async (_: string, options: string[]) => answer(options) },
-    };
-    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
-    return [await new AsyncFunction('host', code)(host), connected];
+test('N-D01: redirect modes and streamed bodies', async () => {
+  const moved = async () => ({ status: 302, ok: false, url: 'https://a.com/', headers: { forEach: (f: (v: string, k: string) => void) => f('https://b.com/', 'location') }, text: async () => '' });
+  assert.equal((await netFetch('https://a.com/', { redirect: 'manual' }, ['a.com'], moved, new AbortController())).status, 302);
+  await assert.rejects(netFetch('https://a.com/', { redirect: 'error' }, ['a.com'], moved, new AbortController()), { code: 'network' });
+  await assert.rejects(netFetch('https://a.com/', {}, ['a.com'], moved, new AbortController()), { code: 'permission' });
+  const parts = [new Uint8Array([104, 195]), new Uint8Array([169])];
+  const chunked = async () => ({
+    status: 200,
+    ok: true,
+    url: 'https://a.com/',
+    headers: { forEach: () => {} },
+    text: async () => '',
+    body: { getReader: () => ({ read: async () => ({ done: !parts.length, value: parts.shift() }), cancel: async () => {} }) },
+  });
+  const { session } = await netStream('https://a.com/', {}, ['a.com'], chunked, new AbortController());
+  assert.equal((await session.read(undefined))!.join(''), 'h\u00e9');
+  assert.equal(await session.read(undefined), null);
+});
+
+test('N-D01: sockets need an allowed wss host, queue messages and close on abort', async () => {
+  const made = () => {
+    const socket: Socket = { onopen: null, onmessage: null, onerror: null, onclose: null, send: (t) => socket.onmessage?.({ data: t }), close: () => {} };
+    setTimeout(() => socket.onopen?.());
+    return socket;
   };
-  assert.deepEqual(await run((o) => o[1]!), ['PASS: No name, 0 services, nothing readable', ['aaaa1111']]);
-  assert.deepEqual(await run(() => null), ['FAILED: nothing chosen', []]);
+  assert.throws(() => netSocket('ws://a.com', {}, ['a.com'], made, new AbortController()), { code: 'invalid' });
+  assert.throws(() => netSocket('wss://b.com', {}, ['a.com'], made, new AbortController()), { code: 'permission' });
+  const abort = new AbortController();
+  const session = await netSocket('wss://a.com', {}, ['a.com'], made, abort);
+  session.send!('one');
+  session.send!('two');
+  assert.deepEqual(await session.read(undefined), ['one', 'two']);
+  await assert.rejects(session.read(1000), { code: 'timeout' });
+  abort.abort();
+  await assert.rejects(session.read(undefined), { code: 'cancelled' });
+  assert.throws(() => session.send!('late'), { code: 'network' });
 });
