@@ -271,6 +271,10 @@ Capability `bluetooth` 1, from the 0.71.0 IPA. LE only, while ADHDMaxx is open. 
 - `await host.bluetooth.changes(id, service, characteristic)`: Values since the last call, the newest 100.
 - `await host.bluetooth.disconnect(id)`: Ends the connection.
 
+## ssh
+
+- `await host.ssh.exec({ host, username, command, password, privateKey, passphrase, port, timeout, acceptNewHostKey })`: { stdout, stderr, code, hostKey }. Output up to 1 MB. The server key is remembered on first use.
+
 ## network
 Capability `network` 1, from the 0.71.0 IPA. The first search shows the iOS Local Network prompt and may return nothing; run it again.
 - `await host.network.status()`: { online, type, expensive, constrained }.
@@ -308,5 +312,6 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | transfer | 2 | experimental | upload passed on iPhone (0.70.0); resume not device-tested |
 | bluetooth | 1 | experimental | 0.71.0 IPA; not device-tested |
 | network | 1 | experimental | 0.71.0 IPA; not device-tested |
+| ssh | 1 | experimental | Needs the 0.74.0 IPA; password or private key |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.

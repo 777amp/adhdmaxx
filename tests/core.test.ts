@@ -1,5 +1,6 @@
 import { transferCall, type TransferBridge } from '../src/transfer.ts';
 import { bluetoothCall, type BluetoothBridge } from '../src/bluetooth.ts';
+import { sshCall } from '../src/ssh.ts';
 import { networkCall, SERVICE_TYPES, type NetworkBridge } from '../src/network.ts';
 import { parseOpened } from '../src/links.ts';
 import { netSocket, netStream, type Socket } from '../src/stream.ts';
@@ -1677,7 +1678,7 @@ const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clea
   host.crypto.hash(''), host.crypto.hmac('', ''), host.crypto.encrypt('', ''), host.crypto.decrypt('', ''), host.crypto.random(), host.crypto.derive('p', ''), host.crypto.job('j'), host.crypto.cancel('j'),
   host.kv.get('k'), host.kv.set('k', 1), host.kv.remove('k'), host.kv.keys(), host.sql.query('SELECT 1'), host.sql.batch([]), host.sql.migrate([]),
   host.bluetooth.state(), host.bluetooth.scan(), host.bluetooth.connect('i'), host.bluetooth.read('i', '180F', '2A19'), host.bluetooth.write('i', '180F', '2A19', ''), host.bluetooth.subscribe('i', '180F', '2A19'), host.bluetooth.changes('i', '180F', '2A19'), host.bluetooth.disconnect('i'),
-  host.network.status(), host.network.discover('_http._tcp'),
+  host.network.status(), host.network.discover('_http._tcp'), host.ssh.exec({}),
   host.launcher.get(), host.launcher.set({}), host.launcher.app('a', {}),
   host.on('appstate', () => {}).then(off => off()),
   host.ui.render({ type: 'divider' }), host.ui.alert('m'), host.ui.confirm('m'), host.ui.choose('t', ['a']), host.ui.prompt('t'), host.ui.announce('a'),
@@ -2613,4 +2614,24 @@ test('N-D01: sockets take ws and wss URLs, queue messages and close on abort', a
   abort.abort();
   await assert.rejects(session.read(undefined), { code: 'cancelled' });
   assert.throws(() => session.send!('late'), { code: 'network' });
+});
+
+test('ssh remembers the server key only after success and reports a change', async () => {
+  const stored = new Map<string, string>();
+  const keys = { get: async (s: string) => stored.get(s) ?? null, set: async (s: string, k: string) => void stored.set(s, k) };
+  const sent: any[] = [];
+  let reply: object = { ok: false, error: 'auth', message: 'no', hostKey: 'SHA256:a' };
+  const bridge = { run: async (r: string) => (sent.push(JSON.parse(r)), JSON.stringify(reply)) };
+  const options = { host: 'Box', username: 'u', password: 'p', command: 'ls' };
+  await assert.rejects(sshCall(bridge, keys, 'ssh.exec', options), { code: 'permission' });
+  assert.equal(stored.size, 0);
+  reply = { ok: true, stdout: 'x', stderr: '', code: 0, hostKey: 'SHA256:a' };
+  await sshCall(bridge, keys, 'ssh.exec', options);
+  assert.equal(stored.get('box:22'), 'SHA256:a');
+  reply = { ok: false, error: 'hostKey', message: 'The server key changed' };
+  await assert.rejects(sshCall(bridge, keys, 'ssh.exec', options), /acceptNewHostKey/);
+  assert.equal(sent.at(-1).hostKey, 'SHA256:a');
+  await assert.rejects(sshCall(bridge, keys, 'ssh.exec', { ...options, acceptNewHostKey: true }));
+  assert.equal(sent.at(-1).hostKey, undefined);
+  await assert.rejects(sshCall(null, keys, 'ssh.exec', options), { code: 'unsupported' });
 });

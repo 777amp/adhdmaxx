@@ -11,7 +11,7 @@
 7. [~] N-D06 (0.71.0) `host.bluetooth`, LE central. Scan, connect and read passed (0.71.2 report); write and subscribe unverified.
 8. [~] N-D02 (0.71.0) `host.network` status and Bonjour discovery. Passed (0.71.2 report); no change events yet.
 9. [~] N-D01 (0.72.0) `host.stream`, `host.socket`, redirect modes. JS only; device checks pending.
-10. [ ] N-D03 SSH and SFTP. Needs Jericho's approval of a native library and a new IPA.
+10. [~] N-D03 SSH and SFTP. (0.74.0) russh approved (2026-12-30). `host.ssh.exec` written; IPA build and device check pending. SFTP next.
 
 ## Acceptance
 `npm test`, `npm run typecheck`; one 0.71.0 IPA covers the device checks for 4 to 8.

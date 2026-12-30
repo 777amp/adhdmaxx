@@ -23,3 +23,6 @@ coverage/
 # Local agent state and validation logs
 .agent/
 __pycache__/
+# Rust build output
+modules/adhd-ssh/rust/target/
+modules/adhd-ssh/ios/*.a

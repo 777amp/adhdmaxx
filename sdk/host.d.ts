@@ -245,6 +245,23 @@ export interface Host {
     changes(id: string, service: string, characteristic: string): Promise<string[]>;
     disconnect(id: string): Promise<null>;
   };
+  /** capabilities.ssh 1. One command per connection. The server key is remembered on first use. */
+  ssh: {
+    exec(options: {
+      host: string;
+      port?: number;
+      username: string;
+      command: string;
+      password?: string;
+      /** OpenSSH or PEM private key text. */
+      privateKey?: string;
+      passphrase?: string;
+      /** Milliseconds, 1000 to 120000; default 30000. */
+      timeout?: number;
+      /** Trust a changed server key and remember the new one. */
+      acceptNewHostKey?: boolean;
+    }): Promise<{ stdout: string; stderr: string; code: number | null; hostKey: string }>;
+  };
   /** capabilities.network 1. */
   network: {
     status(): Promise<{ online: boolean; type: 'wifi' | 'cellular' | 'wired' | 'other' | 'none'; expensive: boolean; constrained: boolean }>;

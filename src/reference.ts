@@ -253,6 +253,10 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
   {
+    group: 'ssh',
+    calls: [['await host.ssh.exec({ host, username, command, password, privateKey, passphrase, port, timeout, acceptNewHostKey })', '{ stdout, stderr, code, hostKey }. Output up to 1 MB. The server key is remembered on first use.']],
+  },
+  {
     group: 'network',
     calls: [
       ['await host.network.status()', '{ online, type, expensive, constrained }.'],

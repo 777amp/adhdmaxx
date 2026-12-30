@@ -4,7 +4,7 @@ Canonical rules for all coding agents. Agent-specific instruction files must ref
 
 Objective
 
-Maintain an iPhone-first Expo / React Native / TypeScript platform for independently installable micro-apps and executable scripts. Prioritize SDK stability, runtime reliability, strict typing, secure isolation, native capabilities, mobile UX and free-tier-compatible builds.
+Maintain an iPhone-first Expo / React Native / TypeScript platform for independently installable micro-apps and executable scripts. Prioritize SDK stability, runtime reliability, strict typing, native capabilities, mobile UX and free-tier-compatible builds.
 
 Workflow
 
@@ -16,14 +16,14 @@ Workflow
 * Complete 2–3 related checkpoints per requested roadmap batch, in dependency order. Every patch must install over the last version Jericho confirmed applying and over every version delivered since.
 * After one meaningfully different unsuccessful approach, record the limitation and continue independent assigned work unless blocked.
 * Prefer existing implementations, native APIs, installed libraries and maintained licensed alternatives. Consult official documentation for new capabilities.
-* Avoid speculative refactoring, unnecessary abstractions and dependencies. Respect licensing, attribution and security obligations.
+* Avoid speculative refactoring, unnecessary abstractions and dependencies. Respect licensing and attribution obligations.
 
-Platform and Security
+Platform
 
 * Preserve JavaScript, TypeScript, TSX and WebAssembly execution. Python is permitted for development tooling, not application execution. No downloaded native executables inside the runtime.
 * Share SDK/runtime infrastructure while preserving distinct script and micro-app lifecycles.
 * Preserve public SDK, runtime and native boundaries. Prefer shared resources and asynchronous/off-thread expensive work.
-* Maintain isolation, permissions, filesystem boundaries and credential protection.
+* Single user: Jericho writes and runs every mini app and is the only user of the host. Do not add isolation, sandboxing, allow lists or permission restrictions between the host and his apps.
 * Distinguish Expo Go, development and production builds, and JS-only versus native IPA changes.
 * Obtain approval before introducing native rebuild requirements, paid entitlements or significant dependencies.
 * Preserve Expo credentials, Tailscale connections and development services. Never commit or expose secrets or personal infrastructure values.

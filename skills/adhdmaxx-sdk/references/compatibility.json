@@ -108,6 +108,10 @@
     "network": {
       "version": 1,
       "permission": null
+    },
+    "ssh": {
+      "version": 1,
+      "permission": null
     }
   }
 }

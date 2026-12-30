@@ -3,7 +3,7 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.73.1';
+export const RELEASE = '0.74.0';
 
 export const NEWS = [{ icon: 'wrench', title: 'Typecheck fixed', body: 'The editor no longer calls a removed setting. Tests and agent rules fixed. No new IPA needed for this update.' }] as const;
 
@@ -57,7 +57,18 @@ try { viaPage = (await fetch('https://httpbin.org/get')).status; } catch (e) { v
 return (viaHost === 200 && viaPage === 200 ? 'PASS' : 'FAILED') + ': host ' + viaHost + ', page ' + viaPage;`,
 );
 
+const sshApp: MiniApp = {
+  ...online(
+    'test-ssh',
+    'Maxx SSH',
+    `const ask = async (label, secure) => { const v = await host.ui.prompt(label, { secure }); if (!v) throw new Error('Cancelled'); return v; };
+const r = await host.ssh.exec({ host: await ask('SSH server address'), username: await ask('User name'), password: await ask('Password', true), command: 'echo maxx' });
+return (r.code === 0 && r.stdout.trim() === 'maxx' ? 'PASS' : 'FAILED') + ': ' + r.stdout.trim();`,
+  ),
+};
+
 export const CHECKS: Check[] = [
+  { area: 'Network', title: 'SSH command', steps: ['Needs the 0.74.0 IPA.', 'Tap Run, then enter your server address, user and password.'], pass: 'PASS: maxx', app: sshApp, open: 'run', judge: passes },
   { area: 'Network', vital: true, title: 'Streamed response', steps: ['Tap Run and wait a few seconds.'], pass: 'PASS: 5 characters, in 2 or more reads', app: streamApp, open: 'run', judge: passes },
   { area: 'Network', title: 'WebSocket echo', steps: ['Tap Run.'], pass: 'PASS: hello maxx', app: socketApp, open: 'run', judge: passes },
   { area: 'Network', title: 'Network without an allow list', steps: ['Tap Run.'], pass: 'PASS: host 200, page 200', app: openApp, open: 'run', judge: passes },

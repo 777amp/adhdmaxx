@@ -74,7 +74,9 @@ Build gate D — networking and developer tools IPA.
 - [~] N-D02 Local network discovery and connectivity monitoring, with explicit user permissions and platform constraints.
   - 0.71.0: status and Bonjour discovery written (`modules/adhd-radio`); no change events yet. Build and device checks pending.
   - 0.71.2 report (iOS 27.2.1): status and discovery passed on iPhone.
-- [ ] N-D03 SSH and SFTP using maintained compatible libraries; validate host keys and keep credentials in secure host storage.
+- [~] N-D03 SSH and SFTP using maintained compatible libraries; validate host keys and keep credentials in secure host storage.
+  - 2026-12-30: Jericho wants SSH and declined Citadel. russh approved.
+  - 0.74.0: `host.ssh.exec` written (`modules/adhd-ssh`); build and device checks pending. SFTP not started.
 - [ ] N-D04 Native Git operations via maintained compatible implementations; scope filesystem access and credentials, avoid spawning arbitrary executables.
 - [ ] N-D05 Remote MCP connectivity with supported transports, authentication, tool discovery and per-app authorization; use TypeScript when sufficient.
 - [~] N-D06 Bluetooth Low Energy scanning, connection, data exchange and lifecycle/permission handling.

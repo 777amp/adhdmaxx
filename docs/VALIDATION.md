@@ -1,9 +1,7 @@
+## 0.74.0
+- Automated: npm test and typecheck; Rust core run by hand against a local sshd (password, keys, changed host key, timeout, size cap). Not built for iOS; Swift not compiled; not run on device.
+## 0.73.2
+- Device (0.73.1, iOS 27.2.1): 3 of 3 network checks passed (stream, WebSocket, no allow list). Background forced run PASS; logged runs were all while active.
+- Docs and version change only.
 ## 0.73.1
 - Automated: npm test (191 passed) and typecheck. Swift not compiled. Not run on device.
-
-## 0.73.0
-- Automated: redirect, stream, socket and allow-any-host tests run on their own; guest script parses. Full npm test and typecheck not run in the sandbox. Swift not compiled. Not run on device.
-
-## 0.72.0
-- Automated: new redirect, stream and socket tests run on their own; guest script parses. Full npm test and typecheck not run in the sandbox. Not run on device.
-- Device (0.71.2, iOS 27.2.1): 5 of 5 checks passed; three background runs logged while active, forced run not run.
