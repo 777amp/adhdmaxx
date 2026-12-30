@@ -154,7 +154,8 @@ workflows:
           library=modules/adhd-ssh/ios/libadhd_ssh.a
           test -s "$library"
           test "$(xcrun lipo -archs "$library")" = arm64
-          xcrun nm -gU "$library" > "$RUNNER_TEMP/adhd-ssh-symbols.txt"
+          # Inspect native Mach-O symbols without parsing newer Rust LLVM bitcode.
+          xcrun nm --no-llvm-bc -gU "$library" > "$RUNNER_TEMP/adhd-ssh-symbols.txt"
           grep -Eq '[[:space:]]_adhd_ssh_run$' "$RUNNER_TEMP/adhd-ssh-symbols.txt"
           grep -Eq '[[:space:]]_adhd_ssh_free$' "$RUNNER_TEMP/adhd-ssh-symbols.txt"
           echo "Verified arm64 SSH archive and both C ABI symbols"
