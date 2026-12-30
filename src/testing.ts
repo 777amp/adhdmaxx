@@ -3,7 +3,7 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.65.0';
+export const RELEASE = '0.66.0';
 
 export const NEWS = [{ icon: 'moon', title: 'Background task', body: 'Needs the new IPA. Run all also tries the background task and reports when it ran.' }] as const;
 
@@ -33,7 +33,7 @@ const starts =
   (runs: Run[]): Mark | undefined =>
     runs.some((r) => r.output.startsWith(word)) ? 'pass' : undefined;
 
-const jobApp = (code: string): MiniApp => ({ id: 'test-job', name: 'Test 0.65.0 Job', storage: false, devMode: true, code });
+const jobApp = (code: string): MiniApp => ({ id: 'test-job', name: 'Test 0.66.0 Job', storage: false, devMode: true, code });
 const saveJob = jobApp(`await host.job.clear();
 await host.job.save({ progress: 0.5, checkpoint: { next: 3 } });
 const job = await host.job.get();

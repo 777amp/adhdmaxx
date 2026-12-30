@@ -24,8 +24,7 @@ public class BackgroundLaunchAppDelegateSubscriber: ExpoAppDelegateSubscriber {
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.gracePeriod) {
       guard UIApplication.shared.connectedScenes.isEmpty,
         let provider = UIApplication.shared.delegate as? ExpoReactNativeFactoryProvider,
-        let factory = provider.reactNativeFactory,
-        factory.rootViewFactory.reactHost == nil else {
+        let factory = provider.reactNativeFactory else {
         return
       }
       NSLog(

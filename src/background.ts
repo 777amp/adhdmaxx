@@ -7,7 +7,7 @@ const TASK = 'adhdmaxx-background';
 const KEY = 'background-runs';
 type Entry = { at: number; state: string };
 
-// Absent in IPAs older than 0.65.0, where importing the packages would throw.
+// Absent in IPAs older than 0.66.0, where importing the packages would throw.
 const present = !!requireOptionalNativeModule('ExpoBackgroundTask') && !!requireOptionalNativeModule('ExpoTaskManager');
 const libs = present
   ? {
@@ -41,7 +41,7 @@ export async function probeBackground() {
 
 /** Lines for the test report. `asked` is from probeBackground(). */
 export async function backgroundReport(asked: number | null): Promise<string> {
-  if (!libs) return 'Background: not in this build (needs the 0.65.0 IPA)';
+  if (!libs) return 'Background: not in this build (needs the 0.66.0 IPA)';
   const runs = await read();
   const registered = await libs.manager.isTaskRegisteredAsync(TASK);
   const status = (await libs.task.getStatusAsync()) === libs.task.BackgroundTaskStatus.Available ? 'available' : 'restricted';
