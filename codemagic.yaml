@@ -2,7 +2,7 @@ workflows:
   ios-unsigned:
     name: ADHDMaxx unsigned IPA (M2)
     instance_type: mac_mini_m2
-    max_build_duration: 60
+    max_build_duration: 75
 
     environment:
       xcode: "27.2"
@@ -18,6 +18,7 @@ workflows:
       cache_paths:
         - ~/.npm
         - ~/Library/Caches/CocoaPods
+        - ~/.cargo/registry
 
     scripts:
       - name: Initialize and verify toolchain
@@ -121,6 +122,43 @@ workflows:
             --no-install
 
           notify "Expo prebuild completed"
+
+      - name: Build Rust SSH static library
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          source .cm-build/notify.sh
+          export RUNNER_TEMP="$CM_BUILD_DIR/.cm-build"
+          mkdir -p "$RUNNER_TEMP"
+          notify "Building Rust SSH library"
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | \
+              sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
+          fi
+          rustup toolchain install stable --profile minimal
+          export RUSTUP_TOOLCHAIN=stable
+          rustup run stable rustc --version
+          rustup run stable cargo --version
+          read -r _ rust_version _ <<< "$(rustup run stable rustc --version)"
+          if ! [[ "$rust_version" =~ ^([0-9]+)\.([0-9]+)\. ]] ||
+             (( BASH_REMATCH[1] < 1 || (BASH_REMATCH[1] == 1 && BASH_REMATCH[2] < 89) )); then
+            echo "::error::Rust 1.89 or newer is required; found $rust_version"
+            exit 1
+          fi
+          export CC_aarch64_apple_ios="$(xcrun --sdk iphoneos --find clang)"
+          export CARGO_TARGET_DIR="$CM_BUILD_DIR/modules/adhd-ssh/rust/target"
+          rustup run stable bash modules/adhd-ssh/build-rust.sh 2>&1 | tee "$RUNNER_TEMP/rust-build.log"
+          library=modules/adhd-ssh/ios/libadhd_ssh.a
+          test -s "$library"
+          test "$(xcrun lipo -archs "$library")" = arm64
+          xcrun nm -gU "$library" > "$RUNNER_TEMP/adhd-ssh-symbols.txt"
+          grep -Eq '[[:space:]]_adhd_ssh_run$' "$RUNNER_TEMP/adhd-ssh-symbols.txt"
+          grep -Eq '[[:space:]]_adhd_ssh_free$' "$RUNNER_TEMP/adhd-ssh-symbols.txt"
+          echo "Verified arm64 SSH archive and both C ABI symbols"
+          notify "Rust SSH library verified"
 
       - name: Install CocoaPods
         script: |
@@ -325,6 +363,7 @@ workflows:
     artifacts:
       - out/*.ipa
       - out/build.txt
+      - .cm-build/rust-build.log
       - .cm-build/pod-install.log
       - .cm-build/xcodebuild.log
 
