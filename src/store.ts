@@ -17,6 +17,7 @@ import type { Grant, GrantStore } from './folders';
 import { repair, type Workspace } from './workspaces';
 import { clearSecrets, secretCall, type Vault } from './secrets';
 import { publishScripts } from './shortcuts-native';
+import { indexApps } from './spotlight';
 
 export type Library = { apps: MiniApp[]; grid: boolean; byName?: boolean; theme?: 'light' | 'dark'; seenTests?: string; editor?: Partial<EditorPrefs>; workspaces?: Workspace[]; active?: string };
 
@@ -63,6 +64,7 @@ export const update = (change: (l: Library) => Library, full: string[] = []) =>
     const next = change(full.length ? { ...l, apps: await Promise.all(l.apps.map((a) => (full.includes(a.id) ? apps.full(a) : a))) } : l);
     await apps.save(next);
     publishScripts(next.apps);
+    indexApps(next.apps);
     return library();
   });
 

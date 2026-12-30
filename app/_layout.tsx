@@ -7,6 +7,7 @@ import { incoming, linkTarget } from '../src/links';
 import { handoff } from '../src/run-sdk';
 import { shortcutScripts } from '../src/shortcuts';
 import { publishScripts, shortcuts } from '../src/shortcuts-native';
+import { indexApps, listenSpotlight } from '../src/spotlight';
 import { load } from '../src/store';
 import { dark } from '../src/theme';
 import { applyTheme } from '../src/ui';
@@ -23,6 +24,7 @@ export default function Layout() {
       (l) => {
         applyTheme(l.theme);
         publishScripts(l.apps);
+        indexApps(l.apps);
       },
       () => {},
     );
@@ -47,6 +49,7 @@ export default function Layout() {
     start();
     return () => sub.remove();
   }, []);
+  useEffect(() => listenSpotlight(), []);
   // S67a: a link accepted by +native-intent. One question at a time; later links are dropped while it shows.
   const asking = useRef(false);
   useEffect(() => {
@@ -59,7 +62,19 @@ export default function Layout() {
       };
       if ('shared' in request) {
         const text = request.shared.length > 200 ? `${request.shared.slice(0, 200)}…` : request.shared;
-        return Alert.alert('Received from Share', text, [{ text: 'OK', onPress: done }]);
+        // Shared text can be passed to any app with Allow links on; the choice is the confirmation.
+        const targets = await load().then((l) => l.apps.filter((a) => a.links && !a.disabled).slice(0, 8), () => []);
+        return Alert.alert('Received from Share', text, [
+          ...targets.map((a) => ({
+            text: `Send to ${a.name}`,
+            onPress: () => {
+              done();
+              handoff.set(a.id, request.shared);
+              router.push(`/run/${a.id}`);
+            },
+          })),
+          { text: 'Close', style: 'cancel' as const, onPress: done },
+        ]);
       }
       try {
         const app = linkTarget((await load()).apps, request.id);

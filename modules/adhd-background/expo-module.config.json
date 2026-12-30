@@ -1,7 +1,7 @@
 {
   "platforms": ["apple"],
   "apple": {
-    "modules": ["AdhdTransferModule"],
-    "appDelegateSubscribers": ["BackgroundLaunchAppDelegateSubscriber", "TransferAppDelegateSubscriber"]
+    "modules": ["AdhdTransferModule", "AdhdSpotlightModule"],
+    "appDelegateSubscribers": ["BackgroundLaunchAppDelegateSubscriber", "TransferAppDelegateSubscriber", "SpotlightAppDelegateSubscriber"]
   }
 }
