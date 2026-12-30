@@ -13,7 +13,7 @@ Workflow
 * Search source and docs/CODEBASE_CONTEXT.md by relevant symbols. Source is authoritative; avoid full index reads and routine regeneration.
 * Load only relevant skills, including the Expo skill for applicable work.
 * Batch independent reads. Implement once sufficient evidence exists.
-* Complete 2–3 related checkpoints per requested roadmap batch, in dependency order. Cumulative patches require explicit request.
+* Complete 2–3 related checkpoints per requested roadmap batch, in dependency order. Every patch must install over the last version Jericho confirmed applying and over every version delivered since.
 * After one meaningfully different unsuccessful approach, record the limitation and continue independent assigned work unless blocked.
 * Prefer existing implementations, native APIs, installed libraries and maintained licensed alternatives. Consult official documentation for new capabilities.
 * Avoid speculative refactoring, unnecessary abstractions and dependencies. Respect licensing, attribution and security obligations.
@@ -59,7 +59,7 @@ Validation
 * Every patch updates RELEASE in src/testing.ts; agent-version.py does this.
 * Retain unresolved device checks across patches until Jericho confirms them.
 * Distinguish automated checks from physical-device validation.
-* Run focused sandbox checks with available dependencies; defer full checks to Jericho when resources are limited. Do not install dependencies solely for optional sandbox validation.
+* When app code or tests change, run npm ci once per session, then agent-check.py. If the install fails, report the checks as not run. Do not build stand-in packages.
 * Full host check: npm run check.
 * Format only affected files.
 * Report actual checks, pre-existing failures, warnings, untested functionality and blockers separately. Never claim skipped checks passed.
@@ -97,8 +97,8 @@ Rules:
 
 * Never hand-edit version numbers or RELEASE, and never write a patch installer. If a tool fails, report its output and fix the tool.
 * Do not pipe check or version commands without `set -o pipefail`; a pipe can hide a failure. agent-check.py ends with `RESULT:`.
-* If agent-check.py reports missing node_modules, follow the Validation rules above and report the checks as not run.
+* If agent-check.py reports missing node_modules, follow the Validation rule on npm ci.
 * Checkpoint IDs come from PLAN.md, docs/ROADMAP.md, docs/STATUS.md or docs/Roadmaps/. Completion needs passed validation and evidence; a device confirmation counts only for the update it is given with. Full logs are in .agent/logs/.
-* agent-patch.py packages from HEAD. To also support earlier releases, only when requested, repeat `--base COMMIT` for each.
+* agent-patch.py packages from HEAD. Repeat `--base COMMIT` for the last confirmed version and each version delivered since.
 * Before delivery, apply the patch to a disposable clean checkout with external staging (`node <stage>/apply.mjs --dry-run`, then without it) and validate there. Never apply it to the working tree.
 * After changing a tool: `python3 -m unittest discover -s tools/agent/tests`.
