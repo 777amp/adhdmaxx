@@ -27,6 +27,11 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
   if (m.method.startsWith('secrets.')) return secrets(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('job.')) return jobCall(app.id, m.method, m.value);
   if (m.method.startsWith('activity.')) return activityCall(app.id, m.method, m.value);
+  // The body comes from this app's files, never from the request itself.
+  if (m.method === 'transfer.upload') {
+    const body = await fsCall(app.id, 'fs.read', m.key, undefined);
+    return transferCall(transferBridge, app.id, hosts, m.method, m.key, { ...(m.value as object), body });
+  }
   if (m.method.startsWith('transfer.')) return transferCall(transferBridge, app.id, hosts, m.method, m.key, m.value);
   if (m.method === 'run.save') return saveState(app.id, m.value);
   if (m.method === 'net.abort') {
@@ -53,5 +58,7 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
     return result;
   }
   if (m.method.startsWith('notify.')) return notifyCall(notifier, app.id, m.method, m.key, m.value);
+  // The path is checked and read inside this app's own files only.
+  if (m.method === 'share.file') return deviceCall(native, m.method, m.key, await fsCall(app.id, 'fs.read', m.key, undefined));
   return deviceCall(native, m.method, m.key, m.value);
 }

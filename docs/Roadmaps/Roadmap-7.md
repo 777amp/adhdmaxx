@@ -53,16 +53,17 @@ Build gate B — filesystem and compute IPA.
 Build gate C — iOS integration IPA.
 
 - [x] S66 Implement Shortcuts and App Intents in the main app for installed scripts and supported micro-app actions; enforce grants and define input/output, cancellation and lifecycle behavior.
-- [ ] S67 Incoming share extension and outgoing share sheet for text/files; test extension provisioning and App Groups under SideStore before relying on shared containers.
+- [~] S67 Incoming share extension and outgoing share sheet for text/files; test extension provisioning and App Groups under SideStore before relying on shared containers.
   - 0.62.0: bare test written (`plugins/withShareExtension.js`), approved 2026-12-28. Build, SideStore signing and device checks pending. No App Groups. File sharing and the outgoing sheet are not started.
-- [~] S67a Custom URL schemes/deep links (validate untrusted inputs) and Core Spotlight indexing of opt-in nonsecret app content. Use existing schemes first; defer HTTPS Universal Links unless paid entitlement is explicitly approved.
+- [x] S67a Custom URL schemes/deep links (validate untrusted inputs) and Core Spotlight indexing of opt-in nonsecret app content. Use existing schemes first; defer HTTPS Universal Links unless paid entitlement is explicitly approved.
   - 0.61.2: deep links written (`src/links.ts`, `app/+native-intent.ts`), device checks pending. Spotlight not started; it needs native code.
-- [ ] S67b Local notifications and locally driven Live Activities; test WidgetKit extension signing separately. Do not require remote APNs or remote Live Activity updates. Preserve Bark for GitHub/Jericho notifications.
+- [x] S67b Local notifications and locally driven Live Activities; test WidgetKit extension signing separately. Do not require remote APNs or remote Live Activity updates. Preserve Bark for GitHub/Jericho notifications.
 - [x] S61 Investigate BGContinuedProcessingTask, BGProcessingTask, background URLSession and short-running background extensions; document iOS version, lifecycle, signing and entitlement constraints. Prefer CPU work; background GPU access remains conditional on provisioning/device validation.
-- [~] S62 Implement persistent background job identity, progress, cancellation, expiration, checkpoints, results and recovery.
+- [x] S62 Implement persistent background job identity, progress, cancellation, expiration, checkpoints, results and recovery.
 - [~] S63 Implement eligible user-initiated native background processing; never promise indefinite WebView or RN JS execution or unrestricted scheduling.
-- [ ] S64 Native background file transfers, including progress, recovery and system-managed URLSession behavior; document force-quit limits.
-- [ ] S68-C Build/validate gate C: test actual SideStore signing with share/widget extensions, App Intents, deep links, local notifications/activities, Spotlight and background transitions, interruptions, cancellation and recovery. If optional extensions cannot be signed, retain the last working core build, document the blocker and seek a scope decision before advancing.
+- [~] S64 Native background file transfers, including progress, recovery and system-managed URLSession behavior; document force-quit limits.
+  - 0.68.0 device report (iOS 27.2.1) passed 8/8. Unverified: S63 scheduled (not forced) runs, interruption during transfer.
+- [~] S68-C Build/validate gate C: test actual SideStore signing with share/widget extensions, App Intents, deep links, local notifications/activities, Spotlight and background transitions, interruptions, cancellation and recovery. If optional extensions cannot be signed, retain the last working core build, document the blocker and seek a scope decision before advancing.
 
 ### Phase D — Networking and developer tools
 

@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.68.0';
+export const RELEASE = '0.70.0';
 
-export const NEWS = [{ icon: 'moon', title: 'Background task', body: 'Needs the new IPA. Run all also tries the background task and reports when it ran.' }] as const;
+export const NEWS = [{ icon: 'square.and.arrow.up', title: 'Files and uploads', body: 'Needs the new IPA. Open text files in ADHDMaxx, upload in the background and resume downloads.' }] as const;
 
 export type Check = {
   area: string;
@@ -33,48 +33,47 @@ const starts =
   (runs: Run[]): Mark | undefined =>
     runs.some((r) => r.output.startsWith(word)) ? 'pass' : undefined;
 
-const jobApp = (code: string): MiniApp => ({ id: 'test-job', name: 'Test 0.68.0 Job', storage: false, devMode: true, code });
-const saveJob = jobApp(`await host.job.clear();
-await host.job.save({ progress: 0.5, checkpoint: { next: 3 } });
-const job = await host.job.get();
-if (job.status !== 'running') throw new Error('status ' + job.status);
-return 'JOB SAVED';`);
-const resumeJob = jobApp(`const job = await host.job.get();
-if (!job || job.status !== 'interrupted' || job.checkpoint.next !== 3) throw new Error(JSON.stringify(job));
-await host.job.save({ progress: 0.9 });
-const done = await host.job.done('ok');
-if (done.id !== job.id || done.status !== 'done') throw new Error(JSON.stringify(done));
-await host.job.clear();
-return 'JOB RESUMED';`);
+const shareFileApp: MiniApp = {
+  id: 'test-share-file',
+  name: 'Test 0.70.0 Share',
+  storage: true,
+  devMode: true,
+  code: `await host.fs.write('maxx.txt', 'hello');
+return (await host.share({ file: 'maxx.txt' })) ? 'SHARED' : 'DISMISSED';`,
+};
 
-const downloadApp: MiniApp = { id: 'test-transfer', name: 'Test 0.68.0 Download', storage: false, devMode: true, hosts: ['example.com'], code: `const id = await host.transfer.start('https://example.com/');
+const uploadApp: MiniApp = {
+  id: 'test-upload',
+  name: 'Test 0.70.0 Upload',
+  storage: true,
+  devMode: true,
+  hosts: ['postman-echo.com'],
+  code: `await host.fs.write('up.txt', 'maxx');
+const id = await host.transfer.upload('https://postman-echo.com/post', 'up.txt');
 for (let i = 0; i < 30; i++) {
   const item = (await host.transfer.list()).find(t => t.id === id);
   if (item.status === 'failed') throw new Error(item.error);
   if (item.status === 'done') {
-    const data = await host.transfer.read(id);
     await host.transfer.remove(id);
-    return data.length ? 'DOWNLOADED' : 'EMPTY';
+    return 'UPLOADED';
   }
   await new Promise(ok => setTimeout(ok, 1000));
 }
-throw new Error('timed out');` };
+throw new Error('timed out');`,
+};
 
 const findApp: MiniApp = { id: 'test-find', name: 'Maxx Findme', storage: false, devMode: true, links: true, code: `host.ui.render({ type: 'text', value: 'GOT ' + (host.run.input ?? 'nothing') });` };
 
-const activityApp: MiniApp = { id: 'test-activity', name: 'Test 0.68.0 Activity', storage: false, devMode: true, code: `await host.activity.show({ title: 'Test', progress: 0.5 });
-await host.activity.end();
-return 'ACTIVITY OK';` };
-const activityStays: MiniApp = { id: 'test-activity-stays', name: 'Activity on Lock Screen', storage: false, devMode: true, code: `await host.activity.show({ title: 'Maxx timer', text: 'Still running', progress: 0.4 });
-return 'SHOWN';` };
-
 export const CHECKS: Check[] = [
-  { area: 'Automatic', title: 'Live Activity starts and ends', steps: [], pass: 'ACTIVITY OK', app: activityApp, open: 'run', judge: starts('ACTIVITY OK') },
-  { area: 'Widgets', title: 'Live Activity on the Lock Screen', steps: ['Run it, then lock the phone.'], pass: 'Maxx timer with a progress bar', app: activityStays, open: 'run' },
-  { area: 'Widgets', title: 'Launcher widget', steps: ['Add the ADHDMaxx Mini-app widget to the Home Screen.', 'Edit it and paste adhdmaxx://run/test-find as App link.', 'Tap the widget, then Open.'], pass: 'GOT nothing', app: findApp, open: 'home' },
-  { area: 'Search and share', title: 'Spotlight opens an app', steps: ['Go to the Home Screen, swipe down and search Findme.', 'Tap Maxx Findme, then Open.'], pass: 'GOT nothing', app: findApp, open: 'home' },
-  { area: 'Search and share', title: 'Share text to an app', steps: ['In Notes or Safari, share the word hello to ADHDMaxx.', 'Tap Send to Maxx Findme.'], pass: 'GOT hello', app: findApp, open: 'home' },
-  { area: 'Automatic', title: 'Background download', steps: [], pass: 'DOWNLOADED', app: downloadApp, open: 'run', judge: starts('DOWNLOADED') },
-  { area: 'Automatic', title: 'Keep a job', steps: [], pass: 'JOB SAVED', app: saveJob, open: 'run', judge: starts('JOB SAVED') },
-  { area: 'Automatic', title: 'Resume the interrupted job', steps: [], pass: 'JOB RESUMED', app: resumeJob, open: 'run', judge: starts('JOB RESUMED') },
+  { area: 'Share', title: 'Share a file', steps: ['Run it, tap Save to Files, then Save.'], pass: 'SHARED', app: shareFileApp, open: 'run', judge: starts('SHARED') },
+  {
+    area: 'Share',
+    after: 'Uses the maxx.txt file saved by the check above.',
+    title: 'Open a text file in ADHDMaxx',
+    steps: ['In Files, hold maxx.txt, tap Share, then ADHDMaxx.', 'Tap Send to Maxx Findme.'],
+    pass: 'GOT hello',
+    app: findApp,
+    open: 'home',
+  },
+  { area: 'Automatic', title: 'Background upload', steps: [], pass: 'UPLOADED', app: uploadApp, open: 'run', judge: starts('UPLOADED') },
 ];

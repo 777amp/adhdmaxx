@@ -1,11 +1,6 @@
+0.70.0: phase C code complete; uploads, resume and opening text files written, IPA build and device checks pending (S68-C).
+
+
+0.69.0: 0.68.0 device report (iOS 27.2.1) passed 8/8: activities, widget, Spotlight, share to app, background download, jobs. File share device check pending. S63 has only been seen on forced runs with the app active.
+
 0.68.0: widget and Live Activity written, build, signing and device checks pending.
-
-0.67.0: Spotlight and share-to-app written, build and device checks pending. 0.66.2 background download passed.
-
-0.66.0: S64 downloads written, IPA build unverified.
-
-0.65.1: second AdhdBackground compile fix written, IPA build unverified. S63 device checks pending.
-
-0.65.0: AdhdBackground compile fix written, IPA build unverified. S63 device checks pending.
-
-0.64.0: S63 background task and launch workaround written; IPA build and device checks pending. 0.63.15 checks not yet reported.

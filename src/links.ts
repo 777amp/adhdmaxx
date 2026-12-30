@@ -20,6 +20,9 @@ export function parseShare(url: unknown): string | null {
   }
 }
 
+/** S67: a text file another app sent with Share or Open in. iOS copies it into Documents/Inbox; nothing else is read. */
+export const parseOpened = (url: unknown): string | null => (typeof url === 'string' && /^file:\/\/\/(?:[^?#]*\/)?Documents\/Inbox\/[^/?#]+$/.test(url) && !/(\.|%2e){2}|%2f/i.test(url) ? url : null);
+
 export const runLink = (id: string) => `adhdmaxx://run/${id}`;
 
 /** `adhdmaxx://run/<id>`, optionally with `?input=<percent-encoded text>`. Anything else is null. */
@@ -40,7 +43,7 @@ export function parseLink(url: unknown): LinkRequest | null {
 export const linkTarget = <T extends { id: string; links?: boolean; disabled?: boolean }>(apps: readonly T[], id: string) => apps.find((a) => a.id === id && a.links && !a.disabled);
 
 /** The last accepted link, waiting for the root layout. Memory only. */
-export type Incoming = LinkRequest | { shared: string };
+export type Incoming = LinkRequest | { shared: string } | { file: string };
 let waiting: Incoming | null = null;
 let listener: (() => void) | null = null;
 export const incoming = {

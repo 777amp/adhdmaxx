@@ -57,7 +57,13 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ['await host.clipboard.write(text)', 'Copies text.'],
     ],
   },
-  { group: 'share', calls: [['await host.share(text)', 'Share sheet. False if dismissed.']] },
+  {
+    group: 'share',
+    calls: [
+      ['await host.share(text)', 'Share sheet. False if dismissed.'],
+      ['await host.share({ file })', 'Shares one of this app’s host.fs files. Needs storage; share 2.'],
+    ],
+  },
   { group: 'device', calls: [['await host.device()', 'os, version, width, height, fontScale, theme, locale, app.']] },
   { group: 'haptics', calls: [['await host.haptics(type)', 'light, medium, heavy, success, warning, error or selection.']] },
   {
@@ -224,6 +230,11 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     group: 'transfer',
     calls: [
       ['const id = await host.transfer.start(url)', 'Needs network access to the host. Downloads in the background, up to 100 MB; 5 at once.'],
+      [
+        'await host.transfer.upload(url, path, { method })',
+        'Sends a host.fs text file in the background (POST or PUT). Needs storage and network access; transfer 2. iOS follows redirects, so the body can reach the redirect target.',
+      ],
+      ['await host.transfer.resume(id)', 'Continues a failed download. False when there is nothing to resume.'],
       ['await host.transfer.list()', '{ id, url, status, received, total, error }; status is running, done or failed.'],
       ['await host.transfer.read(id)', 'A finished file as base64, up to 7 MB.'],
       ['await host.transfer.remove(id)', 'Cancels it and deletes the file.'],

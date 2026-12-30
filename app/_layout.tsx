@@ -3,7 +3,8 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-rout
 import { useEffect, useRef } from 'react';
 import { Alert, useColorScheme } from 'react-native';
 import { HintBar } from '../src/hint-bar';
-import { incoming, linkTarget } from '../src/links';
+import { File } from 'expo-file-system';
+import { incoming, LINK_INPUT_MAX, linkTarget } from '../src/links';
 import { handoff } from '../src/run-sdk';
 import { shortcutScripts } from '../src/shortcuts';
 import { publishScripts, shortcuts } from '../src/shortcuts-native';
@@ -54,22 +55,39 @@ export default function Layout() {
   const asking = useRef(false);
   useEffect(() => {
     const open = async () => {
-      const request = incoming.take();
+      let request = incoming.take();
       if (!request || asking.current) return;
       asking.current = true;
       const done = () => {
         asking.current = false;
       };
+      if ('file' in request) {
+        try {
+          const file = new File(request.file);
+          // UTF-8 is at most 4 bytes a character.
+          const text = file.size <= LINK_INPUT_MAX * 4 ? await file.text() : null;
+          file.delete();
+          if (text === null || text.length > LINK_INPUT_MAX) return Alert.alert('File too large', `Up to ${LINK_INPUT_MAX} characters.`, [{ text: 'OK', onPress: done }]);
+          request = { shared: text };
+        } catch (e) {
+          done();
+          return Alert.alert('File failed', String(e));
+        }
+      }
       if ('shared' in request) {
-        const text = request.shared.length > 200 ? `${request.shared.slice(0, 200)}…` : request.shared;
+        const { shared } = request;
+        const text = shared.length > 200 ? `${shared.slice(0, 200)}…` : shared;
         // Shared text can be passed to any app with Allow links on; the choice is the confirmation.
-        const targets = await load().then((l) => l.apps.filter((a) => a.links && !a.disabled).slice(0, 8), () => []);
+        const targets = await load().then(
+          (l) => l.apps.filter((a) => a.links && !a.disabled).slice(0, 8),
+          () => [],
+        );
         return Alert.alert('Received from Share', text, [
           ...targets.map((a) => ({
             text: `Send to ${a.name}`,
             onPress: () => {
               done();
-              handoff.set(a.id, request.shared);
+              handoff.set(a.id, shared);
               router.push(`/run/${a.id}`);
             },
           })),

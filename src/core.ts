@@ -68,7 +68,7 @@ export const CAPABILITIES = {
   secrets: { version: 2, permission: 'secrets', methods: ['secrets.get', 'secrets.set', 'secrets.remove', 'secrets.list'] },
   net: { version: 2, permission: 'network', methods: ['net.fetch', 'net.abort'] },
   clipboard: { version: 1, permission: 'clipboard', methods: ['clipboard.read', 'clipboard.write'] },
-  share: { version: 1, permission: null, methods: ['share.text'] },
+  share: { version: 2, permission: null, methods: ['share.text', 'share.file'] },
   device: { version: 1, permission: null, methods: ['device.info'] },
   haptics: { version: 1, permission: null, methods: ['haptics.play'] },
   photos: { version: 1, permission: 'photos', methods: ['photos.pick', 'photos.take'] },
@@ -113,7 +113,7 @@ export const CAPABILITIES = {
   run: { version: 2, permission: null, methods: ['run.progress', 'run.open', 'run.call', 'run.abort', 'run.save'] },
   job: { version: 1, permission: null, methods: ['job.get', 'job.save', 'job.done', 'job.clear'] },
   activity: { version: 1, permission: null, methods: ['activity.show', 'activity.end'] },
-  transfer: { version: 1, permission: 'network', methods: ['transfer.start', 'transfer.list', 'transfer.read', 'transfer.remove'] },
+  transfer: { version: 2, permission: 'network', methods: ['transfer.upload', 'transfer.resume', 'transfer.start', 'transfer.list', 'transfer.read', 'transfer.remove'] },
 } as const;
 /** Capabilities whose native module is missing from this build. */
 export const unavailable = new Set<keyof typeof CAPABILITIES>();
@@ -130,7 +130,7 @@ export function denied(
 ): string | null {
   // A subscription needs the permission of what it listens to.
   const need = method === 'events.on' ? (key === 'location' ? 'location' : key === 'notification' ? 'notify' : null) : capability(method)?.permission;
-  if (need === 'storage' && !app.storage) return 'Storage permission not granted';
+  if ((need === 'storage' || method === 'share.file' || method === 'transfer.upload') && !app.storage) return 'Storage permission not granted';
   if (need === 'secrets' && !app.secrets) return 'Secrets permission not granted';
   if (need === 'clipboard' && !app.clipboard) return 'Clipboard permission not granted';
   if (need === 'photos' && !app.photos) return 'Photos permission not granted';
@@ -517,7 +517,8 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   job: Object.freeze({ get: () => call('job.get', ''), save: v => call('job.save', '', v), done: r => call('job.done', '', r), clear: () => call('job.clear', '') }),
   activity: Object.freeze({ show: o => call('activity.show', '', o), end: () => call('activity.end', '') }),
   transfer: Object.freeze({ start: u => call('transfer.start', '', String(u)), list: () => call('transfer.list', ''),
-    read: id => call('transfer.read', String(id)), remove: id => call('transfer.remove', String(id)) }),
+    read: id => call('transfer.read', String(id)), remove: id => call('transfer.remove', String(id)), resume: id => call('transfer.resume', String(id)),
+    upload: (u, p, o) => call('transfer.upload', String(p), { url: String(u), method: o && o.method }) }),
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
     remove: k => call('storage.remove', k), keys: () => call('storage.keys', '') }),
@@ -527,7 +528,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   secrets: Object.freeze({ get: n => call('secrets.get', n), set: (n, v) => call('secrets.set', n, v), remove: n => call('secrets.remove', n), list: () => call('secrets.list', '') }),
   fetch: request,
   clipboard: Object.freeze({ read: () => call('clipboard.read', ''), write: t => call('clipboard.write', '', t) }),
-  share: t => call('share.text', '', t), device: () => call('device.info', ''), haptics: type => call('haptics.play', String(type)),
+  share: t => t && typeof t === 'object' ? call('share.file', String(t.file)) : call('share.text', '', t), device: () => call('device.info', ''), haptics: type => call('haptics.play', String(type)),
   photos: Object.freeze({ pick: () => call('photos.pick', ''), take: () => call('photos.take', '') }),
   notify: Object.freeze({ schedule: (n, o) => call('notify.schedule', String(n), o), cancel: n => call('notify.cancel', String(n)), list: () => call('notify.list', '') }),
   location: () => call('location.get', ''), on,

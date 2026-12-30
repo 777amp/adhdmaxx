@@ -1,23 +1,10 @@
+## 0.70.0
+- `host.transfer.upload` and `resume` (transfer 2, S64). Text files can be opened in ADHDMaxx (S67). Needs a new IPA.
+
+
+## 0.69.0
+- `host.share({ file })` shares a `host.fs` file (share 2). JS only.
+- SDK distribution is generated from the contracts (`npm run sdk`, S70 part) with compatibility data and examples.
+
 ## 0.68.0
 - Launcher widget and `host.activity` Live Activities (S67b, part). Needs a new IPA.
-
-## 0.67.0
-- Spotlight lists apps with Allow links on (S67a). Shared text can be sent to one of them (S67, part). Needs a new IPA.
-
-## 0.66.2
-- Fix type error in the `host.transfer` unavailable code.
-
-## 0.66.1
-- Test covers the `host.transfer` calls.
-
-## 0.66.0
-- `host.transfer`: background downloads (S64, part). Needs a new IPA.
-
-## 0.65.1
-- Fix iOS compile error: drop the `reactHost` check, not visible to Swift (needs a new IPA).
-
-## 0.65.0
-- Fix iOS build: AdhdBackground pod dependencies and import; workflow prints compile errors (needs a new IPA).
-
-## 0.64.0
-- Background task with a run log (needs a new IPA). Test report includes it.

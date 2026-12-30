@@ -1,6 +1,8 @@
 /** Types for the `host` object inside a mini-app (API version 1). */
 export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'failed';
 /** What a rejected host call throws. */
+export /** 'interrupted': the run ended before done(). */
+type Job = { id: string; status: 'running' | 'interrupted' | 'done'; progress: number; checkpoint: unknown; result: unknown; session: string; updated: number };
 export interface HostError extends Error {
   code: ErrorCode;
 }
@@ -70,7 +72,7 @@ export type SetState<S> = (patch?: Partial<S> | ((state: S) => Partial<S>)) => P
 export interface Host {
   readonly version: 1;
   readonly capabilities: Readonly<Record<string, number>>;
-  /** Packaged text files; .wasm files are bytes. */
+  /** Packaged text files; .wasm and .glb files are bytes. */
   readonly files: Readonly<Record<string, string | Uint8Array>>;
   /** imports needs capabilities.wasm 2. */
   wasm(path: string, imports?: Record<string, Record<string, unknown>>): Promise<Record<string, unknown>>;
@@ -78,8 +80,13 @@ export interface Host {
   worker(path: string): Worker;
   storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<null>; remove(key: string): Promise<boolean>; keys(): Promise<string[]> };
   fs: {
-    read(path: string): Promise<string | null>;
+    /** The whole file (up to 10 MB of characters), or the piece at `range`. */
+    read(path: string, range?: { offset?: number; length?: number }): Promise<string | null>;
     write(path: string, text: string): Promise<null>;
+    /** Adds to the end, creating the file if needed. Up to 10 MB of characters per call. */
+    append(path: string, text: string): Promise<null>;
+    /** Length in characters, or null. */
+    size(path: string): Promise<number | null>;
     list(): Promise<string[]>;
     remove(path: string): Promise<boolean>;
   };
@@ -89,7 +96,8 @@ export interface Host {
     init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal },
   ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string; json(): unknown }>;
   clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
-  share(text: string): Promise<boolean>;
+  /** Text, or one of this app's host.fs files (capabilities.share 2, needs storage). */
+  share(content: string | { file: string }): Promise<boolean>;
   device(): Promise<{ os: string; version: string; width: number; height: number; fontScale: number; theme: 'light' | 'dark'; locale: string; app: string }>;
   haptics(type: 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error' | 'selection'): Promise<null>;
   photos: { pick(): Promise<Photo | null>; take(): Promise<Photo | null> };
@@ -188,6 +196,31 @@ export interface Host {
     list(): Promise<string[]>;
     /** Asks the user. With manifest `needs`, only listed names. */
     request(name: string): Promise<boolean>;
+  };
+  /** capabilities.job 1. One job per app, kept after the run ends and across restarts. Not background execution. */
+  job: {
+    get(): Promise<Job | null>;
+    /** Starts a job if none is unfinished. Omitted fields keep their value. */
+    save(update: { progress?: number; checkpoint?: unknown }): Promise<Job>;
+    done(result?: unknown): Promise<Job>;
+    clear(): Promise<null>;
+  };
+  /** capabilities.activity 1. One Live Activity per app. */
+  activity: {
+    show(options: { title: string; text?: string; progress?: number }): Promise<null>;
+    end(): Promise<null>;
+  };
+  /** capabilities.transfer 2. Background downloads and uploads for allowed hosts. */
+  transfer: {
+    start(url: string): Promise<string>;
+    /** Sends a host.fs text file (needs storage). The reply, up to 7 MB, is read like a download. */
+    upload(url: string, path: string, options?: { method?: 'POST' | 'PUT' }): Promise<string>;
+    /** Continues a failed download; false when iOS kept nothing to resume. */
+    resume(id: string): Promise<boolean>;
+    list(): Promise<{ id: string; url: string; status: 'running' | 'done' | 'failed'; received: number; total: number; error?: string }[]>;
+    /** Base64, up to 7 MB. */
+    read(id: string): Promise<string>;
+    remove(id: string): Promise<null>;
   };
   /** Needs capabilities.run. */
   run: {

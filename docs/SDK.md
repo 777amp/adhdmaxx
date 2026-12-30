@@ -92,6 +92,7 @@ Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), del
 
 ## share
 - `await host.share(text)`: Share sheet. False if dismissed.
+- `await host.share({ file })`: Shares a `host.fs` file, for example to Files. Needs Allow storage; `share` 2.
 
 ## device
 - `await host.device()`: os, version, width, height, fontScale, theme, locale, app.
@@ -246,8 +247,10 @@ There is no termination callback and no resume of suspended JavaScript after iOS
 - `await host.activity.show({ title, text, progress })`: Starts or updates this app’s Live Activity. progress is 0 to 1, or leave it out. Start it while the app is open.
 - `await host.activity.end()`: Removes it.
 
-`host.transfer` (capability `transfer` 1, network permission) downloads in the background. Redirects are followed by iOS; a file from a host that is not allowed is discarded, but that host still receives the request. A force-quit cancels running downloads.
+`host.transfer` (capability `transfer` 2, network permission) downloads in the background. Redirects are followed by iOS; a file from a host that is not allowed is discarded, but that host still receives the request. A force-quit cancels running downloads.
 - `const id = await host.transfer.start(url)`: Needs network access to the host. Downloads in the background, up to 100 MB; 5 at once.
+- `await host.transfer.upload(url, path, { method })`: Sends a host.fs text file in the background (POST or PUT). Needs storage and network access; transfer 2. iOS follows redirects, so the body can reach the redirect target.
+- `await host.transfer.resume(id)`: Continues a failed download. False when there is nothing to resume.
 - `await host.transfer.list()`: { id, url, status, received, total, error }; status is running, done or failed.
 - `await host.transfer.read(id)`: A finished file as base64, up to 7 MB.
 - `await host.transfer.remove(id)`: Cancels it and deletes the file.
@@ -264,7 +267,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | secrets | 2 | implemented | Expo Go shares its keychain |
 | net | 2 | partial | redirect and frame limits unverified on device |
 | clipboard | 1 | implemented |  |
-| share | 1 | implemented |  |
+| share | 2 | implemented | text, or one host.fs file |
 | device | 1 | implemented |  |
 | haptics | 1 | implemented |  |
 | photos | 1 | implemented | resized JPEG |
@@ -281,8 +284,8 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | wasm | 2 | partial | memory uncapped |
 | worker | 1 | experimental | `host.worker(path)`; device check pending |
 | run | 2 | experimental | script calls not device-tested |
-| job | 1 | experimental | device check pending |
-| activity | 1 | experimental | device check pending |
-| transfer | 1 | experimental | device check pending |
+| job | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
+| activity | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
+| transfer | 2 | experimental | upload and resume not device-tested |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.

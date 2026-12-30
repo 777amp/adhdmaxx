@@ -3,10 +3,10 @@
     "name": "ADHDMaxx",
     "slug": "adhdmaxx",
     "scheme": "adhdmaxx",
-    "version": "0.68.0",
+    "version": "0.70.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "ios": { "infoPlist": { "NSSupportsLiveActivities": true },
+    "ios": { "infoPlist": { "NSSupportsLiveActivities": true, "CFBundleDocumentTypes": [{"CFBundleTypeName":"Text","CFBundleTypeRole":"Viewer","LSHandlerRank":"Alternate","LSItemContentTypes":["public.plain-text"]}], "LSSupportsOpeningDocumentsInPlace": false },
       "supportsTablet": false,
       "bundleIdentifier": "com.777amp.adhdmaxx"
     },

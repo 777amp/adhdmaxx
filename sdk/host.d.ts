@@ -96,7 +96,8 @@ export interface Host {
     init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal },
   ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string; json(): unknown }>;
   clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
-  share(text: string): Promise<boolean>;
+  /** Text, or one of this app's host.fs files (capabilities.share 2, needs storage). */
+  share(content: string | { file: string }): Promise<boolean>;
   device(): Promise<{ os: string; version: string; width: number; height: number; fontScale: number; theme: 'light' | 'dark'; locale: string; app: string }>;
   haptics(type: 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error' | 'selection'): Promise<null>;
   photos: { pick(): Promise<Photo | null>; take(): Promise<Photo | null> };
@@ -209,9 +210,13 @@ export interface Host {
     show(options: { title: string; text?: string; progress?: number }): Promise<null>;
     end(): Promise<null>;
   };
-  /** capabilities.transfer 1. Background downloads from allowed hosts. */
+  /** capabilities.transfer 2. Background downloads and uploads for allowed hosts. */
   transfer: {
     start(url: string): Promise<string>;
+    /** Sends a host.fs text file (needs storage). The reply, up to 7 MB, is read like a download. */
+    upload(url: string, path: string, options?: { method?: 'POST' | 'PUT' }): Promise<string>;
+    /** Continues a failed download; false when iOS kept nothing to resume. */
+    resume(id: string): Promise<boolean>;
     list(): Promise<{ id: string; url: string; status: 'running' | 'done' | 'failed'; received: number; total: number; error?: string }[]>;
     /** Base64, up to 7 MB. */
     read(id: string): Promise<string>;

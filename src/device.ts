@@ -8,6 +8,7 @@ export type Native = {
   writeClipboard(text: string): Promise<unknown>;
   /** Resolves false when the sheet is dismissed. */
   share(text: string): Promise<boolean>;
+  shareFile(name: string, text: string): Promise<boolean>;
   info(): Record<string, string | number | boolean>;
   haptic(type: Haptic): Promise<unknown>;
   location(): Promise<{ latitude: number; longitude: number; accuracy: number | null }>;
@@ -28,6 +29,10 @@ export async function deviceCall(native: Native, method: string, key: string, va
     return null;
   }
   if (method === 'share.text') return native.share(text(value));
+  if (method === 'share.file') {
+    if (typeof value !== 'string') throw new HostError('invalid', `No file: ${key}`);
+    return native.shareFile(key.slice(key.lastIndexOf('/') + 1), value);
+  }
   if (method === 'location.get') return native.location();
   if (method === 'device.info') return native.info();
   if (method === 'photos.pick' || method === 'photos.take') {

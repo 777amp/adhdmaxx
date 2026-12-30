@@ -1,6 +1,7 @@
 /** The device calls behind host.* that need native modules. */
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
+import { File, Paths } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -14,6 +15,16 @@ export const native: Native = {
   readClipboard: () => Clipboard.getStringAsync(),
   writeClipboard: (text) => Clipboard.setStringAsync(text),
   share: async (message) => (await Share.share({ message })).action === Share.sharedAction,
+  shareFile: async (name, text) => {
+    const file = new File(Paths.cache, name);
+    file.create({ overwrite: true });
+    file.write(text);
+    try {
+      return (await Share.share({ url: file.uri })).action === Share.sharedAction;
+    } finally {
+      file.delete();
+    }
+  },
   info: () => {
     const { width, height, fontScale } = Dimensions.get('window');
     return {

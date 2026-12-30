@@ -1,0 +1,7 @@
+{
+  "manifest": 1,
+  "id": "example-counter",
+  "name": "Counter",
+  "version": "1.0.0",
+  "code": "const ui = require('sdk/ui');\nconst saved = require('sdk/store').value('count', 0);\n\nawait host.ui.mount({ count: await saved.get() }, (s, set) => {\n  const change = async (count) => set({ count: await saved.set(count) });\n  return ui.column(\n    ui.stat('Count', s.count),\n    ui.button('Add one', () => change(s.count + 1), { style: 'filled' }),\n    ui.confirm('More', 'Reset', () => change(0)),\n  );\n});"
+}

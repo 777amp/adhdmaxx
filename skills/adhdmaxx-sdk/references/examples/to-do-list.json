@@ -1,0 +1,7 @@
+{
+  "manifest": 1,
+  "id": "example-to-do-list",
+  "name": "To-do list",
+  "version": "1.0.0",
+  "code": "const ui = require('sdk/ui');\nconst { plural } = require('sdk/format');\nconst todos = require('sdk/store').collection('todos');\n\nawait host.ui.mount({ items: await todos.all(), draft: '' }, (s, set) => {\n  const add = async () => {\n    const title = s.draft.trim();\n    if (title) set({ draft: '', items: await todos.add({ title, done: false }) });\n  };\n  return ui.column(\n    ui.field('New task', s.draft, (draft) => set({ draft }), { onSubmit: add }),\n    ui.button('Add', add, { style: 'filled' }),\n    ui.list(s.items, (item) => ui.row(\n      { type: 'toggle', title: item.title, value: item.done, onChange: async (done) => set({ items: await todos.update(item.id, { done }) }) },\n      ui.confirm('Edit', 'Delete', async () => set({ items: await todos.remove(item.id) })),\n    ), 'No tasks'),\n    ui.caption(plural(s.items.filter((x) => !x.done).length, 'task') + ' left'),\n  );\n});"
+}

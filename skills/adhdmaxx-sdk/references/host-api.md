@@ -1,149 +1,291 @@
-# ADHDMaxx Host API v1 Reference
+# Mini-app SDK (host API 1)
+Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 
-Every method lives on the global `host` object inside the guest sandbox.
+## Shortcuts
+A script with Allow in Shortcuts on can be run by the Run Script action: its text Input is `host.run.input`, its return value is the result. See docs/SHORTCUTS.md.
+
+## Links
+With Allow links on (mini-app or script), `adhdmaxx://run/<id>?input=<percent-encoded text>` opens it after the user taps Open. `host.run.input` is the text (at most 2000 characters), else null. Any web page or app can send a link: treat the input as untrusted. The editor's Copy link gives the address. Every other URL is ignored.
 
 ## Basics
+- `host.version`: API version number.
+- `host.capabilities`: Available capabilities and their versions.
+- `host.files[path]`: Text of a packaged file; bytes for .wasm and .glb.
+- `await host.wasm(path, imports)`: Exports of a packaged .wasm module. `imports` needs `capabilities.wasm` 2.
 
-- `host.version`: `1`
-- `host.capabilities`: `Readonly<Record<string, number>>` — map of available capabilities and their versions.
-- `host.files[path]`: Packaged file text; `Uint8Array` for `.wasm` files.
-- `await host.wasm(path, imports?)`: Exports of a packaged `.wasm` module. Passing `imports` requires `capabilities.wasm >= 2`.
-- `host.worker(path)`: Creates a Web Worker from a packaged `.js` file (`capabilities.worker >= 1`, experimental). Inside the worker there is **no** `host`, `require`, or network. Ends when the app stops.
+## Modules
+- A folder import resolves to its `index` file (0.55.14). TypeScript types are removed, not checked.
+- `.js`, `.ts`, `.jsx`, `.tsx` and `.json` files load with `require`, `import` or `await import()`.
+- Modules run as CommonJS: top-level `await` works in the main script, not in a required file.
+
+## Errors
+A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `limit`, `unsupported`, `network` (no connection or bad redirect), `timeout`, `cancelled` or `failed` (anything else). Check the code, not the message.
+
+## storage (needs Allow storage)
+- `await host.storage.get(key)`: Saved value or null.
+- `await host.storage.set(key, value)`: Saves a JSON value.
+- `await host.storage.remove(key)`: True if a value was removed (`capabilities.storage` 2).
+- `await host.storage.keys()`: All saved keys (`capabilities.storage` 2).
+
+## fs (needs Allow storage)
+- `await host.fs.read(path)`: File text or null. Up to 10 MB.
+- `await host.fs.read(path, { offset, length })`: One piece of a file of any size.
+- `await host.fs.write(path, text)`: Creates or replaces a file.
+- `await host.fs.append(path, text)`: Adds to the end; builds files past 10 MB.
+- `await host.fs.size(path)`: Length in characters, or null.
+- `await host.fs.list()`: All file paths.
+- `await host.fs.remove(path)`: True if a file was removed.
+
+## secrets (needs Allow secrets)
+- `await host.secrets.get(name)`: Secret text or null.
+- `await host.secrets.set(name, text)`: Saves to the iOS keychain.
+- `await host.secrets.remove(name)`: True if a secret was removed (null before `capabilities.secrets` 2).
+- `await host.secrets.list()`: Secret names, never values (`capabilities.secrets` 2).
+
+## net (needs Allowed hosts)
+- `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–30000 ms, default 8000. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
+
+## folders (needs Allow folders)
+Needs the development build. Elsewhere `capabilities.folders` is absent and calls reject `unsupported`.
+- `await host.folders.pick()`: `{ id, name }` of a folder chosen in Files, or null. Access survives restarts. 10 per mini-app.
+- `await host.folders.list()`: This mini-app's folders.
+- `await host.folders.remove(id)`: Forgets the folder; files are untouched.
+- `await host.folders.entries(id, path)`: `{ name, dir, size }` items, up to 1000.
+- `await host.folders.read(id, path)`: UTF-8 text up to 500 KB, or null if missing.
+- `await host.folders.write(id, path, text, { ifVersion })`: Up to 10 MB of characters; gives the new version. A changed file rejects `conflict`.
+- `await host.folders.pickFile()`: `{ id, name, file: true }`, edited in place; use path `''` with read, write and stat.
+- `await host.folders.stat(id, path)`: `{ dir, size, modified, version, conflicts }` or null. `conflicts` counts unresolved provider versions.
+- `await host.folders.mkdir(id, path)`, `move(id, path, to)`, `delete(id, path, { recursive })`: never overwrite; the granted item cannot be deleted.
+- `await host.folders.zip(id, path, to)`, `unzip(id, path, to)`: a job id. Destination must be new. 1 GB, 10000 entries; no ZIP64, encryption or links.
+- `await host.folders.job(job)`, `cancel(job)`: `{ state, done, total, result, code, error }`. Closing the mini-app cancels its jobs.
+- `await host.folders.readChunk(id, path, { offset, length })`: `{ data, size, eof }`; base64, up to 262144 bytes per call.
+- `await host.folders.writeChunk(id, path, data, { offset })`: base64 up to 10 MB of characters at `offset`, dropping what followed; offset 0 starts over. Not atomic.
+- `await host.folders.hash(id, path)`: a job; its result is `{ sha256, bytes }`.
+- `await host.folders.watch(id, path)`, `changes(watch)`, `unwatch(watch)`: `changes` gives `{ changed, version }` since the last poll. 4 per mini-app, stopped on close. Providers that send no events are detected by size and time.
+- A moved, deleted or revoked folder rejects with `permission`: remove it and pick again.
+
+## crypto
+Needs a 0.60.0+ development build. Elsewhere `capabilities.crypto` is absent and calls reject `unsupported`. Data and keys are base64, at most 10 MB of characters.
+- `await host.crypto.hash(data, algorithm)`, `hmac(key, data, algorithm)`: hex; sha256 (default), sha384, sha512.
+- `await host.crypto.encrypt(key, data)`, `decrypt(key, data)`: AES-256-GCM, 32-byte key; output is nonce, ciphertext, tag.
+- `await host.crypto.random(length)`: up to 1024 secure random bytes.
+- `await host.crypto.derive(password, salt, { iterations, length })`: a PBKDF2-SHA256 job. Default 600000 iterations (max 2000000), 32 bytes (max 64).
+- `await host.crypto.job(job)`, `cancel(job)`: `{ state, done, total, result: { key } }`. 4 running per mini-app, cancelled on close.
+
+Keep keys and passwords in `host.secrets`, not in kv or sql.
+
+## kv (needs Allow storage)
+Works in Expo Go and 0.60.0+ builds. Separate from `host.storage`; nothing is migrated automatically.
+- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 10 MB of characters; `keys` gives the first 1000.
+
+## sql (needs Allow storage)
+Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), deleted with it and not copied with it.
+- `await host.sql.query(sql, params)`: `{ rows, changes, lastId }`. One statement; up to 100,000 rows or 25 MB; no blobs.
+- `await host.sql.batch(statements)`: up to 100 `[sql, params]` in one transaction.
+- `await host.sql.migrate(steps)`: runs the steps after the stored version; a newer database rejects `conflict`.
+
+`ATTACH`, `DETACH`, `VACUUM`, `PRAGMA` and extensions are refused. Triggers are not supported. The `_kv` table belongs to kv.
+
+## clipboard (needs Allow clipboard)
+- `await host.clipboard.read()`: Clipboard text.
+- `await host.clipboard.write(text)`: Copies text.
+
+## share
+- `await host.share(text)`: Share sheet. False if dismissed.
+- `await host.share({ file })`: Shares a `host.fs` file, for example to Files. Needs Allow storage; `share` 2.
+
+## device
+- `await host.device()`: os, version, width, height, fontScale, theme, locale, app.
+
+## haptics
+- `await host.haptics(type)`: light, medium, heavy, success, warning, error or selection.
+
+## photos (needs Allow camera and photos)
+- `await host.photos.pick()`: JPEG { uri, width, height }, or null if cancelled.
+- `await host.photos.take()`: Same, from the camera.
+
+## notify (needs Allow notifications)
+- `await host.notify.schedule(name, { title, body, seconds })`: Local notification; the same name replaces it.
+- `await host.notify.cancel(name)`: Removes a pending one.
+- `await host.notify.list()`: Pending names (20 at most).
+
+## location (needs Allow location)
+- `await host.location()`: { latitude, longitude, accuracy }.
+
+## run
+- `await host.run.progress(value, label)`: Bar from 0 to 1; null hides it.
+- `await host.run.open(name, input)`: After the user confirms, replaces this run with that mini-app. False if declined.
+- `host.run.input`: What the opener passed, else null. Treat it as untrusted.
 - `console.log / info / debug / warn / error`: Written to the run console.
+- Needs `capabilities.run`. The mini-app is found by name.
 
-## Storage & Data
+## events
+- `const off = await host.on(name, fn)`: appstate, theme, location, notification.
+- `await off()`: Unsubscribes. Stop and leaving do this for you.
+- Events arrive only while the mini-app is on screen. There is no remote push or tap event.
 
-### `host.storage` (needs `storage`, cap v2)
-200 MB per app, 100,000 entries, 10 MB per call (1 MB in Expo Go).
-- `await host.storage.get(key)` → JSON value or `null`
-- `await host.storage.set(key, value)` → `null`
-- `await host.storage.remove(key)` → `boolean` (cap v2)
-- `await host.storage.keys()` → `string[]` (cap v2)
+## Pages
+- `<link rel="stylesheet" href="style.css">`: In a packaged .html file: loads a packaged stylesheet.
+- `<script src="app.js"></script>`: Runs before main, sharing host and require. Module scripts are not supported.
+- Paths are relative to the .html file. Nothing loads from the network.
 
-### `host.fs` (needs `storage`, cap v1)
-500 MB per app, 100,000 entries, 10 MB per call (1 MB in Expo Go). Text files only.
-- `await host.fs.read(path)` → `string | null`
-- `await host.fs.write(path, text)` → `null`
-- `await host.fs.list()` → `string[]`
-- `await host.fs.remove(path)` → `boolean`
+## Permissions
+- `await host.permissions.list()`: Granted names, such as storage or net:example.com.
+- `await host.permissions.request(name)`: Asks the user; true if granted. With manifest needs, only listed names.
+Settings > Permissions revokes access per app. Saved data and secrets are kept; pending notifications are cancelled.
 
-### `host.kv` (needs `storage`, cap v1, experimental)
-Works in Expo Go and 0.60.0+ dev builds. Separate from `host.storage` (no auto-migration). Stored in `_kv` table of SQLite.
-- `await host.kv.get(key)` → JSON value or `null`
-- `await host.kv.set(key, value)` → `null` (up to 10 MB of characters)
-- `await host.kv.remove(key)` → `boolean`
-- `await host.kv.keys()` → first 1000 keys
+## Page styling
+- `var(--host-bg)`, `--host-fill`, `--host-text`, `--host-dim`, `--host-line`, `--host-tint`, `--host-danger`, `--host-warn`: iOS colors that follow light and dark.
+- `var(--host-safe-bottom)`: Home indicator space, for fixed bottom bars. The body already allows for it.
+- The screen shrinks above the keyboard; the console hides while typing.
 
-### `host.sql` (needs `storage`, cap v1, experimental)
-Works in Expo Go and 0.60.0+ dev builds. One SQLite DB per mini-app (~1 GB), deleted with the app, not copied with it.
-- `await host.sql.query(sql, params?)` → `{ rows, changes, lastId }` (single statement, max 100,000 rows or 25 MB, no blobs)
-- `await host.sql.batch(statements)` → `{ changes }` (up to 100 statements in one transaction)
-- `await host.sql.migrate(steps)` → `number` (new schema version; rejects `conflict` if DB version is newer)
-- **Forbidden**: `ATTACH`, `DETACH`, `VACUUM`, `PRAGMA`, extensions, triggers. Do not touch `_kv`.
+## ui
+- `await host.ui.alert(message, { title })`: Native alert. (`capabilities.ui` 4).
+- `await host.ui.confirm(message, { title, ok, destructive })`: True if confirmed. (`capabilities.ui` 4).
+- `await host.ui.choose(title, options)`: Action sheet of up to 20 texts. The chosen text, or null. (`capabilities.ui` 4).
+- `await host.ui.prompt(title, { message, value, secure })`: Text input dialog. The text, or null. (`capabilities.ui` 4).
+- `await host.ui.announce(text)`: VoiceOver reads it. (`capabilities.ui` 4).
+- One dialog at a time, 5 back to back at most; more rejects with `limit`.
+- Valid but broken trees log a warning. The list button on the run screen prints the drawn tree.
+- `await host.ui.render(node)`: Native screen. Call again to update it.
+- Components: column, row (gap, padding, align), section (title), text (value, style, color, align), icon (name, size, color, label), image (PNG or JPEG data: URL, height, label), spacer (size), divider.
+- Unknown components or props are rejected with their path. Limits: depth 10, 500 components.
+- `await host.ui.mount(state, (state, set) => node)`: Draws again after set(patch). Returns { state, set }.
+- `{ type: 'button', title, onPress, style, icon, disabled, label }`: style: filled, plain, danger. label: VoiceOver text.
+- `{ type: 'menu', title, items }`: items: { title, onPress, destructive }.
+- `{ type: 'sheet', title, open, onClose, children }`: Set open to false in onClose.
+- `{ type: 'input', value, label, placeholder, keyboard, secure, multiline, onChange, onSubmit }`: onChange and onSubmit get the text. keyboard: default, number, decimal, email, url.
+- `{ type: 'toggle', title, value, onChange }`: onChange gets true or false. Store it with set().
+- `{ type: 'stepper', title, value, min, max, step, onChange }`: onChange gets the number.
+- `{ type: 'picker', title, value, options, onChange }`: options: up to 50 texts. onChange gets the choice.
+- `{ type: 'datetime', title, value, min, onChange }`: Native date and time. Values are milliseconds since 1970. Needs host.capabilities.ui 3.
+- `{ type: 'navigation', onBack, children }`: Root only. 1 to 10 screens, last one shows. Remove the last in onBack.
+- `{ type: 'screen', title, children }`: One page of a navigation.
 
-### `host.secrets` (needs `secrets`, cap v2)
-Stored in iOS keychain (Expo Go shares its keychain).
-- `await host.secrets.get(name)` → `string | null`
-- `await host.secrets.set(name, text)` → `null`
-- `await host.secrets.remove(name)` → `boolean` (null before cap v2)
-- `await host.secrets.list()` → `string[]` (names only, cap v2)
+## Package manifest
+Optional `"changelog": "text"` (release notes, up to 2000 characters) is shown before install or update.
+Optional `"version": "1.0.0"` (the mini-app's own) and `"sdk": 1` (oldest host API it runs on). A higher `sdk` than the app's is refused at import.
+Exports add `"integrity": {path: sha256}` over every file except manifest.json. Packages without it are not checked. Delete it after editing a package by hand.
+Optional `"id"` identifies the package: importing the same id with new code offers an update. Exports set it.
 
-## Network
+## Built-in modules
+`require('sdk/store' | 'sdk/format' | 'sdk/ui')`, or `import` in TypeScript. Types: `sdk/modules.d.ts`.
 
-### `host.fetch(url, init?)` (needs `net:<host>`, cap v2)
-HTTPS only. Send auth in `headers`.
-- `init`: `{ method?, headers?, body?, timeout?, signal? }`
-  - `method`: `'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'`
-  - `timeout`: 1000–30000 ms (default 8000)
-  - `signal`: `AbortSignal` from `AbortController` (cap v2)
-- Returns `{ status, ok, headers, text, json() }`.
+## Manifest `needs`
+Optional list shown at install with an Allow switch for each: `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `net:<host>`. Only what the user switches on is granted. An update removes grants it no longer lists.
 
-## Files & Folders (`host.folders`, needs `folders`, cap v3, dev build only)
-Elsewhere `capabilities.folders` is absent and calls reject `unsupported`. Max 10 granted folders/files per mini-app.
-- `pick()` → `{ id, name } | null`
-- `pickFile()` → `{ id, name, file: true } | null` (use path `''` with `read`, `write`, `stat`)
-- `list()` → `{ id, name, file? }[]`
-- `remove(id)` → `boolean` (forgets grant; files untouched)
-- `entries(id, path?)` → `{ name, dir, size }[]` (max 1000)
-- `read(id, path)` → UTF-8 text up to 500 KB, or `null`
-- `write(id, path, text, { ifVersion? })` → new version string (up to 10 MB; rejects `conflict` on mismatch)
-- `stat(id, path?)` → `{ dir, size, modified, version, conflicts } | null`
-- `mkdir(id, path)`, `move(id, path, to)` (never overwrites), `delete(id, path, { recursive? })`
-- `zip(id, path, to)`, `unzip(id, path, to)` → job id (1 GB / 10,000 entries; no ZIP64/encryption/links)
-- `hash(id, path)` → job id (result `{ sha256, bytes }`)
-- `job(job)` → `{ state, done, total, result?, code?, error? }`, `cancel(job)`
-- `readChunk(id, path, { offset?, length? })` → `{ data, size, eof }` (base64, max 262,144 bytes)
-- `writeChunk(id, path, data, { offset? })` → new version string (base64, max 10 MB chars, non-atomic)
-- `watch(id, path?)` → watch id (max 4, stopped on close), `changes(watch)` → `{ changed, version }`, `unwatch(watch)`
+## More calls and UI nodes
+- `await host.launcher.get()`: The open workspace and its apps.
+- `await host.launcher.set({ layout, color, icon, shape, names, background })`: Changes the workspace. background: color name, small image data URI or null.
+- `await host.launcher.app(name, { icon, color, folder })`: Changes an app icon or folder.
+- `{ type: 'column' | 'row', gap, padding, align, children }`: Layouts.
+- `{ type: 'section', title, children }`: Grouped block.
+- `{ type: 'text', value, style, color, align }`: style: title, headline, body, caption, code.
+- `{ type: 'icon', name, size, color, label }`: SF Symbol.
+- `{ type: 'image', src, height, label }`: PNG or JPEG data: URL.
+- `{ type: 'spacer', size } and { type: 'divider' }`: Space and line.
 
-## Crypto (`host.crypto`, cap v1, 0.60.0+ dev build only)
-Data and keys are **base64** (max 10 MB chars). Hashes/HMACs are **hex**.
-- `hash(data, algorithm?)` / `hmac(key, data, algorithm?)` — `sha256` (default), `sha384`, `sha512`
-- `encrypt(key, data)` / `decrypt(key, data)` — AES-256-GCM, 32-byte key (output: nonce + ciphertext + tag)
-- `random(length?)` — up to 1024 secure random bytes (base64)
-- `derive(password, salt, { iterations?, length? })` — PBKDF2-SHA256 job (default 600,000 iterations, max 2,000,000; default 32 bytes, max 64; result `{ key }`)
-- `job(job)` / `cancel(job)` (max 4 running per mini-app, cancelled on close)
+## npm packages
+`require('name')` or `require('name@1.2.3')` downloads from esm.sh on first run, then works offline. Pin a version; only react, react-dom and three are pinned for you. Limits: 500 files, 30 MB.
 
-## Device & System
+## 3D models
+Add a self-contained `.glb` (glTF 2.0) with Import file; it exports and imports with the app. Load it with three's loader, which is downloaded on first run and then works offline:
 
-- `host.clipboard` (needs `clipboard`): `read()` → `string`, `write(text)` → `null`
-- `host.share(text)` → `boolean` (false if dismissed)
-- `host.device()` → `{ os, version, width, height, fontScale, theme, locale, app }`
-- `host.haptics(type)` — `'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error' | 'selection'`
-- `host.photos` (needs `photos`): `pick()` / `take()` → `{ uri, width, height } | null` (resized JPEG)
-- `host.notify` (needs `notify`): `schedule(name, { title, body?, seconds })`, `cancel(name)`, `list()` (max 20 pending, local only)
-- `host.location()` (needs `location`): `{ latitude, longitude, accuracy }` (foreground only)
-- `host.launcher` (needs `launcher`):
-  - `get()` → `{ workspace, apps }`
-  - `set({ layout?, color?, icon?, shape?, names?, background? })`
-  - `app(name, { icon?, color?, folder? })`
-- `host.permissions` (cap v1):
-  - `list()` → granted names (`"storage"`, `"net:example.com"`, etc.)
-  - `request(name)` → `boolean` (with manifest `needs`, only listed names are allowed)
+```js
+const { GLTFLoader } = require('three/examples/jsm/loaders/GLTFLoader.js');
+new GLTFLoader().parse(host.files['model.glb'].slice().buffer, '', (gltf) => scene.add(gltf.scene));
+```
 
-## Run & Events
+In an app that packages a `.glb`, `createImageBitmap` is off so that embedded textures load.
 
-### `host.run` (cap v2)
-- `host.run.input`: value passed by opener, deep link, or Shortcut, else `null` (**untrusted**).
-- `host.run.saved`: value saved by last unfinished run, else `null`.
-- `await host.run.save(value)`: persist up to 10 MB for recovery (`null` clears; successful script clears automatically).
-- `await host.run.progress(value, label?)`: `0..1` shows progress bar; `null` hides it.
-- `await host.run.open(name, input?)`: asks user, replaces current run with named mini-app.
-- `await host.run.call(name, { input?, timeout?, signal? })` (cap v2, needs `scripts`):
-  - Resolves to `{ status: 'ok' | 'error' | 'cancelled' | 'timeout', result, error, logs, ms }`.
-  - Rejects only if call cannot start (`permission`, `invalid`, `unsupported`, `limit`).
-  - Limits: depth 3, no cycles, 4 concurrent, 20 per run, timeout 100–30,000 ms (default 10,000), result 10 MB, last 100 log lines.
+## Package limits
+ZIP 20 MB, 50 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script import (`src/limits.ts`). 
 
-### `host.on(name, handler)` (apps only, cap v1)
-Resolves to `async () => void` unsubscribe function. Events only arrive while on screen:
-- `'appstate'`: `'active' | 'inactive'`
-- `'theme'`: `'light' | 'dark'`
-- `'location'`: `{ latitude, longitude, accuracy }`
-- `'notification'`: `{ name, title, body }`
+## Data limits
+`host.storage`: 200 MB per app. `host.fs`: 500 MB per app. 100,000 entries each. One storage, file, key-value or SQL call: 10 MB. In Expo Go, storage and files stay at 1 MB.
 
-## Capability Matrix
+## Large files
+`host.fs.append(path, text)` builds a file past 10 MB, `host.fs.size(path)` gives its length and `host.fs.read(path, { offset, length })` returns one piece. Lengths and offsets are characters. Store binary data as base64; append pieces whose byte length is a multiple of 3 so the result stays one valid base64 text.
 
-| Capability | Version | Status | Notes |
+## Manifest schema and compatibility
+- Schema: `sdk/manifest.schema.json`.
+- `"requires": {"ui": 4}` refuses import where a capability is older.
+- Host API 1 only gains calls and options; each addition raises that capability's version.
+- Deprecation: mark `@deprecated` in `sdk/host.d.ts`, warn in the console, keep for one host API version.
+
+## Scripts and apps
+- `"type": "script" | "app"`: manifest field, default app. Local mini-apps: gear > Run as script.
+- A script ends when its main code returns: pending requests are cancelled and the page is closed. Await what you need.
+- Scripts have dialogs, but `ui.render` and `host.on` reject with `unsupported`.
+
+## Script calls (`capabilities.run` 2)
+- `await host.run.call(name, { input, timeout, signal })` resolves to `{ status: 'ok' | 'error' | 'cancelled' | 'timeout', result, error, logs, ms }`. It rejects only when the call cannot start: `permission`, `invalid` (no such name), `unsupported` (not a script), `limit`.
+- Needs `needs: ["scripts"]` / Allow running scripts. The script uses its own grants, so this grant lets the caller use whatever the scripts here can do.
+- Limits: 3 deep, no cycles, 4 at once, 20 per run, timeout 100-30000 ms (default 10000), result 10 MB, last 100 log lines.
+- A called script has no screen: `ui.*`, `events.*`, `photos.*`, `share`, `permissions.request` and `run.open` are `unsupported`.
+- `await host.run.save(value)` and `host.run.saved`: see below.
+- Arguments are `host.run.input`; the result is the returned value (JSON). Progress from a called script is checked but not shown.
+
+## Lifecycle and recovery
+| Moment | Script | App |
+|---|---|---|
+| Start | runs once; `run.input`, `run.saved` set | same, stays open |
+| Suspend / resume | iOS pauses it; time away does not count against limits | `host.on('appstate', fn)` |
+| End | returns (`ok`), throws (`error`), Stop or leaving (`cancelled`), limit (`timeout`) | Stop or leaving |
+| Persisted | `run.save` until it succeeds | `run.save` until `save(null)` or uninstall |
+
+There is no termination callback and no resume of suspended JavaScript after iOS kills the process: save as you go, and continue from `host.run.saved`.
+
+## Jobs
+`host.job` (capability `job` 1, no permission) keeps one job per app: `{ id, status, progress, checkpoint, result, session, updated }`. A run that ends before `done` leaves it `interrupted`.
+- `await host.job.save({ progress, checkpoint })`
+- `await host.job.get()`
+- `await host.job.done(result)`
+- `await host.job.clear()`
+
+`host.activity` (capability `activity` 1):
+- `await host.activity.show({ title, text, progress })`: Starts or updates this app’s Live Activity. progress is 0 to 1, or leave it out. Start it while the app is open.
+- `await host.activity.end()`: Removes it.
+
+`host.transfer` (capability `transfer` 2, network permission) downloads in the background. Redirects are followed by iOS; a file from a host that is not allowed is discarded, but that host still receives the request. A force-quit cancels running downloads.
+- `const id = await host.transfer.start(url)`: Needs network access to the host. Downloads in the background, up to 100 MB; 5 at once.
+- `await host.transfer.upload(url, path, { method })`: Sends a host.fs text file in the background (POST or PUT). Needs storage and network access; transfer 2. iOS follows redirects, so the body can reach the redirect target.
+- `await host.transfer.resume(id)`: Continues a failed download. False when there is nothing to resume.
+- `await host.transfer.list()`: { id, url, status, received, total, error }; status is running, done or failed.
+- `await host.transfer.read(id)`: A finished file as base64, up to 7 MB.
+- `await host.transfer.remove(id)`: Cancels it and deletes the file.
+
+It stores state only; it does not run code in the background.
+
+## Capability matrix
+All run in Expo Go. Status is from code and automated tests; device results are in docs/VALIDATION.md.
+
+| Capability | Version | Status | Limit |
 |---|---|---|---|
-| `storage` | 2 | implemented | 200 MB/app, 10 MB/call (1 MB Expo Go) |
-| `fs` | 1 | implemented | 500 MB/app, text files only |
-| `secrets` | 2 | implemented | Expo Go shares keychain |
-| `net` | 2 | partial | HTTPS only; AbortSignal in v2 |
-| `clipboard` | 1 | implemented | |
-| `share` | 1 | implemented | |
-| `device` | 1 | implemented | |
-| `haptics` | 1 | implemented | |
-| `photos` | 1 | implemented | resized JPEG |
-| `notify` | 1 | implemented | local only, max 20 |
-| `location` | 1 | implemented | foreground only |
-| `folders` | 3 | experimental | dev build only |
-| `crypto` | 1 | experimental | 0.60.0+ dev build only |
-| `kv` | 1 | experimental | Expo Go or 0.60.0+ |
-| `sql` | 1 | experimental | Expo Go or 0.60.0+ |
-| `launcher` | 1 | implemented | |
-| `events` | 1 | implemented | apps only |
-| `ui` | 4 | implemented | apps only for render/mount |
-| `permissions` | 1 | implemented | |
-| `wasm` | 2 | partial | imports in v2; memory uncapped |
-| `worker` | 1 | experimental | no host/require/net inside |
-| `run` | 2 | experimental | script `call()` in v2 |
+| storage | 2 | implemented | 200 MB per app, 10 MB per call |
+| fs | 2 | implemented | text files only; 10 MB per call |
+| secrets | 2 | implemented | Expo Go shares its keychain |
+| net | 2 | partial | redirect and frame limits unverified on device |
+| clipboard | 1 | implemented |  |
+| share | 2 | implemented | text, or one host.fs file |
+| device | 1 | implemented |  |
+| haptics | 1 | implemented |  |
+| photos | 1 | implemented | resized JPEG |
+| notify | 1 | implemented | local only |
+| location | 1 | implemented | foreground only |
+| folders | 3 | experimental | development build only; not device-tested |
+| crypto | 1 | experimental | development build only; not device-tested |
+| kv | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
+| sql | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
+| launcher | 1 | implemented |  |
+| events | 1 | implemented | apps only |
+| ui | 4 | implemented | apps only |
+| permissions | 1 | implemented |  |
+| wasm | 2 | partial | memory uncapped |
+| worker | 1 | experimental | `host.worker(path)`; device check pending |
+| run | 2 | experimental | script calls not device-tested |
+| job | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
+| activity | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
+| transfer | 2 | experimental | upload and resume not device-tested |
+
+Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.

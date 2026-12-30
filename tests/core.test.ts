@@ -1,3 +1,6 @@
+import { transferCall, type TransferBridge } from '../src/transfer.ts';
+import { parseOpened } from '../src/links.ts';
+import { distribution } from '../tools/sdk.mts';
 import { cryptoCall, releaseCrypto } from '../src/crypto.ts';
 import { checkSql, dbCall, firstRun, type Db } from '../src/db.ts';
 import { admit, callOptions, headless, keepLog, orphaned } from '../src/script.ts';
@@ -262,6 +265,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
       copied = s;
     },
     share: async () => false,
+    shareFile: async () => true,
     info: () => ({ os: 'ios', version: '1.0' }),
     haptic: async () => {},
     photo: async () => ({ uri: 'data:,', width: 10, height: 10 }),
@@ -1643,7 +1647,7 @@ test('errors carry a code and a trace through packaged files', async () => {
 
 /** Every public call, from the guest side. A method added without a caller here fails the next test. */
 const EVERY_CALL = `const c = new AbortController();
-const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clear(), host.transfer.start('https://a.com'), host.activity.show({ title: 't' }), host.activity.end(), host.transfer.list(), host.transfer.read('i'), host.transfer.remove('i'), host.storage.get('k'), host.storage.set('k', 1), host.storage.remove('k'), host.storage.keys(),
+const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clear(), host.transfer.start('https://a.com'), host.share({ file: 'a' }), host.transfer.upload('https://a.com', 'a'), host.transfer.resume('i'), host.activity.show({ title: 't' }), host.activity.end(), host.transfer.list(), host.transfer.read('i'), host.transfer.remove('i'), host.storage.get('k'), host.storage.set('k', 1), host.storage.remove('k'), host.storage.keys(),
   host.fs.read('a'), host.fs.write('a', 'b'), host.fs.list(), host.fs.remove('a'), host.fs.append('a', 'b'), host.fs.size('a'),
   host.secrets.get('n'), host.secrets.set('n', 'v'), host.secrets.remove('n'), host.secrets.list(),
   host.fetch('https://a.com', { signal: c.signal }), host.run.call('s', { signal: c.signal }),
@@ -2468,4 +2472,35 @@ test('a job keeps its checkpoint, is interrupted when cut off, and is replaced o
 
 test('the report ends with the background lines', () => {
   assert.match(report('1', 'ios', [], {}, [], {}, 'Background: available'), /\n\nBackground: available$/);
+});
+
+test('host.share({ file }) needs storage and shares only the named file', async () => {
+  assert.match(denied({ storage: false }, 'share.file') ?? '', /Storage/);
+  assert.equal(denied({ storage: false }, 'share.text'), null);
+  const seen: string[] = [];
+  const native = { shareFile: async (name: string, text: string) => (seen.push(name, text), true) } as unknown as Native;
+  assert.equal(await deviceCall(native, 'share.file', 'out/a.txt', 'hi'), true);
+  assert.deepEqual(seen, ['a.txt', 'hi']);
+  await assert.rejects(deviceCall(native, 'share.file', 'none', null), /No file/);
+});
+
+test('the SDK distribution matches its sources', () => {
+  for (const [name, text] of Object.entries(distribution())) assert.equal(readFileSync(`skills/adhdmaxx-sdk/${name}`, 'utf8'), text, `${name}: run npm run sdk`);
+});
+
+test('uploads check the host, method and file before the bridge', async () => {
+  const sent: string[] = [];
+  const bridge = { upload: async (...a: unknown[]) => (sent.push(String(a[4])), 'id') } as unknown as TransferBridge;
+  const call = (value: unknown, b = bridge) => transferCall(b, 'a', ['a.com'], 'transfer.upload', 'f', value);
+  assert.equal(await call({ url: 'https://a.com/x', body: 'hi' }), 'id');
+  await assert.rejects(call({ url: 'https://b.com', body: 'hi' }), /not allowed/);
+  await assert.rejects(call({ url: 'https://a.com', body: null }), /No file/);
+  await assert.rejects(call({ url: 'https://a.com', body: 'hi', method: 'GET' }), /POST or PUT/);
+  await assert.rejects(call({ url: 'https://a.com', body: 'hi' }, {} as TransferBridge), /0\.70\.0/);
+  assert.deepEqual(sent, ['hi']);
+});
+
+test('only files iOS put in the Inbox are opened', () => {
+  assert.ok(parseOpened('file:///var/x/Documents/Inbox/a%20b.txt'));
+  for (const bad of ['file:///var/x/Documents/a.txt', 'file:///var/x/Documents/Inbox/../a', 'file:///var/x/Documents/Inbox/%2e%2e', 'https://a.com/Documents/Inbox/a']) assert.equal(parseOpened(bad), null, bad);
 });

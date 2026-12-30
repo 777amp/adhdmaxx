@@ -6,7 +6,8 @@ description: >-
   object (`host.ui`, `host.storage`, `host.fs`, `host.kv`, `host.sql`,
   `host.secrets`, `host.fetch`, `host.folders`, `host.crypto`, `host.run`,
   `host.on`, `host.wasm`, `host.worker`, `host.launcher`, `host.notify`,
-  `host.photos`, `host.location`, `host.clipboard`, `host.permissions`), the
+  `host.photos`, `host.location`, `host.clipboard`, `host.permissions`, `host.share`,
+  `host.job`, `host.activity`, `host.transfer`), the
   built-in modules (`sdk/store`, `sdk/format`, `sdk/ui`), ADHDMaxx `manifest.json`
   v1 packages (`.json` or `.zip`), `adhdmaxx://run/` deep links, or Shortcuts
   scripts. Do not use for modifying the Expo/React Native host app itself.
@@ -26,6 +27,8 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
 | Exact TypeScript signatures for `host.*` or `UiNode` | `references/host.d.ts` |
 | Exact TypeScript signatures for `sdk/store`, `sdk/format`, `sdk/ui` | `references/modules.d.ts` |
 | Exact JSON Schema for manifest v1 | `references/manifest.schema.json` |
+| Capability versions and permissions | `references/compatibility.json` |
+| Working example packages | `references/examples/` |
 
 ## Essential Rules
 

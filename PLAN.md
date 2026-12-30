@@ -1,13 +1,9 @@
-# Plan: background work (S61–S63)
-1. [x] T-1 (0.63.14) Run all on Testing; passed on iPhone.
-2. [x] S61 (docs/BACKGROUND.md) Investigate BGContinuedProcessingTask, BGProcessingTask, background URLSession: limits, signing, Expo vs local Swift.
-3. [~] S62 (0.63.15) `host.job`: identity, progress, checkpoint, result, recovery. Device check pending.
-4. [~] S63 (0.65.1) `expo-background-task` task with run log, scene-less launch workaround. IPA build and device checks pending.
-5. [~] S64 (0.66.0) Local Swift background downloads as `host.transfer`. Rejected: expo-file-system (no recovery). Uploads and resume left out. IPA build and device checks pending.
-6. [~] S67/S67a (0.67.0) Spotlight for linkable apps; shared text to an app. Rejected: App Group for files (unproven under SideStore). Files and outgoing sheet left out.
-7. [~] S67b (0.68.0) Own WidgetKit extension. Rejected: expo-widgets (needs App Groups). Widget takes a pasted app link; no live data.
+# Plan: finish phase C, consolidate SDK (approved 2026-12-30)
+1. [x] T-1 (0.69.0) Record the 0.68.0 report in Roadmap-7.
+2. [x] S67 (0.69.0) `host.share({ file })`. JS only; device check pending.
+3. [x] S70 part (0.69.0) Generated SDK distribution with a drift test.
+4. [~] S64 (0.70.0) Background uploads and download resume. IPA build and device check pending.
+5. [~] S67 (0.70.0) Open a text file in ADHDMaxx (document types, no App Group). IPA build and device check pending.
 
 ## Acceptance
-Run all finishes without taps per check; `npm test`, `npm run typecheck`.
-
-Storage checkpoints (P-*) keep their pending device status in docs/STATUS.md.
+`npm test`, `npm run typecheck`; IPA build and device checks for 4 and 5.

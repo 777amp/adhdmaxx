@@ -1,0 +1,105 @@
+{
+  "hostApi": 1,
+  "capabilities": {
+    "storage": {
+      "version": 2,
+      "permission": "storage"
+    },
+    "fs": {
+      "version": 2,
+      "permission": "storage"
+    },
+    "secrets": {
+      "version": 2,
+      "permission": "secrets"
+    },
+    "net": {
+      "version": 2,
+      "permission": "network"
+    },
+    "clipboard": {
+      "version": 1,
+      "permission": "clipboard"
+    },
+    "share": {
+      "version": 2,
+      "permission": null
+    },
+    "device": {
+      "version": 1,
+      "permission": null
+    },
+    "haptics": {
+      "version": 1,
+      "permission": null
+    },
+    "photos": {
+      "version": 1,
+      "permission": "photos"
+    },
+    "notify": {
+      "version": 1,
+      "permission": "notify"
+    },
+    "location": {
+      "version": 1,
+      "permission": "location"
+    },
+    "folders": {
+      "version": 3,
+      "permission": "folders"
+    },
+    "crypto": {
+      "version": 1,
+      "permission": null
+    },
+    "kv": {
+      "version": 1,
+      "permission": "storage"
+    },
+    "sql": {
+      "version": 1,
+      "permission": "storage"
+    },
+    "launcher": {
+      "version": 1,
+      "permission": "launcher"
+    },
+    "events": {
+      "version": 1,
+      "permission": null
+    },
+    "ui": {
+      "version": 4,
+      "permission": null
+    },
+    "permissions": {
+      "version": 1,
+      "permission": null
+    },
+    "wasm": {
+      "version": 2,
+      "permission": null
+    },
+    "worker": {
+      "version": 1,
+      "permission": null
+    },
+    "run": {
+      "version": 2,
+      "permission": null
+    },
+    "job": {
+      "version": 1,
+      "permission": null
+    },
+    "activity": {
+      "version": 1,
+      "permission": null
+    },
+    "transfer": {
+      "version": 2,
+      "permission": "network"
+    }
+  }
+}

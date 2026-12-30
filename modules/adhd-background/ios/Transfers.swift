@@ -7,7 +7,7 @@ private let storeKey = "adhd.transfers"
 private let maxBytes: Int64 = 100_000_000
 private let readMax = 7_000_000
 
-final class Transfers: NSObject, URLSessionDownloadDelegate {
+final class Transfers: NSObject, URLSessionDownloadDelegate, URLSessionDataDelegate {
   static let shared = Transfers()
   private let lock = NSRecursiveLock()
   private var progress: [String: Int64] = [:]
@@ -58,6 +58,84 @@ final class Transfers: NSObject, URLSessionDownloadDelegate {
     }
   }
 
+  private func side(_ id: String, _ ext: String) -> URL { file(id).appendingPathExtension(ext) }
+
+  private func full(_ app: String) -> Bool {
+    records.values.filter { $0["app"] as? String == app && $0["status"] as? String == "running" }.count >= 5
+  }
+
+  /// Sends a copy of the body from disk, so it survives the app being suspended. The reply is read like a download.
+  func upload(_ app: String, _ url: URL, _ hosts: [String], _ method: String, _ body: String) -> String? {
+    locked { () -> String? in
+      if full(app) { return nil }
+      let id = UUID().uuidString
+      do { try Data(body.utf8).write(to: side(id, "up")) } catch { return nil }
+      records[id] = ["id": id, "app": app, "url": url.absoluteString, "hosts": hosts, "status": "running", "received": 0, "total": 0]
+      var request = URLRequest(url: url)
+      request.httpMethod = method
+      request.setValue("text/plain; charset=utf-8", forHTTPHeaderField: "Content-Type")
+      let task = session.uploadTask(with: request, fromFile: side(id, "up"))
+      task.taskDescription = id
+      task.resume()
+      return id
+    }
+  }
+
+  /// Continues a failed download from the data iOS kept for it.
+  func resume(_ app: String, _ id: String) -> Bool {
+    locked { () -> Bool in
+      guard var record = records[id], record["app"] as? String == app, record["status"] as? String == "failed", !full(app),
+        let data = try? Data(contentsOf: side(id, "resume"))
+      else { return false }
+      try? FileManager.default.removeItem(at: side(id, "resume"))
+      record["status"] = "running"
+      record["error"] = nil
+      records[id] = record
+      let task = session.downloadTask(withResumeData: data)
+      task.taskDescription = id
+      task.resume()
+      return true
+    }
+  }
+
+  func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+    guard let id = dataTask.taskDescription else { return }
+    locked { () -> Void in
+      guard records[id]?["status"] as? String == "running" else { return }
+      let part = side(id, "part")
+      if !FileManager.default.fileExists(atPath: part.path) { FileManager.default.createFile(atPath: part.path, contents: nil) }
+      guard let handle = try? FileHandle(forWritingTo: part) else { return }
+      defer { try? handle.close() }
+      let size = (try? handle.seekToEnd()) ?? 0
+      if size + UInt64(data.count) > UInt64(readMax) {
+        update(id, ["status": "failed", "error": "Reply larger than 7 MB"])
+        dataTask.cancel()
+        return
+      }
+      try? handle.write(contentsOf: data)
+    }
+  }
+
+  private func finishUpload(_ task: URLSessionTask, _ id: String) {
+    defer {
+      try? FileManager.default.removeItem(at: side(id, "up"))
+      try? FileManager.default.removeItem(at: side(id, "part"))
+    }
+    guard let record = records[id], record["status"] as? String == "running" else { return }
+    let host = task.response?.url?.host?.lowercased() ?? ""
+    let code = (task.response as? HTTPURLResponse)?.statusCode ?? 0
+    guard (record["hosts"] as? [String])?.contains(host) == true, (200..<300).contains(code) else {
+      update(id, ["status": "failed", "error": "HTTP \(code) from \(host)"])
+      return
+    }
+    try? FileManager.default.removeItem(at: file(id))
+    if (try? FileManager.default.moveItem(at: side(id, "part"), to: file(id))) == nil {
+      FileManager.default.createFile(atPath: file(id).path, contents: nil)
+    }
+    let size = (try? file(id).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+    update(id, ["status": "done", "received": size, "total": size])
+  }
+
   func list(_ app: String) -> [[String: Any]] {
     locked { () -> [[String: Any]] in
       records.values.filter { $0["app"] as? String == app }.map { record -> [String: Any] in
@@ -87,6 +165,7 @@ final class Transfers: NSObject, URLSessionDownloadDelegate {
         records[key] = nil
         progress[key] = nil
         try? FileManager.default.removeItem(at: file(key))
+        for ext in ["up", "part", "resume"] { try? FileManager.default.removeItem(at: side(key, ext)) }
       }
       return ids
     }
@@ -128,9 +207,22 @@ final class Transfers: NSObject, URLSessionDownloadDelegate {
   }
 
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-    guard let id = task.taskDescription, let error else { return }
+    guard let id = task.taskDescription else { return }
     locked { () -> Void in
-      if records[id]?["status"] as? String == "running" { update(id, ["status": "failed", "error": error.localizedDescription]) }
+      guard let error else {
+        if task is URLSessionUploadTask { finishUpload(task, id) }
+        return
+      }
+      if task is URLSessionUploadTask {
+        try? FileManager.default.removeItem(at: side(id, "up"))
+        try? FileManager.default.removeItem(at: side(id, "part"))
+      }
+      guard records[id]?["status"] as? String == "running" else { return }
+      var patch: [String: Any] = ["status": "failed", "error": error.localizedDescription]
+      if let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data, (try? data.write(to: side(id, "resume"))) != nil {
+        patch["error"] = "\(error.localizedDescription) (can resume)"
+      }
+      update(id, patch)
     }
   }
 
@@ -149,6 +241,11 @@ public class AdhdTransferModule: Module {
       guard let target = URL(string: url), target.scheme == "https" else { return nil }
       return Transfers.shared.start(app, target, hosts)
     }
+    AsyncFunction("upload") { (app: String, url: String, hosts: [String], method: String, body: String) -> String? in
+      guard let target = URL(string: url), target.scheme == "https" else { return nil }
+      return Transfers.shared.upload(app, target, hosts, method, body)
+    }
+    AsyncFunction("resume") { (app: String, id: String) -> Bool in Transfers.shared.resume(app, id) }
     AsyncFunction("list") { (app: String) -> [[String: Any]] in Transfers.shared.list(app) }
     AsyncFunction("read") { (app: String, id: String) -> String? in Transfers.shared.read(app, id) }
     AsyncFunction("remove") { (app: String, id: String?) in Transfers.shared.remove(app, id) }
