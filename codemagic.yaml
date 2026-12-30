@@ -7,7 +7,7 @@ workflows:
       xcode: 27.2
       node: 24
       groups:
-        - adhdmaxx_secrets
+        - Adhdmaxx_secrets
       vars:
         CI: "1"
         EXPO_NO_TELEMETRY: "1"
