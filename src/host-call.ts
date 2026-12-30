@@ -26,7 +26,7 @@ import { transferBridge } from './transfer-native';
 /** Open streams and sockets of each run. Their controllers stay in `requests`, so stopping the run closes them. */
 const sessions = new WeakMap<Map<number, AbortController>, Map<number, Session>>();
 
-export async function serviceCall(app: MiniApp, hosts: string[], m: Request, requests: Map<number, AbortController>): Promise<unknown> {
+export async function serviceCall(app: MiniApp, m: Request, requests: Map<number, AbortController>): Promise<unknown> {
   if (m.method.startsWith('storage.')) return storageCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('fs.')) return fsCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('folders.')) return folderCall(folderBridge, folderGrants, app.id, m.method, m.key, m.value);
@@ -40,9 +40,9 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
   // The body comes from this app's files, never from the request itself.
   if (m.method === 'transfer.upload') {
     const body = await fsCall(app.id, 'fs.read', m.key, undefined);
-    return transferCall(transferBridge, app.id, hosts, m.method, m.key, { ...(m.value as object), body });
+    return transferCall(transferBridge, app.id, m.method, m.key, { ...(m.value as object), body });
   }
-  if (m.method.startsWith('transfer.')) return transferCall(transferBridge, app.id, hosts, m.method, m.key, m.value);
+  if (m.method.startsWith('transfer.')) return transferCall(transferBridge, app.id, m.method, m.key, m.value);
   if (m.method === 'run.save') return saveState(app.id, m.value);
   if (m.method === 'net.abort') {
     requests.get(Number(m.key))?.abort();
@@ -87,8 +87,8 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
     try {
       const made =
         m.method === 'net.stream'
-          ? await netStream(m.key, m.value, hosts, fetch, abort)
-          : { head: {}, session: await netSocket(m.key, m.value, hosts, (url) => new WebSocket(url) as unknown as Socket, abort) };
+          ? await netStream(m.key, m.value, fetch, abort)
+          : { head: {}, session: await netSocket(m.key, m.value, (url) => new WebSocket(url) as unknown as Socket, abort) };
       if (!sessions.has(requests)) sessions.set(requests, new Map());
       sessions.get(requests)!.set(m.id, made.session);
       return { ...made.head, id: String(m.id) };
@@ -102,7 +102,7 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
     const abort = new AbortController();
     requests.set(m.id, abort);
     try {
-      return await netFetch(m.key, m.value, hosts, fetch, abort);
+      return await netFetch(m.key, m.value, fetch, abort);
     } finally {
       requests.delete(m.id);
     }

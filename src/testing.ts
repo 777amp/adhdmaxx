@@ -3,9 +3,9 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.72.0';
+export const RELEASE = '0.73.0';
 
-export const NEWS = [{ icon: 'globe', title: 'Streaming and WebSockets', body: 'host.stream reads a response as it arrives, host.socket opens wss connections, and fetch takes a redirect mode.' }] as const;
+export const NEWS = [{ icon: 'globe', title: 'Open network', body: 'Mini apps reach any host, with no allow list. The page\u2019s own fetch and WebSocket work too.' }] as const;
 
 export type Check = {
   area: string;
@@ -29,12 +29,11 @@ export type Check = {
 };
 
 const passes = (runs: Run[]): Mark | undefined => (runs.at(-1)!.output.startsWith('PASS') ? 'pass' : 'fail');
-const online = (id: string, name: string, hosts: string[], code: string): MiniApp => ({ id, name, storage: false, devMode: true, hosts, code });
+const online = (id: string, name: string, code: string): MiniApp => ({ id, name, storage: false, devMode: true, code });
 
 const streamApp = online(
   'test-net-stream',
   'Maxx Stream',
-  ['httpbin.org'],
   `const s = await host.stream('https://httpbin.org/drip?numbytes=5&duration=3&delay=0', { timeout: 20000 });
 let text = '', reads = 0;
 for (let part = await s.read(); part !== null; part = await s.read()) { text += part; reads++; }
@@ -43,26 +42,23 @@ return (s.ok && text.length === 5 ? 'PASS' : 'FAILED') + ': ' + text.length + ' 
 const socketApp = online(
   'test-net-socket',
   'Maxx WebSocket',
-  ['ws.postman-echo.com'],
   `const s = await host.socket('wss://ws.postman-echo.com/raw', { timeout: 20000 });
 await s.send('hello maxx');
 const got = await s.receive();
 await s.close();
 return (got && got.includes('hello maxx') ? 'PASS' : 'FAILED') + ': ' + got;`,
 );
-const redirectApp = online(
-  'test-net-redirect',
-  'Maxx Redirect',
-  ['httpbin.org'],
-  `const url = 'https://httpbin.org/redirect-to?url=https%3A%2F%2Fexample.com';
-const held = await host.fetch(url, { redirect: 'manual', timeout: 20000 });
-let refused = 'followed';
-try { await host.fetch(url, { timeout: 20000 }); } catch (e) { refused = e.code; }
-return (held.status === 302 && refused === 'permission' ? 'PASS' : 'FAILED') + ': ' + held.status + ', ' + refused;`,
+const openApp = online(
+  'test-net-open',
+  'Maxx Open network',
+  `const viaHost = (await host.fetch('https://example.com', { timeout: 20000 })).status;
+let viaPage;
+try { viaPage = (await fetch('https://httpbin.org/get')).status; } catch (e) { viaPage = e.message; }
+return (viaHost === 200 && viaPage === 200 ? 'PASS' : 'FAILED') + ': host ' + viaHost + ', page ' + viaPage;`,
 );
 
 export const CHECKS: Check[] = [
   { area: 'Network', vital: true, title: 'Streamed response', steps: ['Tap Run and wait a few seconds.'], pass: 'PASS: 5 characters, in 2 or more reads', app: streamApp, open: 'run', judge: passes },
   { area: 'Network', title: 'WebSocket echo', steps: ['Tap Run.'], pass: 'PASS: hello maxx', app: socketApp, open: 'run', judge: passes },
-  { area: 'Network', title: 'Redirect stays on allowed hosts', steps: ['Tap Run.'], pass: 'PASS: 302, permission', app: redirectApp, open: 'run', judge: passes },
+  { area: 'Network', title: 'Network without an allow list', steps: ['Tap Run.'], pass: 'PASS: host 200, page 200', app: openApp, open: 'run', judge: passes },
 ];

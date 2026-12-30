@@ -393,7 +393,7 @@ export default function Run() {
       } else {
         // Set before the write: a script may return without awaiting it, and finishing clears this.
         if (m.method === 'run.save') saved.current = m.value ?? null;
-        reply(true, await serviceCall(app, held.hosts ?? [], m, requests.current));
+        reply(true, await serviceCall(app, m, requests.current));
       }
     } catch (e) {
       reply(false, e instanceof Error ? e.message : String(e), errorCode(e));

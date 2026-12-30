@@ -46,8 +46,7 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
   },
   {
     group: 'net',
-    permission: 'Allowed hosts',
-    calls: [['await host.fetch(url, init)', 'HTTPS only. Gives status, ok, headers, text, json(). init takes timeout (1000–120000 ms, default 8000), signal from an AbortController and redirect (follow, manual, error).'], ['await host.stream(url, init)', 'Same init. read() gives the next text, or null at the end; cancel() stops.'], ['await host.socket(url)', 'wss:// only, text only. send(text), receive() gives an array of messages or null once closed, close().']],
+    calls: [['await host.fetch(url, init)', 'Any http or https URL. Gives status, ok, headers, text, json(). init takes timeout (1000–120000 ms, default 8000), signal from an AbortController and redirect (follow, manual, error).'], ['await host.stream(url, init)', 'Same init. read() gives the next text, or null at the end; cancel() stops.'], ['await host.socket(url)', 'ws:// or wss://, text only. send(text), receive() gives an array of messages or null once closed, close().']],
   },
   {
     group: 'clipboard',

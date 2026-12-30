@@ -154,7 +154,7 @@ function Child({ job, finish, call, abort }: { job: Job; finish: (key: string, s
       if (m.method === 'run.progress') return void parseProgress(m.value);
       if (m.method === 'run.call') return call(job.key, job.chain, m.id, m.key, m.value);
       if (m.method === 'run.abort') return abort(job.key, m.key);
-      return serviceCall(job.app, job.app.hosts ?? [], m, job.requests);
+      return serviceCall(job.app, m, job.requests);
     },
     [job, call, abort],
   );

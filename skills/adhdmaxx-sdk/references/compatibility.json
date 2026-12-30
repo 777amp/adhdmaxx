@@ -15,7 +15,7 @@
     },
     "net": {
       "version": 3,
-      "permission": "network"
+      "permission": null
     },
     "clipboard": {
       "version": 1,
@@ -99,7 +99,7 @@
     },
     "transfer": {
       "version": 2,
-      "permission": "network"
+      "permission": null
     },
     "bluetooth": {
       "version": 1,

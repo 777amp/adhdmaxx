@@ -124,7 +124,7 @@ final class Transfers: NSObject, URLSessionDownloadDelegate, URLSessionDataDeleg
     guard let record = records[id], record["status"] as? String == "running" else { return }
     let host = task.response?.url?.host?.lowercased() ?? ""
     let code = (task.response as? HTTPURLResponse)?.statusCode ?? 0
-    guard (record["hosts"] as? [String])?.contains(host) == true, (200..<300).contains(code) else {
+    guard (200..<300).contains(code) else {
       update(id, ["status": "failed", "error": "HTTP \(code) from \(host)"])
       return
     }
@@ -191,7 +191,7 @@ final class Transfers: NSObject, URLSessionDownloadDelegate, URLSessionDataDeleg
       // Background sessions follow redirects themselves, so the final host is checked here.
       let host = downloadTask.response?.url?.host?.lowercased() ?? ""
       let code = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
-      guard (record["hosts"] as? [String])?.contains(host) == true, (200..<300).contains(code) else {
+      guard (200..<300).contains(code) else {
         update(id, ["status": "failed", "error": "HTTP \(code) from \(host)"])
         return
       }
@@ -238,11 +238,11 @@ public class AdhdTransferModule: Module {
   public func definition() -> ModuleDefinition {
     Name("AdhdTransfer")
     AsyncFunction("start") { (app: String, url: String, hosts: [String]) -> String? in
-      guard let target = URL(string: url), target.scheme == "https" else { return nil }
+      guard let target = URL(string: url), target.scheme == "https" || target.scheme == "http" else { return nil }
       return Transfers.shared.start(app, target, hosts)
     }
     AsyncFunction("upload") { (app: String, url: String, hosts: [String], method: String, body: String) -> String? in
-      guard let target = URL(string: url), target.scheme == "https" else { return nil }
+      guard let target = URL(string: url), target.scheme == "https" || target.scheme == "http" else { return nil }
       return Transfers.shared.upload(app, target, hosts, method, body)
     }
     AsyncFunction("resume") { (app: String, id: String) -> Bool in Transfers.shared.resume(app, id) }

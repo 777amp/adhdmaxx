@@ -14,7 +14,7 @@ export const PERMISSIONS = [
   { key: 'lan', label: 'Local network' },
   { key: 'launcher', label: 'Launcher' },
   { key: 'scripts', label: 'Run scripts' },
-  { key: 'hosts', label: 'Network' },
+  { key: 'hosts', label: 'Listed hosts (not enforced)' },
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number]['key'];
 

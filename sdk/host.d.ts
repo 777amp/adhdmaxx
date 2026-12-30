@@ -100,7 +100,7 @@ export interface Host {
     url: string,
     init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal; redirect?: 'follow' | 'manual' | 'error' },
   ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; read(options?: { timeout?: number }): Promise<string | null>; cancel(): Promise<null> }>;
-  /** A wss:// WebSocket with text messages (capabilities.net 3). receive() gives what has arrived, or null once closed. */
+  /** A ws:// or wss:// WebSocket with text messages (capabilities.net 3). receive() gives what has arrived, or null once closed. */
   socket(url: string, options?: { timeout?: number; signal?: AbortSignal }): Promise<{ send(text: string): Promise<null>; receive(options?: { timeout?: number }): Promise<string[] | null>; close(): Promise<null> }>;
   clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
   /** Text, or one of this app's host.fs files (capabilities.share 2, needs storage). */
@@ -217,7 +217,7 @@ export interface Host {
     show(options: { title: string; text?: string; progress?: number }): Promise<null>;
     end(): Promise<null>;
   };
-  /** capabilities.transfer 2. Background downloads and uploads for allowed hosts. */
+  /** capabilities.transfer 2. Background downloads and uploads from any host. */
   transfer: {
     start(url: string): Promise<string>;
     /** Sends a host.fs text file (needs storage). The reply, up to 7 MB, is read like a download. */
