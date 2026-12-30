@@ -191,6 +191,9 @@ jobs:
           path: out/build.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Show compile errors
+        if: failure()
+        run: grep -E -A3 '(error:|error :)' "$RUNNER_TEMP/xcodebuild.log" | head -80 || true
       - name: Preserve failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v7

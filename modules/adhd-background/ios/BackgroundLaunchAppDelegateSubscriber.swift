@@ -3,6 +3,7 @@
 import Expo
 import ExpoModulesCore
 import React
+import React_RCTAppDelegate
 
 /// Workaround: under the UIScene life cycle Expo starts React Native only from
 /// `ExpoAppSceneDelegate.scene(_:willConnectTo:options:)`. When iOS launches the app in the
