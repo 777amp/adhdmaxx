@@ -19,3 +19,7 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Local agent state and validation logs
+.agent/
+__pycache__/
