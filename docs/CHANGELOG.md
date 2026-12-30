@@ -1,3 +1,6 @@
+## 0.67.0
+- Spotlight lists apps with Allow links on (S67a). Shared text can be sent to one of them (S67, part). Needs a new IPA.
+
 ## 0.66.2
 - Fix type error in the `host.transfer` unavailable code.
 

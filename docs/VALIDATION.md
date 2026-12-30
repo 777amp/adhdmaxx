@@ -1,3 +1,6 @@
+## 0.67.0
+- Not compiled or run. 0.66.2 device report (iOS 27.2.1): background download and jobs passed.
+
 ## 0.66.0
 - Not compiled or run: no Xcode or packages in sandbox.
 

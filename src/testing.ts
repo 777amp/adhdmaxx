@@ -3,7 +3,7 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.66.2';
+export const RELEASE = '0.67.0';
 
 export const NEWS = [{ icon: 'moon', title: 'Background task', body: 'Needs the new IPA. Run all also tries the background task and reports when it ran.' }] as const;
 
@@ -33,7 +33,7 @@ const starts =
   (runs: Run[]): Mark | undefined =>
     runs.some((r) => r.output.startsWith(word)) ? 'pass' : undefined;
 
-const jobApp = (code: string): MiniApp => ({ id: 'test-job', name: 'Test 0.66.2 Job', storage: false, devMode: true, code });
+const jobApp = (code: string): MiniApp => ({ id: 'test-job', name: 'Test 0.67.0 Job', storage: false, devMode: true, code });
 const saveJob = jobApp(`await host.job.clear();
 await host.job.save({ progress: 0.5, checkpoint: { next: 3 } });
 const job = await host.job.get();
@@ -47,7 +47,7 @@ if (done.id !== job.id || done.status !== 'done') throw new Error(JSON.stringify
 await host.job.clear();
 return 'JOB RESUMED';`);
 
-const downloadApp: MiniApp = { id: 'test-transfer', name: 'Test 0.66.2 Download', storage: false, devMode: true, hosts: ['example.com'], code: `const id = await host.transfer.start('https://example.com/');
+const downloadApp: MiniApp = { id: 'test-transfer', name: 'Test 0.67.0 Download', storage: false, devMode: true, hosts: ['example.com'], code: `const id = await host.transfer.start('https://example.com/');
 for (let i = 0; i < 30; i++) {
   const item = (await host.transfer.list()).find(t => t.id === id);
   if (item.status === 'failed') throw new Error(item.error);
@@ -60,7 +60,11 @@ for (let i = 0; i < 30; i++) {
 }
 throw new Error('timed out');` };
 
+const findApp: MiniApp = { id: 'test-find', name: 'Maxx Findme', storage: false, devMode: true, links: true, code: `host.ui.render({ type: 'text', value: 'GOT ' + (host.run.input ?? 'nothing') });` };
+
 export const CHECKS: Check[] = [
+  { area: 'Search and share', title: 'Spotlight opens an app', steps: ['Go to the Home Screen, swipe down and search Findme.', 'Tap Maxx Findme, then Open.'], pass: 'GOT nothing', app: findApp, open: 'home' },
+  { area: 'Search and share', title: 'Share text to an app', steps: ['In Notes or Safari, share the word hello to ADHDMaxx.', 'Tap Send to Maxx Findme.'], pass: 'GOT hello', app: findApp, open: 'home' },
   { area: 'Automatic', title: 'Background download', steps: [], pass: 'DOWNLOADED', app: downloadApp, open: 'run', judge: starts('DOWNLOADED') },
   { area: 'Automatic', title: 'Keep a job', steps: [], pass: 'JOB SAVED', app: saveJob, open: 'run', judge: starts('JOB SAVED') },
   { area: 'Automatic', title: 'Resume the interrupted job', steps: [], pass: 'JOB RESUMED', app: resumeJob, open: 'run', judge: starts('JOB RESUMED') },
