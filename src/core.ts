@@ -70,7 +70,7 @@ export const CAPABILITIES = {
   storage: { version: 2, permission: 'storage', methods: ['storage.get', 'storage.set', 'storage.remove', 'storage.keys'] },
   fs: { version: 2, permission: 'storage', methods: ['fs.read', 'fs.write', 'fs.append', 'fs.size', 'fs.list', 'fs.remove'] },
   secrets: { version: 2, permission: 'secrets', methods: ['secrets.get', 'secrets.set', 'secrets.remove', 'secrets.list'] },
-  net: { version: 3, permission: 'network', methods: ['net.fetch', 'net.abort', 'net.stream', 'net.socket', 'net.read', 'net.send', 'net.close'] },
+  net: { version: 3, permission: null, methods: ['net.fetch', 'net.abort', 'net.stream', 'net.socket', 'net.read', 'net.send', 'net.close'] },
   clipboard: { version: 1, permission: 'clipboard', methods: ['clipboard.read', 'clipboard.write'] },
   share: { version: 2, permission: null, methods: ['share.text', 'share.file'] },
   device: { version: 1, permission: null, methods: ['device.info'] },
@@ -117,7 +117,7 @@ export const CAPABILITIES = {
   run: { version: 2, permission: null, methods: ['run.progress', 'run.open', 'run.call', 'run.abort', 'run.save'] },
   job: { version: 1, permission: null, methods: ['job.get', 'job.save', 'job.done', 'job.clear'] },
   activity: { version: 1, permission: null, methods: ['activity.show', 'activity.end'] },
-  transfer: { version: 2, permission: 'network', methods: ['transfer.upload', 'transfer.resume', 'transfer.start', 'transfer.list', 'transfer.read', 'transfer.remove'] },
+  transfer: { version: 2, permission: null, methods: ['transfer.upload', 'transfer.resume', 'transfer.start', 'transfer.list', 'transfer.read', 'transfer.remove'] },
   bluetooth: {
     version: 1,
     permission: 'bluetooth',
@@ -132,7 +132,7 @@ export const capability = (method: string) => Object.values(CAPABILITIES).find((
 /** Why a script may not make this call, or null. */
 export const unsupported = (app: Pick<MiniApp, 'kind'>, method: string) =>
   app.kind === 'script' && (method === 'ui.render' || method === 'events.on') ? 'Scripts have no screen or events; set the manifest "type" to "app"' : null;
-/** Why a call is refused, or null. Hosts are checked per request in net.ts. */
+/** Why a call is refused, or null. Network calls need no permission. */
 export function denied(
   app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'folders' | 'bluetooth' | 'lan' | 'launcher' | 'scripts'>,
   method: string,
@@ -151,7 +151,6 @@ export function denied(
   if (method === 'network.discover' && !app.lan) return 'Local network permission not granted';
   if (need === 'launcher' && !app.launcher) return 'Launcher permission not granted';
   if (method === 'run.call' && !app.scripts) return 'Run scripts permission not granted';
-  if (need === 'network' && !app.hosts?.length) return 'Network permission not granted';
   return null;
 }
 export type Request = { id: number; method: Method; key: string; value?: unknown };
@@ -342,13 +341,10 @@ export function parseEvent(raw: string): Event | null {
 }
 
 /**
- * Removes network APIs that CSP does not cover. Runs in the page, and as a user script in every
- * child frame. Not a hard boundary: a frame still loading `srcdoc` runs without it (seen on a device).
+ * Keeps the host bridge out of child frames. Runs in the page, and as a user script in every child
+ * frame. Not a hard boundary: a frame still loading `srcdoc` runs without it (seen on a device).
  */
-export const LOCKDOWN = `for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebSocket', 'EventSource']) {
-  try { Object.defineProperty(window, k, { value: undefined }); } catch {}
-}
-if (window.top !== window.self) try { delete window.ReactNativeWebView; } catch {}
+export const LOCKDOWN = `if (window.top !== window.self) try { delete window.ReactNativeWebView; } catch {}
 for (const name of ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement']) {
   for (const key of ['contentWindow', 'contentDocument']) {
     try { Object.defineProperty(window[name].prototype, key, { get: () => null }); } catch {}
@@ -383,7 +379,7 @@ export function guestHtml(
   const assets = JSON.stringify(files).replace(/</g, '\\u003c');
   const source = JSON.stringify(code).replace(/</g, '\\u003c');
   return `<!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' http: https:; worker-src blob:; style-src 'unsafe-inline' http: https:; img-src data: blob: http: https:; font-src data: http: https:; media-src data: blob: http: https:; connect-src data: blob: http: https: ws: wss:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>${PAGE_CSS}</style>
 <body><script>(()=>{
@@ -411,7 +407,7 @@ const resolve = (from, request) => {
   for (const s of String(request).split('/')) s === '..' ? parts.pop() : s && s !== '.' && parts.push(s);
   return parts.join('/');
 };
-// The file an HTML tag points at. Only packaged files: the page has no network.
+// The file an HTML tag points at. Only packaged files.
 const asset = (page, url) => {
   const path = /^[a-z][a-z0-9+.-]*:|^\\/\\//i.test(url) ? '' : resolve(page, url.split(/[?#]/)[0]);
   if (!Object.hasOwn(files, path) || typeof files[path] !== 'string') throw new Error(page + ': File not found: ' + url);
@@ -448,7 +444,7 @@ const wasm = async (name, imports) => {
   try { return (await WebAssembly.instantiate(files[path], imports)).instance.exports; }
   catch (e) { if (e && typeof e === 'object') e.message = path + ': ' + e.message; throw e; }
 };
-// A worker gets no host and inherits the page's CSP, so it has no network. It ends with the page.
+// A worker gets no host and inherits the page's CSP. It ends with the page.
 const worker = name => {
   const path = resolve('', String(name));
   if (!Object.hasOwn(files, path) || typeof files[path] !== 'string') throw bad('invalid', 'No script file: ' + name);

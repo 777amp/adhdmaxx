@@ -1,4 +1,4 @@
-/** HTTPS requests made by the host for a guest, only to hosts the user listed. */
+/** HTTP requests made by the host for a guest. Any host; the page has no CORS limit here. */
 import { HostError } from './errors.ts';
 import { CALL_MAX, mb } from './limits.ts';
 export const NET_TIMEOUT = 8000;
@@ -12,10 +12,10 @@ export const NET_OPEN_MAX = 8;
 const TOO_LARGE = `Response is too large (limit ${mb(CALL_MAX)})`;
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'];
 
-/** Lower-case host of an https URL. No user info, backslashes or spaces, so the host cannot be disguised. */
+/** Lower-case host of an http or https URL. No user info, backslashes or spaces, so the host cannot be disguised. */
 export function hostOf(url: string): string {
-  const host = /^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*)(?::\d+)?(?:[/?#][^\s\\]*)?$/i.exec(url)?.[1];
-  if (!host) throw new HostError('invalid', 'Only https:// URLs are allowed');
+  const host = /^https?:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*)(?::\d+)?(?:[/?#][^\s\\]*)?$/i.exec(url)?.[1];
+  if (!host) throw new HostError('invalid', 'Only http:// and https:// URLs are allowed');
   return host.toLowerCase();
 }
 
@@ -72,12 +72,8 @@ async function bodyOf(res: Reply) {
 type Opened = { res: Reply; out: Record<string, string>; method: string; timeout: number; stop(): void; fail(e: unknown): HostError };
 
 /** Validates and sends one request, following redirects itself. The timer runs until stop(). */
-export async function open(url: string, init: unknown, hosts: string[], fetcher: Fetcher, abort: AbortController): Promise<Opened> {
-  const allow = (target: string) => {
-    const host = hostOf(target);
-    if (!hosts.includes(host)) throw new HostError('permission', `Host not allowed: ${host}. Add it in the app's settings.`);
-  };
-  allow(url);
+export async function open(url: string, init: unknown, fetcher: Fetcher, abort: AbortController): Promise<Opened> {
+  hostOf(url);
   const { method = 'GET', headers = {}, body, timeout: given, redirect = 'follow' } = (init ?? {}) as { method?: unknown; headers?: unknown; body?: unknown; timeout?: unknown; redirect?: unknown };
   const timeout = timeoutOf(given);
   if (redirect !== 'follow' && redirect !== 'manual' && redirect !== 'error') throw new HostError('invalid', "Redirect is 'follow', 'manual' or 'error'");
@@ -102,10 +98,10 @@ export async function open(url: string, init: unknown, hosts: string[], fetcher:
       method = verb,
       sent = body,
       head = headers as Record<string, string>;
-    // Redirects are followed here, so a disallowed target never receives the request.
+    // Redirects are followed here, so credentials are not carried to another host.
     for (let hop = 0; ; hop++) {
       const res = await fetcher(target, { method, headers: head, body: sent, credentials: 'omit', redirect: 'manual', signal: abort.signal });
-      if (res.url) allow(res.url);
+      if (res.url) hostOf(res.url);
       const out = headersOf(res);
       const moved = [301, 302, 303, 307, 308].includes(res.status) || res.status === 0;
       if (moved && redirect === 'error') throw new Error('Redirected, and redirect is \'error\'');
@@ -113,8 +109,7 @@ export async function open(url: string, init: unknown, hosts: string[], fetcher:
       if (moved && (redirect === 'follow' || res.status === 0)) {
         if (!out.location || hop >= REDIRECTS) throw new Error('Redirect could not be followed');
         const next = new URL(out.location, target).href;
-        allow(next);
-        const drop: string[] = hostOf(next) === hostOf(target) ? [] : ['authorization', 'cookie', 'proxy-authorization'];
+        const drop: string[] = hostOf(next) === hostOf(target) && !(target.startsWith('https:') && next.startsWith('http:')) ? [] : ['authorization', 'cookie', 'proxy-authorization'];
         if ((res.status === 303 && method !== 'HEAD') || (res.status < 303 && method === 'POST')) {
           method = 'GET';
           sent = undefined;
@@ -137,8 +132,8 @@ export function timeoutOf(given: unknown = NET_TIMEOUT): number {
   return given;
 }
 
-export async function netFetch(url: string, init: unknown, hosts: string[], fetcher: Fetcher, abort: AbortController) {
-  const { res, out, method, stop, fail } = await open(url, init, hosts, fetcher, abort);
+export async function netFetch(url: string, init: unknown, fetcher: Fetcher, abort: AbortController) {
+  const { res, out, method, stop, fail } = await open(url, init, fetcher, abort);
   try {
     // HEAD reports the size of a body it does not send.
     if (method !== 'HEAD' && Number(out['content-length']) > BYTES_MAX) throw new HostError('limit', TOO_LARGE);

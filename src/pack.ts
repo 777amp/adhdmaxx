@@ -43,7 +43,7 @@ export function decodeText(path: string, bytes: Uint8Array): string {
   return text;
 }
 
-/** A glTF 2.0 binary that needs nothing outside itself, since the app has no network. */
+/** A glTF 2.0 binary that needs nothing outside itself, so it loads offline. */
 function checkGlb(path: string, bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const word = (at: number) => view.getUint32(at, true);

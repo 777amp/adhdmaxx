@@ -47,7 +47,7 @@ Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `sr
 | storage | 2 | storage | `src/store.ts` |
 | fs | 1 | storage | `src/fs.ts` |
 | secrets | 2 | secrets | `src/secrets.ts` |
-| net | 3 | listed hosts | `src/net.ts`, `src/stream.ts` |
+| net | 3 | none | `src/net.ts`, `src/stream.ts` |
 | clipboard, share, device, haptics | 1 | clipboard only | `src/device.ts` |
 | photos | 1 | photos | `src/device.ts`, `src/pick-image.ts` |
 | location | 1 | location | `src/device.ts`, `src/system.ts` |
@@ -65,6 +65,7 @@ Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `sr
 - Packages: `.js`, `.json` manifest, ZIP (`src/pack.ts`, `src/install.ts`, `src/integrity.ts`).
 
 ## Gaps found (input to S03)
+- 0.73.0 (Jericho): mini apps have open network access, from the host and from the page. No allow list. Child frames stay blocked to protect the host bridge.
 - npm downloads from esm.sh need no permission and are outside Allowed hosts.
 - Only react, react-dom and three are version-pinned; other unversioned imports can resolve differently per device.
 - npm imports are untyped in `sdk/modules.d.ts`.
@@ -81,7 +82,7 @@ Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `sr
 - Native modules stay in the Expo Go set until Roadmap 6.
 
 - Script calls: `src/calls.tsx` runs each in a hidden WebView with the script's own grants; rules (depth, cycles, limits) are in `src/script.ts`. Screen-free host calls are shared through `src/host-call.ts`; `run.save` state is `state:<id>` in AsyncStorage.
-- Web Workers (P-L05, replaces S37's refusal): CSP `worker-src blob:` only. A worker has no host bridge, so permissions stay with the page; it inherits the CSP (no network) and ends when the guest WebView unmounts (Stop, finish, leave).
+- Web Workers (P-L05, replaces S37's refusal): CSP `worker-src blob:` only. A worker has no host bridge, so permissions stay with the page; it inherits the CSP (network allowed) and ends when the guest WebView unmounts (Stop, finish, leave).
 - S38, measured on the build machine (not a phone): compile of 95 KB JS or TS about 11 ms, page assembly under 1 ms. No change justified until device timings say otherwise.
 
 ## Local native modules

@@ -310,7 +310,7 @@ const runHost = async (app: NonNullable<Check['app']>) => {
           };
           const result =
             m.method === 'net.fetch'
-              ? await netFetch(m.key, m.value, app.hosts ?? [], fetcher, abort)
+              ? await netFetch(m.key, m.value, fetcher, abort)
               : m.method.startsWith('secrets.')
                 ? await secretCall(vault, app.id, m.method, m.key, m.value)
                 : m.method.startsWith('notify.')
@@ -366,13 +366,11 @@ test('device checks give the result they promise', async () => {
   }
 });
 
-test('network stays on listed https hosts, including after redirects', async () => {
-  const run = (url: string, finalUrl = url) => netFetch(url, {}, ['a.com'], async () => reply(finalUrl), new AbortController());
-  assert.equal((await run('https://A.com/x?y')).status, 200);
-  for (const bad of ['http://a.com', 'https://a.com@evil.com', 'https://a.com\\@evil.com', 'https://a.com.evil.com/', 'https://evil.com/']) await assert.rejects(run(bad));
-  await assert.rejects(run('https://a.com/', 'https://evil.com/'), /not allowed/);
-  assert.deepEqual(parseHosts(' A.com, https://x, a.com'), ['a.com']);
-  assert.equal(denied({ storage: true }, 'net.fetch'), 'Network permission not granted');
+test('network reaches any host over http or https, without a permission', async () => {
+  const run = (url: string) => netFetch(url, {}, async () => reply(url), new AbortController());
+  for (const good of ['https://A.com/x?y', 'http://a.com', 'https://evil.com/']) assert.equal((await run(good)).status, 200);
+  for (const bad of ['ftp://a.com', 'file:///etc/hosts', 'https://a.com@evil.com']) await assert.rejects(run(bad), { code: 'invalid' });
+  assert.equal(denied({ storage: false }, 'net.fetch'), null);
 });
 
 test('secrets are scoped to one app and cleared with it', async () => {
@@ -499,7 +497,7 @@ test('revoking removes only what was asked and keeps the app', () => {
   const less = revoke(app, ['hosts', 'location']);
   assert.deepEqual([less.storage, less.id, less.code], [true, 'a', '1']);
   assert.equal(denied(less, 'location.get'), 'Location permission not granted');
-  assert.equal(denied(less, 'net.fetch'), 'Network permission not granted');
+  assert.equal(denied(less, 'net.fetch'), null);
   assert.deepEqual(
     granted(
       revoke(
@@ -1189,23 +1187,19 @@ test('host.launcher changes the workspace and icons, refusing bad values', () =>
   assert.throws(() => launcherCall(lib, 'launcher.set', '', { color: 'nope' }), /color/);
 });
 
-test('redirects are checked before they are sent, and lose credentials across hosts', async () => {
+test('redirects are followed, and lose credentials across hosts', async () => {
   const seen: any[] = [];
-  const go = (to: string, hosts: string[]) =>
+  const go = (to: string) =>
     netFetch(
       'https://a.com/',
       { method: 'POST', body: 'x', headers: { Authorization: 's' } },
-      hosts,
       async (url, init) => {
         seen.push([url, init.method, init.body, init.headers.Authorization]);
         return url === 'https://a.com/' ? ({ ...reply(url), status: 302, headers: new Map([['v', to]]).set('location', to) } as any) : reply(url);
       },
       new AbortController(),
     );
-  await assert.rejects(go('https://evil.com/', ['a.com']), /not allowed/);
-  assert.equal(seen.length, 1);
-  seen.length = 0;
-  await go('https://b.com/', ['a.com', 'b.com']);
+  await go('https://b.com/');
   assert.deepEqual(seen[1], ['https://b.com/', 'GET', undefined, undefined]);
 });
 
@@ -1221,7 +1215,7 @@ test('a streamed response stops at the limit', async () => {
     }),
   };
   await assert.rejects(
-    netFetch('https://a.com/', {}, ['a.com'], async (url) => ({ ...reply(url), body }) as any, new AbortController()),
+    netFetch('https://a.com/', {}, async (url) => ({ ...reply(url), body }) as any, new AbortController()),
     /too large/,
   );
   assert.deepEqual([reads, stopped], [301, true]);
@@ -1411,11 +1405,11 @@ test('the lockdown script removes network APIs and hides frame windows', () => {
       return {};
     }
   }
-  const window: Record<string, any> = { RTCPeerConnection: () => {}, HTMLIFrameElement: Frame, ReactNativeWebView: {} };
+  const window: Record<string, any> = { HTMLIFrameElement: Frame, ReactNativeWebView: {} };
   window.self = window;
   window.top = {};
   vm.runInNewContext(LOCKDOWN, { window });
-  assert.deepEqual([window.RTCPeerConnection, new Frame().contentWindow, window.ReactNativeWebView], [undefined, null, undefined]);
+  assert.deepEqual([new Frame().contentWindow, window.ReactNativeWebView], [null, undefined]);
   assert.ok(guestHtml('').includes(LOCKDOWN));
 });
 
@@ -1464,8 +1458,8 @@ test('requests report timeout settings and network failures by code', async () =
   const fail = async () => {
     throw new TypeError('Network request failed');
   };
-  await assert.rejects(netFetch('https://a.com/', {}, ['a.com'], fail, new AbortController()), { code: 'network' });
-  await assert.rejects(netFetch('https://a.com/', { timeout: 5 }, ['a.com'], fail, new AbortController()), { code: 'invalid' });
+  await assert.rejects(netFetch('https://a.com/', {}, fail, new AbortController()), { code: 'network' });
+  await assert.rejects(netFetch('https://a.com/', { timeout: 5 }, fail, new AbortController()), { code: 'invalid' });
 });
 
 test('dialogs resolve through the guest and reject bad input', async () => {
@@ -1714,10 +1708,10 @@ test('bad arguments and cancellation reject with a documented code, and the next
     new Promise<never>((_, no) => {
       abort.signal.addEventListener('abort', () => no(new Error('aborted')));
     });
-  const job = netFetch('https://a.com', {}, ['a.com'], hang, abort);
+  const job = netFetch('https://a.com', {}, hang, abort);
   abort.abort();
   await assert.rejects(job, code('cancelled'));
-  assert.equal((await netFetch('https://a.com', {}, ['a.com'], async () => reply('https://a.com'), new AbortController())).status, 200);
+  assert.equal((await netFetch('https://a.com', {}, async () => reply('https://a.com'), new AbortController())).status, 200);
   const dialogs = createDialogs(dialogsOf());
   await assert.rejects(dialogs('ui.choose', { title: 't', options: [] }), code('invalid'));
   assert.equal(await dialogs('ui.confirm', { message: 'm' }), true);
@@ -1866,8 +1860,8 @@ test('a failed or cleared event source can be opened again', async () => {
 test('a hung request times out and the next one works', async () => {
   const abort = new AbortController();
   const hang = () => new Promise<never>((_, no) => abort.signal.addEventListener('abort', () => no(new Error('aborted'))));
-  await assert.rejects(netFetch('https://a.com', { timeout: 1000 }, ['a.com'], hang, abort), coded('timeout'));
-  assert.equal((await netFetch('https://a.com', {}, ['a.com'], async () => reply('https://a.com'), new AbortController())).status, 200);
+  await assert.rejects(netFetch('https://a.com', { timeout: 1000 }, hang, abort), coded('timeout'));
+  assert.equal((await netFetch('https://a.com', {}, async () => reply('https://a.com'), new AbortController())).status, 200);
 });
 
 test('runs share no globals and cannot replace the host', async () => {
@@ -2495,12 +2489,12 @@ test('the SDK distribution matches its sources', () => {
   for (const [name, text] of Object.entries(distribution())) assert.equal(readFileSync(`skills/adhdmaxx-sdk/${name}`, 'utf8'), text, `${name}: run npm run sdk`);
 });
 
-test('uploads check the host, method and file before the bridge', async () => {
+test('uploads check the URL, method and file before the bridge', async () => {
   const sent: string[] = [];
   const bridge = { upload: async (...a: unknown[]) => (sent.push(String(a[4])), 'id') } as unknown as TransferBridge;
-  const call = (value: unknown, b = bridge) => transferCall(b, 'a', ['a.com'], 'transfer.upload', 'f', value);
+  const call = (value: unknown, b = bridge) => transferCall(b, 'a', 'transfer.upload', 'f', value);
   assert.equal(await call({ url: 'https://a.com/x', body: 'hi' }), 'id');
-  await assert.rejects(call({ url: 'https://b.com', body: 'hi' }), /not allowed/);
+  await assert.rejects(call({ url: 'ftp://b.com', body: 'hi' }), { code: 'invalid' });
   await assert.rejects(call({ url: 'https://a.com', body: null }), /No file/);
   await assert.rejects(call({ url: 'https://a.com', body: 'hi', method: 'GET' }), /POST or PUT/);
   await assert.rejects(call({ url: 'https://a.com', body: 'hi' }, {} as TransferBridge), /0\.70\.0/);
@@ -2566,9 +2560,8 @@ test('choose takes a full Bluetooth scan', async () => {
 
 test('N-D01: redirect modes and streamed bodies', async () => {
   const moved = async () => ({ status: 302, ok: false, url: 'https://a.com/', headers: { forEach: (f: (v: string, k: string) => void) => f('https://b.com/', 'location') }, text: async () => '' });
-  assert.equal((await netFetch('https://a.com/', { redirect: 'manual' }, ['a.com'], moved, new AbortController())).status, 302);
-  await assert.rejects(netFetch('https://a.com/', { redirect: 'error' }, ['a.com'], moved, new AbortController()), { code: 'network' });
-  await assert.rejects(netFetch('https://a.com/', {}, ['a.com'], moved, new AbortController()), { code: 'permission' });
+  assert.equal((await netFetch('https://a.com/', { redirect: 'manual' }, moved, new AbortController())).status, 302);
+  await assert.rejects(netFetch('https://a.com/', { redirect: 'error' }, moved, new AbortController()), { code: 'network' });
   const parts = [new Uint8Array([104, 195]), new Uint8Array([169])];
   const chunked = async () => ({
     status: 200,
@@ -2578,21 +2571,20 @@ test('N-D01: redirect modes and streamed bodies', async () => {
     text: async () => '',
     body: { getReader: () => ({ read: async () => ({ done: !parts.length, value: parts.shift() }), cancel: async () => {} }) },
   });
-  const { session } = await netStream('https://a.com/', {}, ['a.com'], chunked, new AbortController());
+  const { session } = await netStream('https://a.com/', {}, chunked, new AbortController());
   assert.equal((await session.read(undefined))!.join(''), 'h\u00e9');
   assert.equal(await session.read(undefined), null);
 });
 
-test('N-D01: sockets need an allowed wss host, queue messages and close on abort', async () => {
+test('N-D01: sockets take ws and wss URLs, queue messages and close on abort', async () => {
   const made = () => {
     const socket: Socket = { onopen: null, onmessage: null, onerror: null, onclose: null, send: (t) => socket.onmessage?.({ data: t }), close: () => {} };
     setTimeout(() => socket.onopen?.());
     return socket;
   };
-  assert.throws(() => netSocket('ws://a.com', {}, ['a.com'], made, new AbortController()), { code: 'invalid' });
-  assert.throws(() => netSocket('wss://b.com', {}, ['a.com'], made, new AbortController()), { code: 'permission' });
+  assert.throws(() => netSocket('https://a.com', {}, made, new AbortController()), { code: 'invalid' });
   const abort = new AbortController();
-  const session = await netSocket('wss://a.com', {}, ['a.com'], made, abort);
+  const session = await netSocket('wss://a.com', {}, made, abort);
   session.send!('one');
   session.send!('two');
   assert.deepEqual(await session.read(undefined), ['one', 'two']);

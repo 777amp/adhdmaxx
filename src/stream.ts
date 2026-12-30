@@ -71,8 +71,8 @@ export type Session = {
   close(): void;
 };
 
-export async function netStream(url: string, init: unknown, hosts: string[], fetcher: Fetcher, abort: AbortController) {
-  const { res, out, timeout, stop, fail } = await open(url, init, hosts, fetcher, abort);
+export async function netStream(url: string, init: unknown, fetcher: Fetcher, abort: AbortController) {
+  const { res, out, timeout, stop, fail } = await open(url, init, fetcher, abort);
   // From here each read has its own wait; the request timer covered the response headers.
   stop();
   const queue = channel();
@@ -110,11 +110,9 @@ export type Socket = {
   close(): void;
 };
 
-export function netSocket(url: string, init: unknown, hosts: string[], make: (url: string) => Socket, abort: AbortController): Promise<Session> {
-  // wss gets the same host rules as https.
-  if (!/^wss:\/\//i.test(url)) throw new HostError('invalid', 'Only wss:// URLs are allowed');
-  const host = hostOf('https://' + url.slice(6));
-  if (!hosts.includes(host)) throw new HostError('permission', `Host not allowed: ${host}. Add it in the app's settings.`);
+export function netSocket(url: string, init: unknown, make: (url: string) => Socket, abort: AbortController): Promise<Session> {
+  if (!/^wss?:\/\//i.test(url)) throw new HostError('invalid', 'Only ws:// and wss:// URLs are allowed');
+  hostOf(url.replace(/^ws/i, 'http'));
   const timeout = timeoutOf((init as { timeout?: unknown } | undefined)?.timeout);
   const socket = make(url);
   const queue = channel();

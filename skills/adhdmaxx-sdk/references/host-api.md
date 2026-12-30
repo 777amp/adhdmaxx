@@ -42,10 +42,11 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 - `await host.secrets.remove(name)`: True if a secret was removed (null before `capabilities.secrets` 2).
 - `await host.secrets.list()`: Secret names, never values (`capabilities.secrets` 2).
 
-## net (needs Allowed hosts)
-- `await host.fetch(url, init)`: HTTPS only. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–120000 ms, default 8000. `init.redirect`: `'follow'` (default, up to 5, every target checked), `'manual'` or `'error'`. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
+## net (no permission)
+Mini apps reach any host. `host.fetch` has no CORS limit; the page's own `fetch`, `WebSocket` and `EventSource` work too, under the usual browser CORS rules. Plain `http` and `ws` need the next IPA.
+- `await host.fetch(url, init)`: Any http or https URL. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–120000 ms, default 8000. `init.redirect`: `'follow'` (default, up to 5, every target checked), `'manual'` or `'error'`. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
 - `await host.stream(url, init)` (`capabilities.net` 3): status, ok, headers, `read()` and `cancel()`. `read()` gives the text that has arrived, or null at the end; `read({ timeout })` rejects `timeout` and leaves the stream open. There is no total size limit.
-- `await host.socket(url, { timeout, signal })`: `wss://` to an allowed host, text only. `send(text)`, `receive()` (array of messages, or null once closed), `close()`. Unread messages past 5 MB close it. Streams, sockets and requests share the limit of 8, and all close when the run ends.
+- `await host.socket(url, { timeout, signal })`: `ws://` or `wss://`, text only. `send(text)`, `receive()` (array of messages, or null once closed), `close()`. Unread messages past 5 MB close it. Streams, sockets and requests share the limit of 8, and all close when the run ends.
 
 ## folders (needs Allow folders)
 Needs the development build. Elsewhere `capabilities.folders` is absent and calls reject `unsupported`.
@@ -129,7 +130,7 @@ Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), del
 ## Pages
 - `<link rel="stylesheet" href="style.css">`: In a packaged .html file: loads a packaged stylesheet.
 - `<script src="app.js"></script>`: Runs before main, sharing host and require. Module scripts are not supported.
-- Paths are relative to the .html file. Nothing loads from the network.
+- Paths are relative to the .html file. Remote URLs in `<script src>` and stylesheet tags of packaged .html files are still refused.
 
 ## Permissions
 - `await host.permissions.list()`: Granted names, such as storage or net:example.com.

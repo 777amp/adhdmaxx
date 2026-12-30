@@ -8,7 +8,6 @@ import { API_VERSION, IMPORT_MAX, patchApp, type MiniApp } from '../../src/core'
 import { inspect } from '../../src/install';
 import { installPicked } from '../../src/install-flow';
 import { binarySize, checkFiles, copyFile, copyFolder, ENTRY, renameFile, isBinary, readAsset, wasmName, ZIP_MAX } from '../../src/pack';
-import { parseHosts } from '../../src/net';
 import { mb } from '../../src/limits';
 import { readCapped } from '../../src/read-capped';
 import { clearNotifications } from '../../src/notify';
@@ -48,7 +47,6 @@ export default function Edit() {
     setOpen(path);
     setTab('code');
   };
-  const [hosts, setHosts] = useState<string>();
   const [version, setVersion] = useState<string>();
   const fail = useCallback((e: unknown) => setError(String(e)), []);
   const [prefs, setPrefs] = useState<Partial<EditorPrefs>>();
@@ -376,20 +374,6 @@ export default function Edit() {
               <Row label="Allow running scripts">
                 <Switch accessibilityLabel="Allow running scripts" value={!!app.scripts} onValueChange={(scripts) => save({ scripts })} />
               </Row>
-              <Row label="Allowed hosts" />
-              <Field
-                accessibilityLabel="Allowed hosts, comma separated"
-                placeholder="e.g. api.github.com, example.com"
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-                value={hosts ?? app.hosts?.join(', ') ?? ''}
-                style={{ paddingHorizontal: 0 }}
-                onChangeText={(text) => {
-                  setHosts(text);
-                  save({ hosts: parseHosts(text) });
-                }}
-              />
             </Section>
             <Section title="Package">
               <Field
