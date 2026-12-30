@@ -33,6 +33,12 @@ final class ShareViewController: UIViewController {
     for type in [UTType.url.identifier, UTType.plainText.identifier] {
       guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(type) }) else { continue }
       provider.loadItem(forTypeIdentifier: type, options: nil) { [weak self] value, _ in
+        // A shared file arrives as a path only this extension may read, so its text is sent instead.
+        if let file = value as? URL, file.isFileURL {
+          let text = Self.contents(of: file)
+          DispatchQueue.main.async { self?.send(text, else: "Only text files up to 2000 characters can be sent.") }
+          return
+        }
         let text = (value as? String) ?? (value as? URL)?.absoluteString
         DispatchQueue.main.async { self?.send(text) }
       }
@@ -41,9 +47,19 @@ final class ShareViewController: UIViewController {
     send(nil)
   }
 
-  private func send(_ text: String?) {
+  private static func contents(of file: URL) -> String? {
+    let scoped = file.startAccessingSecurityScopedResource()
+    defer { if scoped { file.stopAccessingSecurityScopedResource() } }
+    // UTF-8 is at most 4 bytes a character, so anything longer is over the limit.
+    guard let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 8000,
+      let text = try? String(contentsOf: file, encoding: .utf8), text.utf16.count <= 2000
+    else { return nil }
+    return text
+  }
+
+  private func send(_ text: String?, else failure: String = "No text was received.") {
     guard let text, !text.isEmpty else {
-      label.text = "No text was received."
+      label.text = failure
       return
     }
     var link = URLComponents()

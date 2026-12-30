@@ -1,3 +1,10 @@
+## 0.69.0
+- `host.share({ file })` shares a `host.fs` file (share 2). JS only.
+- SDK distribution is generated from the contracts (`npm run sdk`, S70 part) with compatibility data and examples.
+
+## 0.68.0
+- Launcher widget and `host.activity` Live Activities (S67b, part). Needs a new IPA.
+
 ## 0.67.0
 - Spotlight lists apps with Allow links on (S67a). Shared text can be sent to one of them (S67, part). Needs a new IPA.
 

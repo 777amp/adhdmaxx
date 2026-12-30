@@ -257,6 +257,22 @@ There is no termination callback and no resume of suspended JavaScript after iOS
 
 It stores state only; it does not run code in the background.
 
+## bluetooth (needs Allow Bluetooth)
+Capability `bluetooth` 1, from the 0.71.0 IPA. LE only, while ADHDMaxx is open. One operation per device at a time; an operation that takes over 15 s ends the connection.
+- `await host.bluetooth.state()`: Needs Allow Bluetooth. 'on', 'off', 'denied', 'unsupported' or 'unknown'.
+- `await host.bluetooth.scan({ seconds, services })`: Nearby LE devices, strongest first: { id, name, rssi, services }. 1 to 30 s.
+- `await host.bluetooth.connect(id)`: Connects and returns services and characteristics. At most 4; connections end with the run.
+- `await host.bluetooth.read(id, service, characteristic)`: The value as base64.
+- `await host.bluetooth.write(id, service, characteristic, data, { response })`: Up to 512 bytes as base64.
+- `await host.bluetooth.subscribe(id, service, characteristic)`: Starts collecting changes.
+- `await host.bluetooth.changes(id, service, characteristic)`: Values since the last call, the newest 100.
+- `await host.bluetooth.disconnect(id)`: Ends the connection.
+
+## network
+Capability `network` 1, from the 0.71.0 IPA. The first search shows the iOS Local Network prompt and may return nothing; run it again.
+- `await host.network.status()`: { online, type, expensive, constrained }.
+- `await host.network.discover(type, { seconds })`: Needs Allow local network. { name, host, port } for each service. Types: _http._tcp, _https._tcp, _ssh._tcp, _sftp-ssh._tcp, _smb._tcp, _ipp._tcp, _ipps._tcp, _printer._tcp, _airplay._tcp, _raop._tcp, _googlecast._tcp, _hap._tcp, _companion-link._tcp, _workstation._tcp.
+
 ## Capability matrix
 All run in Expo Go. Status is from code and automated tests; device results are in docs/VALIDATION.md.
 
@@ -286,6 +302,8 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | run | 2 | experimental | script calls not device-tested |
 | job | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
 | activity | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
-| transfer | 2 | experimental | upload and resume not device-tested |
+| transfer | 2 | experimental | upload passed on iPhone (0.70.0); resume not device-tested |
+| bluetooth | 1 | experimental | 0.71.0 IPA; not device-tested |
+| network | 1 | experimental | 0.71.0 IPA; not device-tested |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.

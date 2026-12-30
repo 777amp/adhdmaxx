@@ -7,6 +7,8 @@ import { errorText } from './logs';
 import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, type MiniApp, type Request } from './core';
 import { errorCode } from './errors';
 import { GUEST_PROPS } from './guest';
+import { releaseBluetooth } from './bluetooth';
+import { bluetoothBridge } from './bluetooth-native';
 import { releaseCrypto } from './crypto';
 import { cryptoBridge } from './crypto-native';
 import { releaseFolders } from './folders';
@@ -54,6 +56,7 @@ export function useCalls() {
       if (![...jobs.current.values()].some((j) => j.app.id === job.app.id)) {
         releaseFolders(folderBridge, job.app.id);
         releaseCrypto(cryptoBridge, job.app.id);
+        releaseBluetooth(bluetoothBridge, job.app.id);
       }
       job.requests.forEach((c) => {
         c.abort();

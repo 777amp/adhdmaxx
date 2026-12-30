@@ -364,6 +364,12 @@ export default function Edit() {
               <Row label="Allow folders">
                 <Switch accessibilityLabel="Allow folders" value={!!app.folders} onValueChange={(folders) => save({ folders })} />
               </Row>
+              <Row label="Allow Bluetooth">
+                <Switch accessibilityLabel="Allow Bluetooth" value={!!app.bluetooth} onValueChange={(bluetooth) => save({ bluetooth })} />
+              </Row>
+              <Row label="Allow local network">
+                <Switch accessibilityLabel="Allow local network" value={!!app.lan} onValueChange={(lan) => save({ lan })} />
+              </Row>
               <Row label="Allow launcher changes">
                 <Switch accessibilityLabel="Allow launcher changes" value={!!app.launcher} onValueChange={(launcher) => save({ launcher })} />
               </Row>

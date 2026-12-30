@@ -21,6 +21,10 @@ export type MiniApp = {
   location?: boolean;
   /** May keep access to folders picked in Files. */
   folders?: boolean;
+  /** Bluetooth LE scan and connect. */
+  bluetooth?: boolean;
+  /** Find devices on the local network. */
+  lan?: boolean;
   launcher?: boolean;
   /** May call scripts with host.run.call. */
   scripts?: boolean;
@@ -114,6 +118,12 @@ export const CAPABILITIES = {
   job: { version: 1, permission: null, methods: ['job.get', 'job.save', 'job.done', 'job.clear'] },
   activity: { version: 1, permission: null, methods: ['activity.show', 'activity.end'] },
   transfer: { version: 2, permission: 'network', methods: ['transfer.upload', 'transfer.resume', 'transfer.start', 'transfer.list', 'transfer.read', 'transfer.remove'] },
+  bluetooth: {
+    version: 1,
+    permission: 'bluetooth',
+    methods: ['bluetooth.state', 'bluetooth.scan', 'bluetooth.connect', 'bluetooth.read', 'bluetooth.write', 'bluetooth.subscribe', 'bluetooth.changes', 'bluetooth.disconnect'],
+  },
+  network: { version: 1, permission: null, methods: ['network.status', 'network.discover'] },
 } as const;
 /** Capabilities whose native module is missing from this build. */
 export const unavailable = new Set<keyof typeof CAPABILITIES>();
@@ -124,7 +134,7 @@ export const unsupported = (app: Pick<MiniApp, 'kind'>, method: string) =>
   app.kind === 'script' && (method === 'ui.render' || method === 'events.on') ? 'Scripts have no screen or events; set the manifest "type" to "app"' : null;
 /** Why a call is refused, or null. Hosts are checked per request in net.ts. */
 export function denied(
-  app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'folders' | 'launcher' | 'scripts'>,
+  app: Pick<MiniApp, 'storage' | 'secrets' | 'hosts' | 'clipboard' | 'photos' | 'notify' | 'location' | 'folders' | 'bluetooth' | 'lan' | 'launcher' | 'scripts'>,
   method: string,
   key = '',
 ): string | null {
@@ -137,6 +147,8 @@ export function denied(
   if (need === 'notify' && !app.notify) return 'Notifications permission not granted';
   if (need === 'location' && !app.location) return 'Location permission not granted';
   if (need === 'folders' && !app.folders) return 'Folders permission not granted';
+  if (need === 'bluetooth' && !app.bluetooth) return 'Bluetooth permission not granted';
+  if (method === 'network.discover' && !app.lan) return 'Local network permission not granted';
   if (need === 'launcher' && !app.launcher) return 'Launcher permission not granted';
   if (method === 'run.call' && !app.scripts) return 'Run scripts permission not granted';
   if (need === 'network' && !app.hosts?.length) return 'Network permission not granted';
@@ -182,6 +194,8 @@ export function copyApp(apps: MiniApp[], id: string, newId: string): MiniApp[] {
       notify: false,
       location: false,
       folders: false,
+      bluetooth: false,
+      lan: false,
       launcher: false,
       scripts: false,
       shortcuts: false,
@@ -222,7 +236,9 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
 } {
   // What the author says the app needs. Granted only if allowed at install.
   const needs = Array.isArray(m.needs)
-    ? m.needs.filter((n): n is string => typeof n === 'string' && /^(storage|secrets|clipboard|photos|notify|location|folders|launcher|scripts|net:[a-z0-9.-]{1,80})$/.test(n)).slice(0, 18)
+    ? m.needs
+        .filter((n): n is string => typeof n === 'string' && /^(storage|secrets|clipboard|photos|notify|location|folders|bluetooth|lan|launcher|scripts|net:[a-z0-9.-]{1,80})$/.test(n))
+        .slice(0, 20)
     : [];
   const look = {
     ...(needs.length && { needs }),
@@ -519,6 +535,13 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   transfer: Object.freeze({ start: u => call('transfer.start', '', String(u)), list: () => call('transfer.list', ''),
     read: id => call('transfer.read', String(id)), remove: id => call('transfer.remove', String(id)), resume: id => call('transfer.resume', String(id)),
     upload: (u, p, o) => call('transfer.upload', String(p), { url: String(u), method: o && o.method }) }),
+  bluetooth: Object.freeze({ state: () => call('bluetooth.state', ''), scan: o => call('bluetooth.scan', '', o),
+    connect: id => call('bluetooth.connect', String(id)), disconnect: id => call('bluetooth.disconnect', String(id)),
+    read: (id, service, characteristic) => call('bluetooth.read', String(id), { service, characteristic }),
+    write: (id, service, characteristic, data, o) => call('bluetooth.write', String(id), { service, characteristic, data, response: o && o.response }),
+    subscribe: (id, service, characteristic) => call('bluetooth.subscribe', String(id), { service, characteristic }),
+    changes: (id, service, characteristic) => call('bluetooth.changes', String(id), { service, characteristic }) }),
+  network: Object.freeze({ status: () => call('network.status', ''), discover: (type, o) => call('network.discover', String(type), o) }),
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
     remove: k => call('storage.remove', k), keys: () => call('storage.keys', '') }),
