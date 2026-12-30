@@ -47,7 +47,7 @@ Public: `sdk/host.d.ts`, `sdk/modules.d.ts`, package manifest. Everything in `sr
 | storage | 2 | storage | `src/store.ts` |
 | fs | 1 | storage | `src/fs.ts` |
 | secrets | 2 | secrets | `src/secrets.ts` |
-| net | 2 | listed hosts | `src/net.ts` |
+| net | 3 | listed hosts | `src/net.ts`, `src/stream.ts` |
 | clipboard, share, device, haptics | 1 | clipboard only | `src/device.ts` |
 | photos | 1 | photos | `src/device.ts`, `src/pick-image.ts` |
 | location | 1 | location | `src/device.ts`, `src/system.ts` |

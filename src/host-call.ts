@@ -15,12 +15,16 @@ import { native } from './native';
 import { NET_OPEN_MAX, netFetch } from './net';
 import { networkCall } from './network';
 import { networkBridge } from './network-native';
+import { netSocket, netStream, type Session, type Socket } from './stream';
 import { notifyCall } from './notify';
 import { folderGrants, fsCall, jobCall, saveState, secrets, storageCall, update } from './store';
 import { notifier } from './system';
 import { activityCall } from './activity';
 import { transferCall } from './transfer';
 import { transferBridge } from './transfer-native';
+
+/** Open streams and sockets of each run. Their controllers stay in `requests`, so stopping the run closes them. */
+const sessions = new WeakMap<Map<number, AbortController>, Map<number, Session>>();
 
 export async function serviceCall(app: MiniApp, hosts: string[], m: Request, requests: Map<number, AbortController>): Promise<unknown> {
   if (m.method.startsWith('storage.')) return storageCall(app.id, m.method, m.key, m.value);
@@ -43,6 +47,55 @@ export async function serviceCall(app: MiniApp, hosts: string[], m: Request, req
   if (m.method === 'net.abort') {
     requests.get(Number(m.key))?.abort();
     return null;
+  }
+  if (m.method === 'net.read' || m.method === 'net.send' || m.method === 'net.close') {
+    const id = Number(m.key);
+    const session = sessions.get(requests)?.get(id);
+    const gone = !session || requests.get(id)?.signal.aborted;
+    const end = () => {
+      sessions.get(requests)?.delete(id);
+      requests.delete(id);
+    };
+    if (m.method === 'net.close') {
+      session?.close();
+      end();
+      return null;
+    }
+    if (gone) {
+      end();
+      if (m.method === 'net.read') return null;
+      throw new HostError('network', 'Socket is closed');
+    }
+    if (m.method === 'net.send') {
+      session.send?.(m.value);
+      return null;
+    }
+    try {
+      const got = await session.read((m.value as { timeout?: unknown } | undefined)?.timeout);
+      if (got === null) end();
+      return got;
+    } catch (e) {
+      // A quiet source stays open; anything else has ended it.
+      if (!(e instanceof HostError && (e.code === 'timeout' || e.code === 'invalid'))) end();
+      throw e;
+    }
+  }
+  if (m.method === 'net.stream' || m.method === 'net.socket') {
+    if (requests.size >= NET_OPEN_MAX) throw new HostError('limit', `Too many requests at once (limit ${NET_OPEN_MAX})`);
+    const abort = new AbortController();
+    requests.set(m.id, abort);
+    try {
+      const made =
+        m.method === 'net.stream'
+          ? await netStream(m.key, m.value, hosts, fetch, abort)
+          : { head: {}, session: await netSocket(m.key, m.value, hosts, (url) => new WebSocket(url) as unknown as Socket, abort) };
+      if (!sessions.has(requests)) sessions.set(requests, new Map());
+      sessions.get(requests)!.set(m.id, made.session);
+      return { ...made.head, id: String(m.id) };
+    } catch (e) {
+      requests.delete(m.id);
+      throw e;
+    }
   }
   if (m.method === 'net.fetch') {
     if (requests.size >= NET_OPEN_MAX) throw new HostError('limit', `Too many requests at once (limit ${NET_OPEN_MAX})`);

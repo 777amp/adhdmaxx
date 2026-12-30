@@ -2,7 +2,7 @@
 import { HostError } from './errors.ts';
 import { CALL_MAX, mb } from './limits.ts';
 export const NET_TIMEOUT = 8000;
-const TIMEOUT_MAX = 30_000;
+const TIMEOUT_MAX = 120_000;
 const BODY_MAX = CALL_MAX;
 // Stops a streamed download early; UTF-8 needs at most 3 bytes per counted character.
 const BYTES_MAX = BODY_MAX * 3;
@@ -69,14 +69,18 @@ async function bodyOf(res: Reply) {
   return new TextDecoder().decode(all);
 }
 
-export async function netFetch(url: string, init: unknown, hosts: string[], fetcher: Fetcher, abort: AbortController) {
+type Opened = { res: Reply; out: Record<string, string>; method: string; timeout: number; stop(): void; fail(e: unknown): HostError };
+
+/** Validates and sends one request, following redirects itself. The timer runs until stop(). */
+export async function open(url: string, init: unknown, hosts: string[], fetcher: Fetcher, abort: AbortController): Promise<Opened> {
   const allow = (target: string) => {
     const host = hostOf(target);
     if (!hosts.includes(host)) throw new HostError('permission', `Host not allowed: ${host}. Add it in the app's settings.`);
   };
   allow(url);
-  const { method = 'GET', headers = {}, body, timeout = NET_TIMEOUT } = (init ?? {}) as { method?: unknown; headers?: unknown; body?: unknown; timeout?: unknown };
-  if (typeof timeout !== 'number' || !(timeout >= 1000 && timeout <= TIMEOUT_MAX)) throw new HostError('invalid', 'Timeout is 1000 to 30000 milliseconds');
+  const { method = 'GET', headers = {}, body, timeout: given, redirect = 'follow' } = (init ?? {}) as { method?: unknown; headers?: unknown; body?: unknown; timeout?: unknown; redirect?: unknown };
+  const timeout = timeoutOf(given);
+  if (redirect !== 'follow' && redirect !== 'manual' && redirect !== 'error') throw new HostError('invalid', "Redirect is 'follow', 'manual' or 'error'");
   const verb = String(method).toUpperCase();
   if (!METHODS.includes(verb)) throw new HostError('invalid', `Method not allowed: ${verb}`);
   if (typeof headers !== 'object' || !headers || Object.values(headers).some((v) => typeof v !== 'string')) throw new HostError('invalid', 'Headers must be text');
@@ -86,6 +90,13 @@ export async function netFetch(url: string, init: unknown, hosts: string[], fetc
     late = true;
     abort.abort();
   }, timeout);
+  const stop = () => clearTimeout(timer);
+  const fail = (e: unknown) => {
+    if (late) return new HostError('timeout', 'Request timed out');
+    if (abort.signal.aborted) return new HostError('cancelled', 'Request cancelled');
+    if (e instanceof HostError) return e;
+    return new HostError('network', e instanceof Error ? e.message : String(e));
+  };
   try {
     let target = url,
       method = verb,
@@ -96,7 +107,10 @@ export async function netFetch(url: string, init: unknown, hosts: string[], fetc
       const res = await fetcher(target, { method, headers: head, body: sent, credentials: 'omit', redirect: 'manual', signal: abort.signal });
       if (res.url) allow(res.url);
       const out = headersOf(res);
-      if ([301, 302, 303, 307, 308].includes(res.status) || res.status === 0) {
+      const moved = [301, 302, 303, 307, 308].includes(res.status) || res.status === 0;
+      if (moved && redirect === 'error') throw new Error('Redirected, and redirect is \'error\'');
+      // 'manual' hands the 3xx back; nothing is sent to its target.
+      if (moved && (redirect === 'follow' || res.status === 0)) {
         if (!out.location || hop >= REDIRECTS) throw new Error('Redirect could not be followed');
         const next = new URL(out.location, target).href;
         allow(next);
@@ -110,18 +124,30 @@ export async function netFetch(url: string, init: unknown, hosts: string[], fetc
         target = next;
         continue;
       }
-      // HEAD reports the size of a body it does not send.
-      if (method !== 'HEAD' && Number(out['content-length']) > BYTES_MAX) throw new HostError('limit', TOO_LARGE);
-      const text = await bodyOf(res);
-      if (text.length > BODY_MAX) throw new HostError('limit', TOO_LARGE);
-      return { status: res.status, ok: res.ok, headers: out, text };
+      return { res, out, method, timeout, stop, fail };
     }
   } catch (e) {
-    if (late) throw new HostError('timeout', 'Request timed out');
-    if (abort.signal.aborted) throw new HostError('cancelled', 'Request cancelled');
-    if (e instanceof HostError) throw e;
-    throw new HostError('network', e instanceof Error ? e.message : String(e));
+    stop();
+    throw fail(e);
+  }
+}
+
+export function timeoutOf(given: unknown = NET_TIMEOUT): number {
+  if (typeof given !== 'number' || !(given >= 1000 && given <= TIMEOUT_MAX)) throw new HostError('invalid', `Timeout is 1000 to ${TIMEOUT_MAX} milliseconds`);
+  return given;
+}
+
+export async function netFetch(url: string, init: unknown, hosts: string[], fetcher: Fetcher, abort: AbortController) {
+  const { res, out, method, stop, fail } = await open(url, init, hosts, fetcher, abort);
+  try {
+    // HEAD reports the size of a body it does not send.
+    if (method !== 'HEAD' && Number(out['content-length']) > BYTES_MAX) throw new HostError('limit', TOO_LARGE);
+    const text = await bodyOf(res);
+    if (text.length > BODY_MAX) throw new HostError('limit', TOO_LARGE);
+    return { status: res.status, ok: res.ok, headers: out, text };
+  } catch (e) {
+    throw fail(e);
   } finally {
-    clearTimeout(timer);
+    stop();
   }
 }
