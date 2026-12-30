@@ -1,9 +1,0 @@
-{
-  "tool": "Code Review",
-  "mode": "live",
-  "status": "failed",
-  "commit": "b472f6ca8912d460e9cde42dd7e47735ba446071",
-  "snapshot_files": 135,
-  "error": "invalid literal for int() with base 10: '80.0'",
-  "exit_code": 1
-}
