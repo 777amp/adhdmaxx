@@ -36,7 +36,7 @@ Develop a maintainable, iPhone-first Expo / React Native platform for independen
 ## Patch Delivery
 - Ship changes as adhdmaxx-X.Y.Z-patch.zip.
 - Include changed files only, using repository-relative paths and a guarded apply.mjs. Place apply.mjs and files/ directly at the ZIP root (no wrapper directory). Resolve payload paths relative to apply.mjs and destination paths relative to the current Git repository root, so extraction outside the repository works. Verify the ZIP layout and apply workflow before delivery.
-- Version-bump every patch: 0.x.0 when a new IPA is needed (native dependencies, config or entitlements), 0.x.y otherwise.
+- Version-bump every patch: 0.x.y for bug fixes (even if a new IPA is needed), 0.x.0 for features.
 - Modify package.json, app.json and lockfiles through targeted changes; never ship wholesale replacements.
 - PLAN.md contains only the current implementation batch, checkpoint IDs and acceptance criteria.
 - Update docs/STATUS.md and docs/CHANGELOG.md every patch.

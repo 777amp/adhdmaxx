@@ -2,7 +2,7 @@
 1. [x] T-1 (0.63.14) Run all on Testing; passed on iPhone.
 2. [x] S61 (docs/BACKGROUND.md) Investigate BGContinuedProcessingTask, BGProcessingTask, background URLSession: limits, signing, Expo vs local Swift.
 3. [~] S62 (0.63.15) `host.job`: identity, progress, checkpoint, result, recovery. Device check pending.
-4. [~] S63 (0.66.0) `expo-background-task` task with run log, scene-less launch workaround. IPA build and device checks pending.
+4. [~] S63 (0.65.1) `expo-background-task` task with run log, scene-less launch workaround. IPA build and device checks pending.
 
 ## Acceptance
 Run all finishes without taps per check; `npm test`, `npm run typecheck`.

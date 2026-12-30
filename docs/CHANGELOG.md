@@ -1,4 +1,4 @@
-## 0.66.0
+## 0.65.1
 - Fix iOS compile error: drop the `reactHost` check, not visible to Swift (needs a new IPA).
 
 ## 0.65.0

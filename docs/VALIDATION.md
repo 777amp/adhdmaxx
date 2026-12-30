@@ -1,4 +1,4 @@
-## 0.66.0
+## 0.65.1
 - Not compiled: no Xcode in sandbox. IPA build pending.
 
 ## 0.65.0
