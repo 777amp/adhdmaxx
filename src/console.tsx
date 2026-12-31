@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Chips } from './launcher';
 import { filterLogs, type Entry, type Filter, type Place } from './logs';
@@ -25,7 +25,7 @@ export function Console({ logs, status, height, bottom, onClear, onClose, onRest
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const scroll = useRef<ScrollViewInstance>(null);
-  const shown = filterLogs(logs, filter, query);
+  const shown = useMemo(() => filterLogs(logs, filter, query), [logs, filter, query]);
   // New output is followed only while the newest line is in view.
   const following = useRef(true);
   useEffect(() => {
@@ -68,13 +68,14 @@ export function Console({ logs, status, height, bottom, onClear, onClose, onRest
             onChangeText={setQuery}
             onFocus={() => onSearching(true)}
             onBlur={() => onSearching(false)}
-            style={[font.log, { color: color.text, backgroundColor: color.bg, borderRadius: size.radius, paddingHorizontal: space.s, minHeight: 36 }]}
+            style={[font.log, { color: color.text, backgroundColor: color.bg, borderRadius: size.radius, paddingHorizontal: space.s, minHeight: size.touch }]}
           />
         </>
       ) : null}
       {error ? <Text style={[font.caption, { color: color.danger }]}>{error}</Text> : null}
       <ScrollView
         ref={scroll}
+        keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={16}
         onScroll={({ nativeEvent: e }) => {

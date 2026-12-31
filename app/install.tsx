@@ -20,7 +20,7 @@ export default function Install() {
   const [review] = useState(() => (job ? permissionReview(job.installed, job.pack) : { asked: [], allowed: [], removed: [], added: [] }));
   const [allowed, setAllowed] = useState<string[]>(review.allowed);
   const result = useRef<Installed | null>(null);
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   // Leaving by button or swipe answers the caller once.
   useEffect(() => () => job?.done(result.current), [job]);
   if (!job) return <State message="Nothing to install" />;
@@ -48,8 +48,8 @@ export default function Install() {
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <Stack.Screen options={{ gestureEnabled: phase !== 'working' }} />
-      <ScrollView contentContainerStyle={{ padding: space.l, paddingTop: space.l * 2, gap: space.l }}>
-        <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '700', color: color.text }}>
+      <ScrollView contentContainerStyle={{ padding: space.l, paddingTop: top + space.l, gap: space.l }}>
+        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', color: color.text }}>
           {phase === 'done' ? (choice === 'update' ? 'Updated' : 'Installed') : `${installed ? 'Update' : 'Install'} ${installed?.name ?? pack.name}`}
         </Text>
         {phase === 'done' ? (
