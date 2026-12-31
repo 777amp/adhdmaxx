@@ -254,7 +254,15 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
   },
   {
     group: 'ssh',
-    calls: [['await host.ssh.exec({ host, username, command, password, privateKey, passphrase, port, timeout, acceptNewHostKey })', '{ stdout, stderr, code, hostKey }. Output up to 1 MB. The server key is remembered on first use.']],
+    calls: [
+      ['await host.ssh.exec({ host, username, command, password, privateKey, passphrase, port, timeout, acceptNewHostKey })', '{ stdout, stderr, code, hostKey }. Output up to 1 MB. The server key is remembered on first use.'],
+      ['await host.ssh.list({ ...login, path })', 'SFTP folder entries: { name, type, size, modified }. login is the exec options without command.'],
+      ['await host.ssh.read({ ...login, path, encoding })', 'File text, or base64. Up to 5 MB.'],
+      ['await host.ssh.write({ ...login, path, data, encoding })', 'Creates or replaces a file. Up to 5 MB.'],
+      ['await host.ssh.mkdir({ ...login, path })', 'Makes a folder.'],
+      ['await host.ssh.rename({ ...login, path, to })', 'Renames or moves.'],
+      ['await host.ssh.remove({ ...login, path })', 'Removes one file or empty folder.'],
+    ],
   },
   {
     group: 'network',

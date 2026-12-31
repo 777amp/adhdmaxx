@@ -124,7 +124,7 @@ export const CAPABILITIES = {
     methods: ['bluetooth.state', 'bluetooth.scan', 'bluetooth.connect', 'bluetooth.read', 'bluetooth.write', 'bluetooth.subscribe', 'bluetooth.changes', 'bluetooth.disconnect'],
   },
   network: { version: 1, permission: null, methods: ['network.status', 'network.discover'] },
-  ssh: { version: 1, permission: null, methods: ['ssh.exec'] },
+  ssh: { version: 2, permission: null, methods: ['ssh.exec', 'ssh.list', 'ssh.read', 'ssh.write', 'ssh.mkdir', 'ssh.rename', 'ssh.remove'] },
 } as const;
 /** Capabilities whose native module is missing from this build. */
 export const unavailable = new Set<keyof typeof CAPABILITIES>();
@@ -551,7 +551,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
     write: (id, service, characteristic, data, o) => call('bluetooth.write', String(id), { service, characteristic, data, response: o && o.response }),
     subscribe: (id, service, characteristic) => call('bluetooth.subscribe', String(id), { service, characteristic }),
     changes: (id, service, characteristic) => call('bluetooth.changes', String(id), { service, characteristic }) }),
-  ssh: Object.freeze({ exec: o => call('ssh.exec', '', o) }),
+  ssh: Object.freeze({ exec: o => call('ssh.exec', '', o), list: o => call('ssh.list', '', o), read: o => call('ssh.read', '', o), write: o => call('ssh.write', '', o), mkdir: o => call('ssh.mkdir', '', o), rename: o => call('ssh.rename', '', o), remove: o => call('ssh.remove', '', o) }),
   network: Object.freeze({ status: () => call('network.status', ''), discover: (type, o) => call('network.discover', String(type), o) }),
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),

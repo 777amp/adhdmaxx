@@ -1678,7 +1678,7 @@ const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clea
   host.crypto.hash(''), host.crypto.hmac('', ''), host.crypto.encrypt('', ''), host.crypto.decrypt('', ''), host.crypto.random(), host.crypto.derive('p', ''), host.crypto.job('j'), host.crypto.cancel('j'),
   host.kv.get('k'), host.kv.set('k', 1), host.kv.remove('k'), host.kv.keys(), host.sql.query('SELECT 1'), host.sql.batch([]), host.sql.migrate([]),
   host.bluetooth.state(), host.bluetooth.scan(), host.bluetooth.connect('i'), host.bluetooth.read('i', '180F', '2A19'), host.bluetooth.write('i', '180F', '2A19', ''), host.bluetooth.subscribe('i', '180F', '2A19'), host.bluetooth.changes('i', '180F', '2A19'), host.bluetooth.disconnect('i'),
-  host.network.status(), host.network.discover('_http._tcp'), host.ssh.exec({}),
+  host.network.status(), host.network.discover('_http._tcp'), host.ssh.exec({}), host.ssh.list({}), host.ssh.read({}), host.ssh.write({}), host.ssh.mkdir({}), host.ssh.rename({}), host.ssh.remove({}),
   host.launcher.get(), host.launcher.set({}), host.launcher.app('a', {}),
   host.on('appstate', () => {}).then(off => off()),
   host.ui.render({ type: 'divider' }), host.ui.alert('m'), host.ui.confirm('m'), host.ui.choose('t', ['a']), host.ui.prompt('t'), host.ui.announce('a'),
@@ -2634,4 +2634,20 @@ test('ssh remembers the server key only after success and reports a change', asy
   await assert.rejects(sshCall(bridge, keys, 'ssh.exec', { ...options, acceptNewHostKey: true }));
   assert.equal(sent.at(-1).hostKey, undefined);
   await assert.rejects(sshCall(null, keys, 'ssh.exec', options), { code: 'unsupported' });
+});
+
+test('sftp calls pass their options and report an old IPA', async () => {
+  const keys = { get: async () => null, set: async () => {} };
+  const sent: any[] = [];
+  let reply: object = { ok: true, data: 'hi', entries: [], hostKey: 'SHA256:a' };
+  const bridge = { run: async (r: string) => (sent.push(JSON.parse(r)), JSON.stringify(reply)) };
+  const login = { host: 'h', username: 'u', password: 'p', path: 'f' };
+  assert.equal(await sshCall(bridge, keys, 'ssh.read', login), 'hi');
+  assert.equal(sent.at(-1).op, 'read');
+  assert.deepEqual(await sshCall(bridge, keys, 'ssh.list', login), []);
+  assert.equal(await sshCall(bridge, keys, 'ssh.write', { ...login, data: '' }), null);
+  await assert.rejects(sshCall(bridge, keys, 'ssh.write', login), /data is required/);
+  await assert.rejects(sshCall(bridge, keys, 'ssh.rename', login), /to is required/);
+  reply = { ok: false, error: 'input', message: 'missing field `command` at line 1' };
+  await assert.rejects(sshCall(bridge, keys, 'ssh.list', login), { code: 'unsupported' });
 });

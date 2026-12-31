@@ -274,6 +274,12 @@ Capability `bluetooth` 1, from the 0.71.0 IPA. LE only, while ADHDMaxx is open. 
 ## ssh
 
 - `await host.ssh.exec({ host, username, command, password, privateKey, passphrase, port, timeout, acceptNewHostKey })`: { stdout, stderr, code, hostKey }. Output up to 1 MB. The server key is remembered on first use.
+- `await host.ssh.list({ ...login, path })`: SFTP folder entries: { name, type, size, modified }. login is the exec options without command.
+- `await host.ssh.read({ ...login, path, encoding })`: File text, or base64. Up to 5 MB.
+- `await host.ssh.write({ ...login, path, data, encoding })`: Creates or replaces a file. Up to 5 MB.
+- `await host.ssh.mkdir({ ...login, path })`: Makes a folder.
+- `await host.ssh.rename({ ...login, path, to })`: Renames or moves.
+- `await host.ssh.remove({ ...login, path })`: Removes one file or empty folder.
 
 ## network
 Capability `network` 1, from the 0.71.0 IPA. The first search shows the iOS Local Network prompt and may return nothing; run it again.
@@ -312,6 +318,6 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | transfer | 2 | experimental | upload passed on iPhone (0.70.0); resume not device-tested |
 | bluetooth | 1 | experimental | scan, connect, read passed (0.71.2); write, subscribe unverified |
 | network | 1 | experimental | status and discovery passed (0.71.2) |
-| ssh | 1 | experimental | Needs the 0.74.0 IPA; password or private key |
+| ssh | 2 | experimental | exec passed on iPhone (0.74.1); SFTP needs the 0.75.0 IPA |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.
