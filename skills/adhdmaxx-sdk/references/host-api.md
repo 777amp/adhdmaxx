@@ -4,7 +4,7 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 ## Shortcuts
 A script with Allow in Shortcuts on can be run by the Run Script action: its text Input is `host.run.input`, its return value is the result. See docs/SHORTCUTS.md.
 
-The Run Script in Background action (0.79.0 IPA) runs such a script without opening the app. Only `host.run.input`, `host.fetch` (text and JSON, responses up to 2 MB), `host.notify.schedule` (notifications already allowed), `console` and `setTimeout` work. Other `host` calls reject with `unsupported`, and `require` is not available, so the script must be one file. The limit is 25 seconds.
+The Run Script in Background action (0.79.0 IPA) runs such a script without opening the app. Only `host.run.input`, `host.fetch` (text and JSON, responses up to 2 MB), `host.notify.schedule` (notifications already allowed), `console` and `setTimeout` work. Other `host` calls reject with `unsupported`, and `require` is not available, so the script must be one file. The limit is 25 seconds. Passed on iPhone (0.83.0).
 
 ## Links
 With Allow links on (mini-app or script), `adhdmaxx://run/<id>?input=<percent-encoded text>` opens it after the user taps Open. `host.run.input` is the text (at most 2000 characters), else null. Any web page or app can send a link: treat the input as untrusted. The editor's Copy link gives the address. Every other URL is ignored.
@@ -317,6 +317,18 @@ Capability `network` 1, from the 0.71.0 IPA. The first search shows the iOS Loca
 - `await host.network.status()`: { online, type, expensive, constrained }.
 - `await host.network.discover(type, { seconds })`: Needs Allow local network. { name, host, port } for each service. Types: _http._tcp, _https._tcp, _ssh._tcp, _sftp-ssh._tcp, _smb._tcp, _ipp._tcp, _ipps._tcp, _printer._tcp, _airplay._tcp, _raop._tcp, _googlecast._tcp, _hap._tcp, _companion-link._tcp, _workstation._tcp.
 
+## Verified on iPhone
+From the 0.83.0 device report (iOS 27.2.1, 2026-12-30). Build on these freely.
+
+- Native UI: menus, context menu, slider and progress; bar and pie charts; drag to reorder; rich text editing with saved drafts; drag and drop between transfer tiles.
+- Network: `host.fetch` and the page's `fetch` with no allow list, `host.stream`, `host.socket`, `host.mcp.tools`, `host.git` clone, commit and push, `host.ssh.exec` and SFTP.
+- Background Shortcuts: a finished script returns its input without opening the app.
+
+Known broken or unconfirmed:
+
+- `host.quickLook.show` can reject `failed` ("Preview presentation failed"), and the app was once stopped as not responding afterwards. A fix in 0.83.1 (new IPA) is not yet confirmed. Catch the error and keep the screen usable.
+- The image and PDF diagnostics failed. Treat `host.image` and `host.pdf` as unconfirmed.
+
 ## Capability matrix
 All run in Expo Go. Status is from code and automated tests; device results are in docs/VALIDATION.md.
 
@@ -325,7 +337,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | storage | 2 | implemented | 200 MB per app, 10 MB per call |
 | fs | 2 | implemented | text files only; 10 MB per call |
 | secrets | 2 | implemented | Expo Go shares its keychain |
-| net | 3 | partial | stream, WebSocket and open network passed on iPhone (0.73.1); redirect modes and limits unverified |
+| net | 3 | partial | stream, WebSocket and open network passed on iPhone (0.83.0); cancellation, redirect modes and limits unverified |
 | clipboard | 1 | implemented |  |
 | share | 2 | implemented | text, or one host.fs file |
 | device | 1 | implemented |  |
@@ -334,15 +346,15 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | notify | 1 | implemented | local only |
 | location | 1 | implemented | foreground only |
 | folders | 3 | experimental | development build only; not device-tested |
-| image | 1 | experimental | Core Image and ImageIO, native IPA 0.82 or later |
-| pdf | 1 | experimental | PDFKit, native IPA 0.81 or later |
-| quickLook | 1 | experimental | Quick Look, native IPA 0.81 or later |
+| image | 1 | experimental | native IPA 0.82 or later; check failed on iPhone (0.83.0), cause not recorded |
+| pdf | 1 | experimental | native IPA 0.81 or later; check failed on iPhone (0.83.0), cause not recorded |
+| quickLook | 1 | experimental | preview reported failure on iPhone (0.83.0); fix in 0.83.1 not device-checked |
 | crypto | 1 | experimental | development build only; not device-tested |
 | kv | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
 | sql | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
 | launcher | 1 | implemented |  |
 | events | 1 | implemented | apps only |
-| ui | 7 | partial | Rich text and drag and drop require native IPA 0.83. Older IPAs report UI 6. |
+| ui | 7 | partial | menus, slider, charts, reorder, rich text and drag and drop passed on iPhone (0.83.0); Quick Look of a dropped item failed. Rich text and drag and drop need IPA 0.83 |
 | permissions | 1 | implemented |  |
 | wasm | 2 | partial | memory uncapped |
 | worker | 1 | experimental | `host.worker(path)`; device check pending |
@@ -352,9 +364,9 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | transfer | 2 | experimental | upload passed on iPhone (0.70.0); resume not device-tested |
 | bluetooth | 1 | experimental | scan, connect, read passed (0.71.2); write, subscribe unverified |
 | network | 1 | experimental | status and discovery passed (0.71.2) |
-| ssh | 2 | experimental | exec and SFTP passed on iPhone (0.75.0) |
-| mcp | 1 | experimental | TypeScript only; device check pending |
-| git | 1 | experimental | tested on Linux; needs the 0.76.0 IPA |
+| ssh | 2 | implemented | exec and SFTP passed on iPhone (0.83.0) |
+| mcp | 1 | partial | tool listing passed on iPhone (0.83.0); tool calls unverified |
+| git | 1 | partial | clone, commit and push passed on iPhone (0.83.0); pull unverified |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.
 

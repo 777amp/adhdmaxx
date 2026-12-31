@@ -46,6 +46,12 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
    - **Called script** (`host.run.call`): **no screen** — `ui.*`, `events.*`, `photos.*`, `share`, `permissions.request`, and `run.open` all reject `unsupported`.
 7. **Recovery & Security**: iOS can terminate suspended JS with no callback — checkpoint with `await host.run.save(value)` and resume from `host.run.saved`. Treat `host.run.input` as untrusted. Keep secrets in `host.secrets`, never in `storage`, `kv`, or `sql`.
 
+## What works on the device (0.83.0 report, iOS 27.2.1)
+
+- **Passed**: native menus, context menu, slider, progress, charts, reorder, rich text, drag and drop, `host.stream`, `host.socket`, open network, `host.mcp.tools`, `host.git` clone/commit/push, `host.ssh` exec and SFTP, background Shortcuts scripts.
+- **Broken or unconfirmed**: `host.quickLook.show` (fix in 0.83.1, needs that IPA), `host.image`, `host.pdf`. Catch errors from them and say in the delivery note that they are unconfirmed.
+- Anything not listed: check the capability matrix in `references/host-api.md` and label it untested.
+
 ## Networking and devices
 
 - Network access is open: no allow list and no network permission. `fetch`, `WebSocket` and `EventSource` work in the page, and so do `host.fetch`, `host.stream` (read a response as it arrives) and `host.socket` (text WebSocket).
