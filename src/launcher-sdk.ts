@@ -1,6 +1,6 @@
 import { HostError } from './errors.ts';
 import type { MiniApp } from './core.ts';
-import { ACCENTS, activeWorkspace, LAYOUTS, members, saveWorkspace, type Workspace } from './workspaces.ts';
+import { ACCENTS, activeWorkspace, configure, LAYOUTS, members, saveWorkspace, sectionView, type ViewPrefs, type Workspace } from './workspaces.ts';
 
 type Lib = { apps: MiniApp[]; workspaces?: Workspace[]; active?: string };
 type Patch = Record<string, unknown>;
@@ -20,7 +20,7 @@ export function launcherCall<T extends Lib>(lib: T, method: string, key: string,
   const w = activeWorkspace(lib),
     p = (value ?? {}) as Patch;
   if (method === 'launcher.get') {
-    const { name, layout = 'grid', accent = 'blue', shape = 'squircle', hideNames, background } = w;
+    const { name, layout = 'grid', accent = 'blue', shape = 'squircle', hideNames, background } = sectionView(w, w.lastSection === 'scripts' ? 'scripts' : 'apps');
     return {
       lib,
       result: {
@@ -30,16 +30,23 @@ export function launcherCall<T extends Lib>(lib: T, method: string, key: string,
     };
   }
   if (method === 'launcher.set') {
-    const next: Workspace = { ...w };
+    let next: Workspace = { ...w };
+    const viewPatch: ViewPrefs = {};
     if ('layout' in p) {
       if (!has(LAYOUTS, p.layout)) throw new HostError('invalid', `layout: one of ${Object.keys(LAYOUTS).join(', ')}`);
-      next.layout = p.layout as Workspace['layout'];
+      next.layout = viewPatch.layout = p.layout as Workspace['layout'];
     }
     if ('color' in p) next.accent = color(p.color);
     if ('icon' in p) next.icon = icon(p.icon);
-    if ('shape' in p) next.shape = p.shape === 'circle' ? 'circle' : undefined;
-    if ('names' in p) next.hideNames = !p.names;
+    if ('shape' in p) next.shape = viewPatch.shape = p.shape === 'circle' ? 'circle' : undefined;
+    if ('names' in p) next.hideNames = viewPatch.hideNames = !p.names;
     if ('background' in p) next.background = p.background === null ? undefined : String(p.background).startsWith('data:image/') ? String(p.background) : color(p.background);
+    // Explicit SDK workspace-wide settings must also update existing section overrides.
+    if (Object.keys(viewPatch).length) {
+      for (const section of ['apps', 'scripts'] as const) {
+        if (next.views?.[section]) next = configure(next, section, viewPatch);
+      }
+    }
     return { lib: saveWorkspace(lib, next), result: null };
   }
   const found = lib.apps.find((a) => a.id === key) ?? lib.apps.find((a) => a.name === key);
