@@ -1,4 +1,5 @@
 // S64: background URLSession downloads. Records are keyed by taskDescription, so they survive relaunch.
+import UIKit
 import Expo
 import ExpoModulesCore
 

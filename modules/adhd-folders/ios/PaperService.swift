@@ -278,10 +278,12 @@ private final class PaperJob: PaperFiles {
   }
 }
 
+@MainActor
 private final class PaperPreview: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
   let urls: [NSURL]
   let controller = QLPreviewController()
   var done: ((Int)->Void)?
+  var presented = false
   var closing = false
   init(_ files:[URL], _ index:Int) throws {
     urls = files.map { $0 as NSURL }
@@ -345,11 +347,15 @@ final class PaperService {
                 if job.stop.isCancelled { self.finish(token,.failure(fail("cancelled","Preview cancelled"))) }
                 else { self.finish(token,.success(["dismissed":true,"index":index] as [String:Any])) }
               }
-              vc.present(view.controller,animated:true)
+              vc.present(view.controller,animated:true) { [weak view] in
+                view?.presented = true
+              }
               // UIKit can attach a presentation after present() returns, so judge it later, not on this turn.
               DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 // Failing deletes the previewed files, so fail only when nothing is on screen.
-                guard self.jobs[token]?.preview === view, view.controller.presentingViewController == nil,
+                guard self.jobs[token]?.preview === view, !view.presented, !view.closing,
+                      !view.controller.isBeingPresented, !view.controller.isBeingDismissed,
+                      view.controller.presentingViewController == nil,
                       view.controller.viewIfLoaded?.window == nil else { return }
                 view.controller.dismiss(animated:false)
                 self.finish(token,.failure(fail("failed","Preview presentation failed from \(type(of: vc))")))
@@ -364,6 +370,7 @@ final class PaperService {
       } catch { DispatchQueue.main.async { self.finish(token,.failure(error)) } }
     }
   }
+  @MainActor
   private func finish(_ token:String,_ result:Result<Any,Error>) {
     guard let job = jobs.removeValue(forKey:token) else { return }
     job.preview?.done = nil
@@ -374,10 +381,12 @@ final class PaperService {
     case .failure(let error): job.promise.reject((error as? FolderError) ?? fail("failed","Document unavailable or provider operation failed"))
     }
   }
+  @MainActor
   func cancel(_ token:String) {
     guard let job = jobs[token] else { return }
     job.stop.cancel()
     job.preview?.dismiss()
   }
+  @MainActor
   func close() { for id in Array(jobs.keys) { cancel(id) } }
 }

@@ -13,13 +13,14 @@ export function richRuns(v: unknown): v is RichRun[] {
   return (
     Array.isArray(v) &&
     v.length <= 2048 &&
-    v.every(
-      (r) =>
-        record(r) &&
-        text(r.text, 50000) &&
-        (length += r.text.length) <= 50000 &&
-        Object.entries(r).every(([k, x]) => k === 'text' || (Object.hasOwn(styles, k) ? styles[k]!(x) : ['bold', 'italic', 'underline', 'strike'].includes(k) && typeof x === 'boolean')),
-    )
+    v.every((r) => {
+      if (!record(r) || !text(r.text, 50000)) return false;
+      length += r.text.length;
+      return (
+        length <= 50000 &&
+        Object.entries(r).every(([k, x]) => k === 'text' || (Object.hasOwn(styles, k) ? styles[k]!(x) : ['bold', 'italic', 'underline', 'strike'].includes(k) && typeof x === 'boolean'))
+      );
+    })
   );
 }
 export function richCommand(v: unknown): v is RichCommand {

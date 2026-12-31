@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, ScrollView, Share, Text } from 'react-native';
 import { asText, expandFileSelection, exportName, level, quoteName, readWhole, zipFiles } from '../../src/data-browse';
 import { dbCall, type Result } from '../../src/db';
@@ -72,6 +72,10 @@ async function dropAll(app: string) {
 export default function Data() {
   const { id, at } = useLocalSearchParams<{ id: string; at?: string }>();
   const item = at === undefined ? undefined : picks[Number(at)];
+  return <InstallationData key={JSON.stringify([id, at])} id={id} item={item} />;
+}
+
+function InstallationData({ id, item }: { id: string; item: Item | undefined }) {
   const folder = item?.type === 'folder' ? item.name : '';
   const [view, setView] = useState<View>();
   const [error, setError] = useState('');
@@ -91,10 +95,6 @@ export default function Data() {
     );
   }, [id, item, fail]);
   useFocusEffect(refresh);
-  useEffect(() => {
-    setSelecting(false);
-    setSelected([]);
-  }, [id, folder]);
 
   const open = (next: Item) => router.push({ pathname: '/data/[id]', params: { id, at: String(picks.push(next) - 1) } });
   const save = async (target: Item) => {
@@ -153,7 +153,9 @@ export default function Data() {
             {view.text.slice(0, PREVIEW)}
           </Text>
           {view.text.length > PREVIEW || item.type === 'table' ? (
-            <Text style={[font.caption, { color: color.dim }]}>{item.type === 'table' ? 'First 50 rows. Export and Copy contents have all of them.' : 'Preview cut. Export and Copy contents have all of it.'}</Text>
+            <Text style={[font.caption, { color: color.dim }]}>
+              {item.type === 'table' ? 'First 50 rows. Export and Copy contents have all of them.' : 'Preview cut. Export and Copy contents have all of it.'}
+            </Text>
           ) : null}
           <Action title="Copy contents" onPress={() => copy(item).catch(fail)} />
           <Action title={item.type === 'file' ? 'Download' : 'Export'} onPress={() => save(item).catch(fail)} />
@@ -163,9 +165,7 @@ export default function Data() {
       {view && (!item || item.type === 'folder') ? (
         <>
           {!item && view.files.length ? <Action title={`Download all files (${view.files.length})`} onPress={() => download(view.files).catch(fail)} /> : null}
-          {item?.type === 'folder' && view.files.some((path) => path.startsWith(`${folder}/`)) ? (
-            <Action title="Download folder" onPress={() => download([folder]).catch(fail)} />
-          ) : null}
+          {item?.type === 'folder' && view.files.some((path) => path.startsWith(`${folder}/`)) ? <Action title="Download folder" onPress={() => download([folder]).catch(fail)} /> : null}
           {view.files.length ? (
             <>
               <Action
@@ -220,14 +220,22 @@ export default function Data() {
                 <Section title="Secrets" footer="Names only. Values stay in the keychain.">
                   {view.secrets.map((s) => (
                     <Row key={s} label={s}>
-                      <Action title="Delete" danger onPress={() => confirmDestructive(`Delete ${s}?`, 'This cannot be undone.', 'Delete', () => secrets(id, 'secrets.remove', s).then(refresh, fail))} />
+                      <Action
+                        title="Delete"
+                        danger
+                        onPress={() => confirmDestructive(`Delete ${s}?`, 'This cannot be undone.', 'Delete', () => secrets(id, 'secrets.remove', s).then(refresh, fail))}
+                      />
                     </Row>
                   ))}
                 </Section>
               ) : null}
               {empty ? <State icon="externaldrive" message="Nothing saved yet." /> : null}
               {!empty ? (
-                <Action title="Delete all data" danger onPress={() => confirmDestructive(`Delete all data of ${name}?`, 'Storage, files and databases. Secrets and permissions stay.', 'Delete', () => dropAll(id).then(refresh, fail))} />
+                <Action
+                  title="Delete all data"
+                  danger
+                  onPress={() => confirmDestructive(`Delete all data of ${name}?`, 'Storage, files and databases. Secrets and permissions stay.', 'Delete', () => dropAll(id).then(refresh, fail))}
+                />
               ) : null}
             </>
           )}

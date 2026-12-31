@@ -17,12 +17,22 @@ import { parseProgress } from '../../src/run-sdk.ts';
 import { type Check } from '../../src/testing.ts';
 
 export const runGuest = async (code: string, files: Record<string, string> = {}) => {
-  const out: any[] = [];
   const js = /<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!;
-  const window = { ReactNativeWebView: { postMessage: (s: string) => out.push(JSON.parse(s)) } };
-  vm.runInNewContext(js, { window, setInterval: () => 0, WebAssembly, atob });
-  await new Promise((r) => setTimeout(r, 20));
-  return out.at(-1);
+  return new Promise<any>((resolve, reject) => {
+    const timer = setTimeout(() => reject(Error('Guest did not finish within 5 seconds')), 5000);
+    const postMessage = (s: string) => {
+      const event = JSON.parse(s);
+      if (event.method !== 'done' && event.method !== 'error') return;
+      clearTimeout(timer);
+      resolve(event);
+    };
+    try {
+      vm.runInNewContext(js, { window: { ReactNativeWebView: { postMessage } }, setInterval: () => 0, WebAssembly, atob });
+    } catch (error) {
+      clearTimeout(timer);
+      reject(error);
+    }
+  });
 };
 // Exports strip .zip files, so a missing ZIP fixture is built here. A real file still wins.
 export const zipped = (level: 0 | 6) =>

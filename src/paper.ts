@@ -41,7 +41,7 @@ export const documentResolver =
 
 export async function paperCall(bridge: PaperBridge | null, store: GrantStore, app: MiniApp, m: Request, requests: Map<number, AbortController>) {
   const image = m.method.startsWith('image.');
-  if (image && !bridge?.imageVersion) throw new HostError('unsupported', 'Image processing needs the 0.82 IPA');
+  if (image && bridge?.imageVersion?.() !== 1) throw new HostError('unsupported', 'Image processing needs the 0.82 IPA');
   if (!bridge) throw new HostError('unsupported', 'PDFKit and Quick Look need the 0.81 IPA');
   if (requests.has(m.id)) throw new HostError('conflict', 'Duplicate request');
   const c = new AbortController();
@@ -73,7 +73,7 @@ export async function paperCall(bridge: PaperBridge | null, store: GrantStore, a
     started = true;
     try {
       const result = await bridge.processDocument(token, JSON.stringify(payload));
-      return writes ? { ...object(result), file: typeof v.to === 'string' ? { area: 'exports', path: v.to } : v.to } : result;
+      return writes ? { ...object(result), file: dest && 'area' in dest ? { area: dest.area, path: dest.path } : v.to } : result;
     } catch (e) {
       const err = e as { code?: string; message?: string };
       const code = err.code;

@@ -108,12 +108,20 @@ export function documents(io: WorkspaceIO, get: (key: string) => Promise<string 
           missing.push({ ...saved, id: a.id, missing: true });
           continue;
         }
-        const revision = (await read(saved.path))['']!;
-        if (revision !== saved.revision) changes.push({ path: saved.path, revision, id: a.id });
+        const revision = (await read(saved.path))[''];
+        if (!revision) missing.push({ ...saved, id: a.id, missing: true });
+        else if (revision !== saved.revision) changes.push({ path: saved.path, revision, id: a.id });
       }
+      const discovered: Change[] = [];
+      const counts = new Map<string, number>();
       for (const path of paths) {
-        const revision = (await read(path))['']!;
-        const matches = missing.filter((c) => c.revision === revision);
+        const revision = (await read(path))[''];
+        if (!revision) continue;
+        discovered.push({ path, revision });
+        counts.set(revision, (counts.get(revision) ?? 0) + 1);
+      }
+      for (const { path, revision } of discovered) {
+        const matches = counts.get(revision) === 1 ? missing.filter((c) => c.revision === revision) : [];
         const moved = matches.length === 1 ? missing.splice(missing.indexOf(matches[0]!), 1)[0] : undefined;
         changes.push({ path, revision, id: moved?.id });
       }
@@ -145,9 +153,8 @@ export async function documentCall(io: WorkspaceIO, app: string, method: string,
   if (method === 'fs.read' && value == null && (files[path]?.length ?? 0) > CALL_MAX) throw Error('Read in pieces');
   const { result, next } = fsApply(files, method, path, value, { count: ENTRIES_MAX, size: FS_DATA_MAX });
   if (next) {
-    if (Object.hasOwn(next, path)) raw[path] = encode(next[path]!);
-    else delete raw[path];
-    await io('write', root, revision, raw);
+    if (!Object.hasOwn(next, path)) delete raw[path];
+    await io('write', root, revision, Object.hasOwn(next, path) ? { ...raw, [path]: encode(next[path]!) } : raw);
   }
   return result;
 }

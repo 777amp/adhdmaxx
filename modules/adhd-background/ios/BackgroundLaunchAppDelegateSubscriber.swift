@@ -1,5 +1,6 @@
 // Workaround for https://github.com/expo/expo/issues/52878, adapted from
 // https://github.com/pavsidhu/expo-scene-background-launch-repro (MIT). Remove once Expo fixes it.
+import UIKit
 import Expo
 import ExpoModulesCore
 import React

@@ -1,4 +1,5 @@
 // N-D03: the SSH work is in Rust (../rust). JSON in, JSON out.
+import Foundation
 import ExpoModulesCore
 
 public class AdhdSshModule: Module {

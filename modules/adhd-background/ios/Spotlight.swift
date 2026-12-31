@@ -1,5 +1,6 @@
 // S67a: indexes mini-apps that have Allow links on. A tap is handed to JS as an app id.
 import CoreSpotlight
+import UIKit
 import Expo
 import ExpoModulesCore
 import UniformTypeIdentifiers

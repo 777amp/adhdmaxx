@@ -42,7 +42,7 @@ public class AdhdFoldersModule: Module {
       }
     }.runOnQueue(.main)
     AsyncFunction("cancelDocument") { (token: String) in
-      self.paper.cancel(token)
+      MainActor.assumeIsolated { self.paper.cancel(token) }
     }.runOnQueue(.main)
     AsyncFunction("workspace") { (operation: String, path: String, expected: String, files: [String: String]) -> [String: String] in
       try DocumentsWorkspace.perform(operation, path, expected, files)
@@ -225,7 +225,14 @@ final class Scope {
     if stale { fresh = (try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil))?.base64EncodedString() }
   }
 
-  func close() { root.stopAccessingSecurityScopedResource() }
+  // A path check or full job queue can throw before the worker owns the grant.
+  private var closed = false
+  func close() {
+    guard !closed else { return }
+    closed = true
+    root.stopAccessingSecurityScopedResource()
+  }
+  deinit { close() }
 }
 
 func coordinatedRead<T>(_ url: URL, _ body: (URL) throws -> T) throws -> T {

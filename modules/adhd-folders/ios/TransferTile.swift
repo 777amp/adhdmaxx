@@ -3,9 +3,12 @@ import UniformTypeIdentifiers
 
 private final class LocalTransfer {
   let scope, board, source: String
+  let generation:UUID
   let payload:InteractionData
   weak var origin:TransferTile?
+  @MainActor
   init(_ origin:TransferTile,_ scope:String,_ board:String,_ source:String,_ payload:InteractionData) {
+    self.generation = origin.token
     self.origin = origin
     self.scope = scope
     self.board = board
@@ -20,7 +23,7 @@ final class TransferTile:UIView,UIDragInteractionDelegate,UIDropInteractionDeleg
   private var emit:(InteractionData)->Void = {_ in}
   private var loading:Progress?
   private var importing:PaperFiles?
-  private var token = UUID()
+  fileprivate private(set) var token = UUID()
   private static var picked:LocalTransfer?
   private static let worker = DispatchQueue(label:"adhdmaxx.drop",qos:.userInitiated)
   private var scope:String { config["scope"] as? String ?? "" }
@@ -106,7 +109,7 @@ final class TransferTile:UIView,UIDragInteractionDelegate,UIDropInteractionDeleg
   }
   private func allows(_ value:LocalTransfer)->Bool {
     guard value.scope==scope,let origin = value.origin,origin.window != nil,origin.itemID==value.source,
-          origin.scope==scope,let kind = value.payload["kind"] as? String else {return false}
+          origin.scope==scope,origin.token==value.generation,let kind = value.payload["kind"] as? String else {return false}
     return (value.board==board && reorder) || accepted.contains(kind)
   }
   private func accept(_ value:LocalTransfer){
@@ -246,7 +249,7 @@ final class TransferTile:UIView,UIDragInteractionDelegate,UIDropInteractionDeleg
       }
     } else if kind=="url" {
       loading = provider.loadObject(ofClass:NSURL.self) { obj,_ in
-        guard let url = obj as? URL,url.absoluteString.count<=2048,url.host != nil,["http","https"].contains(url.scheme?.lowercased() ?? "") else {finish(nil);return}
+        guard let url = obj as? URL,url.absoluteString.utf16.count<=2048,url.host != nil,["http","https"].contains(url.scheme?.lowercased() ?? "") else {finish(nil);return}
         finish(["kind":"url","value":url.absoluteString])
       }
     } else if let owner {

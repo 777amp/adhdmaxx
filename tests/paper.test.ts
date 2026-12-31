@@ -1,3 +1,5 @@
+import vm from 'node:vm';
+import { guestHtml } from '../src/core.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -80,8 +82,6 @@ test('document diagnostic installs, matches the built-in check and renders the t
   assert.ok(g.node((n) => n.type === 'button' && n.title === 'Run PDF self-test'));
 });
 
-import vm from 'node:vm';
-import { guestHtml } from '../src/core.ts';
 /** Runs the Testing check as the app would, answering host calls; gives what it returns and calls. */
 async function selfTest(preview: () => [boolean, unknown, string?], shown = true) {
   const check = CHECKS.find((c) => c.app?.id === 'test-documents')!;
@@ -123,7 +123,20 @@ async function selfTest(preview: () => [boolean, unknown, string?], shown = true
 
 test('the PDF check runs by itself, then opens the file picker', async () => {
   const { seen, result, mark } = await selfTest(() => [true, { dismissed: true, index: 2 }]);
-  assert.deepEqual(seen, ['pdf.compose', 'pdf.inspect', 'pdf.text', 'pdf.compose', 'pdf.compose', 'pdf.compose', 'pdf.compose', 'pdf.render', 'quickLook.show', 'folders.pickFile', 'quickLook.show', 'folders.remove']);
+  assert.deepEqual(seen, [
+    'pdf.compose',
+    'pdf.inspect',
+    'pdf.text',
+    'pdf.compose',
+    'pdf.compose',
+    'pdf.compose',
+    'pdf.compose',
+    'pdf.render',
+    'quickLook.show',
+    'folders.pickFile',
+    'quickLook.show',
+    'folders.remove',
+  ]);
   assert.match(result, /^PASS \| self-test: PASS.*picked: office-sample\.docx · dismissed true \| content shown: yes$/);
   assert.equal(mark, 'pass');
 });
@@ -138,4 +151,12 @@ test('previews that show no content fail the check', async () => {
   const { result, mark } = await selfTest(() => [true, { dismissed: true, index: 0 }], false);
   assert.match(result, /^FAILED.*content shown: no$/);
   assert.equal(mark, 'fail');
+});
+test('an incompatible image version is rejected before dispatch', async () => {
+  await assert.rejects(run('image.filters', {}, app, { ...mock, imageVersion: () => 2 }), { code: 'unsupported' });
+});
+test('a destination with implicit exports can be used directly in Quick Look', async () => {
+  const { file } = (await run('pdf.compose', { files: [], pages: [{ text: 'one' }], to: { path: 'one.pdf' } })) as any;
+  const preview = (await run('quickLook.show', { files: [file] })) as any;
+  assert.deepEqual(preview.files, [{ area: 'exports', owner: app.id, path: 'one.pdf' }]);
 });

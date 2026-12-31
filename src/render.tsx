@@ -1,9 +1,22 @@
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { Component, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ActionSheetIOS, ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { actionSheet, NativeChart, NativeContextMenu, NativeMenu, NativeReorder, swift } from './native-ui';
+import { CONTROL_LABEL } from './layout';
+import { ScreenStack, ScreenStackItem } from 'react-native-screens';
+import { Action, color, font, Icon, Section, size, space, type IconName } from './ui';
+import type { Align, NodeType, UiNode } from './ui-schema';
+import { moveItems } from './reorder';
+import { echoed, popped } from './ui-state';
+
 import { RichControl, TransferControl } from './interaction-ui';
 /** SwiftUI slider; a stepper in builds without Expo UI. */
 function Slider({ node, press }: { node: Of<'slider'>; press: Press }) {
   const [value, setValue] = useSynced(node.value, 0);
   const latest = useRef(value);
-  latest.current = value;
+  useLayoutEffect(() => {
+    latest.current = value;
+  }, [value]);
   const { min = 0, max = 1, step } = node;
   if (!swift) return <Stepper node={{ type: 'stepper', title: node.title ?? '', value: node.value, min, max, step: step ?? (max - min) / 10, onChange: node.onChange }} press={press} />;
   return (
@@ -93,17 +106,6 @@ function Reorder({ node, press }: { node: Of<'reorder'>; press: Press }) {
 }
 
 /** Native component registry. A schema type without an entry here fails the typecheck. */
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { Component, type ReactNode, useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';
-import { actionSheet, NativeChart, NativeContextMenu, NativeMenu, NativeReorder, swift } from './native-ui';
-import { CONTROL_LABEL } from './layout';
-import { ScreenStack, ScreenStackItem } from 'react-native-screens';
-import { Action, color, font, Icon, Section, size, space, type IconName } from './ui';
-import type { Align, NodeType, UiNode } from './ui-schema';
-import { moveItems } from './reorder';
-import { echoed, popped } from './ui-state';
-
 const ALIGN: Record<Align, ViewStyle['alignItems']> = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
 const TEXT = {
   title: { fontSize: 28, fontWeight: '700' },
