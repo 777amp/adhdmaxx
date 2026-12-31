@@ -57,6 +57,7 @@ export default function Testing() {
       const next = { ...l, apps: [...l.apps.filter((a) => !added.some((n) => n.id === a.id)), ...added] };
       return check.workspace ? { ...saveWorkspace(next, check.workspace), active: check.workspace.id } : next;
     });
+    if (check.open === 'add') return Alert.alert('Script added', `${check.app!.name} is ready to pick in Shortcuts.`);
     if (check.open === 'home') return router.dismissAll();
     if (check.open === 'settings') return router.push('/settings');
     if (check.open === 'data') return router.push(`/data/${check.app!.id}`);
@@ -161,7 +162,7 @@ export default function Testing() {
                     })}
                   >
                     <Text style={[font.body, { fontWeight: '600', color: color.onTint }]}>
-                      {check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : check.open === 'data' ? 'Open data' : `Open ${check.open}`}
+                      {check.open === 'add' ? 'Add script' : check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : check.open === 'data' ? 'Open data' : `Open ${check.open}`}
                     </Text>
                   </Pressable>
                 ) : null}

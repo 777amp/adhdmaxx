@@ -3,9 +3,16 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.79.2';
+export const RELEASE = '0.79.3';
 
-export const NEWS = [{ icon: 'wrench', title: 'Typecheck fixed', body: 'The editor no longer calls a removed setting. Tests and agent rules fixed. No new IPA needed for this update.' }] as const;
+/** Must equal RELEASE: a test fails until NEWS is rewritten for a new version. */
+export const NEWS_RELEASE = '0.79.3';
+
+export const NEWS = [
+  { icon: 'bolt', title: 'Scripts run in the background', body: 'Shortcuts can run an allowed script without opening the app. Needs the 0.79.0 IPA. The test now adds its script for you.' },
+  { icon: 'chart.bar', title: 'Charts, menus and MCP', body: 'Mini-apps can draw charts, reorder rows, use native menus and sliders, and call remote MCP tools.' },
+  { icon: 'arrow.triangle.branch', title: 'Git', body: 'Mini-apps can clone, commit and push over HTTPS. Needs the 0.76.0 IPA.' },
+] as const;
 
 export type Check = {
   area: string;
@@ -16,7 +23,7 @@ export type Check = {
   title: string;
   steps: string[];
   pass: string;
-  open?: 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home' | 'data';
+  open?: 'add' | 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home' | 'data';
   app?: MiniApp;
   apps?: MiniApp[];
   workspace?: Workspace;
@@ -117,7 +124,8 @@ return (sent.branch === repo ? 'PASS' : 'FAILED') + ': pushed';`,
   ),
 };
 
-const headlessApp = online('test-headless', 'Maxx Background', `return 'Follow the steps above in the Shortcuts app.';`);
+/** The finished script: adding it also allows it in Shortcuts, so there is nothing to write. */
+const headlessApp: MiniApp = { ...online('test-headless', 'Maxx Background', `return 'PASS ' + host.run.input;`), kind: 'script', shortcuts: true };
 
 const chartApp = online(
   'test-native-chart',
@@ -154,7 +162,7 @@ const menuApp = online(
 );
 
 export const CHECKS: Check[] = [
-  { area: 'Shortcuts', title: 'Script in background', steps: ['Needs the 0.79.0 IPA.', 'Make a script with the one line: return "PASS " + host.run.input', 'Turn on Allow in Shortcuts for it.', 'In Shortcuts add Run Script in Background, pick it, set Input to maxx, add Show Result.', 'Swipe ADHDMaxx away, then run the shortcut.'], pass: 'Shortcuts shows PASS maxx and ADHDMaxx does not open', app: headlessApp, open: 'run' },
+  { area: 'Shortcuts', title: 'Script in background', steps: ['Needs the 0.79.0 IPA.', 'Tap Add script.', 'In Shortcuts add Run Script in Background, pick Maxx Background, set Input to maxx, add Show Result.', 'Swipe ADHDMaxx away, then run the shortcut.'], pass: 'Shortcuts shows PASS maxx and ADHDMaxx does not open', app: headlessApp, open: 'add' },
   { area: 'Native UI', title: 'Charts and reorder', steps: ['Needs the 0.77.0 IPA.', 'Tap Run. Drag Three above One.', 'Tap Delete and check that a sheet slides up from the bottom.'], pass: 'Both charts draw and the Order line follows the drag', app: chartApp, open: 'run' },
   { area: 'Network', title: 'MCP tools', steps: ['Tap Run, then enter a remote MCP server URL and its token.'], pass: 'PASS: and the number of tools', app: mcpApp, open: 'run', judge: passes },
   { area: 'Native UI', title: 'Menus and slider', steps: ['Needs the 0.77.0 IPA.', 'Tap Run. Choose from Menu, then long press the line and choose Pin.', 'Drag the slider and let go.'], pass: 'Menus open at the button or line, the text shows each choice, and the bar follows the slider', app: menuApp, open: 'run' },
