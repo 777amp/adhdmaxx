@@ -1,0 +1,33 @@
+# PRism review policy for ADHDMaxx.
+# Set API key and reviewer/verifier models in PRism's dashboard.
+# Custom rules do not imply automatic AGENTS.md or SKILL.md loading.
+effort: medium
+severity_threshold: medium
+min_confidence: 0.80
+max_inline_comments: 10
+max_files: 60
+
+paths_ignore:
+  - "References/**"
+  - "analysis/**"
+  - "**/*.zip"
+  - "**/*.ipa"
+  - "**/*.xcresult"
+  - "**/*.snap"
+  - "**/*.map"
+
+custom_rules:
+  - "Prioritize demonstrable runtime bugs, regressions, broken SDK contracts, unsafe file/data operations, and release blockers over style, naming, formatting, or speculative refactors."
+  - "For each finding, identify the changed lines, the reachable triggering conditions, the actual failure, and the smallest viable fix. Do not claim tests were run unless test output is available."
+  - "Treat AGENTS.md as the canonical project policy; where its contents are unavailable to the reviewer, do not assume it has been read. Source and tests take precedence over outdated documentation."
+  - "For host API changes, cross-check affected usage and contracts in src/core.ts, src/host-call.ts, sdk/host.d.ts, src/reference.ts, docs/SDK.md, and SDK compatibility tests as applicable. Report actual signature, capability, permission, or behavior mismatches."
+  - "Check guest WebView-to-host message validation, asynchronous responses, request IDs, callbacks, timeouts, error propagation, and stale messages after a run ends. Distinguish mini-app, headless script, child script, and background Shortcuts lifecycles."
+  - "Check cancellation, Stop/unmount, background suspension, and failure paths for leaked timers, listeners, network sockets, workers, streams, file watches, native jobs, temporary files, and retained callbacks; require a concrete leak or invalid-lifecycle scenario."
+  - "For changes under modules/, plugins/, app.json, Expo config, or native dependencies, flag broken Swift/Rust/TypeScript bridging, iOS permission or entitlement regressions, and any incorrectly claimed JS-only delivery when a new native IPA is required."
+  - "For folders, bookmarks, ZIP/package import, database, crypto, Git, SSH, MCP, networking, and Bluetooth, verify path boundaries, authorization where specified, input/size limits, partial-failure semantics, cleanup, and data integrity. Do not propose extra per-mini-app isolation or host-to-app allowlists: this is an intentionally single-user host."
+  - "For native UI, review changes for actual React Native/SwiftUI integration faults, state preservation, accessibility, keyboard/safe-area behavior, gesture conflicts, and mismatches with documented UI schemas; avoid purely subjective visual feedback."
+  - "For CI, Codemagic, unsigned IPA packaging, publishing, and diagnostics, report failures that break compilation, caching, artifacts, checksum verification, notifications, or releases. Diagnostic and simulator failures must remain non-blocking; actual build/packaging failures must stay fatal."
+  - "Treat generated SDK references and packages as generated outputs: flag changes to generated files without corresponding source or generator changes. Do not demand unrelated regeneration."
+  - "Check whether changed behavior has targeted regression tests and whether device-only behavior is incorrectly described as simulator- or unit-tested. Report missing tests only when a concrete high-risk path is uncovered."
+  - "Respect documented existing limitations in docs/SDK-AUDIT.md and tracked device-test status; flag them only if the PR worsens them or incorrectly claims to fix them."
+  - "Ignore cosmetic issues, duplicate findings, speculative vulnerabilities without a reachable attack or failure path, and issues outside the PR's causal scope. A review with no actionable findings is valid."
