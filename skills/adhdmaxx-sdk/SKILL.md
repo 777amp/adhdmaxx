@@ -39,7 +39,7 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
 4. **Errors**: Always check `error.code`, never `error.message`.
    Codes: `'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'conflict' | 'failed'`.
    `'conflict'` means the data changed or diverged (`folders.write` with `ifVersion`, `folders.move`, `sql.migrate`, `git`).
-5. **Capabilities**: Check `host.capabilities` before calling experimental, dev-build-only (`folders`, `crypto`), or versioned APIs (`wasm` imports v2, `net` AbortSignal v2, `ui` v3/v4/v6, `run` v2, `worker`).
+5. **Capabilities**: Check `host.capabilities` before calling experimental, dev-build-only (`folders`, `crypto`), or versioned APIs (`wasm` imports v2, `net` AbortSignal v2, `ui` v3/v4/v6/v7, `run` v2, `worker`).
 6. **Apps vs. Scripts**:
    - **App**: stays open until Stop/leave; supports `host.ui.render`/`mount` and `host.on(...)`.
    - **Script**: exits when main code returns — **await all async work**. Dialogs work, `ui.render`/`mount` and `host.on` reject `unsupported`.
@@ -50,7 +50,7 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
 
 - **Passed on 0.83.0**: native menus, context menu, slider, progress, charts, reorder, rich text, drag and drop, `host.stream`, `host.socket`, open network, `host.mcp.tools`, `host.git` clone/commit/push, `host.ssh` exec and SFTP, background Shortcuts scripts.
 - **Passed on 0.83.3**: `host.quickLook.show`, `host.image`, `host.pdf`.
-- **Unconfirmed**: `host.share({ file })`, download resume, Bluetooth write and subscribe, `host.mcp.call`, `git.pull`, redirect modes, request cancellation, scheduled background runs.
+- **Unconfirmed**: `host.share({ file })`, download resume, Bluetooth write and subscribe, `host.mcp.call`, `git.pull`, redirect modes, request cancellation, scheduled background runs, `host.worker`, `host.folders`, `host.crypto`, `host.transfer.start`.
 - Anything not listed: check the capability matrix in `references/host-api.md` and label it untested.
 
 ## Networking and devices

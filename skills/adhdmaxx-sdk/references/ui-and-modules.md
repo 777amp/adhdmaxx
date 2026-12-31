@@ -11,7 +11,8 @@ Available in apps and standalone scripts (NOT in scripts invoked via `host.run.c
 ## `host.ui` Native Screens (apps only)
 - `await host.ui.render(node)` — draws a native screen replacing the WebView page.
 - `await host.ui.mount(initialState, (state, set) => node)` — returns `{ state, set }`. Calling `set(patch)` or `set(s => patch)` re-renders.
-- Limits: **max depth 10**, **max 500 components**. Unknown components or props reject with their path.
+- Limits: **max depth 10**, **max 500 components**, text nodes 10,000 characters, image data URLs 2 MB. Unknown components or props reject with their path.
+- `host.ui.importRich(text, 'markdown' | 'html')` / `host.ui.exportRich(runs, 'html' | 'markdown')` (`capabilities.ui` 7) — converts between runs and limited text. Supported: simple headings, emphasis, strike, bullets and web links (Markdown); `strong`, `em`, `u`, `s`, `a`, `h1–h3`, `br` and simple blocks (HTML). No DOM, CSS, scripts, images or remote loads.
 
 ### `UiNode` Types
 - **Layout**: `column`, `row` (`gap`, `padding`, `align`: `'start'|'center'|'end'|'stretch'`, `children`), `section` (`title`, `children`), `spacer` (`size`), `divider`
@@ -37,6 +38,10 @@ Available in apps and standalone scripts (NOT in scripts invoked via `host.run.c
   - `stepper` (`title`, `value`, `min`, `max`, `step`, `onChange`)
   - `picker` (`title`, `value`, `options` up to 50, `onChange`)
   - `datetime` (`title`, `value`, `min`, `onChange` — ms since 1970, requires `capabilities.ui >= 3`)
+- **Native editing and drag and drop** (`capabilities.ui` 7):
+  - `richText` (`runs`, `label`, `height` 100–800, `revision`, `command`, `onEvent`): native editor with a formatting bar. Keep JSON `runs` from change events as the authoritative draft. Each run stores text plus optional `bold`, `italic`, `underline`, `strike`, `heading` (1–3), `link` (HTTP/S), `size` (8–96), `color` and `background` (`#RRGGBB`), `align`. Limit 50,000 UTF-16 units and 2,048 runs. Selection events use UTF-16 `start` and `length`; changes coalesce briefly. Pass a command with a fresh integer `id` per action (`select`, `color`, `bold`, `italic`, `underline`, `strike`, `undo`, `redo`, `clear`, `unlink`, `focus`, `blur`, `bullet`, `number`; `value` carries the setting). Copy, cut and plain-text paste need `clipboard`.
+  - `transfer` (`items`, `columns` 1–6, `label`, `accept`, `external`, `onChange`, `onEvent`): drag-and-drop tiles. `items` are `{ id, label, payload }` with payload kinds `text`, `url`, `image` or `file`. `onChange` gets reordered IDs; without it, set `accept` to the allowed kinds. `external` is `'import' | 'export' | 'both'` (opt-in); the default permits same-run transfers only. A drag copies data; external file drops need `storage` (copies one file up to 128 MB into `documents/<installation ID>/Drops`). Events: `begin`, `enter`, `leave`, `drop`, `move`, `cancel`, `end`, `error`; only `drop` confirms receipt.
+  - Run the `rich-diagnostics.json` and `drag-diagnostics.json` examples (Settings → Testing) on device to check the native editor, accessory bar, undo/redo, external drops and grants.
 
 ## Built-in SDK Modules
 
