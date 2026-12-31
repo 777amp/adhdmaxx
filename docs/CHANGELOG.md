@@ -1,3 +1,6 @@
+## 0.79.3
+- The background Shortcuts check adds its finished script. What’s New is current, and a test fails if a release does not update it.
+
 ## 0.79.2
 - Tests are split by area (`tests/<area>.test.ts`, shared fakes in `tests/support/`); `npm test` picks up new files by itself. Same 199 tests.
 

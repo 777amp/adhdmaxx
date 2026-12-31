@@ -1,9 +1,20 @@
+import { shortcutScripts } from '../src/shortcuts.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { byArea, judged, keepTiming, report, toggleMark, watchStall, type Timing } from '../src/report.ts';
 import { revoke } from '../src/permissions.ts';
-import { CHECKS, type Check } from '../src/testing.ts';
+import { CHECKS, type Check, NEWS_RELEASE, RELEASE } from '../src/testing.ts';
 import { runHost } from './support/helpers.ts';
+
+test('What’s New is rewritten for every release', () => {
+  assert.equal(NEWS_RELEASE, RELEASE, 'update NEWS and NEWS_RELEASE in src/testing.ts');
+});
+
+test('the background check installs a finished, Shortcuts-ready script', () => {
+  const app = CHECKS.find((c) => c.title === 'Script in background')!.app!;
+  assert.deepEqual(shortcutScripts([app]), [{ id: app.id, name: app.name }]);
+  assert.match(app.code, /return 'PASS ' \+ host\.run\.input/);
+});
 
 test('device checks give the result they promise', async () => {
   for (const { app, expect } of CHECKS) {
