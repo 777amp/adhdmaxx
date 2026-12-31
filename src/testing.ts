@@ -3,7 +3,7 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.79.1';
+export const RELEASE = '0.79.2';
 
 export const NEWS = [{ icon: 'wrench', title: 'Typecheck fixed', body: 'The editor no longer calls a removed setting. Tests and agent rules fixed. No new IPA needed for this update.' }] as const;
 

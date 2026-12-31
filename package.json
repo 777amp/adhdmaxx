@@ -1,6 +1,6 @@
 {
   "name": "adhdmaxx",
-  "version": "0.79.1",
+  "version": "0.79.2",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "doctor": "bash scripts/doctor.sh",
     "check": "npm run lint && biome check . && npm run typecheck && npm test && CI=1 npx expo install --check",
-    "test": "node --experimental-strip-types --test tests/core.test.ts tests/workspace-view.test.ts tests/design.test.ts tests/worklets-podfile.test.cjs",
+    "test": "node --experimental-strip-types --test \"tests/*.test.ts\" \"tests/*.test.cjs\"",
     "lint": "eslint .",
     "format": "biome format --write .",
     "sdk": "node --experimental-strip-types tools/sdk.mts"
