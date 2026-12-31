@@ -1,3 +1,19 @@
+## 0.77.0
+- `capabilities.ui` 5: `menu` is a SwiftUI menu; new `contextMenu`, `slider` and `progress` nodes; menu item icons. Adds `@expo/ui`.
+- Builds without Expo UI fall back to action sheets and a stepper.
+
+## 0.76.0
+- `host.git`: clone, pull, commit, push, branches and repository files over http(s). libgit2 (GPL-2.0 with linking exception) in the Rust library, HTTP through ureq/rustls.
+- `host.ssh` calls can now carry more than 100 KB (`ssh.write` up to its 5 MB limit).
+
+- SFTP: `host.ssh.list/read/write/mkdir/rename/remove` (ssh 2). New app icon. Needs a new IPA.
+
+## 0.74.1
+- SDK skill and docs caught up: new APIs listed, network permissions marked unenforced. No behaviour change.
+
+## 0.74.0
+- `host.ssh.exec` (russh). Needs a new IPA with a Rust build step.
+
 ## 0.73.2
 - AGENTS.md: removed the isolation rules. Citadel declined for N-D03. No behaviour change.
 

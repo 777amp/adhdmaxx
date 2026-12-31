@@ -110,7 +110,7 @@ export const CAPABILITIES = {
   sql: { version: 1, permission: 'storage', methods: ['sql.query', 'sql.batch', 'sql.migrate'] },
   launcher: { version: 1, permission: 'launcher', methods: ['launcher.get', 'launcher.set', 'launcher.app'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
-  ui: { version: 4, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
+  ui: { version: 6, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
   permissions: { version: 1, permission: null, methods: ['permissions.list', 'permissions.request'] },
   wasm: { version: 2, permission: null, methods: [] },
   worker: { version: 1, permission: null, methods: [] },
@@ -125,6 +125,8 @@ export const CAPABILITIES = {
   },
   network: { version: 1, permission: null, methods: ['network.status', 'network.discover'] },
   ssh: { version: 2, permission: null, methods: ['ssh.exec', 'ssh.list', 'ssh.read', 'ssh.write', 'ssh.mkdir', 'ssh.rename', 'ssh.remove'] },
+  mcp: { version: 1, permission: null, methods: ['mcp.tools', 'mcp.call'] },
+  git: { version: 1, permission: null, methods: ['git.repos', 'git.clone', 'git.status', 'git.pull', 'git.commit', 'git.push', 'git.checkout', 'git.log', 'git.list', 'git.read', 'git.write', 'git.remove', 'git.delete'] },
 } as const;
 /** Capabilities whose native module is missing from this build. */
 export const unavailable = new Set<keyof typeof CAPABILITIES>();
@@ -166,7 +168,7 @@ export type Event =
 const MAX = 100_000;
 const UI_MAX = 3_000_000;
 /** Calls that carry an app's data may be far larger than other messages. */
-const DATA_METHOD = /^(done$|run\.save$|net\.(fetch|stream|socket|send)$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer)\.)/;
+const DATA_METHOD = /^(done$|run\.save$|net\.(fetch|stream|socket|send)$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer|ssh|git|mcp)\.)/;
 const DATA_MAX = CALL_MAX + 1000;
 
 /** Assigned once; data is keyed by it, so renaming or editing never changes it. */
@@ -551,6 +553,8 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
     write: (id, service, characteristic, data, o) => call('bluetooth.write', String(id), { service, characteristic, data, response: o && o.response }),
     subscribe: (id, service, characteristic) => call('bluetooth.subscribe', String(id), { service, characteristic }),
     changes: (id, service, characteristic) => call('bluetooth.changes', String(id), { service, characteristic }) }),
+  mcp: Object.freeze({ tools: o => call('mcp.tools', '', o), call: o => call('mcp.call', '', o) }),
+  git: Object.freeze({ repos: o => call('git.repos', '', o), clone: o => call('git.clone', '', o), status: o => call('git.status', '', o), pull: o => call('git.pull', '', o), commit: o => call('git.commit', '', o), push: o => call('git.push', '', o), checkout: o => call('git.checkout', '', o), log: o => call('git.log', '', o), list: o => call('git.list', '', o), read: o => call('git.read', '', o), write: o => call('git.write', '', o), remove: o => call('git.remove', '', o), delete: o => call('git.delete', '', o) }),
   ssh: Object.freeze({ exec: o => call('ssh.exec', '', o), list: o => call('ssh.list', '', o), read: o => call('ssh.read', '', o), write: o => call('ssh.write', '', o), mkdir: o => call('ssh.mkdir', '', o), rename: o => call('ssh.rename', '', o), remove: o => call('ssh.remove', '', o) }),
   network: Object.freeze({ status: () => call('network.status', ''), discover: (type, o) => call('network.discover', String(type), o) }),
   capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),

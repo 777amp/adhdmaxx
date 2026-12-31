@@ -1,6 +1,9 @@
 ## 0.75.0
-- SFTP: `host.ssh.list/read/write/mkdir/rename/remove` (ssh 2). New app icon. Needs a new IPA.
-## 0.74.1
-- SDK skill and docs caught up: new APIs listed, network permissions marked unenforced. No behaviour change.
-## 0.74.0
-- `host.ssh.exec` (russh). Needs a new IPA with a Rust build step.
+
+## 0.79.0
+- Shortcuts action "Run Script in Background": runs an allowed script without opening the app. Has `host.run.input`, `host.fetch`, `host.notify.schedule`, `console` and `setTimeout`. One file only; 25 s limit.
+
+## 0.78.0
+- `host.mcp`: list and call tools on remote MCP servers (2026-07-28 and older session protocol).
+- `capabilities.ui` 6: `chart` and `reorder` nodes; `menu` takes `style: 'sheet'`, which `confirm` in `sdk/ui` now uses.
+- Git conflicts report `conflict`.

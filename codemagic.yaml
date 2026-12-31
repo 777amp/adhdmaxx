@@ -158,7 +158,8 @@ workflows:
           xcrun nm --no-llvm-bc -gU "$library" > "$RUNNER_TEMP/adhd-ssh-symbols.txt"
           grep -Eq '[[:space:]]_adhd_ssh_run$' "$RUNNER_TEMP/adhd-ssh-symbols.txt"
           grep -Eq '[[:space:]]_adhd_ssh_free$' "$RUNNER_TEMP/adhd-ssh-symbols.txt"
-          echo "Verified arm64 SSH archive and both C ABI symbols"
+          grep -Eq '[[:space:]]_adhd_git_run$' "$RUNNER_TEMP/adhd-ssh-symbols.txt"
+          echo "Verified arm64 SSH archive and the C ABI symbols"
           notify "Rust SSH library verified"
 
       - name: Install CocoaPods

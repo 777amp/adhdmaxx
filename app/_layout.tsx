@@ -9,7 +9,7 @@ import { handoff } from '../src/run-sdk';
 import { shortcutScripts } from '../src/shortcuts';
 import { publishScripts, shortcuts } from '../src/shortcuts-native';
 import { indexApps, listenSpotlight } from '../src/spotlight';
-import { load } from '../src/store';
+import { load, publishShortcuts } from '../src/store';
 import { dark } from '../src/theme';
 import { applyTheme } from '../src/ui';
 
@@ -34,6 +34,7 @@ export default function Layout() {
   useEffect(() => {
     if (!shortcuts) return;
     const native = shortcuts;
+    publishShortcuts().catch((e) => console.warn(e));
     const start = async () => {
       const request = native.take();
       if (!request) return;

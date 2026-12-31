@@ -15,6 +15,10 @@ public class AdhdShortcutsModule: Module {
       UserDefaults.standard.set(scripts, forKey: prefix + "scripts")
     }
 
+    Function("setHeadless") { (scripts: [[String: String]]) in
+      UserDefaults.standard.set(scripts, forKey: prefix + "headless")
+    }
+
     // The waiting request, handed out once.
     Function("take") { () -> [String: String]? in
       let store = UserDefaults.standard

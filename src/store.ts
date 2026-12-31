@@ -16,7 +16,8 @@ import type { EditorPrefs } from './editor';
 import type { Grant, GrantStore } from './folders';
 import { repair, type Workspace } from './workspaces';
 import { clearSecrets, secretCall, type Vault } from './secrets';
-import { publishScripts } from './shortcuts-native';
+import { shortcutScripts } from './shortcuts';
+import { publishHeadless, publishScripts } from './shortcuts-native';
 import { activityBridge } from './activity';
 import { indexApps } from './spotlight';
 
@@ -65,9 +66,17 @@ export const update = (change: (l: Library) => Library, full: string[] = []) =>
     const next = change(full.length ? { ...l, apps: await Promise.all(l.apps.map((a) => (full.includes(a.id) ? apps.full(a) : a))) } : l);
     await apps.save(next);
     publishScripts(next.apps);
+    await headless(next.apps);
     indexApps(next.apps);
     return library();
   });
+
+/** The background engine gets its own copy of every script allowed in Shortcuts. */
+async function headless(list: Library['apps']) {
+  const allowed = new Set(shortcutScripts(list).map((s) => s.id));
+  publishHeadless(await Promise.all(list.filter((a) => allowed.has(a.id)).map((a) => apps.full(a))));
+}
+export const publishShortcuts = () => serial(async () => headless((await library()).apps));
 
 const downloads = new Map<string, Promise<string>>();
 /** Package files are downloaded once, then work offline. Runs that ask together share one download. */

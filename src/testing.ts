@@ -3,7 +3,7 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.75.0';
+export const RELEASE = '0.79.0';
 
 export const NEWS = [{ icon: 'wrench', title: 'Typecheck fixed', body: 'The editor no longer calls a removed setting. Tests and agent rules fixed. No new IPA needed for this update.' }] as const;
 
@@ -85,7 +85,81 @@ return (names === 'b.txt' && text === 'maxx' ? 'PASS' : 'FAILED') + ': ' + names
   ),
 };
 
+const gitApp: MiniApp = {
+  ...online(
+    'test-git',
+    'Maxx Git',
+    `const repo = 'maxx-test-' + Date.now();
+await host.git.clone({ repo, url: 'https://github.com/octocat/Hello-World.git' });
+await host.git.write({ repo, path: 'maxx.txt', data: 'maxx' });
+await host.git.commit({ repo, message: 'maxx', name: 'maxx', email: 'maxx@example.com' });
+const [last] = await host.git.log({ repo, limit: 1 });
+await host.git.delete({ repo });
+return (last.message === 'maxx' ? 'PASS' : 'FAILED') + ': ' + last.message;`,
+  ),
+};
+
+const gitPushApp: MiniApp = {
+  ...online(
+    'test-git-push',
+    'Maxx Git push',
+    `const ask = async (label, secure) => { const v = await host.ui.prompt(label, { secure }); if (!v) throw new Error('Cancelled'); return v; };
+const repo = 'maxx-push-' + Date.now();
+const url = await ask('HTTPS URL of a test repository');
+const token = await ask('Access token', true);
+await host.git.clone({ repo, url, token });
+await host.git.checkout({ repo, branch: repo, create: true });
+await host.git.write({ repo, path: 'maxx.txt', data: 'maxx' });
+await host.git.commit({ repo, message: 'maxx', name: 'maxx', email: 'maxx@example.com' });
+const sent = await host.git.push({ repo, token });
+await host.git.delete({ repo });
+return (sent.branch === repo ? 'PASS' : 'FAILED') + ': pushed';`,
+  ),
+};
+
+const headlessApp = online('test-headless', 'Maxx Background', `return 'Follow the steps above in the Shortcuts app.';`);
+
+const chartApp = online(
+  'test-native-chart',
+  'Maxx Charts',
+  `await host.ui.mount({ order: ['One', 'Two', 'Three'] }, (s, set) => ({ type: 'column', children: [
+  { type: 'chart', title: 'Bars', data: [{ x: 'Mon', y: 3 }, { x: 'Tue', y: 7 }, { x: 'Wed', y: 5 }] },
+  { type: 'chart', kind: 'pie', title: 'Pie', data: [{ x: 'A', y: 1 }, { x: 'B', y: 2 }] },
+  { type: 'reorder', items: s.order, onChange: (order) => set({ order }) },
+  { type: 'text', value: 'Order: ' + s.order.join(', ') },
+  { type: 'menu', style: 'sheet', title: 'Delete', items: [{ title: 'Delete it', destructive: true, onPress: () => {} }] },
+] }));`,
+);
+
+const mcpApp = online(
+  'test-mcp',
+  'Maxx MCP',
+  `const url = await host.ui.prompt('MCP server URL');
+if (!url) throw new Error('Cancelled');
+const token = await host.ui.prompt('Token, or leave empty', { secure: true });
+const tools = await host.mcp.tools({ url, token: token || undefined });
+return (tools.length ? 'PASS' : 'FAILED') + ': ' + tools.length + ' tools';`,
+);
+
+const menuApp = online(
+  'test-native-ui',
+  'Maxx Menus',
+  `await host.ui.mount({ said: 'nothing yet', level: 0.5 }, (s, set) => ({ type: 'column', children: [
+  { type: 'text', value: 'Chose: ' + s.said },
+  { type: 'menu', title: 'Menu', items: [{ title: 'Copy', icon: 'doc.on.doc', onPress: () => set({ said: 'copy' }) }, { title: 'Delete', icon: 'trash', destructive: true, onPress: () => set({ said: 'delete' }) }] },
+  { type: 'contextMenu', items: [{ title: 'Pin', icon: 'pin', onPress: () => set({ said: 'pin' }) }], children: [{ type: 'text', value: 'Long press this line', style: 'headline' }] },
+  { type: 'slider', title: 'Level', value: s.level, onChange: (level) => set({ level }) },
+  { type: 'progress', title: 'Same level', value: s.level },
+] }));`,
+);
+
 export const CHECKS: Check[] = [
+  { area: 'Shortcuts', title: 'Script in background', steps: ['Needs the 0.79.0 IPA.', 'Make a script with the one line: return "PASS " + host.run.input', 'Turn on Allow in Shortcuts for it.', 'In Shortcuts add Run Script in Background, pick it, set Input to maxx, add Show Result.', 'Swipe ADHDMaxx away, then run the shortcut.'], pass: 'Shortcuts shows PASS maxx and ADHDMaxx does not open', app: headlessApp, open: 'run' },
+  { area: 'Native UI', title: 'Charts and reorder', steps: ['Needs the 0.77.0 IPA.', 'Tap Run. Drag Three above One.', 'Tap Delete and check that a sheet slides up from the bottom.'], pass: 'Both charts draw and the Order line follows the drag', app: chartApp, open: 'run' },
+  { area: 'Network', title: 'MCP tools', steps: ['Tap Run, then enter a remote MCP server URL and its token.'], pass: 'PASS: and the number of tools', app: mcpApp, open: 'run', judge: passes },
+  { area: 'Native UI', title: 'Menus and slider', steps: ['Needs the 0.77.0 IPA.', 'Tap Run. Choose from Menu, then long press the line and choose Pin.', 'Drag the slider and let go.'], pass: 'Menus open at the button or line, the text shows each choice, and the bar follows the slider', app: menuApp, open: 'run' },
+  { area: 'Network', title: 'Git clone and commit', steps: ['Needs the 0.76.0 IPA.', 'Tap Run and wait.'], pass: 'PASS: maxx', app: gitApp, open: 'run', judge: passes },
+  { area: 'Network', title: 'Git push', steps: ['Needs the 0.76.0 IPA.', 'Tap Run, then enter a test repository URL and a token that can write to it.', 'It leaves one maxx-push branch there.'], pass: 'PASS: pushed', app: gitPushApp, open: 'run', judge: passes },
   { area: 'Network', title: 'SFTP files', steps: ['Needs the 0.75.0 IPA.', 'Tap Run, then enter your server address, user and password.', 'It makes and removes one test folder.'], pass: 'PASS: b.txt maxx', app: sftpApp, open: 'run', judge: passes },
   { area: 'Network', title: 'SSH command', steps: ['Needs the 0.74.0 IPA.', 'Tap Run, then enter your server address, user and password.'], pass: 'PASS: maxx', app: sshApp, open: 'run', judge: passes },
   { area: 'Network', vital: true, title: 'Streamed response', steps: ['Tap Run and wait a few seconds.'], pass: 'PASS: 5 characters, in 2 or more reads', app: streamApp, open: 'run', judge: passes },

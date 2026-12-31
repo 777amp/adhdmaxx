@@ -9,6 +9,9 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.swift_version = '5.9'
   s.dependency 'ExpoModulesCore'
+  # libgit2 links these system libraries.
+  s.libraries = 'z', 'iconv'
+  s.frameworks = 'Security', 'CoreFoundation'
   s.source_files = '*.{h,swift}'
   unless File.exist?(File.join(__dir__, 'libadhd_ssh.a'))
     raise 'libadhd_ssh.a is missing: run bash modules/adhd-ssh/build-rust.sh before pod install'

@@ -122,7 +122,7 @@ export default function Run() {
     if (from === 'edit') router.dismissTo(`/edit/${id}?${target}`);
     else router.push(`/edit/${id}?from=run&${target}`);
   };
-  const press = (handler: string, value?: string | number | boolean) => web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)},${JSON.stringify(value)});true;`);
+  const press = (handler: string, value?: string | number | boolean | string[]) => web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)},${JSON.stringify(value)});true;`);
   const nav = useScreens(ui, press);
   const nested = status !== 'Stopped' && nav.canBack;
   const warned = useRef(new Set<string>());

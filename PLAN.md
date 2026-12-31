@@ -11,7 +11,11 @@
 7. [~] N-D06 (0.71.0) `host.bluetooth`, LE central. Scan, connect and read passed (0.71.2 report); write and subscribe unverified.
 8. [~] N-D02 (0.71.0) `host.network` status and Bonjour discovery. Passed (0.71.2 report); no change events yet.
 9. [~] N-D01 (0.72.0) `host.stream`, `host.socket`, redirect modes. JS only; device checks pending.
-10. [~] N-D03 SSH and SFTP. (0.74.0) russh approved (2026-12-30). `host.ssh.exec` passed on iPhone (0.74.1). (0.75.0) SFTP written; IPA build and device check pending.
+10. [~] N-D03 SSH and SFTP. (0.74.0) russh approved (2026-12-30). `host.ssh.exec` passed on iPhone (0.74.1). (0.75.0) SFTP passed on iPhone.
+11. [~] N-D04 (0.76.0) `host.git`, native patch batch (Jericho, 2026-12-30). IPA build and device check pending.
+12. [~] N-E05 (0.77.0) Native menus, context menu, slider, progress (pulled forward from phase E, Jericho 2026-12-30). Device check pending.
+13. [~] N-D05 (0.78.0) `host.mcp`; N-E06 charts; reorder. Device checks pending.
+14. [~] (0.79.0) Headless script engine for Shortcuts (Jericho, 2026-12-30). Device check pending.
 
 ## Acceptance
 `npm test`, `npm run typecheck`; one 0.71.0 IPA covers the device checks for 4 to 8.

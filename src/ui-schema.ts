@@ -16,17 +16,24 @@ const symbol = matching('an SF Symbol name', /^[a-z0-9.]+$/, 64);
 const amount = num(-1e9, 1e9);
 const options: Spec = { expects: '1 to 50 texts', ok: (v) => Array.isArray(v) && v.length > 0 && v.length <= 50 && v.every(str(100).ok) };
 const items: Spec = {
-  expects: '1 to 20 items of { title, onPress, destructive? }',
+  expects: '1 to 20 items of { title, onPress, icon?, destructive? }',
   ok: (v) =>
     Array.isArray(v) &&
     v.length > 0 &&
     v.length <= 20 &&
     v.every((item) => {
       if (!item || typeof item !== 'object') return false;
-      const { title, onPress, destructive, ...rest } = item as Record<string, unknown>;
-      return !Object.keys(rest).length && str(100).ok(title) && action.ok(onPress) && (destructive === undefined || flag.ok(destructive));
+      const { title, onPress, icon, destructive, ...rest } = item as Record<string, unknown>;
+      return !Object.keys(rest).length && str(100).ok(title) && action.ok(onPress) && (icon === undefined || symbol.ok(icon)) && (destructive === undefined || flag.ok(destructive));
     }),
 };
+
+const points: Spec = {
+  expects: '1 to 100 points of { x: text, y: number }',
+  ok: (v) =>
+    Array.isArray(v) && v.length > 0 && v.length <= 100 && v.every((p) => !!p && typeof p === 'object' && Object.keys(p).length === 2 && str(100).ok(p.x) && amount.ok(p.y)),
+};
+const rows: Spec = { expects: '1 to 50 different texts', ok: (v) => options.ok(v) && new Set(v as string[]).size === (v as string[]).length };
 
 const box = { gap: num(0, 64), padding: num(0, 64), align: oneOf('start', 'center', 'end', 'stretch') };
 const tone = oneOf('text', 'dim', 'tint', 'danger', 'warn');
@@ -49,7 +56,12 @@ export const SCHEMA = {
     children: false,
   },
   button: { props: { title: str(100), onPress: action, style: oneOf('filled', 'plain', 'danger'), icon: symbol, disabled: flag, label: str(200) }, required: ['title', 'onPress'], children: false },
-  menu: { props: { title: str(100), items }, required: ['title', 'items'], children: false },
+  chart: { props: { kind: oneOf('bar', 'line', 'area', 'point', 'pie'), data: points, height: num(80, 600), title: str(100) }, required: ['data'], children: false },
+  reorder: { props: { items: rows, onChange: action }, required: ['items', 'onChange'], children: false },
+  menu: { props: { title: str(100), style: oneOf('menu', 'sheet'), items }, required: ['title', 'items'], children: false },
+  contextMenu: { props: { items }, required: ['items'], children: true },
+  slider: { props: { title: str(100), value: amount, min: amount, max: amount, step: num(0.000001, 1e6), onChange: action }, required: ['value', 'onChange'], children: false },
+  progress: { props: { title: str(100), value: num(0, 1) }, required: [], children: false },
   sheet: { props: { title: str(100), open: flag, onClose: action }, required: ['open', 'onClose'], children: true },
   input: {
     props: {
@@ -85,7 +97,12 @@ export type UiNode =
   | { type: 'icon'; name: string; size?: number; color?: Tone; label?: string }
   | { type: 'image'; src: string; height?: number; label?: string }
   | { type: 'button'; title: string; onPress: string; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean; label?: string }
-  | { type: 'menu'; title: string; items: { title: string; onPress: string; destructive?: boolean }[] }
+  | { type: 'chart'; kind?: 'bar' | 'line' | 'area' | 'point' | 'pie'; data: { x: string; y: number }[]; height?: number; title?: string }
+  | { type: 'reorder'; items: string[]; onChange: string }
+  | { type: 'menu'; title: string; style?: 'menu' | 'sheet'; items: { title: string; onPress: string; icon?: string; destructive?: boolean }[] }
+  | { type: 'contextMenu'; items: { title: string; onPress: string; icon?: string; destructive?: boolean }[]; children?: UiNode[] }
+  | { type: 'slider'; title?: string; value: number; min?: number; max?: number; step?: number; onChange: string }
+  | { type: 'progress'; title?: string; value?: number }
   | { type: 'sheet'; title?: string; open: boolean; onClose: string; children?: UiNode[] }
   | {
       type: 'input';

@@ -1,6 +1,6 @@
 {
   "name": "adhdmaxx",
-  "version": "0.75.0",
+  "version": "0.79.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -16,6 +16,7 @@
     "sdk": "node --experimental-strip-types tools/sdk.mts"
   },
   "dependencies": {
+    "@expo/ui": "~58.2.1",
     "@noble/hashes": "^2.5.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",

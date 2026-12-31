@@ -40,6 +40,6 @@ Object.assign(exports, {
   field: (label, value, onChange, props) => ({ type: 'input', label, value: String(value), onChange, ...props }),
   stat: (label, value) => section(undefined, caption(label), text(value, { style: 'headline' })),
   list: (items, render, empty = 'Nothing yet') => (items.length ? section(undefined, items.map(render)) : caption(empty)),
-  confirm: (title, action, onPress) => ({ type: 'menu', title, items: [{ title: action, onPress, destructive: true }] }),
+  confirm: (title, action, onPress) => ({ type: 'menu', style: 'sheet', title, items: [{ title: action, onPress, destructive: true }] }),
 });`,
 };

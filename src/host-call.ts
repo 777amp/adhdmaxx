@@ -9,14 +9,16 @@ import { sqlBridge } from './db-native';
 import { deviceCall } from './device';
 import { HostError } from './errors';
 import { folderCall } from './folders';
+import { gitCall } from './git';
 import { folderBridge } from './folders-native';
 import { launcherCall } from './launcher-sdk';
+import { mcpCall } from './mcp';
 import { native } from './native';
 import { NET_OPEN_MAX, netFetch } from './net';
 import { networkCall } from './network';
 import { networkBridge } from './network-native';
 import { sshCall } from './ssh';
-import { sshBridge, sshKeys } from './ssh-native';
+import { gitBridge, sshBridge, sshKeys } from './ssh-native';
 import { netSocket, netStream, type Session, type Socket } from './stream';
 import { notifyCall } from './notify';
 import { folderGrants, fsCall, jobCall, saveState, secrets, storageCall, update } from './store';
@@ -35,6 +37,7 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
   if (m.method.startsWith('bluetooth.')) return bluetoothCall(bluetoothBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('network.')) return networkCall(networkBridge, m.method, m.key, m.value);
   if (m.method.startsWith('ssh.')) return sshCall(sshBridge, sshKeys, m.method, m.value);
+  if (m.method.startsWith('git.')) return gitCall(gitBridge, m.method, m.value);
   if (m.method.startsWith('crypto.')) return cryptoCall(cryptoBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('sql.') || m.method.startsWith('kv.')) return dbCall(sqlBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('secrets.')) return secrets(app.id, m.method, m.key, m.value);
@@ -98,6 +101,16 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
     } catch (e) {
       requests.delete(m.id);
       throw e;
+    }
+  }
+  if (m.method.startsWith('mcp.')) {
+    if (requests.size >= NET_OPEN_MAX) throw new HostError('limit', `Too many requests at once (limit ${NET_OPEN_MAX})`);
+    const abort = new AbortController();
+    requests.set(m.id, abort);
+    try {
+      return await mcpCall(fetch, m.method, m.value, abort);
+    } finally {
+      requests.delete(m.id);
     }
   }
   if (m.method === 'net.fetch') {

@@ -1,11 +1,94 @@
+/** SwiftUI slider; a stepper in builds without Expo UI. */
+function Slider({ node, press }: { node: Of<'slider'>; press: Press }) {
+  const [value, setValue] = useSynced(node.value, 0);
+  const latest = useRef(value);
+  latest.current = value;
+  const { min = 0, max = 1, step } = node;
+  if (!swift) return <Stepper node={{ type: 'stepper', title: node.title ?? '', value: node.value, min, max, step: step ?? (max - min) / 10, onChange: node.onChange }} press={press} />;
+  return (
+    <View style={{ alignSelf: 'stretch', minWidth: 160 }}>
+      {node.title ? <Text style={[font.caption, { color: color.dim }]}>{node.title}</Text> : null}
+      <swift.Host matchContents={{ vertical: true }} style={{ alignSelf: 'stretch' }}>
+        <swift.Slider
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          onValueChange={(next) => {
+            latest.current = next;
+            setValue(next);
+          }}
+          onEditingChanged={(editing) => {
+            if (!editing) press(node.onChange, latest.current);
+          }}
+        />
+      </swift.Host>
+    </View>
+  );
+}
+
+/** SwiftUI chart; labelled bars in builds without Expo UI. */
+function Chart({ node }: { node: Of<'chart'> }) {
+  const top = Math.max(...node.data.map((d) => Math.abs(d.y)), 1e-9);
+  return (
+    <View style={{ gap: space.xs, alignSelf: 'stretch', minWidth: 200 }} accessibilityLabel={`${node.title ?? 'Chart'}: ${node.data.map((d) => `${d.x} ${d.y}`).join(', ')}`}>
+      {node.title ? <Text style={[font.caption, { color: color.dim }]}>{node.title}</Text> : null}
+      {swift ? (
+        <NativeChart ui={swift} kind={node.kind ?? 'bar'} data={node.data} height={node.height ?? 220} />
+      ) : (
+        node.data.map((d, i) => (
+          <View key={i} style={{ gap: 2 }}>
+            <Text style={[font.caption, { color: color.text }]}>{`${d.x}: ${d.y}`}</Text>
+            <View style={{ height: 6, borderRadius: 3, width: `${(Math.abs(d.y) / top) * 100}%`, backgroundColor: color.tint }} />
+          </View>
+        ))
+      )}
+    </View>
+  );
+}
+
+/** Drag to reorder; arrows in builds without Expo UI. */
+function Reorder({ node, press }: { node: Of<'reorder'>; press: Press }) {
+  // The guest's copy wins only when its contents change, not on every redraw.
+  const remote = JSON.stringify(node.items);
+  const [items, setItems] = useState(node.items);
+  const [seen, setSeen] = useState(remote);
+  if (seen !== remote) {
+    setSeen(remote);
+    setItems(node.items);
+  }
+  const move = (from: number[], to: number) => {
+    const next = moveItems(items, from, to);
+    setItems(next);
+    press(node.onChange, next);
+  };
+  if (swift) return <NativeReorder ui={swift} items={items} move={move} />;
+  return (
+    <View style={{ alignSelf: 'stretch' }}>
+      {items.map((item, i) => (
+        <View key={item} style={line}>
+          <Text style={grow}>{item}</Text>
+          {([['Move up', 'chevron.up', i - 1, i > 0], ['Move down', 'chevron.down', i + 2, i < items.length - 1]] as const).map(([label, icon, to, on]) => (
+            <Pressable key={icon} accessibilityRole="button" accessibilityLabel={`${label} ${item}`} disabled={!on} onPress={() => move([i], to)} style={{ width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.3 }}>
+              <Icon name={icon as IconName} size={18} />
+            </Pressable>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Native component registry. A schema type without an entry here fails the typecheck. */
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Component, type ReactNode, useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { actionSheet, NativeChart, NativeContextMenu, NativeMenu, NativeReorder, swift } from './native-ui';
 import { CONTROL_LABEL } from './layout';
 import { ScreenStack, ScreenStackItem } from 'react-native-screens';
 import { Action, color, font, Icon, Section, size, space, type IconName } from './ui';
 import type { Align, NodeType, UiNode } from './ui-schema';
+import { moveItems } from './reorder';
 import { echoed, popped } from './ui-state';
 
 const ALIGN: Record<Align, ViewStyle['alignItems']> = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
@@ -19,7 +102,7 @@ const TEXT = {
 
 type Of<K extends NodeType> = UiNode & { type: K };
 /** Reports a handler id, and a control's new value, back to the guest. */
-type Press = (id: string, value?: string | number | boolean) => void;
+type Press = (id: string, value?: string | number | boolean | string[]) => void;
 type Registry = { [K in NodeType]: (node: Of<K>, children: ReactNode, press: Press) => ReactNode };
 
 const flex = (node: Of<'column'> | Of<'row'>) => ({ gap: node.gap ?? space.s, padding: node.padding, ...(node.align && { alignItems: ALIGN[node.align] }) });
@@ -339,25 +422,36 @@ const REGISTRY: Registry = {
   navigation: () => null,
   screen: (_, children) => <View style={{ gap: space.s }}>{children}</View>,
   button: (node, _, press) => <Button title={node.title} icon={node.icon} style={node.style} disabled={node.disabled} label={node.label} onPress={() => press(node.onPress)} />,
-  menu: (node, _, press) => (
-    <Button
-      title={node.title}
-      icon="ellipsis.circle"
-      style="plain"
-      onPress={() =>
-        ActionSheetIOS.showActionSheetWithOptions(
-          {
-            options: ['Cancel', ...node.items.map((i) => i.title)],
-            cancelButtonIndex: 0,
-            destructiveButtonIndex: node.items.flatMap((item, i) => (item.destructive ? [i + 1] : [])),
-          },
-          (i) => {
-            const item = node.items[i - 1];
-            if (item) press(item.onPress);
-          },
-        )
-      }
-    />
+  menu: (node, _, press) =>
+    swift && node.style !== 'sheet' ? (
+      <NativeMenu ui={swift} title={node.title} items={node.items} pick={(item) => press(item.onPress)} />
+    ) : (
+      <Button title={node.title} icon="ellipsis.circle" style="plain" onPress={() => actionSheet(node.items, (item) => press(item.onPress))} />
+    ),
+  contextMenu: (node, children, press) =>
+    swift ? (
+      <NativeContextMenu ui={swift} items={node.items} pick={(item) => press(item.onPress)}>
+        {children}
+      </NativeContextMenu>
+    ) : (
+      <Pressable accessibilityHint="Long press for actions" onLongPress={() => actionSheet(node.items, (item) => press(item.onPress))}>
+        {children}
+      </Pressable>
+    ),
+  chart: (node) => <Chart node={node} />,
+  reorder: (node, _, press) => <Reorder node={node} press={press} />,
+  slider: (node, _, press) => <Slider node={node} press={press} />,
+  progress: (node) => (
+    <View style={{ gap: space.xs, alignSelf: 'stretch', minWidth: 160 }}>
+      {node.title ? <Text style={[font.caption, { color: color.dim }]}>{node.title}</Text> : null}
+      {node.value === undefined ? (
+        <ActivityIndicator accessibilityLabel={node.title ?? 'Working'} />
+      ) : (
+        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(node.value * 100) }} style={{ height: 6, borderRadius: 3, backgroundColor: color.line, overflow: 'hidden' }}>
+          <View style={{ height: 6, width: `${node.value * 100}%`, backgroundColor: color.tint }} />
+        </View>
+      )}
+    </View>
   ),
   sheet: (node, children, press) => (
     <Sheet node={node} press={press}>

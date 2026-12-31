@@ -1,4 +1,6 @@
 //! N-D03: one SSH command or SFTP operation per call. C ABI: JSON in, JSON out.
+pub mod git;
+
 use std::ffi::{c_char, CStr, CString};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

@@ -1,6 +1,10 @@
 import { transferCall, type TransferBridge } from '../src/transfer.ts';
 import { bluetoothCall, type BluetoothBridge } from '../src/bluetooth.ts';
 import { sshCall } from '../src/ssh.ts';
+import { mcpCall } from '../src/mcp.ts';
+import { moveItems } from '../src/reorder.ts';
+import { headlessProgram } from '../src/headless.ts';
+import { gitCall } from '../src/git.ts';
 import { networkCall, SERVICE_TYPES, type NetworkBridge } from '../src/network.ts';
 import { parseOpened } from '../src/links.ts';
 import { netSocket, netStream, type Socket } from '../src/stream.ts';
@@ -1678,7 +1682,7 @@ const jobs = [host.job.get(), host.job.save({}), host.job.done(1), host.job.clea
   host.crypto.hash(''), host.crypto.hmac('', ''), host.crypto.encrypt('', ''), host.crypto.decrypt('', ''), host.crypto.random(), host.crypto.derive('p', ''), host.crypto.job('j'), host.crypto.cancel('j'),
   host.kv.get('k'), host.kv.set('k', 1), host.kv.remove('k'), host.kv.keys(), host.sql.query('SELECT 1'), host.sql.batch([]), host.sql.migrate([]),
   host.bluetooth.state(), host.bluetooth.scan(), host.bluetooth.connect('i'), host.bluetooth.read('i', '180F', '2A19'), host.bluetooth.write('i', '180F', '2A19', ''), host.bluetooth.subscribe('i', '180F', '2A19'), host.bluetooth.changes('i', '180F', '2A19'), host.bluetooth.disconnect('i'),
-  host.network.status(), host.network.discover('_http._tcp'), host.ssh.exec({}), host.ssh.list({}), host.ssh.read({}), host.ssh.write({}), host.ssh.mkdir({}), host.ssh.rename({}), host.ssh.remove({}),
+  host.network.status(), host.network.discover('_http._tcp'), host.mcp.tools({}), host.mcp.call({}), host.git.repos({}), host.git.clone({}), host.git.status({}), host.git.pull({}), host.git.commit({}), host.git.push({}), host.git.checkout({}), host.git.log({}), host.git.list({}), host.git.read({}), host.git.write({}), host.git.remove({}), host.git.delete({}), host.ssh.exec({}), host.ssh.list({}), host.ssh.read({}), host.ssh.write({}), host.ssh.mkdir({}), host.ssh.rename({}), host.ssh.remove({}),
   host.launcher.get(), host.launcher.set({}), host.launcher.app('a', {}),
   host.on('appstate', () => {}).then(off => off()),
   host.ui.render({ type: 'divider' }), host.ui.alert('m'), host.ui.confirm('m'), host.ui.choose('t', ['a']), host.ui.prompt('t'), host.ui.announce('a'),
@@ -2650,4 +2654,74 @@ test('sftp calls pass their options and report an old IPA', async () => {
   await assert.rejects(sshCall(bridge, keys, 'ssh.rename', login), /to is required/);
   reply = { ok: false, error: 'input', message: 'missing field `command` at line 1' };
   await assert.rejects(sshCall(bridge, keys, 'ssh.list', login), { code: 'unsupported' });
+});
+
+test('git calls check options and map native errors', async () => {
+  const sent: any[] = [];
+  let reply: object = { ok: true, result: { branch: 'main' } };
+  const bridge = { git: async (r: string) => (sent.push(JSON.parse(r)), JSON.stringify(reply)) };
+  assert.deepEqual(await gitCall(bridge, 'git.clone', { repo: 'r', url: 'https://x/r', timeout: 5000, base: '/' }), { branch: 'main' });
+  assert.equal(sent[0].timeoutMs, 5000);
+  assert.equal(sent[0].base, undefined);
+  await assert.rejects(gitCall(bridge, 'git.commit', { repo: 'r', message: 'm' }), /name is required/);
+  reply = { ok: false, error: 'auth', message: 'refused' };
+  await assert.rejects(gitCall(bridge, 'git.push', { repo: 'r' }), { code: 'permission' });
+  await assert.rejects(gitCall(null, 'git.repos', {}), { code: 'unsupported' });
+});
+
+test('context menus, sliders and progress are validated', () => {
+  const ui = (root: unknown) => parseUi({ version: 1, root });
+  assert.equal(ui({ type: 'contextMenu', items: [{ title: 'a', icon: 'pin', onPress: 'h1' }], children: [{ type: 'divider' }] }).type, 'contextMenu');
+  assert.equal(ui({ type: 'slider', value: 0.5, onChange: 'h1' }).type, 'slider');
+  assert.throws(() => ui({ type: 'progress', value: 2 }), /from 0 to 1/);
+  assert.throws(() => ui({ type: 'menu', title: 'a', items: [{ title: 'b', onPress: 'h1', icon: 'Bad Icon' }] }), /items must be/);
+});
+
+test('charts and reorder are validated, and rows move like SwiftUI moves them', () => {
+  const ui = (root: unknown) => parseUi({ version: 1, root });
+  assert.equal(ui({ type: 'chart', data: [{ x: 'a', y: 1 }] }).type, 'chart');
+  assert.throws(() => ui({ type: 'chart', data: [{ x: 'a', y: '1' }] }), /points/);
+  assert.throws(() => ui({ type: 'reorder', items: ['a', 'a'], onChange: 'h1' }), /different/);
+  assert.deepEqual(moveItems(['a', 'b', 'c'], [2], 0), ['c', 'a', 'b']);
+  assert.deepEqual(moveItems(['a', 'b', 'c'], [0], 3), ['b', 'c', 'a']);
+});
+
+test('mcp speaks the new protocol, falls back to sessions, and runs a tool once', async () => {
+  for (const old of [false, true]) {
+    const seen: string[] = [];
+    const send = async (_url: string, init: any) => {
+      if (init.method === 'DELETE') return new Response(null);
+      const m = JSON.parse(init.body);
+      if (old && m.params?._meta) return new Response('no session', { status: 400 });
+      seen.push(m.method);
+      if (m.id === undefined) return new Response(null, { status: 202 });
+      const result = m.method === 'tools/list' ? { tools: [{ name: 't' }] } : m.method === 'tools/call' ? { content: [] } : { protocolVersion: '2025-06-18' };
+      const body = JSON.stringify({ jsonrpc: '2.0', id: m.id, result });
+      return new Response(`event: message\ndata: ${body}\n\n`, { headers: { 'content-type': 'text/event-stream', 'mcp-session-id': 's' } });
+    };
+    assert.deepEqual(await mcpCall(send, 'mcp.call', { url: 'https://x/mcp', name: 't' }, new AbortController()), { content: [] });
+    assert.equal(seen.filter((n) => n === 'tools/call').length, 1);
+    assert.equal(seen.includes('initialize'), old);
+  }
+  const refused = async () => new Response('', { status: 401 });
+  await assert.rejects(mcpCall(refused, 'mcp.tools', { url: 'https://x' }, new AbortController()), { code: 'permission' });
+});
+
+test('the headless program returns results, fetches, and refuses screen-only calls', async () => {
+  const run = (code: string, input: string | null = null, ts = false) =>
+    new Promise<[string, string]>((resolve) => {
+      const native = {
+        log: () => {},
+        notify: () => {},
+        timer: (ms: number, fn: () => void) => setTimeout(fn, ms),
+        fetch: (raw: string, back: (r: string) => void) => back(JSON.stringify({ status: 200, headers: {}, body: JSON.stringify(JSON.parse(raw).url) })),
+        done: (output: string, error: string) => resolve([output, error]),
+      };
+      (0, eval)(headlessProgram({ code, ts }))(native, input);
+    });
+  assert.deepEqual(await run('return host.run.input + "!"', 'hi'), ['hi!', '']);
+  assert.deepEqual(await run("const r = await host.fetch('https://x'); return { url: await r.json() };"), ['{"url":"https://x"}', '']);
+  assert.deepEqual(await run('const n: number = 2; return n;', null, true), ['2', '']);
+  assert.match((await run("await host.ui.alert('x')"))[1], /host.ui.alert needs the app open/);
+  assert.match((await run('return ('))[1], /main.js/);
 });

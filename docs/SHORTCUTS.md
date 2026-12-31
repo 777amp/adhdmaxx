@@ -1,5 +1,8 @@
 # Shortcuts (S66, 0.61.0)
 
+## Run Script in Background
+Runs a script with Allow in Shortcuts on, without opening ADHDMaxx (0.79.0 IPA). Available: `host.run.input`, `host.fetch` (text and JSON), `host.notify.schedule` (notifications must already be allowed), `console`, `setTimeout`. Everything else rejects with `unsupported`, and `require` is not available. The result is the returned value, or the console lines. Limit 25 seconds; an endless loop cannot be stopped.
+
 Passed on iPhone (iOS 27.2.1, 2026-12-28).
 
 ## What is happening

@@ -78,8 +78,11 @@ Build gate D — networking and developer tools IPA.
   - 2026-12-30: Jericho wants SSH and declined Citadel. russh approved.
   - 0.74.0: `host.ssh.exec` written (`modules/adhd-ssh`); exec passed on iPhone (0.74.1 report).
   - 0.75.0: SFTP written; build and device check pending.
-- [ ] N-D04 Native Git operations via maintained compatible implementations; scope filesystem access and credentials, avoid spawning arbitrary executables.
-- [ ] N-D05 Remote MCP connectivity with supported transports, authentication, tool discovery and per-app authorization; use TypeScript when sufficient.
+  - 0.75.0 report (iOS 27.2.1): SFTP and SSH command passed on iPhone.
+- [~] N-D04 Native Git operations via maintained compatible implementations; scope filesystem access and credentials, avoid spawning arbitrary executables.
+  - 0.76.0: `host.git` written (libgit2, http/https). Linux end-to-end test passed; IPA build and device check pending.
+- [~] N-D05 Remote MCP connectivity with supported transports, authentication, tool discovery and per-app authorization; use TypeScript when sufficient.
+  - 0.78.0: `host.mcp` tools written in TypeScript; no OAuth; device check pending.
 - [~] N-D06 Bluetooth Low Energy scanning, connection, data exchange and lifecycle/permission handling.
   - 0.71.0: central role, foreground only, written (`modules/adhd-radio`). Build and device checks pending.
   - 0.71.2 report (iOS 27.2.1): scan, connect and read passed on iPhone; write and subscribe not device-checked.
@@ -93,8 +96,11 @@ Build gate E — runtime and UI IPA.
 - [ ] N-E02 Worker/off-thread execution where supported; maintain isolation, cancellation, bounded resources and safe messaging. Benchmark before changing the runtime architecture.
 - [ ] N-E03 120 Hz rendering validation, memory/performance diagnostics and profiling of real micro-app workloads. Do not promise fixed 120 FPS.
 - [ ] N-E04 Expand existing native component rendering, WKWebView integration and the web-to-native messaging bridge; address known runtime/permission gaps with regression tests.
-- [ ] N-E05 Native menus, context menus, drag and drop and rich text editing.
-- [ ] N-E06 Native image processing and native charts; use maintained compatible APIs/libraries and avoid unnecessary duplicate rendering engines.
+- [~] N-E05 Native menus, context menus, drag and drop and rich text editing.
+  - 0.77.0: SwiftUI menu and context menu written; device check pending. Drag and drop and rich text not started.
+  - 0.78.0: drag to reorder within one list written; cross-view drag and rich text not started.
+- [~] N-E06 Native image processing and native charts; use maintained compatible APIs/libraries and avoid unnecessary duplicate rendering engines.
+  - 0.78.0: SwiftUI charts written; image processing not started.
 - [ ] S68-E Build/validate gate E: test scripts and micro-app runtime compatibility, UI responsiveness, graphics, resource limits, cancellation and memory/performance measurements on physical iPhone.
 
 ### Cross-phase completion

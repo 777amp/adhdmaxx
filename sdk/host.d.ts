@@ -1,4 +1,6 @@
 /** Types for the `host` object inside a mini-app (API version 1). */
+type McpOptions = { url: string; token?: string; headers?: Record<string, string>; timeout?: number };
+type GitRemoteOptions = { token?: string; username?: string; timeout?: number };
 type SshFileOptions = {
   host: string;
   port?: number;
@@ -57,7 +59,18 @@ export type UiNode =
   | { type: 'icon'; name: string; size?: number; color?: Tone; label?: string }
   | { type: 'image'; src: string; height?: number; label?: string }
   | { type: 'button'; title: string; onPress: Handler; style?: 'filled' | 'plain' | 'danger'; icon?: string; disabled?: boolean; label?: string }
-  | { type: 'menu'; title: string; items: { title: string; onPress: Handler; destructive?: boolean }[] }
+  /** capabilities.ui 6. kind is 'bar' by default. */
+  | { type: 'chart'; kind?: 'bar' | 'line' | 'area' | 'point' | 'pie'; data: { x: string; y: number }[]; height?: number; title?: string }
+  /** capabilities.ui 6. Drag to reorder; onChange gets the new order. */
+  | { type: 'reorder'; items: string[]; onChange: Handler<string[]> }
+  /** style 'sheet' (ui 6): slides up from the bottom instead of opening at the button. */
+  | { type: 'menu'; title: string; style?: 'menu' | 'sheet'; items: { title: string; onPress: Handler; icon?: string; destructive?: boolean }[] }
+  /** capabilities.ui 5. Long press the children. */
+  | { type: 'contextMenu'; items: { title: string; onPress: Handler; icon?: string; destructive?: boolean }[]; children?: UiNode[] }
+  /** capabilities.ui 5. min 0 and max 1 by default. onChange runs when the finger lifts. */
+  | { type: 'slider'; title?: string; value: number; min?: number; max?: number; step?: number; onChange: Handler<number> }
+  /** capabilities.ui 5. value from 0 to 1; without it, a spinner. */
+  | { type: 'progress'; title?: string; value?: number }
   | { type: 'sheet'; title?: string; open: boolean; onClose: Handler; children?: UiNode[] }
   | {
       type: 'input';
@@ -256,6 +269,33 @@ export interface Host {
     /** Values received since the last call, the newest 100. */
     changes(id: string, service: string, characteristic: string): Promise<string[]>;
     disconnect(id: string): Promise<null>;
+  };
+  /** capabilities.git 1. HTTP(S) remotes with a token. Repositories are shared by all apps. */
+  git: {
+    repos(): Promise<string[]>;
+    clone(options: GitRemoteOptions & { repo: string; url: string; branch?: string }): Promise<{ branch: string }>;
+    status(options: { repo: string }): Promise<{ branch: string; changes: { path: string; state: 'new' | 'modified' | 'deleted' | 'conflict' }[] }>;
+    /** Fast-forwards, or merges with name and email. A conflict changes nothing. */
+    pull(options: GitRemoteOptions & { repo: string; name?: string; email?: string }): Promise<{ result: 'current' | 'updated' | 'merged'; id?: string }>;
+    /** Stages every change and commits. Null when nothing changed. */
+    commit(options: { repo: string; message: string; name: string; email: string }): Promise<{ id: string } | null>;
+    push(options: GitRemoteOptions & { repo: string }): Promise<{ branch: string }>;
+    checkout(options: { repo: string; branch: string; create?: boolean }): Promise<{ branch: string }>;
+    log(options: { repo: string; limit?: number }): Promise<{ id: string; message: string; author: string; time: number }[]>;
+    list(options: { repo: string; path?: string }): Promise<{ name: string; type: 'file' | 'dir' | 'link'; size: number }[]>;
+    /** Up to 5 MB. Text unless encoding is 'base64'. */
+    read(options: { repo: string; path: string; encoding?: 'utf8' | 'base64' }): Promise<string>;
+    write(options: { repo: string; path: string; data: string; encoding?: 'utf8' | 'base64' }): Promise<null>;
+    /** One file or one empty folder. */
+    remove(options: { repo: string; path: string }): Promise<null>;
+    /** Deletes the whole local repository. */
+    delete(options: { repo: string }): Promise<null>;
+  };
+  /** capabilities.mcp 1. Tools on a remote MCP server over Streamable HTTP. No OAuth; pass a token. */
+  mcp: {
+    tools(options: McpOptions): Promise<{ name: string; description?: string; inputSchema: unknown }[]>;
+    /** The tool's own result. A tool that failed sets isError. */
+    call(options: McpOptions & { name: string; arguments?: Record<string, unknown> }): Promise<{ content: { type: string; text?: string }[]; structuredContent?: unknown; isError?: boolean }>;
   };
   /** capabilities.ssh 2. One command or file operation per connection. The server key is remembered on first use. */
   ssh: {

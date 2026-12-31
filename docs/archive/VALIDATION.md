@@ -1,3 +1,21 @@
+## 0.77.0
+- Automated: npm test and typecheck.
+- Not run: iOS build and any on-screen check of the new nodes. Context menu sizing is the main risk.
+
+## 0.76.0
+- Linux: npm test, typecheck, and `python3 modules/adhd-ssh/rust/examples/git_e2e.py` (clone, commit, push, pull, merge, conflict, bad token, path escapes).
+- Not run: iOS compile, linking and any device check.
+- 0.75.0 device report (iOS 27.2.1, 2026-12-30): network 5/5 passed, including SFTP and SSH.
+
+- Device (0.74.1, iOS 27.2.1): SSH command, stream, WebSocket, open network passed.
+- Automated: npm test and typecheck; SFTP core run against a local sshd. Not built for iOS.
+
+## 0.74.1
+- Docs only. npm test and typecheck. iOS build still pending.
+
+## 0.74.0
+- Automated: npm test and typecheck; Rust core run by hand against a local sshd (password, keys, changed host key, timeout, size cap). Not built for iOS; Swift not compiled; not run on device.
+
 ## 0.73.2
 - Device (0.73.1, iOS 27.2.1): 3 of 3 network checks passed (stream, WebSocket, no allow list). Background forced run PASS; logged runs were all while active.
 - Docs and version change only.

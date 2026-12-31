@@ -67,6 +67,29 @@ Needs the development build. Elsewhere `capabilities.folders` is absent and call
 - `await host.folders.watch(id, path)`, `changes(watch)`, `unwatch(watch)`: `changes` gives `{ changed, version }` since the last poll. 4 per mini-app, stopped on close. Providers that send no events are detected by size and time.
 - A moved, deleted or revoked folder rejects with `permission`: remove it and pick again.
 
+## mcp (no permission)
+Remote MCP servers over Streamable HTTP, both the 2026-07-28 and the older session protocol. A token goes in `Authorization: Bearer`. No OAuth, follow-up questions, resources, prompts or custom parameter headers.
+
+- `await host.mcp.tools({ url, token, headers, timeout })`: Tools on a remote MCP server: { name, description, inputSchema }.
+- `await host.mcp.call({ url, token, name, arguments })`: Runs a tool: { content, structuredContent, isError }.
+
+## git (no permission)
+Needs the 0.76.0 IPA. Git over http or https. Repositories are shared by all apps, apart from `host.fs`. Keep tokens in `host.secrets`. Stopping a run does not stop a git operation; `timeout` (default 60000 ms, up to 300000) does. No SSH remotes, submodules, LFS, force push or conflict editing.
+
+- `await host.git.repos()`: Local repository names.
+- `await host.git.clone({ repo, url, token, username, branch, timeout })`: { branch }. http or https only; token for private repositories.
+- `await host.git.status({ repo })`: { branch, changes: [{ path, state }] }.
+- `await host.git.pull({ repo, token, name, email })`: Fast-forward or merge. A conflict changes nothing.
+- `await host.git.commit({ repo, message, name, email })`: Commits every change. { id }, or null if nothing changed.
+- `await host.git.push({ repo, token })`: Pushes the current branch. Never forces.
+- `await host.git.checkout({ repo, branch, create })`: Switches branch. Needs a clean tree.
+- `await host.git.log({ repo, limit })`: Newest commits, 20 by default.
+- `await host.git.list({ repo, path })`: Folder entries without .git.
+- `await host.git.read({ repo, path, encoding })`: File text, or base64. Up to 5 MB.
+- `await host.git.write({ repo, path, data, encoding })`: Creates or replaces a file.
+- `await host.git.remove({ repo, path })`: Removes one file or empty folder.
+- `await host.git.delete({ repo })`: Deletes the local repository.
+
 ## crypto
 Needs a 0.60.0+ development build. Elsewhere `capabilities.crypto` is absent and calls reject `unsupported`. Data and keys are base64, at most 10 MB of characters.
 - `await host.crypto.hash(data, algorithm)`, `hmac(key, data, algorithm)`: hex; sha256 (default), sha384, sha512.
@@ -155,7 +178,13 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - Unknown components or props are rejected with their path. Limits: depth 10, 500 components.
 - `await host.ui.mount(state, (state, set) => node)`: Draws again after set(patch). Returns { state, set }.
 - `{ type: 'button', title, onPress, style, icon, disabled, label }`: style: filled, plain, danger. label: VoiceOver text.
-- `{ type: 'menu', title, items }`: items: { title, onPress, destructive }.
+- `{ type: 'menu', title, items }`: items: { title, onPress, icon, destructive }. icon: SF Symbol name.
+- `{ type: 'contextMenu', items, children }`: Long press the children for the menu.
+- `{ type: 'chart', kind, data, height, title }`: kind: bar, line, area, point, pie. data: up to 100 { x, y }.
+- `{ type: 'reorder', items, onChange }`: Drag to reorder up to 50 different texts. onChange gets the new order.
+- `{ type: 'menu', title, items, style: 'sheet' }`: Slides up from the bottom. Use it for confirmations.
+- `{ type: 'slider', title, value, min, max, step, onChange }`: onChange gets the number when the finger lifts. 0 to 1 by default.
+- `{ type: 'progress', title, value }`: value from 0 to 1. Without it, a spinner.
 - `{ type: 'sheet', title, open, onClose, children }`: Set open to false in onClose.
 - `{ type: 'input', value, label, placeholder, keyboard, secure, multiline, onChange, onSubmit }`: onChange and onSubmit get the text. keyboard: default, number, decimal, email, url.
 - `{ type: 'toggle', title, value, onChange }`: onChange gets true or false. Store it with set().
@@ -308,7 +337,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | sql | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
 | launcher | 1 | implemented |  |
 | events | 1 | implemented | apps only |
-| ui | 4 | implemented | apps only |
+| ui | 6 | partial | menus, controls, chart and reorder need the 0.77.0 IPA for the native look |
 | permissions | 1 | implemented |  |
 | wasm | 2 | partial | memory uncapped |
 | worker | 1 | experimental | `host.worker(path)`; device check pending |
@@ -318,6 +347,8 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | transfer | 2 | experimental | upload passed on iPhone (0.70.0); resume not device-tested |
 | bluetooth | 1 | experimental | scan, connect, read passed (0.71.2); write, subscribe unverified |
 | network | 1 | experimental | status and discovery passed (0.71.2) |
-| ssh | 2 | experimental | exec passed on iPhone (0.74.1); SFTP needs the 0.75.0 IPA |
+| ssh | 2 | experimental | exec and SFTP passed on iPhone (0.75.0) |
+| mcp | 1 | experimental | TypeScript only; device check pending |
+| git | 1 | experimental | tested on Linux; needs the 0.76.0 IPA |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.

@@ -1,5 +1,5 @@
-0.75.0: SFTP and app icon written; needs a new IPA and device check. 0.74.1: SSH command passed on iPhone.
+0.79.0: headless script engine (JavaScriptCore) behind a new Shortcuts action; needs a new IPA and device check.
 
-0.74.1: SDK docs updated. 0.74.0 SSH build and device check pending.
+0.78.0: charts, drag to reorder, `host.mcp` written; JS only on top of the 0.77.0 IPA. Device checks pending.
 
-0.74.0: N-D03 `host.ssh.exec` written with russh; needs the Rust build step, a new IPA and a device check.
+0.77.0: native menus, context menu, slider and progress written (N-E05); needs a new IPA and device check.
