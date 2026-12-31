@@ -25,7 +25,7 @@ Your existing Jericho / Tailscale / Expo token / systemd setup remains external 
 
 ## Sources of truth
 
-- [AGENTS.md](AGENTS.md): canonical development rules, including reuse-before-build.
+- [AGENTS.md](AGENTS.md): canonical development rules, including PR-first delivery and reuse-before-build.
 - [CLAUDE.md](CLAUDE.md): imports those rules for Claude.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): current boundaries.
 - [docs/ROADMAP.md](docs/ROADMAP.md): incremental next steps.

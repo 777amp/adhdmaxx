@@ -8,11 +8,11 @@ Primary focus: SDK architecture, runtime reliability, execution capabilities, co
 
 Status: [x] implemented and evidenced; [~] partial or awaiting verification; [ ] pending. Record automated and physical-device validation separately.
 
-Complete 2–3 related checkpoints per patch batch, in order unless a documented dependency justifies otherwise.
+Complete 2–3 related checkpoints per PR, in order unless a documented dependency justifies otherwise.
 
 ## Roadmap index
 
-Priority before any other patch: P-L01–P-L05 at the top of `docs/Roadmaps/Roadmap-7.md`.
+Priority before any other PR: P-L01–P-L05 at the top of `docs/Roadmaps/Roadmap-7.md`.
 
 Active roadmap: `docs/Roadmaps/Roadmap-6.md`.
 
@@ -30,7 +30,7 @@ Active roadmap: `docs/Roadmaps/Roadmap-6.md`.
 | [Roadmap-10.md](Roadmaps/Roadmap-10.md) | Deferred product refinements and inherited checkpoints | Roadmap-9 | Pending |
 | [Roadmap-11.md](Roadmaps/Roadmap-11.md) | Stable platform release | Roadmap-10 | Pending |
 
-Native build cadence: one planned manually dispatched IPA and physical-device validation gate per phase (A–E); reuse the installed compatible IPA for JS-only phases. Complete multiple small patch batches before each build. Free Apple account + SideStore by default; external notifications remain with Bark. See Roadmap-6.md for the shared build policy.
+Native build cadence: one planned manually dispatched IPA and physical-device validation gate per phase (A–E); reuse the installed compatible IPA for JS-only phases. Complete multiple small PRs before each build. Free Apple account + SideStore by default; external notifications remain with Bark. See Roadmap-6.md for the shared build policy.
 
 Roadmap-10 has an inherited release dependency: R64 is closed by S106 in Roadmap-11. Track it as awaiting release closure while executing Roadmap-11; do not mark it complete early.
 
