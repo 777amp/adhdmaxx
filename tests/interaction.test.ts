@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHECKS } from '../src/testing.ts';
 import { setInteractionUI, packageMeta } from '../src/core.ts';
 import { parseUi } from '../src/ui-schema.ts';
 import { transferOrder } from '../src/reorder.ts';
@@ -74,7 +73,6 @@ test('guest markup helpers emit safe attributed text and ignore resource loads',
 });
 test('interactive rich editor restores serialized attributed content through host storage', async () => {
   const code = template('rich-diagnostics');
-  assert.equal(CHECKS.find((c) => c.app?.id === 'test-rich')?.app?.code, code);
   const g = await withStore(code);
   assert.deepEqual(g.errors, []);
   const field = () => g.node((n) => n.type === 'richText');
@@ -90,7 +88,6 @@ test('interactive rich editor restores serialized attributed content through hos
 });
 test('interactive drag diagnostic handles ordering and typed drops', async () => {
   const code = template('drag-diagnostics');
-  assert.equal(CHECKS.find((c) => c.app?.id === 'test-drag')?.app?.code, code);
   const g = await withStore(code);
   assert.deepEqual(g.errors, []);
   const board = () => g.node((n) => n.type === 'transfer' && n.columns);

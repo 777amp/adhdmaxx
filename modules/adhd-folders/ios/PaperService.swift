@@ -346,7 +346,11 @@ final class PaperService {
                 else { self.finish(token,.success(["dismissed":true,"index":index] as [String:Any])) }
               }
               vc.present(view.controller,animated:true)
-              if view.controller.presentingViewController == nil { self.finish(token,.failure(fail("failed","Preview presentation failed"))) }
+              // UIKit can attach a presentation after present() returns, so judge it later, not on this turn.
+              DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                guard self.jobs[token]?.preview === view, view.controller.presentingViewController == nil else { return }
+                self.finish(token,.failure(fail("failed","Preview presentation failed from \(type(of: vc))")))
+              }
             } catch { self.finish(token,.failure(error)) }
           }
         } else {

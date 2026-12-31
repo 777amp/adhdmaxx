@@ -1,3 +1,5 @@
+0.83.1: Quick Look no longer rejects before the preview has had time to open. Image and PDF checks run by themselves and report why they failed. Passed checks removed. Needs a new IPA.
+
 0.83.0 adds UI 7 rich text editing and native transfer tiles. New IPA and physical device checks pending.
 
 0.82.0 adds native image processing and Image diagnostics. IPA and device validation pending.

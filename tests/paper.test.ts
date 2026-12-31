@@ -74,7 +74,7 @@ test('cancelling a running preview closes only its native job and removes the re
 });
 test('document diagnostic installs, matches the built-in check and renders the test controls', async () => {
   const { pack } = inspect('document-diagnostics.json', readFileSync('examples/document-diagnostics.json'));
-  assert.equal(pack.code, CHECKS.find((c) => c.native === 'paper')!.app!.code);
+  assert.ok(CHECKS.find((c) => c.native === 'paper')!.app!.code.startsWith(pack.code));
   const g = await withStore(pack.code);
   assert.deepEqual(g.errors, []);
   assert.ok(g.node((n) => n.type === 'button' && n.title === 'Run PDF self-test'));
@@ -82,33 +82,52 @@ test('document diagnostic installs, matches the built-in check and renders the t
 
 import vm from 'node:vm';
 import { guestHtml } from '../src/core.ts';
-test('diagnostic runs the full guest API sequence with a simulated native service', async () => {
-  const code = CHECKS.find((c) => c.native === 'paper')!.app!.code;
-  const window: any = {};
+/** Runs the Testing check as the app would, answering host calls; gives what it returns and calls. */
+async function selfTest(preview: () => [boolean, unknown, string?]) {
+  const check = CHECKS.find((c) => c.native === 'paper')!;
   const seen: string[] = [];
-  const rendered: any[] = [];
+  const window: any = {};
+  let finish!: (result: string) => void;
+  const done = new Promise<string>((resolve) => (finish = resolve));
   window.ReactNativeWebView = {
     postMessage: (raw: string) => {
-      const { method, id, value } = JSON.parse(raw);
+      const { method, id, value, result: returned } = JSON.parse(raw);
+      if (method === 'done') finish(returned);
       if (!id) return;
-      let result: any = null;
-      if (method === 'ui.render') rendered.push(value.root);
-      else {
+      let reply: [boolean, unknown, string?] = [true, null];
+      if (method !== 'ui.render') {
         seen.push(method);
-        const file = { area: 'exports', path: value.to };
-        if (method === 'pdf.compose') result = { pages: value.pages?.length ?? 2, file };
-        if (method === 'pdf.inspect') result = { pages: 2, locked: false };
-        if (method === 'pdf.text') result = 'ADHDMaxx sample one';
-        if (method === 'pdf.render') result = { file, width: 123, height: 150 };
-        if (method === 'quickLook.show') result = { dismissed: true, index: 2 };
+        const file = { area: 'exports', path: value?.to };
+        if (method === 'pdf.compose') reply = [true, { pages: value.pages?.length ?? 2, file }];
+        if (method === 'pdf.inspect') reply = [true, { pages: 2, locked: false }];
+        if (method === 'pdf.text') reply = [true, 'ADHDMaxx sample one'];
+        if (method === 'pdf.render') reply = [true, { file, width: 123, height: 150 }];
+        if (method === 'quickLook.show') reply = preview();
       }
-      queueMicrotask(() => window.__reply(id, true, result));
+      queueMicrotask(() => window.__reply(id, ...reply));
     },
   };
-  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code, {}))![1]!, { window, AbortController, setInterval: () => 0, atob, WebAssembly });
-  await new Promise((r) => setImmediate(r));
-  window.__ui(rendered[0].children[2].onPress);
-  await new Promise((r) => setImmediate(r));
-  assert.deepEqual(seen, ['pdf.compose', 'pdf.inspect', 'pdf.text', 'pdf.compose', 'pdf.compose', 'pdf.compose', 'pdf.compose', 'pdf.render', 'quickLook.show']);
-  assert.match(rendered.at(-1).children[1].value, /^PASS/);
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(check.app!.code, {}))![1]!, {
+    window,
+    AbortController,
+    setInterval: () => 0,
+    setTimeout: (run: () => void) => queueMicrotask(run),
+    atob,
+    WebAssembly,
+  });
+  const result = await done;
+  return { check, seen, result, mark: check.judge!([{ status: 'ok', output: result, session: 'a' }]) };
+}
+
+test('the PDF check runs by itself, then opens the file picker', async () => {
+  const { seen, result, mark } = await selfTest(() => [true, { dismissed: true, index: 2 }]);
+  assert.deepEqual(seen, ['pdf.compose', 'pdf.inspect', 'pdf.text', 'pdf.compose', 'pdf.compose', 'pdf.compose', 'pdf.compose', 'pdf.render', 'quickLook.show', 'folders.pickFile']);
+  assert.match(result, /^PASS \| self-test: PASS.*picked: Picker cancelled$/);
+  assert.equal(mark, 'pass');
+});
+
+test('a failed preview reaches the report with its reason', async () => {
+  const { result, mark } = await selfTest(() => [false, 'Preview presentation failed', 'failed']);
+  assert.match(result, /^FAILED \| self-test: failed · Preview presentation failed \(after: Swipe through/);
+  assert.equal(mark, 'fail');
 });
