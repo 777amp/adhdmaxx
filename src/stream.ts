@@ -29,7 +29,7 @@ function channel() {
       wake?.();
       room?.();
     },
-    full: () => size >= QUEUE_MAX,
+    full: () => size >= QUEUE_MAX || items.length >= 8192,
     closed: () => closed,
     /** Resolves once the reader has taken what was queued. */
     drained: () => new Promise<void>((ok) => (room = ok)),
@@ -54,6 +54,7 @@ function channel() {
           items = [];
           size = 0;
           room?.();
+          room = undefined;
           return out;
         }
         if (error) throw error;
@@ -77,26 +78,50 @@ export async function netStream(url: string, init: unknown, fetcher: Fetcher, ab
   stop();
   const queue = channel();
   const reader = res.body?.getReader();
+  let cancelled = false;
   const cancel = () => {
+    if (cancelled) return;
+    cancelled = true;
+    abort.signal.removeEventListener('abort', cancel);
     queue.end(new HostError('cancelled', 'Request cancelled'));
     reader?.cancel().catch(() => {});
   };
+  if (abort.signal.aborted) {
+    cancel();
+    reader?.releaseLock?.();
+    throw fail(null);
+  }
   abort.signal.addEventListener('abort', cancel, { once: true });
   const pump = async () => {
-    if (!reader) return queue.push((await res.text()).slice(0, CALL_MAX));
+    if (!reader) {
+      const text = await res.text();
+      if (text.length > CALL_MAX) throw new HostError('limit', 'Stream response too large');
+      return queue.push(text);
+    }
     const decoder = new TextDecoder();
     for (let part = await reader.read(); !part.done && !queue.closed(); part = await reader.read()) {
+      if (part.value!.length > CALL_MAX) throw new HostError('limit', 'Stream chunk too large');
       const text = decoder.decode(part.value!, { stream: true });
       if (text) queue.push(text);
       if (queue.full()) await queue.drained();
+      if (queue.closed()) return;
     }
     const rest = decoder.decode();
     if (rest) queue.push(rest);
   };
-  pump().then(
-    () => queue.end(),
-    (e) => queue.end(fail(e)),
-  );
+  pump()
+    .then(
+      () => queue.end(),
+      (e) => {
+        queue.end(fail(e));
+        cancel();
+      },
+    )
+    .finally(() => {
+      abort.signal.removeEventListener('abort', cancel);
+      reader?.releaseLock?.();
+      cancelled = true;
+    });
   const session: Session = { read: (t) => queue.take(timeoutOf(t ?? timeout)), close: cancel };
   return { head: { status: res.status, ok: res.ok, headers: out }, session };
 }
@@ -114,12 +139,16 @@ export function netSocket(url: string, init: unknown, make: (url: string) => Soc
   if (!/^wss?:\/\//i.test(url)) throw new HostError('invalid', 'Only ws:// and wss:// URLs are allowed');
   hostOf(url.replace(/^ws/i, 'http'));
   const timeout = timeoutOf((init as { timeout?: unknown } | undefined)?.timeout);
+  if (abort.signal.aborted) throw new HostError('cancelled', 'Socket closed');
   const socket = make(url);
   const queue = channel();
   let opened = false;
   return new Promise((ok, no) => {
     const shut = (e?: HostError) => {
+      if (queue.closed()) return;
       clearTimeout(timer);
+      abort.signal.removeEventListener('abort', cancel);
+      socket.onopen = socket.onclose = socket.onmessage = socket.onerror = null;
       queue.end(e);
       try {
         socket.close();
@@ -127,7 +156,8 @@ export function netSocket(url: string, init: unknown, make: (url: string) => Soc
       if (!opened) no(e ?? new HostError('network', 'Connection closed'));
     };
     const timer = setTimeout(() => shut(new HostError('timeout', 'Connection timed out')), timeout);
-    abort.signal.addEventListener('abort', () => shut(new HostError('cancelled', 'Socket closed')), { once: true });
+    const cancel = () => shut(new HostError('cancelled', 'Socket closed'));
+    abort.signal.addEventListener('abort', cancel, { once: true });
     const session: Session = {
       read: (t) => queue.take(timeoutOf(t ?? timeout)),
       send: (text) => {
@@ -144,6 +174,7 @@ export function netSocket(url: string, init: unknown, make: (url: string) => Soc
     };
     socket.onmessage = (e) => {
       if (typeof e.data !== 'string') return shut(new HostError('unsupported', 'Binary messages are not supported'));
+      if (e.data.length > QUEUE_MAX) return shut(new HostError('limit', 'Socket message too large'));
       queue.push(e.data);
       // Nothing can slow a WebSocket sender down.
       if (queue.full()) shut(new HostError('limit', `Unread messages passed ${mb(QUEUE_MAX)}`));

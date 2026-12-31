@@ -221,6 +221,7 @@ final class ImagePipeline {
     try check()
     CGImageDestinationAddImage(dest,cg,properties as CFDictionary)
     guard CGImageDestinationFinalize(dest) else { throw fail("failed","Image encoding failed") }
+    try check()
     let verified = try ImagePipeline(url)
     guard verified.width == cg.width,verified.height == cg.height,verified.orientation == 1,
           policy == "preserve" || verified.raw[kCGImagePropertyGPSDictionary] == nil else { throw fail("failed","Output dimensions or metadata verification failed") }
@@ -239,6 +240,7 @@ final class ImagePipeline {
       // Downsample at decode time, before constructing a CI graph.
       limit = min(limit,max(w,h))
     }
+    try check()
     var image = try decode(limit)
     var overlayPixels = 0
     for (i,s) in steps.enumerated() {
@@ -298,6 +300,7 @@ final class ImagePipeline {
       }
       image = try Self.normalized(image)
     }
+    try check()
     return try encode(image,url,quality,metadata,check)
   }
 }

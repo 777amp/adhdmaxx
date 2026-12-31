@@ -34,7 +34,7 @@ const whole = (value: unknown, name: string, max: number) => {
   return value;
 };
 
-export async function cryptoCall(bridge: CryptoBridge | null, app: string, method: string, id: string, value?: unknown): Promise<unknown> {
+export async function cryptoCall(bridge: CryptoBridge | null, app: string, method: string, id: string, value?: unknown, signal?: AbortSignal): Promise<unknown> {
   if (!bridge) throw new HostError('unsupported', 'Crypto needs the ADHDMaxx development build');
   const args = (value ?? {}) as Record<string, unknown>;
   const op = method.slice('crypto.'.length);
@@ -59,6 +59,10 @@ export async function cryptoCall(bridge: CryptoBridge | null, app: string, metho
     for (const [key, job] of jobs) if (job.app === app && !job.done) job.done = (await native(bridge.job(key))).state !== 'running';
     if ([...jobs.values()].filter((j) => j.app === app && !j.done).length >= MAX_JOBS) throw new HostError('limit', 'Too many jobs running');
     const job = await native(bridge.derive(password, salt, iterations, length));
+    if (signal?.aborted) {
+      await bridge.cancel(job).catch(() => {});
+      throw new HostError('cancelled', 'Run ended');
+    }
     jobs.set(job, { app, done: false });
     return job;
   }

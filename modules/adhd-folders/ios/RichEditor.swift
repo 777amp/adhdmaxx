@@ -146,6 +146,13 @@ final class RichEditor:UITextView,UITextViewDelegate {
     if runs.count>2048 { error("Too many style runs. Undo or clear formatting."); return }
     emit(["phase":"change","runs":runs,"selection":selection])
   }
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window == nil {
+      pending?.cancel()
+      pending = nil
+    }
+  }
   func textViewDidChange(_ textView:UITextView) {
     guard !internalEdit else { return }
     pending?.cancel()
@@ -157,10 +164,11 @@ final class RichEditor:UITextView,UITextViewDelegate {
   func textViewDidChangeSelection(_ textView:UITextView) {
     guard !internalEdit,!selectionQueued,markedTextRange == nil else {return}
     selectionQueued = true
+    let revision = version
     DispatchQueue.main.asyncAfter(deadline:.now()+0.065) { [weak self] in
       guard let self else {return}
       self.selectionQueued = false
-      if self.markedTextRange == nil && self.selectedRange.location <= self.textStorage.length {
+      if self.version == revision && self.window != nil && self.markedTextRange == nil && self.selectedRange.location <= self.textStorage.length {
         self.emit(["phase":"selection","selection":self.selection])
       }
     }
@@ -187,8 +195,10 @@ final class RichEditor:UITextView,UITextViewDelegate {
     let alert = UIAlertController(title:"Link",message:"Enter an HTTP or HTTPS URL",preferredStyle:.alert)
     alert.addTextField { $0.keyboardType = .URL; $0.placeholder = "https://" }
     alert.addAction(UIAlertAction(title:"Cancel",style:.cancel))
+    let revision = version
     alert.addAction(UIAlertAction(title:"Apply",style:.default) { [weak self,weak alert] _ in
-      self?.performEdit("link",alert?.textFields?.first?.text)
+      guard let self, self.window != nil, self.version == revision else { return }
+      self.performEdit("link",alert?.textFields?.first?.text)
     })
     vc.present(alert,animated:true)
   }

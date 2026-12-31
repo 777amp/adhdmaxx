@@ -40,6 +40,12 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "tag=ios-build-$RUN_ID-$attempt" >> "$GITHUB_OUTPUT"
           artifacts=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100")
+          # Only numeric counts and known outcomes cross the workflow_run boundary.
+          prefix="ios-diagnostics-$RUN_ID-$attempt-"
+          slug=$(jq -r --arg p "$prefix" '.artifacts[] | select(.expired == false and (.name | startswith($p))) | .name | ltrimstr($p)' <<< "$artifacts") || slug=""
+          if [[ "$slug" =~ ^(passed|partial|failed|skipped|timed-out)-([0-9]+)-([0-9]+)-([0-9]+)-([0-9]+)$ ]]; then
+            echo "summary=Diagnostics ${BASH_REMATCH[1]} | ${BASH_REMATCH[2]} passed, ${BASH_REMATCH[3]} failed, ${BASH_REMATCH[4]} skipped, ${BASH_REMATCH[5]} timed out" >> "$GITHUB_OUTPUT" || true
+          fi
           artifact=$(jq -ce '[.artifacts[] | select(.expired == false and (.name | test("^ADHDMaxx-[a-zA-Z0-9._-]+\\.ipa$")))] | if length == 1 then .[0] else error("Expected exactly one unexpired IPA artifact") end' <<< "$artifacts")
           name=$(jq -r .name <<< "$artifact")
           id=$(jq -r .id <<< "$artifact")
@@ -60,6 +66,7 @@ jobs:
       - name: Publish prerelease
         id: release
         env:
+          SUMMARY: ${{ steps.source.outputs.summary || 'Diagnostics unavailable' }}
           TAG: ${{ steps.source.outputs.tag }}
           SHA: ${{ steps.source.outputs.sha }}
           IPA: ${{ steps.source.outputs.ipa }}
@@ -68,13 +75,14 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$IPA" SHA256SUMS --clobber
           else
-            gh release create "$TAG" "$IPA" SHA256SUMS --target "$SHA" --prerelease --title "ADHDMaxx $TAG" --notes "Unsigned iOS development build. Sign and install with SideStore. Source run: https://github.com/$GH_REPO/actions/runs/$RUN_ID"
+            gh release create "$TAG" "$IPA" SHA256SUMS --target "$SHA" --prerelease --title "ADHDMaxx $TAG" --notes "Unsigned iOS development build. Sign and install with SideStore. $SUMMARY. Source run: https://github.com/$GH_REPO/actions/runs/$RUN_ID"
           fi
           echo "url=$(gh release view "$TAG" --json url --jq .url)" >> "$GITHUB_OUTPUT"
       - name: Notify release published
         env:
           BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
+          SUMMARY: ${{ steps.source.outputs.summary || 'Diagnostics unavailable' }}
           RELEASE_URL: ${{ steps.release.outputs.url }}
         run: |
           [ -n "$BARK_KEY" ] || exit 0
-          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=IPA release ready to download" --data-urlencode "url=$RELEASE_URL" > /dev/null || true
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=IPA release ready to download. $SUMMARY" --data-urlencode "url=$RELEASE_URL" > /dev/null || true

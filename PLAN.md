@@ -1,14 +1,12 @@
-# Plan: fix what the 0.83.0 report failed (2026-12-30)
+# 0.83.4 runtime reliability
 
-Source: 0.83.0 device report, iOS 27.2.1. No new features until F-1 to F-3 are confirmed.
+1. [x] F-1 Quick Look displayed the content and dismissed in the 0.83.3 iOS 27.2.1 report.
+2. [x] F-2 Both generated and picked image checks passed on 0.83.3.
+3. [x] F-3 PDFKit and the second DOCX preview passed on 0.83.3.
+4. [ ] F-4 Repeat drag and drop after previews on the new IPA. No stalled guest, duplicate drops or stale callbacks.
+5. [~] Runtime cleanup. Check restart with a pending request, suspend and resume, aborted previews and background Shortcuts cancellation on the rebuilt IPA. See docs/VALIDATION.md.
 
-1. [~] F-1 (0.83.1) Quick Look reports "Preview presentation failed". The result is now judged 2 s after `present`, not at once. Cause is inferred from the code.
-   - Screenshots (2026-12-30) show previews with only a name and icon; a false failure deletes the previewed files. (0.83.2) fails only when nothing is on screen, and the checks are blocked on an older IPA. Needs the 0.83.2 IPA and device check.
-2. [~] F-2 (0.83.1) Image processing failed, reason not recorded. The check now runs by itself and reports the error. Fix the reported cause next (may be F-1).
-3. [~] F-3 (0.83.1) PDFKit and Quick Look failed, reason not recorded. Same treatment as F-2.
-4. [ ] F-4 Drag and drop: "Stopped: app not responding" after the failed previews (passed otherwise). Likely a preview opening after it was reported failed. Reopen if it recurs after F-1.
-
-## Passed in this report, removed from Testing
+## Passed on 0.83.0, removed from Testing
 Drag and drop, rich text, charts and reorder, menus and slider, app icon, background Shortcuts script, MCP tool list, git clone/commit/push, SFTP, SSH command, streamed response, WebSocket, open network.
 
 ## Still unverified (not in this report)

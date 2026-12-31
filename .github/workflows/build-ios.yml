@@ -20,6 +20,7 @@ jobs:
           BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          echo "DIAG_START=$(date +%s)" >> "$GITHUB_ENV" || true
           [ -n "$BARK_KEY" ] || exit 0
           curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Queue finished; build runner allocated" --data-urlencode "url=$RUN_URL" > /dev/null || true
       - uses: actions/checkout@v7
@@ -160,13 +161,22 @@ jobs:
             -showBuildTimingSummary \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+      - name: Optional iOS diagnostics
+        id: diagnostics
+        continue-on-error: true
+        timeout-minutes: 9
+        env:
+          IOS_DIAGNOSTICS: ${{ vars.IOS_DIAGNOSTICS }}
+          IOS_DIAGNOSTICS_TIMEOUT: ${{ vars.IOS_DIAGNOSTICS_TIMEOUT }}
+          IOS_SIMULATOR: ${{ vars.IOS_SIMULATOR }}
+        run: python3 tools/ios-diagnostics/run.py || echo 'Diagnostics unavailable'
       - name: Notify packaging started
         env:
           BARK_KEY: ${{ secrets.BARK_DEVICE_KEY }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           [ -n "$BARK_KEY" ] || exit 0
-          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Compilation succeeded; packaging IPA" --data-urlencode "url=$RUN_URL" > /dev/null || true
+          curl -fsS --max-time 8 "https://api.day.app/$BARK_KEY" --data-urlencode "title=ADHDMaxx IPA" --data-urlencode "body=Packaging IPA. $(cat diagnostics-out/summary.txt 2>/dev/null || echo 'Diagnostics unavailable')" --data-urlencode "url=$RUN_URL" > /dev/null || true
       - name: Package and verify the IPA
         id: package
         run: |
@@ -230,6 +240,16 @@ jobs:
           path: out/build.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Upload optional iOS diagnostics
+        if: always() && steps.diagnostics.outcome != 'skipped'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}-${{ steps.diagnostics.outputs.slug }}
+          path: diagnostics-out/*
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Show compile errors
         if: failure()
         run: grep -E -A3 '(error:|error :)' "$RUNNER_TEMP/xcodebuild.log" | head -80 || true

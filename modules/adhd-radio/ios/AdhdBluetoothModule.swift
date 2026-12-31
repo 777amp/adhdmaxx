@@ -43,7 +43,7 @@ public class AdhdBluetoothModule: Module {
       self.ble.queue.async { self.ble.releaseApp(app) }
     }
     OnDestroy {
-      self.ble.queue.async { self.ble.reset("The app is closing") }
+      self.ble.queue.async { self.ble.close() }
     }
   }
 }
@@ -87,8 +87,7 @@ private final class Ble: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
   private var manager: CBCentralManager?
   private var seen: [UUID: CBPeripheral] = [:]
   private var current: Scan?
-  private var waiting: [UUID: () -> Void] = [:]
-  private var generations: [String: Int] = [:]
+  private var waiting: [UUID: (app: String, promise: Promise, run: () -> Void)] = [:]
 
   // Creating the manager shows the iOS permission prompt, so it waits for the first call.
   private var central: CBCentralManager {
@@ -111,16 +110,11 @@ private final class Ble: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
   /// Runs `next` once iOS has reported the radio state. A run that ended meanwhile is not resumed.
   func whenKnown(_ app: String, _ promise: Promise, _ next: @escaping () -> Void) {
     queue.async {
-      let generation = self.generations[app, default: 0]
-      let run = {
-        if generation != self.generations[app, default: 0] { return promise.reject("cancelled", "The run ended") }
-        next()
-      }
-      if self.central.state != .unknown && self.central.state != .resetting { return run() }
+      if self.central.state != .unknown && self.central.state != .resetting { return next() }
       let token = UUID()
-      self.waiting[token] = run
-      self.queue.asyncAfter(deadline: .now() + 60) {
-        if self.waiting.removeValue(forKey: token) != nil { promise.reject("bluetooth", "Bluetooth did not become ready") }
+      self.waiting[token] = (app, promise, next)
+      self.queue.asyncAfter(deadline: .now() + 60) { [weak self] in
+        self?.waiting.removeValue(forKey: token)?.promise.reject("bluetooth", "Bluetooth did not become ready")
       }
     }
   }
@@ -142,8 +136,8 @@ private final class Ble: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     current = scan
     let wanted = services.map { CBUUID(string: $0) }
     central.scanForPeripherals(withServices: wanted.isEmpty ? nil : wanted, options: nil)
-    queue.asyncAfter(deadline: .now() + seconds) {
-      guard self.current === scan else { return }
+    queue.asyncAfter(deadline: .now() + seconds) { [weak self, weak scan] in
+      guard let self, let scan, self.current === scan else { return }
       self.current = nil
       self.central.stopScan()
       let list = scan.found.values.sorted { ($0["rssi"] as? Int ?? -999) > ($1["rssi"] as? Int ?? -999) }
@@ -220,13 +214,23 @@ private final class Ble: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
   }
 
   func releaseApp(_ app: String) {
-    generations[app, default: 0] += 1
+    for (token, entry) in waiting where entry.app == app {
+      waiting[token] = nil
+      entry.promise.reject("cancelled", "The run ended")
+    }
     if let scan = current, scan.app == app {
       current = nil
       manager?.stopScan()
       scan.promise.reject("cancelled", "The run ended")
     }
     for (uuid, link) in links where link.app == app { drop(uuid, "The run ended") }
+  }
+
+  func close() {
+    for entry in waiting.values { entry.promise.reject("cancelled", "The app is closing") }
+    waiting.removeAll()
+    if current != nil { manager?.stopScan() }
+    reset("The app is closing")
   }
 
   func reset(_ reason: String) {
@@ -242,8 +246,8 @@ private final class Ble: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     let operation = Pending(kind, key, promise)
     link.pending = operation
     let uuid = link.peripheral.identifier
-    queue.asyncAfter(deadline: .now() + operationTimeout) {
-      guard self.links[uuid] === link, link.pending === operation else { return }
+    queue.asyncAfter(deadline: .now() + operationTimeout) { [weak self, weak link, weak operation] in
+      guard let self, let link, let operation, self.links[uuid] === link, link.pending === operation else { return }
       // A late answer could be mistaken for the next operation's, so the connection ends.
       self.drop(uuid, "The device did not answer in time. Connect again.")
     }
@@ -304,12 +308,13 @@ private final class Ble: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     if central.state != .poweredOn { reset("Bluetooth is not available") }
     let ready = Array(waiting.values)
     waiting = [:]
-    ready.forEach { $0() }
+    ready.forEach { $0.run() }
   }
 
   func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
     guard let scan = current else { return }
     let uuid = peripheral.identifier
+    if seen.count >= 512, seen[uuid] == nil, let oldest = seen.keys.first { seen.removeValue(forKey: oldest) }
     seen[uuid] = peripheral
     let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name ?? ""
     let services = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []).map { $0.uuidString }

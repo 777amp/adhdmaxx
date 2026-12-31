@@ -182,13 +182,21 @@ final class Transfers: NSObject, URLSessionDownloadDelegate, URLSessionDataDeleg
       downloadTask.cancel()
       return
     }
-    locked { progress[id] = totalBytesWritten }
-    update(id, ["total": max(totalBytesExpectedToWrite, 0)])
+    locked { () -> Void in
+      guard let record = records[id], record["status"] as? String == "running" else { return }
+      progress[id] = totalBytesWritten
+      let total = max(totalBytesExpectedToWrite, 0)
+      if (record["total"] as? NSNumber)?.int64Value != total { update(id, ["total": total]) }
+    }
   }
 
   func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
     locked { () -> Void in
-      guard let id = downloadTask.taskDescription, let record = records[id] else { return }
+      guard let id = downloadTask.taskDescription, records[id]?["status"] as? String == "running" else { return }
+      guard let size = try? location.resourceValues(forKeys: [.fileSizeKey]).fileSize, Int64(size) <= maxBytes else {
+        update(id, ["status": "failed", "error": "Missing or oversized download"])
+        return
+      }
       // Background sessions follow redirects themselves, so the final host is checked here.
       let host = downloadTask.response?.url?.host?.lowercased() ?? ""
       let code = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
@@ -199,7 +207,6 @@ final class Transfers: NSObject, URLSessionDownloadDelegate, URLSessionDataDeleg
       do {
         try? FileManager.default.removeItem(at: file(id))
         try FileManager.default.moveItem(at: location, to: file(id))
-        let size = (try? file(id).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         update(id, ["status": "done", "received": size, "total": size])
       } catch {
         update(id, ["status": "failed", "error": error.localizedDescription])
@@ -210,6 +217,9 @@ final class Transfers: NSObject, URLSessionDownloadDelegate, URLSessionDataDeleg
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
     guard let id = task.taskDescription else { return }
     locked { () -> Void in
+      if let received = progress.removeValue(forKey: id), records[id]?["status"] as? String != "done" {
+        update(id, ["received": received])
+      }
       guard let error else {
         if task is URLSessionUploadTask { finishUpload(task, id) }
         return
@@ -229,8 +239,9 @@ final class Transfers: NSObject, URLSessionDownloadDelegate, URLSessionDataDeleg
 
   func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
     DispatchQueue.main.async {
-      self.completion?()
+      let callback = self.completion
       self.completion = nil
+      callback?()
     }
   }
 }

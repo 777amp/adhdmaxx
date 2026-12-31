@@ -35,7 +35,7 @@ type Reply = {
   url: string;
   headers: { forEach(f: (v: string, k: string) => void): void };
   text(): Promise<string>;
-  body?: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel(): Promise<unknown> } } | null;
+  body?: { getReader(): { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel(): Promise<unknown>; releaseLock?(): void } } | null;
 };
 export type Fetcher = (url: string, init: { method: string; headers: Record<string, string>; body?: string; credentials: 'omit'; redirect: 'manual'; signal: AbortSignal }) => Promise<Reply>;
 
@@ -47,26 +47,34 @@ const headersOf = (res: Reply) => {
   return out;
 };
 
+function discard(res: Reply) {
+  const reader = res.body?.getReader();
+  if (reader)
+    void reader
+      .cancel()
+      .catch(() => {})
+      .finally(() => reader.releaseLock?.());
+}
+
 async function bodyOf(res: Reply) {
   const reader = res.body?.getReader();
   if (!reader) return res.text();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (let part = await reader.read(); !part.done; part = await reader.read()) {
-    size += part.value!.length;
-    if (size > BYTES_MAX) {
-      reader.cancel().catch(() => {});
-      throw new HostError('limit', TOO_LARGE);
+  try {
+    const decoder = new TextDecoder();
+    let text = '';
+    let size = 0;
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      size += part.value!.byteLength;
+      if (size <= BYTES_MAX) text += decoder.decode(part.value!, { stream: true });
+      if (size > BYTES_MAX || text.length > BODY_MAX) {
+        reader.cancel().catch(() => {});
+        throw new HostError('limit', TOO_LARGE);
+      }
     }
-    chunks.push(part.value!);
+    return text + decoder.decode();
+  } finally {
+    reader.releaseLock?.();
   }
-  const all = new Uint8Array(size);
-  let at = 0;
-  for (const c of chunks) {
-    all.set(c, at);
-    at += c.length;
-  }
-  return new TextDecoder().decode(all);
 }
 
 type Opened = { res: Reply; out: Record<string, string>; method: string; timeout: number; stop(): void; fail(e: unknown): HostError };
@@ -101,10 +109,15 @@ export async function open(url: string, init: unknown, fetcher: Fetcher, abort: 
     // Redirects are followed here, so credentials are not carried to another host.
     for (let hop = 0; ; hop++) {
       const res = await fetcher(target, { method, headers: head, body: sent, credentials: 'omit', redirect: 'manual', signal: abort.signal });
+      if (abort.signal.aborted) {
+        discard(res);
+        throw fail(null);
+      }
       if (res.url) hostOf(res.url);
       const out = headersOf(res);
       const moved = [301, 302, 303, 307, 308].includes(res.status) || res.status === 0;
-      if (moved && redirect === 'error') throw new Error('Redirected, and redirect is \'error\'');
+      if (moved && (redirect !== 'manual' || res.status === 0)) discard(res);
+      if (moved && redirect === 'error') throw new Error("Redirected, and redirect is 'error'");
       // 'manual' hands the 3xx back; nothing is sent to its target.
       if (moved && (redirect === 'follow' || res.status === 0)) {
         if (!out.location || hop >= REDIRECTS) throw new Error('Redirect could not be followed');
@@ -136,8 +149,12 @@ export async function netFetch(url: string, init: unknown, fetcher: Fetcher, abo
   const { res, out, method, stop, fail } = await open(url, init, fetcher, abort);
   try {
     // HEAD reports the size of a body it does not send.
-    if (method !== 'HEAD' && Number(out['content-length']) > BYTES_MAX) throw new HostError('limit', TOO_LARGE);
+    if (method !== 'HEAD' && Number(out['content-length']) > BYTES_MAX) {
+      discard(res);
+      throw new HostError('limit', TOO_LARGE);
+    }
     const text = await bodyOf(res);
+    if (abort.signal.aborted) throw fail(null);
     if (text.length > BODY_MAX) throw new HostError('limit', TOO_LARGE);
     return { status: res.status, ok: res.ok, headers: out, text };
   } catch (e) {

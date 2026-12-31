@@ -1,4 +1,6 @@
+#if !ADHD_DIAGNOSTICS
 import ExpoModulesCore
+#endif
 import Foundation
 import UIKit
 import PDFKit
@@ -97,6 +99,7 @@ class PaperFiles {
     }
   }
   func publish(_ local: URL, _ ref: PaperRequest.Ref) throws {
+    try check()
     let url = try resolve(ref, output:true)
     var error: NSError?
     var result: Result<Void,Error>?
@@ -105,8 +108,8 @@ class PaperFiles {
         try self.check()
         if try DocumentsWorkspace.type(dest) != nil { throw fail("conflict","Destination exists") }
         let stage = dest.deletingLastPathComponent().appendingPathComponent(".adhd-" + UUID().uuidString)
-        try self.fm.copyItem(at:local, to:stage)
         defer { try? self.fm.removeItem(at:stage) }
+        try self.fm.copyItem(at:local, to:stage)
         try self.check()
         try self.fm.moveItem(at:stage, to:dest)
       }
@@ -117,10 +120,12 @@ class PaperFiles {
   }
 }
 
-private final class PaperJob: PaperFiles {
+final class PaperJob: PaperFiles {
+  #if !ADHD_DIAGNOSTICS
   let promise: Promise
   var preview: PaperPreview?
   init(_ promise: Promise) { self.promise = promise; super.init() }
+  #endif
   func page(_ doc: PDFDocument, _ index: Int) throws -> PDFPage {
     guard index >= 0, index < doc.pageCount, let page = doc.page(at:index) else { throw fail("invalid","Page index out of range") }
     return page
@@ -143,6 +148,7 @@ private final class PaperJob: PaperFiles {
     guard angle % 90 == 0 else { throw fail("invalid","Rotation must be a multiple of 90") }
     p.rotation = (p.rotation + angle % 360 + 360) % 360
     for mark in spec.annotations ?? [] {
+      try check()
       let b = mark.bounds
       guard b.count == 4, b.allSatisfy({ $0.isFinite && abs($0) < 100000 }), b[2] > 0, b[3] > 0 else { throw fail("invalid","Invalid annotation bounds") }
       let rect = CGRect(x:b[0],y:b[1],width:b[2],height:b[3])
@@ -242,8 +248,9 @@ private final class PaperJob: PaperFiles {
       for i in indices {
         try check()
         if i != indices.lowerBound { body += "\n" }
-        body += try page(doc,i).string ?? ""
-        guard body.utf8.count <= 2_000_000 else { throw fail("limit","Extract one page at a time") }
+        let text = try page(doc,i).string ?? ""
+        guard text.utf8.count <= 2_000_000 - body.utf8.count else { throw fail("limit","Extract one page at a time") }
+        body += text
       }
       return body
     }
@@ -256,6 +263,8 @@ private final class PaperJob: PaperFiles {
     let size = cgPage.rotationAngle % 180 == 0 ? crop.size : CGSize(width:crop.height,height:crop.width)
     guard size.width > 0, size.height > 0, size.width.isFinite, size.height.isFinite else { throw fail("invalid","Invalid page dimensions") }
     let scale = CGFloat(limit) / max(size.width,size.height)
+    guard scale.isFinite else { throw fail("invalid","Invalid page scale") }
+    try check()
     let format = UIGraphicsImageRendererFormat()
     format.scale = 1
     format.opaque = true
@@ -268,9 +277,11 @@ private final class PaperJob: PaperFiles {
       ctx.cgContext.concatenate(cgPage.getDrawingTransform(.cropBox,rect:CGRect(origin:.zero,size:target),rotate:0,preserveAspectRatio:true))
       ctx.cgContext.drawPDFPage(cgPage)
       for annotation in p.annotations where annotation.shouldDisplay {
+        if self.stop.isCancelled { break }
         annotation.draw(with:.cropBox,in:ctx.cgContext)
       }
     }
+    try check()
     let local = temp.appendingPathComponent("page.png")
     try data.write(to:local)
     try publish(local,dest)
@@ -279,7 +290,7 @@ private final class PaperJob: PaperFiles {
 }
 
 @MainActor
-private final class PaperPreview: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
+final class PaperPreview: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
   let urls: [NSURL]
   let controller = QLPreviewController()
   var done: ((Int)->Void)?
@@ -313,11 +324,13 @@ private final class PaperPreview: NSObject, QLPreviewControllerDataSource, QLPre
     closeNow()
   }
   private func closeNow() {
-    if controller.presentingViewController == nil { finish(); return }
+    if controller.isBeingDismissed { return }
+    if controller.presentingViewController == nil && controller.viewIfLoaded?.window == nil { finish(); return }
     controller.dismiss(animated:true) { [weak self] in self?.finish() }
   }
 }
 
+#if !ADHD_DIAGNOSTICS
 // Job ownership, presentation and settlement stay on main. PDFKit work runs serially off main.
 final class PaperService {
   private let queue = DispatchQueue(label:"adhdmaxx.paper",qos:.userInitiated)
@@ -343,7 +356,8 @@ final class PaperService {
                     UIApplication.shared.applicationState == .active else { throw fail("conflict","No active screen available for preview") }
               let view = try PaperPreview(urls, request.index ?? 0)
               job.preview = view
-              view.done = { index in
+              view.done = { [weak self, weak job] index in
+                guard let self, let job, self.jobs[token] === job else { return }
                 if job.stop.isCancelled { self.finish(token,.failure(fail("cancelled","Preview cancelled"))) }
                 else { self.finish(token,.success(["dismissed":true,"index":index] as [String:Any])) }
               }
@@ -390,3 +404,4 @@ final class PaperService {
   @MainActor
   func close() { for id in Array(jobs.keys) { cancel(id) } }
 }
+#endif

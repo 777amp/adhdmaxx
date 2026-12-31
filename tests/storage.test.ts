@@ -413,3 +413,20 @@ test('host.share({ file }) needs storage and shares only the named file', async 
   assert.deepEqual(seen, ['a.txt', 'hi']);
   await assert.rejects(deviceCall(native, 'share.file', 'none', null), /No file/);
 });
+
+test('a watch or job returned after the run ends is released immediately', async () => {
+  const { bridge, log } = fakeFolders();
+  const store = { load: async () => [{ id: 'f', name: 'Docs', bookmark: 'd' }], change: async () => {} };
+  for (const method of ['folders.watch', 'folders.hash']) {
+    const controller = new AbortController();
+    bridge.watch = bridge.start = async () => {
+      controller.abort();
+      return 'late';
+    };
+    await assert.rejects(folderCall(bridge, store, 'stopped', method, 'f', 'a.txt', controller.signal), { code: 'cancelled' });
+  }
+  assert.deepEqual(log, [
+    ['unwatch', 'late'],
+    ['cancel', 'late'],
+  ]);
+});

@@ -409,11 +409,18 @@ const call = (method, key, value) => new Promise((ok, no) => {
   if (key.length > (/^net[.](fetch|stream|socket)$/.test(method) ? 2000 : 200)) return no(bad('limit', 'Key, name or URL is too long'));
   const data = /^(run[.]save$|net[.](fetch|stream|socket|send)$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer)[.])/.test(method);
   if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > (data ? ${DATA_MAX} : ${MAX})) return no(bad('limit', 'Message is too large (limit ' + (data ? '${mb(CALL_MAX)}' : '100 KB') + ')'));
-  pending.set(++next, { ok, no }); post({ id: next, method, key, value });
+  const id = ++next;
+  pending.set(id, { ok, no });
+  try { post({ id, method, key, value }); } catch(e) { pending.delete(id); throw e; }
 });
 window.__reply = (id, good, v, code) => { const p = pending.get(id); pending.delete(id); p && (good ? p.ok(v) : p.no(Object.assign(new Error(v), { host: true, code: code || 'failed' }))); };
 const files = ${assets};
-for (const p of Object.keys(files)) if (/\\.(wasm|glb)$/i.test(p)) files[p] = Uint8Array.from(atob(files[p]), c => c.charCodeAt(0));
+for (const p of Object.keys(files)) if (/\\.(wasm|glb)$/i.test(p)) {
+  const decoded = atob(files[p]);
+  const bytes = new Uint8Array(decoded.length);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = decoded.charCodeAt(i);
+  files[p] = bytes;
+}
 // three's GLTFLoader fetches textures for createImageBitmap, and fetch is off. Without it, it uses <img>.
 if (Object.keys(files).some(p => /\\.glb$/i.test(p))) window.createImageBitmap = undefined;
 Object.freeze(files);
@@ -463,7 +470,8 @@ const wasm = async (name, imports) => {
 const worker = name => {
   const path = resolve('', String(name));
   if (!Object.hasOwn(files, path) || typeof files[path] !== 'string') throw bad('invalid', 'No script file: ' + name);
-  return new Worker(URL.createObjectURL(new Blob([files[path]], { type: 'text/javascript' })));
+  const url = URL.createObjectURL(new Blob([files[path]], { type: 'text/javascript' }));
+  try { return new Worker(url); } finally { URL.revokeObjectURL(url); }
 };
 const listeners = new Map();
 window.__emit = (name, data) => { for (const fn of [...(listeners.get(name) || [])]) {
@@ -471,12 +479,17 @@ window.__emit = (name, data) => { for (const fn of [...(listeners.get(name) || [
 } };
 const on = async (name, fn) => {
   if (typeof fn !== 'function') throw bad('invalid', 'host.on needs a function');
+  name = String(name);
   const set = listeners.get(name) || new Set();
   listeners.set(name, set);
   const entry = data => fn(data);
   set.add(entry);
-  try { await call('events.on', String(name)); } catch (e) { set.delete(entry); throw e; }
-  return async () => { if (set.delete(entry) && !set.size) await call('events.off', String(name)); };
+  const remove = () => {
+    if (!set.delete(entry) || set.size || listeners.get(name) !== set) return false;
+    return listeners.delete(name);
+  };
+  try { await call('events.on', name); } catch (e) { remove(); throw e; }
+  return async () => { if (remove()) await call('events.off', name); };
 };
 // UI handlers stay here; the native side only sends back an id.
 // Typing can outrun redraws, so the last few renders' ids keep working.
@@ -537,13 +550,27 @@ const opened = (method, url, init) => {
   if (signal && signal.aborted) return Promise.reject(bad('cancelled', 'Request cancelled'));
   const id = String(next + 1);
   const job = call(method, String(url), options);
-  if (signal) signal.addEventListener('abort', () => call('net.abort', id).catch(() => {}), { once: true });
-  return job;
+  const abort = () => call('net.abort', id).catch(() => {});
+  const detach = () => signal && signal.removeEventListener('abort', abort);
+  if (signal) signal.addEventListener('abort', abort, { once: true });
+  return job.then(r => {
+    const { id: handle, ...head } = r || {};
+    const key = String(handle);
+    const close = () => { detach(); return call('net.close', key); };
+    const read = o => call('net.read', key, o).then(parts => {
+      if (parts == null) detach();
+      return parts;
+    }, e => {
+      if (e.code !== 'timeout' && e.code !== 'invalid') detach();
+      throw e;
+    });
+    return Object.freeze(method === 'net.stream'
+      ? { ...head, read: o => read(o).then(parts => parts && parts.join('')), cancel: close }
+      : { send: text => call('net.send', key, text), receive: read, close });
+  }, e => { detach(); throw e; });
 };
-const stream = (url, init) => opened('net.stream', url, init).then(r => { const { id, ...head } = r || {}; return Object.freeze({ ...head,
-  read: o => call('net.read', String(id), o).then(parts => parts && parts.join('')), cancel: () => call('net.close', String(id)) }); });
-const socket = (url, init) => opened('net.socket', url, init).then(r => { const id = r && r.id; return Object.freeze({
-  send: text => call('net.send', String(id), text), receive: o => call('net.read', String(id), o), close: () => call('net.close', String(id)) }); });
+const stream = (url, init) => opened('net.stream', url, init);
+const socket = (url, init) => opened('net.socket', url, init);
 const invoke = (name, options) => {
   const { signal, input, timeout } = options || {};
   if (signal && signal.aborted) return Promise.reject(bad('cancelled', 'Call cancelled'));
@@ -651,7 +678,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
     alert: (message, o) => call('ui.alert', '', { ...o, message }), confirm: (message, o) => call('ui.confirm', '', { ...o, message }),
     choose: (title, options) => call('ui.choose', '', { title, options }), prompt: (title, o) => call('ui.prompt', '', { ...o, title }),
     announce: text => call('ui.announce', '', { text }) }) });
-const say = level => (...a) => post({ method: 'log', level, text: a.map(x => text(x)).join(' ') });
+const say = level => (...a) => post({ method: 'log', level, text: a.map(x => text(x).slice(0, 2000)).join(' ').slice(0, 2000) });
 const run = Object.getPrototypeOf(async () => {}).constructor;
 const at = e => e && !e.host && !e.sourceURL ? e.line || Number(/, <anonymous>:(\\d+):\\d+\\)/.exec(String(e.stack))?.[1]) || 0 : 0;
 let base = -1;
@@ -667,7 +694,7 @@ const fail = e => {
     const at = Number(n) - (scripts.some(s => s.path === path) ? 0 : base);
     if (trace.length < 8 && Object.hasOwn(files, path) && at > 0) trace.push(path + ':' + at);
   }
-  post({ method: 'error', name: e && e.name, code: e && e.code, trace, file, text: String(e && e.message || e), line: line > 0 && line <= last ? line : undefined });
+  post({ method: 'error', name: e && e.name, code: e && e.code, trace, file, text: String(e && e.message || e).slice(0, 4000), line: line > 0 && line <= last ? line : undefined });
 };
 onerror = (m, u, l, c, e) => fail(e || m); onunhandledrejection = e => fail(e.reason);
 // JSON alone would print errors, maps and sets as {} and drop undefined.

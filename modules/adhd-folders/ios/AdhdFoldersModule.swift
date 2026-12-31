@@ -1,20 +1,37 @@
+#if !ADHD_DIAGNOSTICS
 import ExpoModulesCore
+#endif
 import UIKit
 import UniformTypeIdentifiers
 
 private let maxRead = 500_000
 private let maxEntries = 1000
 
+#if ADHD_DIAGNOSTICS
+// The simulator package exercises the domain code without Expo's exception transport.
+struct FolderError: Error {
+  let code: String
+  let reason: String
+  init(_ pair: (String, String)) { code = pair.0; reason = pair.1 }
+}
+#else
 /// `param` is (code, message).
 final class FolderError: GenericException<(String, String)> {
   override var code: String { param.0 }
   override var reason: String { param.1 }
 }
+#endif
 func fail(_ code: String, _ message: String) -> FolderError { FolderError((code, message)) }
 
+#if !ADHD_DIAGNOSTICS
 private final class Picker: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentationControllerDelegate {
-  let done: (URL?) -> Void
-  init(_ done: @escaping (URL?) -> Void) { self.done = done }
+  private var completion: ((URL?) -> Void)?
+  init(_ done: @escaping (URL?) -> Void) { completion = done }
+  func done(_ url: URL?) {
+    let callback = completion
+    completion = nil
+    callback?(url)
+  }
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { done(urls.first) }
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { done(nil) }
   func presentationControllerDidDismiss(_ controller: UIPresentationController) { done(nil) }
@@ -109,7 +126,10 @@ public class AdhdFoldersModule: Module {
     OnDestroy {
       self.watchers.removeAll()
       let service = self.paper
-      DispatchQueue.main.async { service.close() }
+      DispatchQueue.main.async { [weak self] in
+        service.close()
+        self?.picker?.done(nil)
+      }
     }
 
     AsyncFunction("run") { (bookmark: String, op: String, path: String, text: String?, extra: [String: String]) throws -> [String: Any] in
@@ -185,13 +205,11 @@ public class AdhdFoldersModule: Module {
 
   private func present(_ type: UTType, _ promise: Promise) {
     guard picker == nil else { return promise.reject(fail("limit", "A picker is already open")) }
-    guard let presenter = appContext?.utilities?.currentViewController() else {
+    guard let presenter = appContext?.utilities?.currentViewController(), presenter.viewIfLoaded?.window != nil, !presenter.isBeingDismissed, presenter.presentedViewController == nil else {
       return promise.reject(fail("failed", "No screen to show the picker on"))
     }
-    let delegate = Picker { url in
-      // Both delegate callbacks can fire; only the first one settles the promise.
-      guard self.picker != nil else { return }
-      self.picker = nil
+    let delegate = Picker { [weak self] url in
+      self?.picker = nil
       guard let url = url else { return promise.resolve(nil) }
       let scoped = url.startAccessingSecurityScopedResource()
       defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -207,8 +225,15 @@ public class AdhdFoldersModule: Module {
     controller.delegate = delegate
     controller.presentationController?.delegate = delegate
     presenter.present(controller, animated: true)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak delegate, weak controller] in
+      guard controller?.presentingViewController == nil, controller?.viewIfLoaded?.window == nil,
+            controller?.isBeingPresented != true else { return }
+      delegate?.done(nil)
+    }
   }
 }
+
+#endif
 
 /// A resolved bookmark with security-scoped access held until close().
 final class Scope {
