@@ -8,6 +8,9 @@ import { endHint, startHint } from '../src/hint';
 import { byArea, judged, report, toggleMark, type Mark, type Marks, type Runs } from '../src/report';
 import { clearRuns, load, loadMarks, loadRuns, loadTimings, remove, saveMarks, update } from '../src/store';
 import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
+import { appIcons } from '../src/app-icon';
+import { swift } from '../src/native-ui';
+import { shortcuts } from '../src/shortcuts-native';
 import { CHECKS, RELEASE, type Check } from '../src/testing';
 import { Action, color, confirmDestructive, font, Icon, size, space } from '../src/ui';
 
@@ -38,6 +41,7 @@ export default function Testing() {
     }, []),
   );
   const auto = judged(CHECKS, runs);
+  const built = { 'expo-ui': !!swift, background: !!shortcuts?.setHeadless, 'app-icon': !!appIcons };
   const mark = (title: string, value: Mark) => {
     const next = toggleMark(marks, title, value);
     setMarks(next);
@@ -148,7 +152,9 @@ export default function Testing() {
                   <Action key={f.file} title={`Save ${f.file}`} onPress={() => saveFile(f).catch(failed)} />
                 ))}
                 {check.link ? <Action title="Copy link" onPress={() => Clipboard.setStringAsync(check.link!).catch(failed)} /> : null}
-                {check.open ? (
+                {check.native && !built[check.native] ? (
+                  <Text style={[font.body, { fontWeight: '600', color: color.danger }]}>Your installed IPA is too old for this check. Build and install a new one first.</Text>
+                ) : check.open ? (
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => open(check).catch(failed)}

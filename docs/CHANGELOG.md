@@ -1,3 +1,9 @@
+## 0.80.0
+- Settings > App icon: Original, Paper, Terminal, Amber and Indigo (`expo-alternate-app-icons`). Needs a new IPA.
+
+## 0.79.4
+- Checks that need native code are blocked on an older IPA. The Delete item in the charts check now changes a visible line.
+
 ## 0.79.3
 - The background Shortcuts check adds its finished script. What’s New is current, and a test fails if a release does not update it.
 

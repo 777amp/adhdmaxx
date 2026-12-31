@@ -4,13 +4,13 @@
     "slug": "adhdmaxx",
     "scheme": "adhdmaxx",
     "icon": "./assets/icon.png",
-    "version": "0.79.3",
+    "version": "0.80.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": { "infoPlist": { "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true }, "NSSupportsLiveActivities": true, "NSBonjourServices": ["_http._tcp","_https._tcp","_ssh._tcp","_sftp-ssh._tcp","_smb._tcp","_ipp._tcp","_ipps._tcp","_printer._tcp","_airplay._tcp","_raop._tcp","_googlecast._tcp","_hap._tcp","_companion-link._tcp","_workstation._tcp"], "NSLocalNetworkUsageDescription": "A mini-app you allowed looks for devices and services on your network.", "NSBluetoothAlwaysUsageDescription": "A mini-app you allowed uses Bluetooth to find and talk to nearby devices.", "CFBundleDocumentTypes": [{"CFBundleTypeName":"Text","CFBundleTypeRole":"Viewer","LSHandlerRank":"Alternate","LSItemContentTypes":["public.plain-text"]}], "LSSupportsOpeningDocumentsInPlace": false },
       "supportsTablet": false,
       "bundleIdentifier": "com.777amp.adhdmaxx"
     },
-    "plugins": ["expo-router", "expo-secure-store", "expo-background-task", "@react-native-community/datetimepicker", "./plugins/withWorkletsApiTarget.js", "./plugins/withShortcuts.js", "./plugins/withShareExtension.js", "./plugins/withWidgetExtension.js"]
+    "plugins": ["expo-router", "expo-secure-store", "expo-background-task", "@react-native-community/datetimepicker", "./plugins/withWorkletsApiTarget.js", "./plugins/withShortcuts.js", "./plugins/withShareExtension.js", "./plugins/withWidgetExtension.js", ["expo-alternate-app-icons", [{ "name": "Paper", "ios": "./assets/icons/Paper.png" }, { "name": "Terminal", "ios": "./assets/icons/Terminal.png" }, { "name": "Amber", "ios": "./assets/icons/Amber.png" }, { "name": "Indigo", "ios": "./assets/icons/Indigo.png" }]]]
   }
 }
