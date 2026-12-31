@@ -1,7 +1,7 @@
 import { interactionAvailable } from '../src/interaction-ui';
-import { imageAvailable, paperBridge } from '../src/paper-native';
+import { imageAvailable, paperBridge, previewAvailable } from '../src/paper-native';
 import * as Clipboard from 'expo-clipboard';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
@@ -13,6 +13,7 @@ import { removeWorkspace, saveWorkspace, workspaces } from '../src/workspaces';
 import { appIcons } from '../src/app-icon';
 import { swift } from '../src/native-ui';
 import { shortcuts } from '../src/shortcuts-native';
+import { TEST_FOLDER } from '../src/test-files';
 import { CHECKS, RELEASE, type Check } from '../src/testing';
 import { Action, color, confirmDestructive, font, Icon, size, space } from '../src/ui';
 
@@ -43,7 +44,7 @@ export default function Testing() {
     }, []),
   );
   const auto = judged(CHECKS, runs);
-  const built = { interaction: interactionAvailable, image: imageAvailable, paper: !!paperBridge, 'expo-ui': !!swift, background: !!shortcuts?.setHeadless, 'app-icon': !!appIcons };
+  const built = { interaction: interactionAvailable, image: imageAvailable, paper: !!paperBridge, 'expo-ui': !!swift, background: !!shortcuts?.setHeadless, 'app-icon': !!appIcons, preview: previewAvailable };
   const mark = (title: string, value: Mark) => {
     const next = toggleMark(marks, title, value);
     setMarks(next);
@@ -57,6 +58,15 @@ export default function Testing() {
   // Fixed ids, so opening a check again resets its app instead of adding another.
   const open = async (check: Check, auto = false) => {
     if (!auto) startHint(check);
+    if (check.installs) {
+      const folder = new Directory(Paths.document, ...TEST_FOLDER);
+      folder.create({ intermediates: true, idempotent: true });
+      for (const f of check.installs) {
+        const out = new File(folder, f.file);
+        out.create({ overwrite: true });
+        out.write(Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0)));
+      }
+    }
     if (check.open === 'reference') return router.push('/reference');
     const added = [...(check.app ? [check.app] : []), ...(check.apps ?? [])];
     await update((l) => {
@@ -91,7 +101,7 @@ export default function Testing() {
   });
   const runAll = async () => {
     endHint();
-    const list = CHECKS.filter((c) => c.open === 'run' && c.app && c.judge);
+    const list = CHECKS.filter((c) => c.open === 'run' && c.app && c.judge && (!c.native || built[c.native]));
     if (!list[0]) return;
     await clearRuns(RELEASE);
     // A failure here shows as FAIL in the report; the other checks still run.

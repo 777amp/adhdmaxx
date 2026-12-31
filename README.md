@@ -35,3 +35,7 @@ Your existing Jericho / Tailscale / Expo token / systemd setup remains external 
 Run `npm install` once, verify with `just check`, and commit the resulting `package-lock.json` before enabling CI or reproducible production builds. No dependency versions are auto-upgraded by the starter. This project keeps screens in app/ without a demo template.
 
 The device build and SideStore installation are separate, not yet validated for this project.
+
+## Claude skill
+
+`skills/adhdmaxx-miniapp.zip` is the claude.ai mini-app skill. Unzip it to edit, then zip the `adhdmaxx-miniapp` folder again.

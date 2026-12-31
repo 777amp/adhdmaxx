@@ -49,7 +49,7 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
 ## What works on the device (0.83.0 report, iOS 27.2.1)
 
 - **Passed**: native menus, context menu, slider, progress, charts, reorder, rich text, drag and drop, `host.stream`, `host.socket`, open network, `host.mcp.tools`, `host.git` clone/commit/push, `host.ssh` exec and SFTP, background Shortcuts scripts.
-- **Broken or unconfirmed**: `host.quickLook.show` (fix in 0.83.1, needs that IPA), `host.image`, `host.pdf`. Catch errors from them and say in the delivery note that they are unconfirmed.
+- **Broken or unconfirmed**: `host.quickLook.show` (fix in 0.83.2, needs that IPA), `host.image`, `host.pdf`. Catch errors from them and say in the delivery note that they are unconfirmed.
 - Anything not listed: check the capability matrix in `references/host-api.md` and label it untested.
 
 ## Networking and devices

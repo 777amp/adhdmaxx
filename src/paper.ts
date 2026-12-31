@@ -6,6 +6,7 @@ import { checkPath } from './fs.ts';
 
 export interface PaperBridge {
   imageVersion?: () => number;
+  previewVersion?: () => number;
   processDocument(token: string, json: string): Promise<unknown>;
   cancelDocument(token: string): Promise<void>;
 }

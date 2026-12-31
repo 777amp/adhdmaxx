@@ -86,6 +86,11 @@ class ApplyTests(unittest.TestCase):
         (self.root/'.npmrc').write_text('x\n')
         self.assertIn('Excluded or sensitive', self.build().stderr)
 
+    def test_only_the_skill_zip_is_allowed(self):
+        self.change()
+        (self.root/'other.zip').write_bytes(b'x')
+        self.assertIn('Excluded or sensitive', self.build().stderr)
+
 
 class MoreToolTests(unittest.TestCase):
     def setUp(self):

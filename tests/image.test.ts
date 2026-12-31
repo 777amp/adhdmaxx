@@ -87,7 +87,7 @@ test('batch reports committed files and stops before the next file on cancellati
 });
 test('image diagnostic installs and runs through the guest SDK with simulated native results', async () => {
   const { pack } = inspect('image-diagnostics.json', readFileSync('examples/image-diagnostics.json'));
-  assert.ok(CHECKS.find((c) => c.native === 'image')?.app?.code!.startsWith(pack.code));
+  assert.ok(CHECKS.find((c) => c.app?.id === 'test-images')?.app?.code!.startsWith(pack.code));
   const { window, messages } = await guest(pack.code, (method, value) => {
     const file = { area: 'exports', path: value?.to };
     if (method === 'image.filters') return { formats: ['png', 'jpg'], filters: [{ name: 'CIPhotoEffectMono' }] };

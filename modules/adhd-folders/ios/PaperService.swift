@@ -348,7 +348,10 @@ final class PaperService {
               vc.present(view.controller,animated:true)
               // UIKit can attach a presentation after present() returns, so judge it later, not on this turn.
               DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                guard self.jobs[token]?.preview === view, view.controller.presentingViewController == nil else { return }
+                // Failing deletes the previewed files, so fail only when nothing is on screen.
+                guard self.jobs[token]?.preview === view, view.controller.presentingViewController == nil,
+                      view.controller.viewIfLoaded?.window == nil else { return }
+                view.controller.dismiss(animated:false)
                 self.finish(token,.failure(fail("failed","Preview presentation failed from \(type(of: vc))")))
               }
             } catch { self.finish(token,.failure(error)) }
