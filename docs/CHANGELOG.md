@@ -1,3 +1,6 @@
+## 0.79.1
+- SDK types include the `conflict` error code. SDK docs and skill cover background runs, newer UI nodes, git and MCP, and correct the package and `choose` limits.
+
 ## 0.75.0
 
 ## 0.79.0

@@ -4,6 +4,8 @@ Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
 ## Shortcuts
 A script with Allow in Shortcuts on can be run by the Run Script action: its text Input is `host.run.input`, its return value is the result. See docs/SHORTCUTS.md.
 
+The Run Script in Background action (0.79.0 IPA) runs such a script without opening the app. Only `host.run.input`, `host.fetch` (text and JSON, responses up to 2 MB), `host.notify.schedule` (notifications already allowed), `console` and `setTimeout` work. Other `host` calls reject with `unsupported`, and `require` is not available, so the script must be one file. The limit is 25 seconds.
+
 ## Links
 With Allow links on (mini-app or script), `adhdmaxx://run/<id>?input=<percent-encoded text>` opens it after the user taps Open. `host.run.input` is the text (at most 2000 characters), else null. Any web page or app can send a link: treat the input as untrusted. The editor's Copy link gives the address. Every other URL is ignored.
 
@@ -19,7 +21,7 @@ With Allow links on (mini-app or script), `adhdmaxx://run/<id>?input=<percent-en
 - Modules run as CommonJS: top-level `await` works in the main script, not in a required file.
 
 ## Errors
-A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `limit`, `unsupported`, `network` (no connection or bad redirect), `timeout`, `cancelled` or `failed` (anything else). Check the code, not the message.
+A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `limit`, `unsupported`, `network` (no connection or bad redirect), `timeout`, `cancelled`, `conflict` (the data changed or diverged: `folders`, `sql.migrate`, `git`) or `failed` (anything else). Check the code, not the message.
 
 ## storage (needs Allow storage)
 - `await host.storage.get(key)`: Saved value or null.
