@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { activeWorkspace, arrange, configure, sectionView, inSection, collections, tiles, repair, exportWorkspace, importWorkspace, LAYOUTS } from '../src/workspaces.ts';
+import { launcherMetrics } from '../src/workspace-style.ts';
+import { newId } from '../src/core.ts';
+const apps = ['a', 'b', 'c'].map((id) => ({ id, name: id, code: '', storage: false, kind: id === 'b' ? 'script' : 'app', folder: 'Shared' }));
+const legacy = { id: 'w', name: 'Work', apps: ['a', 'b', 'c'], order: ['c', 'b', 'a'], layout: 'list', iconSize: 'large' };
+test('both launchers start on Home and mixed folders split before grouping', () => {
+  for (const key of ['apps', 'scripts']) {
+    assert.equal(sectionView(activeWorkspace({}), key).layout, 'grid');
+    const visible = apps.filter((a) => inSection(a, key));
+    assert.deepEqual(
+      tiles(arrange(visible, legacy), true)[0].apps.map((a) => a.id),
+      key === 'apps' ? ['c', 'a'] : ['b'],
+    );
+  }
+});
+test('all layouts preserve membership, sibling order and prior preferences through JSON and repair', () => {
+  for (const layout of Object.keys(LAYOUTS)) {
+    const one = configure(legacy, 'scripts', { layout, order: ['b'], density: 'tight', favorites: ['b', 'gone'], recent: ['gone', 'b'] });
+    const two = configure(one, 'apps', { layout: 'classic', iconSize: undefined, order: ['a', 'c'] });
+    const w = repair(JSON.parse(JSON.stringify({ apps, workspaces: [two] }))).workspaces[0];
+    const scripts = sectionView(w, 'scripts');
+    assert.equal(scripts.layout, layout);
+    assert.equal(scripts.density, 'tight');
+    assert.equal(scripts.iconSize, 'large');
+    assert.deepEqual(scripts.order, ['b']);
+    assert.deepEqual(scripts.favorites, ['b']);
+    assert.deepEqual(scripts.recent, ['b']);
+    assert.equal(sectionView(w, 'apps').iconSize, undefined);
+    assert.deepEqual(w.apps, legacy.apps);
+    assert.deepEqual(w.order, ['c', 'b', 'a']);
+    assert.equal(legacy.views, undefined);
+  }
+});
+test('portable preferences remap installations without exporting history', () => {
+  const w = configure(legacy, 'scripts', { layout: 'dense', order: ['b'], favorites: ['b'], recent: ['b'] });
+  const text = exportWorkspace(w, apps);
+  assert.ok(!text.includes('recent'));
+  const result = importWorkspace({ apps: apps.map((a) => ({ ...a, id: a.id + '2' })) }, text, 'new');
+  const v = sectionView(activeWorkspace(result.lib), 'scripts');
+  assert.deepEqual(v.favorites, ['b2']);
+  assert.deepEqual(v.order, ['b2']);
+  assert.equal(v.layout, 'dense');
+});
+test('collections show each entry once with pins before folder and tag groups', () => {
+  const grouped = collections(tiles([apps[0], { ...apps[1], pinned: true }, { ...apps[2], folder: undefined, tags: ['work', 'other'] }], false), 'Apps');
+  assert.deepEqual(
+    grouped.map((g) => g.title),
+    ['Pinned', 'Folder · Shared', '#work'],
+  );
+  assert.deepEqual(
+    grouped.flatMap((g) => g.entries.map((e) => e.id)),
+    ['b', 'a', 'c'],
+  );
+});
+test('density respects width and accessibility text', () => {
+  for (const [density, n] of [
+    ['roomy', 3],
+    [undefined, 4],
+    ['tight', 5],
+  ]) {
+    assert.equal(launcherMetrics(393, 'grid', 1, undefined, density).columns, n);
+    assert.equal(launcherMetrics(393, 'grid', 1.6, undefined, density).columns, 1);
+  }
+  assert.equal(launcherMetrics(393, 'dense', 1).grid, false);
+});
+test('same-tick local installs remain distinct when random prefixes repeat', (t) => {
+  t.mock.method(Date, 'now', () => 12345);
+  t.mock.method(Math, 'random', () => 0.5);
+  assert.notEqual(newId(), newId());
+});
