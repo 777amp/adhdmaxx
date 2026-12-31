@@ -1,3 +1,8 @@
+Unreleased host UI
+- Independent Apps and Scripts views, favorites, recent launches, grouping, folder drops and bulk organization.
+- Search in project files, permissions and tests. Virtualized SDK reference and lighter preference writes.
+- New installation IDs include a sequence to avoid same-tick collisions. Existing IDs remain unchanged. No native build changes.
+
 0.83.7
 - ZIP import refuses a nested entry whose relative imports would fail at run time, and names the right path.
 - `image.batch` and `pdf.split` errors carry `completed`.

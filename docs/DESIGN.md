@@ -63,3 +63,19 @@ Missing or ambiguous:
 6. Reuse Expo haptics, native stack gestures and keyboard dismissal. Honor reduced motion during rearrangement and release timers when leaving.
 7. Index manual order and folder membership. Avoid building edit geometry while browsing.
 8. Exercise migration and projections in Node. Verify interactive transitions, keyboard, appearance and VoiceOver on iPhone before release.
+
+### Decisions and limits
+
+Apps and Scripts are section projections of a single installation library. Each workspace remembers its last section. A section without preferences inherits the older workspace values. Saving a section snapshots those values, leaving the other section untouched. The existing grid key means Launcher. Classic uses a smaller icon cap. Compact is the developer row layout. Legacy compact grids and wide tiles remain selectable. Grouped assigns an item to pinned, folder, first tag or section in that order. Larger accessibility sizes switch grids to rows.
+
+Pins, item icons, tags and folder membership remain installation metadata across workspaces. Favorites, order and up to 30 recent launcher opens belong to the section. Recents count attempts, including runs that fail, and stay local. Search spans both sections as you switch. Tag and quick filters last for the current workspace session. Scroll offset resets on section switch. Workspace saves only update the library index. Export excludes history and photo backgrounds and remaps section references on import.
+
+The host keeps the native stack and existing contextual sheet. Dragging to the edit target opens a folder picker. Direct drops onto another icon, cross-app drag and spring-loaded folders are outside this implementation. Browse rows and SDK reference groups are virtualized. Edit mode and open folder contents still render all their children. The preview approximates layout and does not simulate grouping. Native refresh rates, drag performance and text clipping require measurement on iPhone.
+
+### Device acceptance
+
+1. In Settings → What to test → Workspace, tap Open launcher once. Check the mixed Samples folder and run Beacon. Go back and choose Recent on Scripts. Expect Beacon first. Return to All.
+2. Try Launcher, Grouped, List, Compact and Classic on Apps. Check the same two apps remain accessible. Choose different density, photo, size and sort on Scripts, relaunch and verify both sections. Confirm existing installations and older workspace orders are intact.
+3. In Launcher long-press Compass, favorite and pin it. Enter Edit, drag to the folder target and choose Samples. Cancel a second drag and verify order. Select multiple items from the sliders and remove them from the folder. Confirm the other section remains intact.
+4. Search a file path in a multi-file project, collapse folders, edit code, dismiss the keyboard, run and return. Check console filtering, permission lookup and SDK search. Export a workspace and reimport. Expect one new workspace referencing the same installations.
+5. Repeat with light and dark appearance, largest text, VoiceOver and Reduce Motion. Check native back swipe, modal dismissal, folder drop cancellation, safe areas and scrolling in a large library. Record screenshots and frame timings on a ProMotion device before claiming performance improvements.

@@ -1,3 +1,8 @@
+Unreleased host UI
+- Linux against 58d6ab5. Installed dependencies, passed 261 tests including SDK contracts, TypeScript, changed-file ESLint and Biome (eight existing informational suggestions), Expo dependency and whitespace checks.
+- Full check stops at repository Biome. Final standalone Biome found 27 errors compared with 30 on main. Full ESLint reported five existing warnings. npm reported four dependency vulnerabilities. No dependency changes.
+- No simulator or physical iPhone execution, screenshots or performance measurements. Follow DESIGN.md and Settings → What to test → Workspace.
+
 0.83.7
 - Host tests and TypeScript passed on Linux. Patch applied to clean 0.83.5 and 0.83.6 checkouts. No Apple SDK build or device run.
 
