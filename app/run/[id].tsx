@@ -1,3 +1,4 @@
+import { InteractionSession } from '../../src/interaction-ui';
 import { errorCode, type ErrorCode } from '../../src/errors';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -84,6 +85,7 @@ export default function Run() {
   // Granted during this run: added without reloading the guest.
   const grants = useRef<string[]>([]);
   const [loadError, setLoadError] = useState('');
+  const [fileEpoch, setFileEpoch] = useState(0);
   const [run, setRun] = useState(0);
   const allow = useRef(limiter());
   const current = useRef(0);
@@ -122,7 +124,7 @@ export default function Run() {
     if (from === 'edit') router.dismissTo(`/edit/${id}?${target}`);
     else router.push(`/edit/${id}?from=run&${target}`);
   };
-  const press = (handler: string, value?: string | number | boolean | string[]) => web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)},${JSON.stringify(value)});true;`);
+  const press = (handler: string, value?: unknown) => run === current.current && web.current?.injectJavaScript(`window.__ui(${JSON.stringify(handler)},${JSON.stringify(value)});true;`);
   const nav = useScreens(ui, press);
   const nested = status !== 'Stopped' && nav.canBack;
   const warned = useRef(new Set<string>());
@@ -393,7 +395,9 @@ export default function Run() {
       } else {
         // Set before the write: a script may return without awaiting it, and finishing clears this.
         if (m.method === 'run.save') saved.current = m.value ?? null;
-        reply(true, await serviceCall(app, m, requests.current));
+        const result = await serviceCall(held, m, requests.current);
+        if (m.method === 'folders.remove') setFileEpoch((e) => e + 1);
+        reply(true, result);
       }
     } catch (e) {
       reply(false, e instanceof Error ? e.message : String(e), errorCode(e));
@@ -518,15 +522,17 @@ export default function Run() {
               style={{ flex: 1, backgroundColor: 'transparent' }}
             />
           </View>
-          {ui?.type === 'navigation' ? (
-            <Screens nav={nav} press={press} bottom={showConsole ? 0 : bottom} onError={(m) => log(m, 'error')} />
-          ) : ui ? (
-            <Scroll overlay bottom={showConsole ? 0 : bottom}>
-              <Boundary node={ui} onError={(m) => log(m, 'error')}>
-                <Rendered node={ui} press={press} />
-              </Boundary>
-            </Scroll>
-          ) : null}
+          <InteractionSession key={page.run} epoch={fileEpoch} app={app && grants.current.length ? withGrants(app, [...grantKeys(app), ...grants.current]) : app}>
+            {ui?.type === 'navigation' ? (
+              <Screens nav={nav} press={press} bottom={showConsole ? 0 : bottom} onError={(m) => log(m, 'error')} />
+            ) : ui ? (
+              <Scroll overlay bottom={showConsole ? 0 : bottom}>
+                <Boundary node={ui} onError={(m) => log(m, 'error')}>
+                  <Rendered node={ui} press={press} />
+                </Boundary>
+              </Scroll>
+            ) : null}
+          </InteractionSession>
         </View>
       )}
       {showConsole && (keyboardInset === 0 || searching) && (

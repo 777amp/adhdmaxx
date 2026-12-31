@@ -2,17 +2,19 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Alert, FlatList, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { copyApp, fromTemplate, groups, newId, visibleApps, type MiniApp } from '../src/core';
 import { loadFromFolder, saveToFolder } from '../src/folder';
 import { inspect, rollback, updateApp, versionName } from '../src/install';
 import { installPicked } from '../src/install-flow';
 import { clearNotifications } from '../src/notify';
 import { notifier } from '../src/system';
-import { decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
+import { toBase64, decodeText, ZIP_MAX, zipApp, type Pack } from '../src/pack';
 import { mb } from '../src/limits';
 import { readCapped } from '../src/read-capped';
-import { load, loadApp, remove, update, type Library } from '../src/store';
+import type { Change } from '../src/documents';
+import { disk } from '../src/documents-native';
+import { scanDocuments, acceptDocument, load, loadApp, remove, update, type Library } from '../src/store';
 import { NEWS, RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
 import { ArrangeGrid } from '../src/arrange-grid';
@@ -66,13 +68,33 @@ export default function Home() {
     if (job) closing.current = setTimeout(flush, 600);
   };
   const fail = useCallback((e: unknown) => setError(String(e)), []);
+  const [changes, setChanges] = useState<Change[]>([]);
   const refresh = useCallback(() => {
     load().then((l) => {
       setLib(l);
       setError('');
+      if (disk) scanDocuments().then(setChanges, fail);
     }, fail);
   }, [fail]);
-  useFocusEffect(refresh);
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+      if (!disk) return;
+      const sub = AppState.addEventListener('change', (s) => {
+        if (s === 'active') refresh();
+      });
+      const timer = setInterval(() => {
+        if (AppState.currentState === 'active')
+          disk!('poll', '', '', {}).then((r) => {
+            if (r.changed) refresh();
+          }, fail);
+      }, 2500);
+      return () => {
+        sub.remove();
+        clearInterval(timer);
+      };
+    }, [refresh, fail]),
+  );
   // Once per release: show what is new.
   useEffect(() => {
     let unseen = false;
@@ -155,7 +177,7 @@ export default function Home() {
     update((l) => join({ ...l, apps: copyApp(l.apps, id, next) }, next), [id]).then(setLib, fail);
   };
   const confirmDelete = (app: MiniApp) =>
-    Alert.alert(`Uninstall ${app.name}?`, 'Its stored data is deleted too.', [
+    Alert.alert(`Uninstall ${app.name}?`, 'Private data will be deleted. On Files builds, project files and user data move to exports.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Uninstall', style: 'destructive', onPress: () => remove(app.id).then(refresh, fail) },
     ]);
@@ -181,8 +203,14 @@ export default function Home() {
   };
   const exportZip = async (app: MiniApp) => {
     const out = new File(Paths.cache, `${app.name.replace(/[^\w .-]/g, '_') || 'app'}.zip`);
+    const body = zipApp({ ...app, packageId: app.packageId ?? app.id });
+    if (disk) {
+      const saved = await disk('export', out.name, '', { body: toBase64(body) });
+      await Share.share({ url: saved.uri });
+      return;
+    }
     out.create({ overwrite: true });
-    out.write(zipApp({ ...app, packageId: app.packageId ?? app.id }));
+    out.write(body);
     await Share.share({ url: out.uri });
   };
   const toggle = (list: string[] = [], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -209,7 +237,9 @@ export default function Home() {
       [
         'Export .zip',
         () => {
-          loadApp(app.id).then((a) => exportZip(a!)).catch((e) => Alert.alert('Export failed', String(e)));
+          loadApp(app.id)
+            .then((a) => exportZip(a!))
+            .catch((e) => Alert.alert('Export failed', String(e)));
         },
       ],
     ];
@@ -217,7 +247,9 @@ export default function Home() {
     choices.push([
       'Save to folder',
       () => {
-        loadApp(app.id).then((a) => saveToFolder(a!)).catch(failed);
+        loadApp(app.id)
+          .then((a) => saveToFolder(a!))
+          .catch(failed);
       },
     ]);
     choices.push([
@@ -328,6 +360,24 @@ export default function Home() {
             ListHeaderComponent={
               lib ? (
                 <View style={{ gap: space.s }}>
+                  {changes.map((c) =>
+                    c.missing ? (
+                      <Text key={c.path} style={{ color: 'orange' }}>
+                        Missing in Files · {c.path}. Restore the folder or uninstall.
+                      </Text>
+                    ) : (
+                      <Action
+                        key={c.path}
+                        title={`${c.id ? 'Review' : 'Add'} · ${c.path}`}
+                        onPress={() =>
+                          Alert.alert(c.path, c.id ? 'Trust these edited files with the existing permissions? Only approve changes you recognize.' : 'Add this project without grants?', [
+                            { text: 'Cancel', style: 'cancel' },
+                            { text: 'Trust and load', onPress: () => acceptDocument(c, join).then(refresh, fail) },
+                          ])
+                        }
+                      />
+                    ),
+                  )}
                   {error ? <State error={error} retry={refresh} /> : null}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Pressable

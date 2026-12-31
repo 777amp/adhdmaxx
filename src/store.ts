@@ -1,7 +1,10 @@
 import { transferBridge } from './transfer-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import type { MiniApp } from './core';
+import { newId, type MiniApp } from './core';
+import { disk, databaseDirectory } from './documents-native';
+import { documentCall, documents, migrateFiles, namespace, review, type Change } from './documents';
+import { CALL_MAX } from './limits';
 import { dataCall, prepare, type Space } from './data-store';
 import { inTurn } from './db';
 import { sqlBridge } from './db-native';
@@ -50,7 +53,8 @@ async function read<T>(key: string, fallback: T): Promise<T> {
 const write = (key: string, v: unknown) => AsyncStorage.setItem(key, JSON.stringify(v));
 const initial: Library = { apps: [sample], grid: false };
 
-const apps = shelf<Library>(AsyncStorage);
+const workspace = disk && documents(disk, (key) => AsyncStorage.getItem(key));
+const apps = shelf<Library>(AsyncStorage, workspace);
 const library = async () => repair(await apps.read(initial));
 export const load = () => serial(library);
 /** One app with its code and files. `load` lists apps without them. */
@@ -74,7 +78,19 @@ export const update = (change: (l: Library) => Library, full: string[] = []) =>
 /** The background engine gets its own copy of every script allowed in Shortcuts. */
 async function headless(list: Library['apps']) {
   const allowed = new Set(shortcutScripts(list).map((s) => s.id));
-  publishHeadless(await Promise.all(list.filter((a) => allowed.has(a.id)).map((a) => apps.full(a))));
+  const available = await Promise.all(
+    list
+      .filter((a) => allowed.has(a.id))
+      .map(async (a) => {
+        try {
+          return await apps.full(a);
+        } catch (e) {
+          if (!workspace) throw e;
+          return null;
+        }
+      }),
+  );
+  publishHeadless(available.filter((a): a is MiniApp => !!a));
 }
 export const publishShortcuts = () => serial(async () => headless((await library()).apps));
 
@@ -124,13 +140,18 @@ export const storageCall = (app: string, method: string, key: string, value?: un
         return result;
       });
 export const fsCall = (app: string, method: string, path: string, value?: unknown) =>
-  sqlBridge
-    ? rows(app, 'fs', method, path, value)
-    : serial(async () => {
-        const { result, next } = fsApply(await read<Files>(`fs:${app}`, {}), method, path, value);
-        if (next) await write(`fs:${app}`, next);
-        return result;
-      });
+  disk
+    ? serial(async () => {
+        await moveData(app);
+        return documentCall(disk!, app, method, path, value);
+      })
+    : sqlBridge
+      ? rows(app, 'fs', method, path, value)
+      : serial(async () => {
+          const { result, next } = fsApply(await read<Files>(`fs:${app}`, {}), method, path, value);
+          if (next) await write(`fs:${app}`, next);
+          return result;
+        });
 export const folderGrants: GrantStore = {
   load: (app) => serial(() => read<Grant[]>(`folders:${app}`, [])),
   change: (app, fn) => serial(async () => write(`folders:${app}`, fn(await read<Grant[]>(`folders:${app}`, [])))),
@@ -187,6 +208,14 @@ export const secrets = (app: string, method: string, name: string, value?: unkno
 export const remove = (id: string) =>
   uninstall(
     [
+      () =>
+        serial(async () => {
+          if (!disk || !workspace) return;
+          const saved = await workspace.link(id);
+          if (saved) await disk('archive', saved.path, '', {});
+          await disk('archive', 'user-data/' + namespace(id), '', {});
+          await AsyncStorage.removeItem('documents:fs:' + id);
+        }),
       () => serial(() => AsyncStorage.removeItem(`data:${id}`)),
       () => serial(() => AsyncStorage.removeItem(`fs:${id}`)),
       () => clearState(id),
@@ -205,3 +234,85 @@ export const remove = (id: string) =>
     ],
     () => update((l) => ({ ...l, apps: l.apps.filter((a) => a.id !== id) })),
   );
+
+async function moveData(id: string) {
+  if (!disk) return;
+  const marker = 'documents:fs:' + id;
+  if (await AsyncStorage.getItem(marker)) return;
+  const path = 'user-data/' + namespace(id);
+  if (sqlBridge) {
+    await inTurn(dataDb(id), async () => {
+      const db = await sqlBridge!.open(dataDb(id));
+      await prepare(db, 'fs', () => read<Files>('fs:' + id, {}));
+      const paths = (await dataCall(db, 'fs', 'fs.list', '')) as string[];
+      const files: Files = Object.create(null);
+      for (const key of paths) {
+        const size = (await dataCall(db, 'fs', 'fs.size', key)) as number;
+        let body = '';
+        for (let offset = 0; offset < size; offset += CALL_MAX) body += await dataCall(db, 'fs', 'fs.read', key, { offset, length: CALL_MAX });
+        files[key] = body;
+      }
+      await migrateFiles(disk!, path, files);
+      await db.transaction(async () => {
+        await db.run('DELETE FROM entries WHERE space = ?', ['fs']);
+        await db.run('DELETE FROM parts', []);
+      });
+    });
+  } else await migrateFiles(disk!, path, await read<Files>('fs:' + id, {}));
+  await AsyncStorage.removeItem('fs:' + id);
+  await AsyncStorage.setItem(marker, '1');
+}
+
+export const scanDocuments = () =>
+  serial(async (): Promise<Change[]> => {
+    if (!workspace) return [];
+    await databaseDirectory();
+    const l = await library();
+    for (const a of l.apps) {
+      if (!(await workspace.link(a.id))) {
+        const full = await apps.full(a);
+        const raw = await workspace.save(full);
+        await AsyncStorage.setItem('src:' + a.id, raw);
+      }
+      await moveData(a.id);
+    }
+    const changes = await workspace.changes(l.apps);
+    if (changes.length) await headless(l.apps);
+    return changes;
+  });
+
+export const acceptDocument = (change: Change, join: (l: Library, id: string) => Library) =>
+  serial(async () => {
+    if (!workspace || change.missing) throw Error('Project unavailable');
+    const l = await library();
+    const tree = await workspace.readTree(change.path);
+    if (tree[''] !== change.revision) throw Error('Files changed during review');
+    const pack = review(tree, change.path);
+    const old = l.apps.find((a) => a.id === change.id);
+    if (change.id && !old) throw Error('Project removed');
+    for (const item of l.apps) if (item.id !== change.id && (await workspace.link(item.id))?.path === change.path) throw Error('Already installed');
+    const id = old?.id ?? newId();
+    const prior = old && (await workspace.link(id));
+    const app: MiniApp = {
+      storage: false,
+      ...old,
+      ...pack,
+      id,
+      light: false,
+      previous: prior?.previous,
+      ts: !!pack.ts,
+      kind: change.path.startsWith('scripts/') ? 'script' : (pack.kind ?? old?.kind),
+      packageId: old ? old.packageId : pack.packageId,
+    };
+    const next = old ? { ...l, apps: l.apps.map((a) => (a.id === id ? app : a)) } : join({ ...l, apps: [...l.apps, app] }, id);
+    workspace.adopting.set(id, change);
+    try {
+      await apps.save(next);
+    } finally {
+      workspace.adopting.delete(id);
+    }
+    publishScripts(next.apps);
+    await headless(next.apps);
+    indexApps(next.apps);
+    return library();
+  });

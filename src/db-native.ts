@@ -1,3 +1,4 @@
+import { databaseDirectory } from './documents-native';
 /** expo-sqlite is loaded only when the build contains it, so older IPAs keep working. */
 import { requireOptionalNativeModule } from 'expo';
 import { unavailable } from './core';
@@ -21,8 +22,8 @@ const open = new Map<string, Promise<import('expo-sqlite').SQLiteDatabase>>();
 const connect = (app: string) => {
   let db = open.get(app);
   if (!db) {
-    db = sqlite()
-      .openDatabaseAsync(file(app))
+    db = Promise.resolve(databaseDirectory())
+      .then((directory) => sqlite().openDatabaseAsync(file(app), {}, directory))
       .then(async (d) => {
         await d.execAsync(`PRAGMA max_page_count = ${MAX_PAGES}`);
         return d;
@@ -64,7 +65,7 @@ export const sqlBridge: SqlBridge | null = present
           const db = await connect(app);
           open.delete(app);
           await db.closeAsync();
-          await sqlite().deleteDatabaseAsync(file(app));
+          await sqlite().deleteDatabaseAsync(file(app), await databaseDirectory());
         }),
     }
   : null;

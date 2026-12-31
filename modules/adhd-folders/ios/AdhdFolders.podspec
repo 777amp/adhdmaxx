@@ -10,5 +10,6 @@ Pod::Spec.new do |s|
   s.swift_version = '5.9'
   s.dependency 'ExpoModulesCore'
   s.library = 'z'
+  s.frameworks = 'PDFKit', 'QuickLook', 'CoreImage', 'ImageIO', 'CoreGraphics', 'CoreText', 'UniformTypeIdentifiers'
   s.source_files = '**/*.swift'
 end

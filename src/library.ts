@@ -21,7 +21,13 @@ function lighten<A extends Stored>(app: A): A {
   return { ...rest, code: '', light: true, ...(previous && { previous: { code: '', version: previous.version } }) } as unknown as A;
 }
 
-export function shelf<T extends Shelved>(records: Records) {
+export function shelf<T extends Shelved>(
+  records: Records,
+  disk?: {
+    save: (app: T['apps'][number]) => Promise<string>;
+    read: (raw: string) => Promise<object>;
+  },
+) {
   type App = T['apps'][number];
   /** What is stored now. Apps are compared by identity, so callers replace an app and never mutate it. */
   let held: T | undefined;
@@ -33,7 +39,10 @@ export function shelf<T extends Shelved>(records: Records) {
       if (a.light && (!before.has(a.id) || a.code !== '' || a.files !== undefined || (a.previous && a.previous.code !== ''))) throw new Error(`App ${a.id} was changed before its code was loaded`);
     const full = changed.filter((a) => !a.light);
     // Code, then the app, then the index: an interrupted write never lists something that was not saved.
-    if (full.length) await records.multiSet(full.map((a) => [source(a.id), JSON.stringify({ code: a.code, files: a.files, previous: a.previous })]));
+    if (full.length)
+      await records.multiSet(
+        await Promise.all(full.map(async (a): Promise<[string, string]> => [source(a.id), disk ? await disk.save(a) : JSON.stringify({ code: a.code, files: a.files, previous: a.previous })])),
+      );
     if (changed.length) await records.multiSet(changed.map((a) => [record(a.id), JSON.stringify(lighten(a))]));
     await records.setItem('library', JSON.stringify({ ...next, apps: next.apps.map((a) => a.id) }));
     held = { ...next, apps: next.apps.map(lighten) };
@@ -70,7 +79,7 @@ export function shelf<T extends Shelved>(records: Records) {
     const [pair] = await records.multiGet([source(app.id)]);
     if (!pair?.[1]) throw new Error(`Saved code of app ${app.id} could not be read`);
     const { light: _, previous: __, ...meta } = app;
-    return { ...meta, ...JSON.parse(pair[1]) } as App;
+    return { ...meta, ...(disk ? await disk.read(pair[1]) : JSON.parse(pair[1])) } as App;
   };
 
   return { read, save, full };

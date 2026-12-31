@@ -51,15 +51,15 @@ func hashFile(_ url: URL, job: Job) throws -> Any {
 }
 
 /// Holds the grant open while watching. Providers that send no events are caught by comparing versions.
-private final class Watcher: NSObject, NSFilePresenter {
+final class Watcher: NSObject, NSFilePresenter {
   let presentedItemURL: URL?
   let presentedItemOperationQueue = OperationQueue()
-  private let grant: Scope
+  private let grant: Scope?
   private let lock = NSLock()
   private var dirty = false
   private var last: String
 
-  init(_ url: URL, _ grant: Scope) {
+  init(_ url: URL, _ grant: Scope?) {
     presentedItemURL = url
     self.grant = grant
     last = fileVersion(url)
@@ -72,6 +72,8 @@ private final class Watcher: NSObject, NSFilePresenter {
     dirty = true
     lock.unlock()
   }
+  func presentedSubitemDidAppear(at url: URL) { mark() }
+  func presentedSubitem(at oldURL: URL, didMoveTo newURL: URL) { mark() }
   func presentedItemDidChange() { mark() }
   func presentedSubitemDidChange(at url: URL) { mark() }
 
@@ -87,7 +89,7 @@ private final class Watcher: NSObject, NSFilePresenter {
 
   func close() {
     NSFileCoordinator.removeFilePresenter(self)
-    grant.close()
+    grant?.close()
   }
 }
 

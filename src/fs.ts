@@ -19,7 +19,7 @@ export function checkRange(value: unknown): { offset: number; length: number } |
   return { offset, length };
 }
 
-export function fsApply(files: Files, method: string, path: string, value?: unknown): { result: unknown; next?: Files } {
+export function fsApply(files: Files, method: string, path: string, value?: unknown, limits = { count: FS_COUNT, size: FS_QUOTA }): { result: unknown; next?: Files } {
   if (method === 'fs.list') return { result: Object.keys(files).sort() };
   checkPath(path);
   const found = Object.hasOwn(files, path);
@@ -35,7 +35,7 @@ export function fsApply(files: Files, method: string, path: string, value?: unkn
   if (typeof value !== 'string') throw new HostError('invalid', `host.${method} needs a string`);
   const next = { ...files, [path]: method === 'fs.append' && found ? files[path] + value : value };
   const all = Object.entries(next);
-  if (all.length > FS_COUNT || all.reduce((n, [p, t]) => n + p.length + t.length, 0) > FS_QUOTA) throw new HostError('limit', 'File storage quota exceeded');
+  if (all.length > limits.count || all.reduce((n, [p, t]) => n + p.length + t.length, 0) > limits.size) throw new HostError('limit', 'File storage quota exceeded');
   return { result: null, next };
 }
 

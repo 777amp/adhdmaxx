@@ -1,0 +1,15 @@
+{
+  "manifest": 1,
+  "id": "example-document-diagnostics",
+  "name": "Document diagnostics",
+  "version": "1.0.0",
+  "needs": [
+    "storage",
+    "folders"
+  ],
+  "requires": {
+    "pdf": 1,
+    "quickLook": 1
+  },
+  "code": "const ui = require('sdk/ui');\nlet controller;\nasync function check(set, picked) {\n  if(controller)return;\n  controller = new AbortController();\n  const signal=controller.signal;\n  const suffix=Date.now();\n  const name=s=>'PDF-'+suffix+'-'+s;\n  let grant;\n  try {\n    await set({status:'Preparing files…'});\n    if(!host.capabilities.pdf || !host.capabilities.quickLook)throw Error('Install the 0.81 native build.');\n    if(picked){\n      grant=await host.folders.pickFile();\n      if(!grant){await set({status:'Picker cancelled'});return;}\n      const file={id:grant.id};\n      let report=grant.name;\n      if(/\\.pdf$/i.test(grant.name)){\n        const info=await host.pdf.inspect(file,{signal});\n        report+=info.locked?' · password required':' · '+info.pages+' pages';\n      }\n      const result=await host.quickLook.show([file],{signal});\n      await set({status:report+' · dismissed '+result.dismissed});\n      return;\n    }\n    const first=await host.pdf.create(['ADHDMaxx sample one','ADHDMaxx sample two'],name('sample.pdf'),{signal});\n    const info=await host.pdf.inspect(first.file,{signal});\n    const text=await host.pdf.text(first.file,{page:0,signal});\n    if(info.pages!==2 || !text.includes('sample one'))throw Error('Page or text mismatch');\n    const edited=await host.pdf.compose([first.file],[{page:1,rotate:90},{page:0,annotations:[{kind:'box',bounds:[30,710,240,55]}]}],name('edited.pdf'),{signal});\n    const parts=await host.pdf.split(edited.file,[{pages:[0],to:name('one.pdf')},{pages:[1],to:name('two.pdf')}],{signal});\n    const merged=await host.pdf.merge(parts.map(p=>p.file),name('merged.pdf'),{signal});\n    const image=await host.pdf.render(merged.file,1,name('page.png'),{signal});\n    if(merged.pages!==2 || !image.width)throw Error('Output mismatch');\n    await set({status:'Swipe through the original, edited PDF and PNG. Tap Done.'});\n    const result=await host.quickLook.show([first.file,merged.file,image.file],{signal});\n    await set({status:'PASS · 2 pages, text, edits, split, merge and PNG. Closed on item '+(result.index+1)+'. Check exports.'});\n  }catch(e){await set({status:(e.code||'error')+' · '+e.message});}\n  finally {controller=null;if(grant)await host.folders.remove(grant.id).catch(()=>{});}\n}\nawait host.ui.mount({status:'Allow storage for the self-test and folders for the picker.'},(s,set)=>ui.column(\n  {type:'text',value:'Document diagnostics',style:'title'},\n  {type:'text',value:s.status},\n  ui.button('Run PDF self-test',()=>check(set,false),{style:'filled'}),\n  ui.button('Preview a file',()=>check(set,true)),\n  ui.button('Cancel work',()=>controller?.abort())\n));\n"
+}

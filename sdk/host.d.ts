@@ -50,7 +50,49 @@ export interface Events {
 
 export type Tone = 'text' | 'dim' | 'tint' | 'danger' | 'warn';
 export type Align = 'start' | 'center' | 'end' | 'stretch';
+export type RichRun = {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  heading?: 1 | 2 | 3;
+  size?: number;
+  color?: string;
+  background?: string;
+  link?: string;
+  align?: 'left' | 'center' | 'right' | 'justified';
+};
+export type RichSelection = { start: number; length: number };
+export type RichCommand =
+  | { id: number; action: 'focus' | 'blur' | 'undo' | 'redo' | 'bold' | 'italic' | 'underline' | 'strike' | 'bullet' | 'number' | 'clear' | 'copy' | 'paste' | 'cut' | 'unlink' }
+  | { id: number; action: 'select'; selection: RichSelection }
+  | { id: number; action: 'heading' | 'size'; value: number }
+  | { id: number; action: 'color' | 'background' | 'link' | 'align'; value: string };
+export type DragPayload = { kind: 'text' | 'url'; value: string } | { kind: 'image' | 'file'; file: DocumentRef };
+export type DragItem = { id: string; label: string; payload: DragPayload };
+export type RichEvent = { phase: 'change'; runs: RichRun[]; selection: RichSelection } | { phase: 'selection'; selection: RichSelection } | { phase: 'error'; message: string };
+export type DragEvent = {
+  phase: 'begin' | 'end' | 'enter' | 'leave' | 'cancel' | 'error' | 'drop' | 'move';
+  payload?: DragPayload;
+  source?: string;
+  target?: string;
+  external?: boolean;
+  message?: string;
+};
+
 export type UiNode =
+  | { type: 'richText'; runs: RichRun[]; revision?: number; command?: RichCommand; height?: number; label?: string; onEvent: Handler<RichEvent> }
+  | {
+      type: 'transfer';
+      items: DragItem[];
+      columns?: number;
+      accept?: DragPayload['kind'][];
+      label?: string;
+      external?: 'import' | 'export' | 'both';
+      onEvent: Handler<DragEvent>;
+      onChange?: Handler<string[]>;
+    }
   | { type: 'column' | 'row'; gap?: number; padding?: number; align?: Align; children?: UiNode[] }
   | { type: 'section'; title?: string; children?: UiNode[] }
   | { type: 'spacer'; size?: number }
@@ -94,7 +136,67 @@ export type UiNode =
 export type Handler<T = void> = (value: T) => unknown;
 export type SetState<S> = (patch?: Partial<S> | ((state: S) => Partial<S>)) => Promise<null>;
 
+/** Local paths are relative to the installed app. Picked files use the grant id alone. */
+export type DocumentRef = string | { area: 'documents' | 'assets' | 'exports' | 'user-data'; path: string } | { id: string; path?: string };
+export type DocumentDestination = string | { area: 'documents' | 'assets' | 'exports'; path: string } | { id: string; path: string };
+export type DocumentOptions = { signal?: AbortSignal; password?: string; passwords?: (string | null)[] };
+export type PDFMark = { kind: 'note' | 'freeText' | 'highlight' | 'box'; bounds: [number, number, number, number]; text?: string };
+export type PDFSheet = ({ source?: number; page: number } | { text: string }) & { rotate?: number; annotations?: PDFMark[] };
+export type PDFResult = { file: Exclude<DocumentDestination, string>; pages: number };
+export type PDFInfo = { encrypted: boolean } & ({ locked: true } | { locked: false; pages: number; metadata: Record<string, string>; allowsCopying: boolean });
+
+export type ImageFields = Record<string, string | number | number[]>;
+export type ImageInfo = {
+  type: string;
+  width: number;
+  height: number;
+  rawWidth: number;
+  rawHeight: number;
+  orientation: number;
+  frames: number;
+  hasAlpha: boolean;
+  exif: ImageFields;
+  gps: ImageFields;
+  tiff: ImageFields;
+  iptc: ImageFields;
+};
+export type ImageStep =
+  | { op: 'resize'; width?: number; height?: number }
+  | { op: 'thumbnail'; maxPixels: number }
+  | { op: 'crop'; x?: number; y?: number; width: number; height: number }
+  | { op: 'rotate'; degrees: number }
+  | { op: 'flip'; axis: 'horizontal' | 'vertical' }
+  | { op: 'adjust'; brightness?: number; contrast?: number; saturation?: number; exposure?: number; blur?: number; sharpen?: number }
+  | { op: 'filter'; name: string; parameters?: Record<string, number> }
+  | { op: 'overlay'; input: DocumentRef; x?: number; y?: number; width?: number; height?: number; opacity?: number }
+  | { op: 'watermark'; text: string; x?: number; y?: number; fontSize?: number; opacity?: number };
+export type ImageOptions = { steps?: ImageStep[]; quality?: number; metadata?: 'strip' | 'removeGPS' | 'preserve' };
+export type ImageResult = { file: Exclude<DocumentDestination, string>; width: number; height: number; type: string; bytes: number; hasAlpha: boolean };
+export type ImageProgress = { completed: number; total: number; result: ImageResult };
+export type ImageCatalog = { formats: string[]; maxSide: number; maxPixels: number; filters: { name: string; parameters: Record<string, { min: number; max: number; default?: number }> }[] };
+
 export interface Host {
+  image: {
+    inspect(input: DocumentRef, options?: { signal?: AbortSignal }): Promise<ImageInfo>;
+    filters(): Promise<ImageCatalog>;
+    process(input: DocumentRef, to: DocumentDestination, options?: ImageOptions & { signal?: AbortSignal }): Promise<ImageResult>;
+    batch(items: (ImageOptions & { input: DocumentRef; to: DocumentDestination })[], options?: { signal?: AbortSignal; onProgress?: (event: ImageProgress) => unknown }): Promise<ImageResult[]>;
+  };
+
+  pdf: {
+    inspect(file: DocumentRef, options?: DocumentOptions): Promise<PDFInfo>;
+    text(file: DocumentRef, options?: DocumentOptions & { page?: number }): Promise<string>;
+    render(file: DocumentRef, page: number, to: DocumentDestination, options?: DocumentOptions & { maxPixels?: number }): Promise<{ file: PDFResult['file']; width: number; height: number }>;
+    create(textPages: string[], to: DocumentDestination, options?: DocumentOptions): Promise<PDFResult>;
+    merge(files: DocumentRef[], to: DocumentDestination, options?: DocumentOptions): Promise<PDFResult>;
+    extract(file: DocumentRef, pages: number[], to: DocumentDestination, options?: DocumentOptions): Promise<PDFResult>;
+    split(file: DocumentRef, parts: { pages: number[]; to: DocumentDestination }[], options?: DocumentOptions): Promise<PDFResult[]>;
+    compose(files: DocumentRef[], pages: PDFSheet[], to: DocumentDestination, options?: DocumentOptions): Promise<PDFResult>;
+  };
+  quickLook: {
+    show(files: DocumentRef[], options?: { index?: number; signal?: AbortSignal }): Promise<{ dismissed: true; index: number }>;
+  };
+
   readonly version: 1;
   readonly capabilities: Readonly<Record<string, number>>;
   /** Packaged text files; .wasm and .glb files are bytes. */
@@ -118,15 +220,32 @@ export interface Host {
   secrets: { get(name: string): Promise<string | null>; set(name: string, text: string): Promise<null>; remove(name: string): Promise<boolean>; list(): Promise<string[]> };
   fetch(
     url: string,
-    init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal; redirect?: 'follow' | 'manual' | 'error' },
+    init?: {
+      method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
+      headers?: Record<string, string>;
+      body?: string;
+      timeout?: number;
+      signal?: AbortSignal;
+      redirect?: 'follow' | 'manual' | 'error';
+    },
   ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string; json(): unknown }>;
   /** A response read as it arrives (capabilities.net 3). Takes the same init as fetch. */
   stream(
     url: string,
-    init?: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'; headers?: Record<string, string>; body?: string; timeout?: number; signal?: AbortSignal; redirect?: 'follow' | 'manual' | 'error' },
+    init?: {
+      method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
+      headers?: Record<string, string>;
+      body?: string;
+      timeout?: number;
+      signal?: AbortSignal;
+      redirect?: 'follow' | 'manual' | 'error';
+    },
   ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; read(options?: { timeout?: number }): Promise<string | null>; cancel(): Promise<null> }>;
   /** A ws:// or wss:// WebSocket with text messages (capabilities.net 3). receive() gives what has arrived, or null once closed. */
-  socket(url: string, options?: { timeout?: number; signal?: AbortSignal }): Promise<{ send(text: string): Promise<null>; receive(options?: { timeout?: number }): Promise<string[] | null>; close(): Promise<null> }>;
+  socket(
+    url: string,
+    options?: { timeout?: number; signal?: AbortSignal },
+  ): Promise<{ send(text: string): Promise<null>; receive(options?: { timeout?: number }): Promise<string[] | null>; close(): Promise<null> }>;
   clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
   /** Text, or one of this app's host.fs files (capabilities.share 2, needs storage). */
   share(content: string | { file: string }): Promise<boolean>;
@@ -209,6 +328,8 @@ export interface Host {
   };
   /** Draws a native screen in place of the page. Call again to update it. Apps only: scripts have no screen. */
   ui: {
+    importRich(value: string, format: 'markdown' | 'html'): RichRun[];
+    exportRich(runs: RichRun[], format: 'markdown' | 'html'): string;
     render(root: UiNode): Promise<null>;
     /** Draws view(state) again after each set(). */
     mount<S extends object>(initial: S, view: (state: S, set: SetState<S>) => UiNode): Promise<{ state: S; set: SetState<S> }>;

@@ -1,3 +1,4 @@
+import { RICH_CODEC } from './rich-codec.ts';
 import { CALL_MAX, IMPORT_MAX, mb } from './limits.ts';
 import { ACCENTS } from './workspaces.ts';
 import { verify } from './integrity.ts';
@@ -105,12 +106,15 @@ export const CAPABILITIES = {
       'folders.unwatch',
     ],
   },
+  image: { version: 1, permission: null, methods: ['image.inspect', 'image.filters', 'image.process'] },
+  pdf: { version: 1, permission: null, methods: ['pdf.inspect', 'pdf.text', 'pdf.render', 'pdf.compose'] },
+  quickLook: { version: 1, permission: null, methods: ['quickLook.show'] },
   crypto: { version: 1, permission: null, methods: ['crypto.hash', 'crypto.hmac', 'crypto.encrypt', 'crypto.decrypt', 'crypto.random', 'crypto.derive', 'crypto.job', 'crypto.cancel'] },
   kv: { version: 1, permission: 'storage', methods: ['kv.get', 'kv.set', 'kv.remove', 'kv.keys'] },
   sql: { version: 1, permission: 'storage', methods: ['sql.query', 'sql.batch', 'sql.migrate'] },
   launcher: { version: 1, permission: 'launcher', methods: ['launcher.get', 'launcher.set', 'launcher.app'] },
   events: { version: 1, permission: null, methods: ['events.on', 'events.off'] },
-  ui: { version: 6, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
+  ui: { version: 7, permission: null, methods: ['ui.render', 'ui.alert', 'ui.confirm', 'ui.choose', 'ui.prompt', 'ui.announce'] },
   permissions: { version: 1, permission: null, methods: ['permissions.list', 'permissions.request'] },
   wasm: { version: 2, permission: null, methods: [] },
   worker: { version: 1, permission: null, methods: [] },
@@ -126,9 +130,17 @@ export const CAPABILITIES = {
   network: { version: 1, permission: null, methods: ['network.status', 'network.discover'] },
   ssh: { version: 2, permission: null, methods: ['ssh.exec', 'ssh.list', 'ssh.read', 'ssh.write', 'ssh.mkdir', 'ssh.rename', 'ssh.remove'] },
   mcp: { version: 1, permission: null, methods: ['mcp.tools', 'mcp.call'] },
-  git: { version: 1, permission: null, methods: ['git.repos', 'git.clone', 'git.status', 'git.pull', 'git.commit', 'git.push', 'git.checkout', 'git.log', 'git.list', 'git.read', 'git.write', 'git.remove', 'git.delete'] },
+  git: {
+    version: 1,
+    permission: null,
+    methods: ['git.repos', 'git.clone', 'git.status', 'git.pull', 'git.commit', 'git.push', 'git.checkout', 'git.log', 'git.list', 'git.read', 'git.write', 'git.remove', 'git.delete'],
+  },
 } as const;
 /** Capabilities whose native module is missing from this build. */
+export let interactionUI = true;
+export function setInteractionUI(enabled: boolean) {
+  interactionUI = enabled;
+}
 export const unavailable = new Set<keyof typeof CAPABILITIES>();
 export type Method = (typeof CAPABILITIES)[keyof typeof CAPABILITIES]['methods'][number];
 export const capability = (method: string) => Object.values(CAPABILITIES).find((c) => (c.methods as readonly string[]).includes(method));
@@ -260,7 +272,7 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   if (requires !== undefined) {
     if (!requires || typeof requires !== 'object' || Array.isArray(requires)) throw new Error('manifest "requires" must look like {"ui": 4}');
     for (const [name, least] of Object.entries(requires)) {
-      const has = Object.hasOwn(CAPABILITIES, name) ? CAPABILITIES[name as keyof typeof CAPABILITIES].version : 0;
+      const has = name === 'ui' && !interactionUI ? 6 : Object.hasOwn(CAPABILITIES, name) ? CAPABILITIES[name as keyof typeof CAPABILITIES].version : 0;
       if (!Number.isInteger(least) || (least as number) < 1) throw new Error('manifest "requires" versions must be whole numbers, 1 or higher');
       if ((least as number) > has) throw new Error(`Needs ${name} ${least}; this ADHDMaxx has ${has || 'none'}. Update ADHDMaxx.`);
     }
@@ -541,6 +553,29 @@ const invoke = (name, options) => {
   if (signal) signal.addEventListener('abort', abort, { once: true });
   return job.finally(() => signal && signal.removeEventListener('abort', abort));
 };
+${RICH_CODEC}
+const paper = (method, payload, options) => {
+  const {signal,password, ...rest} = options || {};
+  if(signal && signal.aborted) return Promise.reject(bad('cancelled','Document operation cancelled'));
+  const id=String(next+1);
+  const result=call(method,'',{...rest,...payload,passwords:password===undefined?rest.passwords:[password]});
+  const abort=()=>call('net.abort',id).catch(()=>{});
+  if(signal)signal.addEventListener('abort',abort,{once:true});
+  return result.finally(()=>{if(signal)signal.removeEventListener('abort',abort)});
+};
+const compose=(files,pages,to,options)=>paper('pdf.compose',{files,pages,to},options);
+const processImage=(input,to,opts)=>paper('image.process',{input,to},opts);
+const imageBatch=async(items,options={})=>{
+  if(!Array.isArray(items)||items.length>100)throw bad('limit','Use up to 100 images per batch');
+  const results=[];
+  for(const item of items){
+    const {input,to,...opts}=item;
+    const result=await processImage(input,to,{...opts,signal:options.signal});
+    results.push(result);
+    if(options.onProgress)await options.onProgress({completed:results.length,total:items.length,result});
+  }
+  return results;
+};
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   job: Object.freeze({ get: () => call('job.get', ''), save: v => call('job.save', '', v), done: r => call('job.done', '', r), clear: () => call('job.clear', '') }),
   activity: Object.freeze({ show: o => call('activity.show', '', o), end: () => call('activity.end', '') }),
@@ -557,7 +592,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   git: Object.freeze({ repos: o => call('git.repos', '', o), clone: o => call('git.clone', '', o), status: o => call('git.status', '', o), pull: o => call('git.pull', '', o), commit: o => call('git.commit', '', o), push: o => call('git.push', '', o), checkout: o => call('git.checkout', '', o), log: o => call('git.log', '', o), list: o => call('git.list', '', o), read: o => call('git.read', '', o), write: o => call('git.write', '', o), remove: o => call('git.remove', '', o), delete: o => call('git.delete', '', o) }),
   ssh: Object.freeze({ exec: o => call('ssh.exec', '', o), list: o => call('ssh.list', '', o), read: o => call('ssh.read', '', o), write: o => call('ssh.write', '', o), mkdir: o => call('ssh.mkdir', '', o), rename: o => call('ssh.rename', '', o), remove: o => call('ssh.remove', '', o) }),
   network: Object.freeze({ status: () => call('network.status', ''), discover: (type, o) => call('network.discover', String(type), o) }),
-  capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, c.version]]))))}),
+  capabilities: Object.freeze(${JSON.stringify(Object.fromEntries(Object.entries(CAPABILITIES).flatMap(([n, c]) => (unavailable.has(n as keyof typeof CAPABILITIES) ? [] : [[n, n === 'ui' && !interactionUI ? 6 : c.version]]))))}),
   storage: Object.freeze({ get: k => call('storage.get', k), set: (k, v) => call('storage.set', k, v),
     remove: k => call('storage.remove', k), keys: () => call('storage.keys', '') }),
   fs: Object.freeze({ read: (p, range) => call('fs.read', p, range), write: (p, t) => call('fs.write', p, t),
@@ -583,6 +618,23 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
     hash: (id, path) => call('folders.hash', String(id), path), watch: (id, path) => call('folders.watch', String(id), path),
     changes: w => call('folders.changes', String(w)), unwatch: w => call('folders.unwatch', String(w)) }),
   launcher: Object.freeze({ get: () => call('launcher.get', ''), set: patch => small('launcher.set', '', patch), app: (name, patch) => small('launcher.app', String(name), patch) }),
+  image:Object.freeze({
+    inspect:(input,options)=>paper('image.inspect',{input},options),
+    filters:()=>call('image.filters','',{}),
+    process:processImage,
+    batch:imageBatch
+  }),
+  pdf:Object.freeze({
+    inspect:(file,o)=>paper('pdf.inspect',{files:[file]},o),
+    text:(file,o)=>paper('pdf.text',{files:[file]},o),
+    render:(file,page,to,o)=>paper('pdf.render',{files:[file],page,to},o),
+    compose,
+    create:(pages,to,o)=>compose([],pages.map(text=>({text})),to,o),
+    merge:(files,to,o)=>compose(files,undefined,to,o),
+    extract:(file,pages,to,o)=>compose([file],pages.map(page=>({page})),to,o),
+    split:async(file,parts,o)=>{const out=[]; for(const part of parts)out.push(await compose([file],part.pages.map(page=>({page})),part.to,o));return out;}
+  }),
+  quickLook:Object.freeze({show:(files,o)=>paper('quickLook.show',{files},o)}),
   crypto: Object.freeze({ hash: (data, algorithm) => call('crypto.hash', '', { data, algorithm }),
     hmac: (key, data, algorithm) => call('crypto.hmac', '', { key, data, algorithm }),
     encrypt: (key, data) => call('crypto.encrypt', '', { key, data }), decrypt: (key, data) => call('crypto.decrypt', '', { key, data }),
@@ -595,7 +647,7 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
   permissions: Object.freeze({ list: () => call('permissions.list', ''), request: name => call('permissions.request', String(name)) }),
   run: Object.freeze({ input: ${given}, saved, progress, open: (name, input) => call('run.open', String(name), input),
     call: invoke, save: value => call('run.save', '', value) }),
-  ui: Object.freeze({ render, mount,
+  ui: Object.freeze({ render, mount, importRich, exportRich,
     alert: (message, o) => call('ui.alert', '', { ...o, message }), confirm: (message, o) => call('ui.confirm', '', { ...o, message }),
     choose: (title, options) => call('ui.choose', '', { title, options }), prompt: (title, o) => call('ui.prompt', '', { ...o, title }),
     announce: text => call('ui.announce', '', { text }) }) });

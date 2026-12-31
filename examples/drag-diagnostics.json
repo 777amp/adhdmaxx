@@ -1,0 +1,15 @@
+{
+  "manifest": 1,
+  "id": "example-drag-diagnostics",
+  "name": "Drag and drop diagnostics",
+  "version": "1.0.0",
+  "needs": [
+    "storage",
+    "folders"
+  ],
+  "requires": {
+    "ui": 7,
+    "quickLook": 1
+  },
+  "code": "const ui = require('sdk/ui');\nconst items = ['North','South','East','West'].map(id=>({id,label:id,payload:{kind:'text',value:id}}));\nitems.push({id:'url',label:'Example link',payload:{kind:'url',value:'https://example.org'}});\nawait host.ui.mount({items,columns:2,status:'Drag a tile onto another tile or into the drop area.'},(s,set)=>{\n  const notify=e=>{\n    if(e.phase==='drop'){\n      const p=e.payload;\n      if(p.file)return set({last:p.file,status:'File · '+(p.file.path||p.file.id)});\n      return set({status:p.kind+' · '+p.value.slice(0,250)});\n    }\n    if(['error','cancel','begin'].includes(e.phase))return set({status:e.message||e.phase});\n  };\n  return ui.column(\n    ui.text('Drag to reorder or export',{style:'headline'}),\n    {type:'transfer',items:s.items,columns:s.columns,external:'export',onChange:order=>set({items:order.map(id=>s.items.find(i=>i.id===id))}),onEvent:notify},\n    ui.button(s.columns===1?'Show grid':'Show list',()=>set({columns:s.columns===1?2:1})),\n    {type:'transfer',items:[],label:'Drop text, links, files or images',accept:['image','file','text','url'],external:'import',onEvent:notify},\n    ui.text(s.status),\n    ui.button('Add a file to drag',async()=>{\n      const g=await host.folders.pickFile();\n      if(g)await set({items:[...s.items,{id:g.id,label:g.name.slice(0,100),payload:{kind:/[.](png|jpe?g|heic)$/i.test(g.name)?'image':'file',file:{id:g.id}}}]});\n    }),\n    ui.button('Preview last drop',async()=>{if(s.last)await host.quickLook.show([s.last]);else await set({status:'Drop an image or file first'})})\n  );\n});\n"
+}

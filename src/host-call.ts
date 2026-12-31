@@ -1,3 +1,5 @@
+import { paperCall } from './paper';
+import { paperBridge } from './paper-native';
 /** Host calls that need no screen: shared by the run screen and called scripts. */
 import type { MiniApp, Request } from './core';
 import { bluetoothCall } from './bluetooth';
@@ -31,6 +33,7 @@ import { transferBridge } from './transfer-native';
 const sessions = new WeakMap<Map<number, AbortController>, Map<number, Session>>();
 
 export async function serviceCall(app: MiniApp, m: Request, requests: Map<number, AbortController>): Promise<unknown> {
+  if (m.method.startsWith('image.') || m.method.startsWith('pdf.') || m.method === 'quickLook.show') return paperCall(paperBridge, folderGrants, app, m, requests);
   if (m.method.startsWith('storage.')) return storageCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('fs.')) return fsCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('folders.')) return folderCall(folderBridge, folderGrants, app.id, m.method, m.key, m.value);
@@ -92,9 +95,7 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
     requests.set(m.id, abort);
     try {
       const made =
-        m.method === 'net.stream'
-          ? await netStream(m.key, m.value, fetch, abort)
-          : { head: {}, session: await netSocket(m.key, m.value, (url) => new WebSocket(url) as unknown as Socket, abort) };
+        m.method === 'net.stream' ? await netStream(m.key, m.value, fetch, abort) : { head: {}, session: await netSocket(m.key, m.value, (url) => new WebSocket(url) as unknown as Socket, abort) };
       if (!sessions.has(requests)) sessions.set(requests, new Map());
       sessions.get(requests)!.set(m.id, made.session);
       return { ...made.head, id: String(m.id) };

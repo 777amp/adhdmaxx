@@ -49,6 +49,18 @@
       "version": 3,
       "permission": "folders"
     },
+    "image": {
+      "version": 1,
+      "permission": null
+    },
+    "pdf": {
+      "version": 1,
+      "permission": null
+    },
+    "quickLook": {
+      "version": 1,
+      "permission": null
+    },
     "crypto": {
       "version": 1,
       "permission": null
@@ -70,7 +82,7 @@
       "permission": null
     },
     "ui": {
-      "version": 6,
+      "version": 7,
       "permission": null
     },
     "permissions": {

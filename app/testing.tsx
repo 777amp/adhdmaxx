@@ -1,3 +1,5 @@
+import { interactionAvailable } from '../src/interaction-ui';
+import { imageAvailable, paperBridge } from '../src/paper-native';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import { router, useFocusEffect } from 'expo-router';
@@ -41,7 +43,7 @@ export default function Testing() {
     }, []),
   );
   const auto = judged(CHECKS, runs);
-  const built = { 'expo-ui': !!swift, background: !!shortcuts?.setHeadless, 'app-icon': !!appIcons };
+  const built = { interaction: interactionAvailable, image: imageAvailable, paper: !!paperBridge, 'expo-ui': !!swift, background: !!shortcuts?.setHeadless, 'app-icon': !!appIcons };
   const mark = (title: string, value: Mark) => {
     const next = toggleMark(marks, title, value);
     setMarks(next);
@@ -168,7 +170,17 @@ export default function Testing() {
                     })}
                   >
                     <Text style={[font.body, { fontWeight: '600', color: color.onTint }]}>
-                      {check.open === 'add' ? 'Add script' : check.open === 'run' ? 'Run' : check.open === 'edit' ? 'Open editor' : check.open === 'home' ? 'Open launcher' : check.open === 'data' ? 'Open data' : `Open ${check.open}`}
+                      {check.open === 'add'
+                        ? 'Add script'
+                        : check.open === 'run'
+                          ? 'Run'
+                          : check.open === 'edit'
+                            ? 'Open editor'
+                            : check.open === 'home'
+                              ? 'Open launcher'
+                              : check.open === 'data'
+                                ? 'Open data'
+                                : `Open ${check.open}`}
                     </Text>
                   </Pressable>
                 ) : null}

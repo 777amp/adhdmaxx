@@ -334,12 +334,15 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | notify | 1 | implemented | local only |
 | location | 1 | implemented | foreground only |
 | folders | 3 | experimental | development build only; not device-tested |
+| image | 1 | experimental | Core Image and ImageIO, native IPA 0.82 or later |
+| pdf | 1 | experimental | PDFKit, native IPA 0.81 or later |
+| quickLook | 1 | experimental | Quick Look, native IPA 0.81 or later |
 | crypto | 1 | experimental | development build only; not device-tested |
 | kv | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
 | sql | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
 | launcher | 1 | implemented |  |
 | events | 1 | implemented | apps only |
-| ui | 6 | partial | menus, controls, chart and reorder need the 0.77.0 IPA for the native look |
+| ui | 7 | partial | Rich text and drag and drop require native IPA 0.83. Older IPAs report UI 6. |
 | permissions | 1 | implemented |  |
 | wasm | 2 | partial | memory uncapped |
 | worker | 1 | experimental | `host.worker(path)`; device check pending |
@@ -354,3 +357,100 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | git | 1 | experimental | tested on Linux; needs the 0.76.0 IPA |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.
+
+## PDFKit and Quick Look
+
+Check host.capabilities.pdf and host.capabilities.quickLook for version 1. Use the Document diagnostics example in the SDK examples. The new IPA includes both modules.
+
+With Allow storage, input strings resolve under documents/<installation ID>/ and output strings under exports/<installation ID>/ in On My iPhone → ADHDMaxx. Reuse the returned file reference to read an output. Explicit references use {area:'assets',path:'logo.png'} with the same installation namespace. Areas include documents, assets, exports and read-only user-data for host.fs text. Keep binaries out of user-data. With Allow folders, pass {id: grant.id} for a picked file, or {id: folder.id,path:'reports/x.pdf'} for a relative path inside a granted folder. Existing provider folders must exist. This also supports shared workspace files. Never pass a raw URL or bookmark. Outputs require a new filename.
+
+```js
+const task = new AbortController();
+const options = { signal: task.signal };
+const source = await host.pdf.create(['One', 'Two'], 'original.pdf', options);
+const info = await host.pdf.inspect(source.file, options);
+const text = await host.pdf.text(source.file, {page: 0, ...options});
+const edited = await host.pdf.compose([source.file], [
+  {page: 1, rotate: 90},
+  {page: 0, annotations: [{kind:'note', bounds:[50,600,24,24], text:'Review'}]}
+], 'review.pdf', options);
+const png = await host.pdf.render(edited.file, 0, 'cover.png', {maxPixels:1200,...options});
+const closed = await host.quickLook.show([edited.file,png.file], {index:0,...options});
+console.log(closed.dismissed, closed.index);
+```
+
+- inspect returns encrypted and locked. An unlocked PDF also reports pages, metadata and allowsCopying. Supply password per operation or passwords in input order, using null for unprotected inputs. Use host.secrets rather than embedding passwords. A new composition is unencrypted and requires owner authorization for protected inputs. Signed originals stay untouched. New PDFs do not preserve signatures or document-level forms, outlines and metadata.
+- text reads embedded text without OCR. Omit page for the whole document. The return limit is 2 MB UTF-8. render writes PNG, 64–4096 pixels on the long side. All page, source and preview indexes start at zero.
+- create fits each string on one letter-size page. merge(files,to) concatenates. extract(file,[2,0],to) reorders pages. split(file,[{pages:[0],to:'first.pdf'},{pages:[1],to:'second.pdf'}]) publishes sequentially. Completed outputs survive later failures. compose supports source indexes, repeated pages, text pages, rotation in multiples of 90, and note, freeText, box and highlight annotations in PDF points [x,y,width,height] from the bottom left.
+- Quick Look uses read-only temporary snapshots for native preview of supported PDFs, text, images and Office documents. Swipe to navigate. The promise resolves on dismissal. Only one preview is active. Abort with task.abort() or stop the run. Cancellation is cooperative between file and page operations. A committed output remains in Files.
+- Up to 32 inputs, 512 MB combined, 2000 output pages per composition. Standard host error codes include invalid, permission, cancelled, conflict, limit, unsupported and failed. Workspace paths are per installation. Use Files grants to share documents between mini-apps.
+
+For example, `await host.pdf.extract(source.file, [1,0], 'reverse.pdf')` creates a reversed copy. Run Settings → Testing → PDFKit and Quick Look on device. Also test an incorrect password followed by the correct password, provider access revocation, duplicate destinations, background/foreground dismissal and cancellation during a long merge.
+
+## Image processing
+
+Check host.capabilities.image >= 1. Image calls share the PDF and Quick Look file references. String inputs read documents/<installation ID>/ and string destinations write exports/<installation ID>/ in On My iPhone → ADHDMaxx. Reuse result.file or pass {area:'assets',path:'logo.png'}. Use {id:grant.id} for a picked file and {id:grant.id,path:'output.png'} for a folder. Each reference requires its corresponding storage or folders permission. Use unique destinations. Existing files produce a conflict.
+
+```js
+const controller = new AbortController();
+const signal = controller.signal;
+const catalog = await host.image.filters();
+const source = await host.image.inspect('photo.heic', {signal});
+const edited = await host.image.process('photo.heic', 'edited.jpg', {
+  signal, quality:0.85, metadata:'strip',
+  steps:[
+    {op:'thumbnail',maxPixels:1800},
+    {op:'adjust',contrast:1.1,saturation:0.9,exposure:0.2,sharpen:0.3},
+    {op:'watermark',text:'Proof',x:16,y:16,fontSize:30,opacity:0.7}
+  ]
+});
+const outputs = await host.image.batch([
+  {input:edited.file,to:'square.png',steps:[{op:'resize',width:320,height:320}]},
+  {input:edited.file,to:'small.jpg',quality:0.75,steps:[{op:'thumbnail',maxPixels:160}]}
+], {signal,onProgress:({completed,total})=>console.log(completed,total)});
+await host.quickLook.show(outputs.map(item=>item.file),{signal});
+```
+
+- inspect returns raw and upright dimensions, EXIF orientation, frame count, UTI, alpha and bounded EXIF, GPS, TIFF and IPTC fields. No image bytes cross the guest bridge. Only the first frame is processed.
+- Output extension selects JPEG, PNG, HEIC, TIFF or single-frame GIF when available. filters returns device-supported extensions and a curated list of Core Image names and safe numeric parameter ranges. For example use {op:'filter',name:'CISepiaTone',parameters:{inputIntensity:0.5}} when listed. JPEG and HEIC quality ranges from 0 to 1. JPEG flattens onto white. GIF supports at most binary transparency. Choose PNG for reliable transparency. Output is 8-bit sRGB.
+- Orientation is applied once. Coordinates start at the upper left of the current canvas in pixels. Steps execute in order. Resize accepts width or height to preserve aspect, both to stretch. Thumbnail never enlarges. Crop requires width and height, with optional x and y. Rotate uses clockwise degrees and expands the canvas. Flip axis is horizontal or vertical.
+- Adjust supports brightness (−1 to 1), contrast (0–4), saturation (0–2), exposure (−8 to 8 EV), blur (0–60 radius) and sharpen (0–2). Overlay accepts input, optional width and height, x, y and opacity. Watermarks use white text with a shadow and 6–256 pixel font size.
+- Strip is the default. It removes source metadata. Encoders may add structural tags. preserve copies supported scalar and numeric-list tags, including GPS when supported. removeGPS copies selected EXIF and TIFF fields while dropping GPS and IPTC. This cannot redact visible locations or identifying text. Original files remain intact.
+- The worker accepts up to 128 MB of input per operation and 100 MP source dimensions with sides up to 65535. Decoded and output canvases are limited to 12.6 MP and 8192 pixels per side. Start with thumbnail or resize to downsample larger inputs. Use up to 24 steps and four overlays (2048 max side, 4 MP combined with watermarks). Batch runs up to 100 operations serially. Progress follows each committed output. Abort with controller.abort(). Native codecs finish the current call before cancellation takes effect. Earlier outputs remain on failure or cancellation.
+- Error codes include unsupported, permission, invalid, conflict, limit, cancelled and failed. Test on device via Settings → Testing → Image processing. Also check mirrored EXIF orientations, GPS removal, transparent edges, oversized inputs, unavailable encoders, permission denial, cancellation and repeated runs under memory pressure.
+
+## Native editing and drag and drop
+
+Check host.capabilities.ui >= 7. The wire schema stays at version 1. The new nodes work in host.ui.mount and host.ui.render, including navigation and sheets. The standalone examples rich-diagnostics.json and drag-diagnostics.json also appear in Settings → Testing.
+
+### Attributed editing
+
+```js
+await host.ui.mount({runs:host.ui.importRich('Hello **world**','markdown')},(s,set)=>({
+  type:'richText', label:'Draft', runs:s.runs, height:240,
+  onEvent:e=>{ if(e.phase==='change')return set({runs:e.runs}); }
+}));
+```
+
+Keep the JSON runs from change events as the authoritative draft. Each run stores text plus optional bold, italic, underline, strike, heading (1–3), link (HTTP/S), size (8–96), color and background (#RRGGBB), and align (left, center, right, justified). Save with host.storage if granted. Limit 50,000 UTF-16 units and 2,048 runs. Increment revision to intentionally replace content and reset undo history. Ordinary renders preserve the native cursor, keyboard and typing state. Selection events use UTF-16 start and length. Changes coalesce briefly during typing.
+
+Pass a command with a fresh integer id per action, e.g. {id:1,action:'select',selection:{start:0,length:5}} or {id:2,action:'color',value:'#4570CE'}. Zero length moves the cursor. Use bold, italic, underline, strike, undo, redo, clear, unlink, focus, blur, bullet or number. Use value for size, heading, link, align, color and background. Lists insert literal paragraph prefixes. Copy, cut and plain-text paste require Allow clipboard. Native edits run in the visible editor. The formatting bar scrolls horizontally.
+
+host.ui.exportRich(runs,'html') and host.ui.importRich(text,'html') use a limited text-only subset. Supported elements include strong, em, u, s, a, h1–h3, br and simple blocks. No DOM, CSS, scripts, images or remote loads. Markdown supports simple headings, emphasis, strike, bullets and web links. Escaping, nested markup, list semantics, colors, size and alignment may be lost or normalized. Use runs for restoration.
+
+### Transfer controls
+
+```js
+const items = [{id:'a',label:'Message',payload:{kind:'text',value:'Hello'}}];
+await host.ui.render({type:'column',children:[
+  {type:'transfer',items,external:'export',onEvent:e=>console.log(e.phase)},
+  {type:'transfer',items:[],label:'Drop here',accept:['text','url'],external:'import',
+   onEvent:e=>{if(e.phase==='drop')console.log(e.payload.value)}}
+]});
+```
+
+Use 1–6 columns, up to 50 unique IDs per board. Set onChange to receive reordered IDs and render the new order. The original reorder component stays available. Transfer tiles support native long press, label previews and VoiceOver actions. A board accepts its own items when onChange is present. Otherwise set accept to an array of allowed kinds. External import and export are opt-in per node with external set to import, export or both. The default permits same-run transfers only. A drag copies data. Source files are never moved.
+
+Payloads are {kind:'text',value}, {kind:'url',value} for HTTP/S, or {kind:'image'|'file',file:ref} using the existing document references and grants. A local drop returns the reference. An external file drop requires storage and copies one regular file up to 128 MB to documents/<installation ID>/Drops with a unique name. Use the resulting reference with host.quickLook.show, host.pdf or host.image. Picker grants remain until removed via host.folders.remove. Events include begin, enter, leave, drop, move, cancel, end and error. Dropping outside the app may finish after the drag ends. Only a drop event confirms a received item.
+
+On device, check the accessory bar, undo/redo, emoji selection, draft restore, revoked clipboard, scrolling and swipe-back. Verify external text, image and Office file drops, type rejection, cancellation, denied grants, VoiceOver reorder and isolation after changing runs. Check the existing reorder list still scrolls and moves normally.

@@ -1,3 +1,6 @@
+import { disk } from '../src/documents-native';
+import { toBase64 } from '../src/pack';
+import { strToU8 } from 'fflate';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -34,8 +37,14 @@ export default function WorkspaceSettings() {
   };
   const share = async () => {
     const out = new File(Paths.cache, `${w!.name.replace(/[^\w .-]/g, '_')}.workspace.json`);
+    const body = exportWorkspace(w!, lib!.apps);
+    if (disk) {
+      const saved = await disk('export', out.name, '', { body: toBase64(strToU8(body)) });
+      await Share.share({ url: saved.uri });
+      return;
+    }
     out.create({ overwrite: true });
-    out.write(exportWorkspace(w!, lib!.apps));
+    out.write(body);
     await Share.share({ url: out.uri });
   };
   const confirmDelete = () =>

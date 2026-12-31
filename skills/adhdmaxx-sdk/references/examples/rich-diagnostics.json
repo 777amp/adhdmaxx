@@ -1,0 +1,14 @@
+{
+  "manifest": 1,
+  "id": "example-rich-diagnostics",
+  "name": "Rich text diagnostics",
+  "version": "1.0.0",
+  "needs": [
+    "storage",
+    "clipboard"
+  ],
+  "requires": {
+    "ui": 7
+  },
+  "code": "const ui = require('sdk/ui');\nlet serial = 0;\nconst initial = host.ui.importRich('# Rich text\\nSelect some **words** and try the formatting bar.','markdown');\nconst saved = await host.storage.get('draft');\nawait host.ui.mount({runs:saved || initial,revision:0,status:'Select text or place the cursor.'},(s,set)=>{\n  const send = (action,value) => set({command:{id:++serial,action,value}});\n  const restore = runs => set({runs,revision:s.revision+1,command:undefined,status:'Restored'});\n  return ui.column(\n    {type:'richText',label:'Document',runs:s.runs,height:230,revision:s.revision,command:s.command,onEvent:e=>{\n      if(e.phase==='error')return set({status:e.message});\n      const status='Cursor '+e.selection.start+' · '+e.selection.length+' selected';\n      return set(e.phase==='change'?{runs:e.runs,status}:{status});\n    }},\n    ui.text(s.status),\n    {type:'row',children:[\n      ui.button('Select all',()=>set({command:{action:'select',id:++serial,selection:{start:0,length:s.runs.map(r=>r.text).join('').length}}})),\n      ui.button('Bold',()=>send('bold')),\n      ui.button('Undo',()=>send('undo')),\n      ui.button('Redo',()=>send('redo'))\n    ]},\n    ui.button('Save draft',async()=>{await host.storage.set('draft',s.runs);await set({status:'Saved'})}),\n    ui.button('Restore draft',async()=>restore(await host.storage.get('draft')||initial)),\n    ui.button('Show Markdown',()=>set({status:host.ui.exportRich(s.runs,'markdown').slice(0,800)})),\n    ui.button('Load HTML sample',()=>restore(host.ui.importRich('<h2>Sample</h2><br><u>Underline</u> and <a href=\"https://example.org\">a link</a>','html')))\n  );\n});\n"
+}

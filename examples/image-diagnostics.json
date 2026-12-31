@@ -1,0 +1,16 @@
+{
+  "manifest": 1,
+  "id": "example-image-diagnostics",
+  "name": "Image diagnostics",
+  "version": "1.0.0",
+  "needs": [
+    "storage",
+    "folders"
+  ],
+  "requires": {
+    "image": 1,
+    "pdf": 1,
+    "quickLook": 1
+  },
+  "code": "const ui = require('sdk/ui');\nlet running;\nasync function test(set, pick) {\n  if (running) return;\n  running = new AbortController();\n  const signal = running.signal;\n  const prefix = 'image-check-' + Date.now();\n  let grant;\n  try {\n    await set({status:'Preparing image…'});\n    if (!host.capabilities.image) throw Error('Install the 0.82 IPA');\n    const catalog = await host.image.filters();\n    let input;\n    if(pick){\n      grant = await host.folders.pickFile();\n      if (!grant) { await set({status:'Picker cancelled'}); return; }\n      input = {id:grant.id};\n    } else {\n      const pdf = await host.pdf.create(['ADHDMaxx image test'], prefix+'.pdf', {signal});\n      input = (await host.pdf.render(pdf.file,0,prefix+'.png',{maxPixels:800,signal})).file;\n    }\n    const original = await host.image.inspect(input,{signal});\n    const mono = catalog.filters.find(f=>f.name==='CIPhotoEffectMono');\n    const [tile,thumb] = await host.image.batch([\n      {input,to:prefix+'-tile.png',steps:[\n        {op:'resize',width:400,height:400},{op:'crop',x:10,y:20,width:360,height:300},\n        {op:'rotate',degrees:90},{op:'flip',axis:'horizontal'},\n        {op:'adjust',brightness:-0.15,contrast:1.1,saturation:0.8,exposure:-0.1,blur:0.5,sharpen:0.4},\n        {op:'watermark',text:'ADHDMaxx',x:16,y:20,fontSize:28}\n      ]},\n      {input,to:prefix+'-thumb.jpg',quality:0.8,steps:[{op:'thumbnail',maxPixels:180},...(mono?[{op:'filter',name:mono.name}]:[])]}\n    ],{signal,onProgress:e=>set({status:'Created '+e.completed+' of '+e.total})});\n    if(tile.width!==300 || tile.height!==360 || Math.max(thumb.width,thumb.height)>180)throw Error('Unexpected dimensions');\n    const final = await host.image.process(tile.file,prefix+'-overlay.png',{signal,steps:[{op:'overlay',input:thumb.file,width:96,x:15,y:100,opacity:0.75}]});\n    const info = await host.image.inspect(final.file,{signal});\n    if(info.orientation!==1 || Object.keys(info.gps).length)throw Error('Metadata check failed');\n    await set({status:'Swipe to compare original, edit, thumbnail and composite.'});\n    await host.quickLook.show([input,tile.file,thumb.file,final.file],{signal});\n    await set({status:'PASS · '+original.width+' × '+original.height+' → '+info.width+' × '+info.height+' · '+catalog.filters.length+' filters · '+catalog.formats.join(', ')});\n  } catch(e) {await set({status:(e.code||'error')+' · '+e.message});}\n  finally {running=null;if(grant)await host.folders.remove(grant.id).catch(()=>{});}\n}\nawait host.ui.mount({status:'Allow storage for the self-test. Allow folders to test your own image.'},(s,set)=>ui.column(\n  {type:'text',value:'Image diagnostics',style:'title'},\n  {type:'text',value:s.status},\n  ui.button('Run image self-test',()=>test(set,false),{style:'filled'}),\n  ui.button('Choose an image',()=>test(set,true)),\n  ui.button('Cancel work',()=>running?.abort())\n));\n"
+}

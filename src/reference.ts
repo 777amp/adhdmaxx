@@ -46,7 +46,14 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
   },
   {
     group: 'net',
-    calls: [['await host.fetch(url, init)', 'Any http or https URL. Gives status, ok, headers, text, json(). init takes timeout (1000–120000 ms, default 8000), signal from an AbortController and redirect (follow, manual, error).'], ['await host.stream(url, init)', 'Same init. read() gives the next text, or null at the end; cancel() stops.'], ['await host.socket(url)', 'ws:// or wss://, text only. send(text), receive() gives an array of messages or null once closed, close().']],
+    calls: [
+      [
+        'await host.fetch(url, init)',
+        'Any http or https URL. Gives status, ok, headers, text, json(). init takes timeout (1000–120000 ms, default 8000), signal from an AbortController and redirect (follow, manual, error).',
+      ],
+      ['await host.stream(url, init)', 'Same init. read() gives the next text, or null at the end; cancel() stops.'],
+      ['await host.socket(url)', 'ws:// or wss://, text only. send(text), receive() gives an array of messages or null once closed, close().'],
+    ],
   },
   {
     group: 'clipboard',
@@ -110,6 +117,28 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
     ],
   },
   {
+    group: 'Images',
+    permission: 'Allow storage or folders',
+    calls: [
+      ['await host.image.inspect(file)', 'Dimensions, orientation, format and metadata including GPS when present.'],
+      ['await host.image.filters()', 'Available Core Image filters, numeric parameter ranges and writable formats.'],
+      ['await host.image.process(file, to, options)', 'Apply ordered steps and write a new file. Metadata is stripped by default.'],
+      ['await host.image.batch(items, { signal, onProgress })', 'Process one file at a time with progress after each completed write.'],
+    ],
+  },
+  {
+    group: 'PDFKit and Quick Look',
+    permission: 'Allow storage or folders',
+    calls: [
+      ['await host.pdf.inspect(file) / text(file, { page })', 'PDF attributes, page count and lock state, or extracted text. Pages start at 0.'],
+      ['await host.pdf.render(file, page, to)', 'Render a PNG into exports.'],
+      ['await host.pdf.create(texts, to) / merge(files, to)', 'One text per page or concatenate PDFs.'],
+      ['await host.pdf.compose(files, pages, to)', 'Select, reorder, rotate and annotate pages.'],
+      ['await host.pdf.extract(file, pages, to) / split(file, parts)', 'Copy selected pages to new documents.'],
+      ['await host.quickLook.show(files, { index })', 'Full-screen native preview. Resolves on dismissal.'],
+    ],
+  },
+  {
     group: 'crypto',
     calls: [
       ['await host.crypto.hash(data, algorithm) / hmac(key, data, algorithm)', 'Hex digest of base64 data. Needs the development build.'],
@@ -160,6 +189,8 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
       ['await host.ui.choose(title, options)', 'Action sheet of up to 100 texts. The chosen text, or null.'],
       ['await host.ui.prompt(title, { message, value, secure })', 'Text input dialog. The text, or null.'],
       ['await host.ui.announce(text)', 'VoiceOver reads it.'],
+      ['host.ui.importRich(text, format)', 'Limited Markdown or HTML to attributed runs.'],
+      ['host.ui.exportRich(runs, format)', 'Export Markdown or HTML. Keep the runs for exact restoration.'],
       ['await host.ui.render(node)', 'Native screen. Call again to update it.'],
       ["{ type: 'column' | 'row', gap, padding, align, children }", 'Layouts.'],
       ["{ type: 'section', title, children }", 'Grouped block.'],
@@ -286,7 +317,10 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
   {
     group: 'ssh',
     calls: [
-      ['await host.ssh.exec({ host, username, command, password, privateKey, passphrase, port, timeout, acceptNewHostKey })', '{ stdout, stderr, code, hostKey }. Output up to 1 MB. The server key is remembered on first use.'],
+      [
+        'await host.ssh.exec({ host, username, command, password, privateKey, passphrase, port, timeout, acceptNewHostKey })',
+        '{ stdout, stderr, code, hostKey }. Output up to 1 MB. The server key is remembered on first use.',
+      ],
       ['await host.ssh.list({ ...login, path })', 'SFTP folder entries: { name, type, size, modified }. login is the exec options without command.'],
       ['await host.ssh.read({ ...login, path, encoding })', 'File text, or base64. Up to 5 MB.'],
       ['await host.ssh.write({ ...login, path, data, encoding })', 'Creates or replaces a file. Up to 5 MB.'],

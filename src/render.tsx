@@ -1,3 +1,4 @@
+import { RichControl, TransferControl } from './interaction-ui';
 /** SwiftUI slider; a stepper in builds without Expo UI. */
 function Slider({ node, press }: { node: Of<'slider'>; press: Press }) {
   const [value, setValue] = useSynced(node.value, 0);
@@ -68,8 +69,20 @@ function Reorder({ node, press }: { node: Of<'reorder'>; press: Press }) {
       {items.map((item, i) => (
         <View key={item} style={line}>
           <Text style={grow}>{item}</Text>
-          {([['Move up', 'chevron.up', i - 1, i > 0], ['Move down', 'chevron.down', i + 2, i < items.length - 1]] as const).map(([label, icon, to, on]) => (
-            <Pressable key={icon} accessibilityRole="button" accessibilityLabel={`${label} ${item}`} disabled={!on} onPress={() => move([i], to)} style={{ width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.3 }}>
+          {(
+            [
+              ['Move up', 'chevron.up', i - 1, i > 0],
+              ['Move down', 'chevron.down', i + 2, i < items.length - 1],
+            ] as const
+          ).map(([label, icon, to, on]) => (
+            <Pressable
+              key={icon}
+              accessibilityRole="button"
+              accessibilityLabel={`${label} ${item}`}
+              disabled={!on}
+              onPress={() => move([i], to)}
+              style={{ width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.3 }}
+            >
               <Icon name={icon as IconName} size={18} />
             </Pressable>
           ))}
@@ -102,7 +115,7 @@ const TEXT = {
 
 type Of<K extends NodeType> = UiNode & { type: K };
 /** Reports a handler id, and a control's new value, back to the guest. */
-type Press = (id: string, value?: string | number | boolean | string[]) => void;
+type Press = (id: string, value?: unknown) => void;
 type Registry = { [K in NodeType]: (node: Of<K>, children: ReactNode, press: Press) => ReactNode };
 
 const flex = (node: Of<'column'> | Of<'row'>) => ({ gap: node.gap ?? space.s, padding: node.padding, ...(node.align && { alignItems: ALIGN[node.align] }) });
@@ -439,6 +452,8 @@ const REGISTRY: Registry = {
       </Pressable>
     ),
   chart: (node) => <Chart node={node} />,
+  richText: (node, _, press) => <RichControl node={node} press={press} />,
+  transfer: (node, _, press) => <TransferControl node={node} press={press} />,
   reorder: (node, _, press) => <Reorder node={node} press={press} />,
   slider: (node, _, press) => <Slider node={node} press={press} />,
   progress: (node) => (
@@ -447,7 +462,11 @@ const REGISTRY: Registry = {
       {node.value === undefined ? (
         <ActivityIndicator accessibilityLabel={node.title ?? 'Working'} />
       ) : (
-        <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(node.value * 100) }} style={{ height: 6, borderRadius: 3, backgroundColor: color.line, overflow: 'hidden' }}>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: Math.round(node.value * 100) }}
+          style={{ height: 6, borderRadius: 3, backgroundColor: color.line, overflow: 'hidden' }}
+        >
           <View style={{ height: 6, width: `${node.value * 100}%`, backgroundColor: color.tint }} />
         </View>
       )}

@@ -23,10 +23,28 @@ private final class Picker: NSObject, UIDocumentPickerDelegate, UIAdaptivePresen
 public class AdhdFoldersModule: Module {
   private var picker: Picker?
   private let jobs = Jobs()
+  private let paper = PaperService()
   private let watchers = Watchers()
 
   public func definition() -> ModuleDefinition {
     Name("AdhdFolders")
+    Function("interactionVersion") { 1 }
+    View(InteractionView.self) {
+      Events("onInteraction")
+      Prop("config") { (view: InteractionView, config: String) in view.update(config) }
+    }
+    Function("imageVersion") { 1 }
+    AsyncFunction("processDocument") { (token: String, json: String, promise: Promise) in
+      self.paper.start(token, json, promise) { [weak self] in
+        self?.appContext?.utilities?.currentViewController()
+      }
+    }.runOnQueue(.main)
+    AsyncFunction("cancelDocument") { (token: String) in
+      self.paper.cancel(token)
+    }.runOnQueue(.main)
+    AsyncFunction("workspace") { (operation: String, path: String, expected: String, files: [String: String]) -> [String: String] in
+      try DocumentsWorkspace.perform(operation, path, expected, files)
+    }
 
     AsyncFunction("pick") { (promise: Promise) in
       self.present(UTType.folder, promise)
@@ -86,7 +104,11 @@ public class AdhdFoldersModule: Module {
     }
     AsyncFunction("changes") { (id: String) throws -> [String: Any] in try self.watchers.changes(id) }
     AsyncFunction("unwatch") { (id: String) in self.watchers.remove(id) }
-    OnDestroy { self.watchers.removeAll() }
+    OnDestroy {
+      self.watchers.removeAll()
+      let service = self.paper
+      DispatchQueue.main.async { service.close() }
+    }
 
     AsyncFunction("run") { (bookmark: String, op: String, path: String, text: String?, extra: [String: String]) throws -> [String: Any] in
       let grant = try Scope(bookmark)
