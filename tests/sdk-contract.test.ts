@@ -259,9 +259,9 @@ test('guests may start workers from packaged files only, and test apps show thei
 test('public error codes and skill limits match the runtime', () => {
   const codes = (path: string) => /type ErrorCode = ([^;]+);/.exec(readFileSync(path, 'utf8'))?.[1];
   assert.equal(codes('sdk/host.d.ts'), codes('src/errors.ts'));
-  const guide = readFileSync('skills/adhdmaxx-sdk/references/manifest-and-packaging.md', 'utf8');
+  const guide = readFileSync('docs/claude/skills/adhdmaxx-sdk/references/manifest-and-packaging.md', 'utf8');
   assert.ok(guide.includes(`ZIP package: ${mb(ZIP_MAX)}`) && guide.includes(`Unpacked package: ${mb(UNPACKED_MAX)}`));
 });
 test('the SDK distribution matches its sources', () => {
-  for (const [name, text] of Object.entries(distribution())) assert.equal(readFileSync(`skills/adhdmaxx-sdk/${name}`, 'utf8'), text, `${name}: run npm run sdk`);
+  for (const [name, text] of Object.entries(distribution())) assert.equal(readFileSync(`docs/claude/skills/adhdmaxx-sdk/${name}`, 'utf8'), text, `${name}: run npm run sdk`);
 });

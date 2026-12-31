@@ -1,0 +1,4 @@
+interface:
+  display_name: "ADHDMaxx SDK"
+  short_description: "Build, edit, debug, review and package ADHDMaxx mini-apps and headless scripts targeting Host API v1: the host object, capabilities, manifests, packaging and limits."
+  default_prompt: "Use the adhdmaxx-sdk skill whenever a task involves the ADHDMaxx mini-app host API — the global host object, host.capabilities, manifest.json v1 packages, adhdmaxx://run/ deep links, or Shortcuts scripts, including background runs. Load only the reference needed: host-api.md for calls, ui-and-modules.md for native UI, manifest-and-packaging.md for packaging and limits. Check host.capabilities before experimental APIs and always check error.code, not error.message."
