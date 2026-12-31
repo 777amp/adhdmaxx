@@ -14,7 +14,7 @@ import { mb } from '../src/limits';
 import { readCapped } from '../src/read-capped';
 import type { Change } from '../src/documents';
 import { disk } from '../src/documents-native';
-import { scanDocuments, acceptDocument, load, loadApp, remove, update, type Library } from '../src/store';
+import { scanDocuments, acceptDocument, load, loadApp, remove, updateWorkspace, update, type Library } from '../src/store';
 import { NEWS, RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
 import { ArrangeGrid } from '../src/arrange-grid';
@@ -50,13 +50,15 @@ export default function Home() {
   const [lib, setLib] = useState<Library>();
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('');
+  const [tagsBySection, setTagsBySection] = useState({ apps: '', scripts: '' });
   const [panel, setPanel] = useState<Panel>();
   const [editing, setEditing] = useState(false);
   const pending = useRef<() => void>(undefined);
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const base = useMemo(() => (lib ? activeWorkspace(lib) : undefined), [lib]);
   const section: SectionKey = base?.lastSection === 'scripts' ? 'scripts' : 'apps';
+  const group = tagsBySection[section];
+  const setGroup = (value: string) => setTagsBySection((old) => ({ ...old, [section]: value }));
   const ws = useMemo(() => base && sectionView(base, section), [base, section]);
   const [filters, setFilters] = useState<Record<SectionKey, 'all' | 'favorites' | 'recent' | 'pinned'>>({ apps: 'all', scripts: 'all' });
   const filter = filters[section];
@@ -86,7 +88,7 @@ export default function Home() {
   }, [inside, query, active, filter, ws]);
   const lines = useMemo(() => {
     const entries = tiles(shown, !query && !active && filter === 'all' && !selecting && layout !== 'grouped');
-    const groups = layout === 'grouped' && filter !== 'recent' ? collections(entries, SECTIONS[section]) : [{ title: '', entries }];
+    const groups = layout === 'grouped' && !selecting && filter !== 'recent' ? collections(entries, SECTIONS[section]) : [{ title: '', entries }];
     return groups.flatMap((g) =>
       rows(g.entries, selecting ? 1 : columns, layout === 'dashboard' ? ws?.wide : []).map((row, i, items) => ({
         row,
@@ -154,12 +156,17 @@ export default function Home() {
   };
   /** Changes the open workspace. */
   const change = (patch: (w: Workspace) => Partial<Workspace>) =>
-    update((l) => {
+    updateWorkspace((l) => {
       const w = activeWorkspace(l);
       return w.id === ws?.id ? saveWorkspace(l, { ...w, ...patch(w) }) : l;
     }).then(setLib, fail);
+  useEffect(() => {
+    select(undefined);
+    setTagsBySection({ apps: '', scripts: '' });
+    setFilters({ apps: 'all', scripts: 'all' });
+  }, [base?.id]);
   const open = (id: string) =>
-    update((l) => ({ ...l, active: id })).then((l) => {
+    updateWorkspace((l) => ({ ...l, active: id })).then((l) => {
       setLib(l);
       setGroup('');
       select(undefined);
@@ -168,7 +175,7 @@ export default function Home() {
     Alert.prompt('New workspace', undefined, (name) => {
       if (!name.trim()) return;
       const id = newId();
-      update((l) => ({ ...saveWorkspace(l, { id, name: name.trim(), apps: [], layout: 'grid' }), active: id })).then(
+      updateWorkspace((l) => ({ ...saveWorkspace(l, { id, name: name.trim(), apps: [], layout: 'grid' }), active: id })).then(
         (l) => {
           setLib(l);
           router.push(`/workspace?id=${id}`);
@@ -182,7 +189,7 @@ export default function Home() {
     const text = decodeText(file.name, await readCapped(new File(file.uri), FILE_MAX, 'Workspace file is too large'));
     let missing: string[] = [];
     setLib(
-      await update((l) => {
+      await updateWorkspace((l) => {
         const r = importWorkspace(l, text, newId());
         missing = r.missing;
         return r.lib;
@@ -394,7 +401,6 @@ export default function Home() {
                       onPress={() => {
                         if (k !== section) {
                           select(undefined);
-                          setGroup('');
                           change(() => ({ lastSection: k }));
                         }
                       }}
@@ -415,7 +421,18 @@ export default function Home() {
               },
           contentStyle: { backgroundColor: workspaceColor.bg },
           headerLeft: editing ? () => null : () => <WorkspaceButton label="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
-          headerRight: editing ? () => <Action title="Done" onPress={() => setEditing(false)} /> : () => <WorkspaceButton label="Add" icon="plus" onPress={() => setPanel({ type: 'add' })} />,
+          headerRight: editing
+            ? () => <Action title="Done" onPress={() => setEditing(false)} />
+            : () => (
+                <WorkspaceButton
+                  label="Add"
+                  icon="plus"
+                  onPress={() => {
+                    select(undefined);
+                    setPanel({ type: 'add' });
+                  }}
+                />
+              ),
         }}
       />
       <Backdrop value={ws?.background}>
@@ -481,7 +498,7 @@ export default function Home() {
                       </Text>
                       <Icon name="chevron.down" size={16} tint={workspaceColor.dim} />
                     </Pressable>
-                    <WorkspaceButton label="Layout, sort and filter" icon="slider.horizontal.3" onPress={() => setPanel({ type: 'views' })} />
+                    <WorkspaceButton label={`Layout, sort and filter. ${LAYOUTS[layout]}`} icon="slider.horizontal.3" onPress={() => setPanel({ type: 'views' })} />
                     <Action title={selected ? 'Done' : 'Edit'} onPress={() => (selected ? select(undefined) : beginEditing())} />
                   </View>
                   {selected ? (
@@ -509,7 +526,15 @@ export default function Home() {
                     icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined}
                     message={lib ? (query || active || filter !== 'all' ? 'No matches' : `No ${section} here yet`) : undefined}
                   />
-                  {lib && !query ? <Action title={section === 'scripts' ? 'Add script' : 'Add app'} onPress={() => setPanel({ type: 'add' })} /> : null}
+                  {lib && !query ? (
+                    <Action
+                      title={section === 'scripts' ? 'Add script' : 'Add app'}
+                      onPress={() => {
+                        select(undefined);
+                        setPanel({ type: 'add' });
+                      }}
+                    />
+                  ) : null}
                   {lib && !query && ws?.apps ? <Action title="Choose apps" onPress={() => router.push(`/workspace?id=${ws.id}&section=${section}`)} /> : null}
                 </View>
               )

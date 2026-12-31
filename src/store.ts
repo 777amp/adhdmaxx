@@ -57,6 +57,15 @@ const workspace = disk && documents(disk, (key) => AsyncStorage.getItem(key));
 const apps = shelf<Library>(AsyncStorage, workspace);
 const library = async () => repair(await apps.read(initial));
 export const load = () => serial(library);
+// Workspace navigation and appearance never change installations or native indexes.
+export const updateWorkspace = (change: (l: Library) => Library) =>
+  serial(async () => {
+    const current = await library();
+    const { active, workspaces } = change(current);
+    await apps.save({ ...current, active, workspaces });
+    return library();
+  });
+
 /** One app with its code and files. `load` lists apps without them. */
 export const loadApp = (id: string) =>
   serial(async () => {

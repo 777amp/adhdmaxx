@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
 import { Chips, IconPicker, Preview, Squircle } from '../src/launcher';
 import { pickImage } from '../src/pick-image';
-import { load, update, type Library } from '../src/store';
+import { load, updateWorkspace, type Library } from '../src/store';
 import { Action, Field, Row, Section, space, State } from '../src/ui';
 import {
   ACCENTS,
@@ -49,7 +49,7 @@ export default function WorkspaceSettings() {
   const view = (patch: ViewPrefs) => save((current) => configure(current, key, patch));
   // A function patch reads the stored workspace, so quick taps do not overwrite each other.
   const save = (patch: Partial<Workspace> | ((w: Workspace) => Partial<Workspace>)) => {
-    update((l) => {
+    updateWorkspace((l) => {
       const current = workspaces(l).find((x) => x.id === id);
       return current ? saveWorkspace(l, { ...current, ...(typeof patch === 'function' ? patch(current) : patch) }) : l;
     }).then((l) => {
@@ -72,7 +72,7 @@ export default function WorkspaceSettings() {
   const confirmDelete = () =>
     Alert.alert(`Delete ${w!.name}?`, 'Its apps stay in Home.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => update((l) => removeWorkspace(l, id)).then(() => router.back(), fail) },
+      { text: 'Delete', style: 'destructive', onPress: () => updateWorkspace((l) => removeWorkspace(l, id)).then(() => router.back(), fail) },
     ]);
 
   return (
@@ -108,9 +108,9 @@ export default function WorkspaceSettings() {
           <Section title="Layout" footer="Layout and order apply to the selected section.">
             <Chips options={LAYOUTS} value={w.layout ?? 'list'} onPick={(layout) => view({ layout })} />
             <Chips options={{ square: 'Squircle', circle: 'Circle' }} value={w.shape ?? 'square'} onPick={(k) => view({ shape: k === 'circle' ? 'circle' : undefined })} />
-            {w.layout === 'classic' || w.layout === 'grid' || w.layout === 'compact' || w.layout === 'dashboard' ? (
+            {w.layout === 'grouped' || w.layout === 'classic' || w.layout === 'grid' || w.layout === 'compact' || w.layout === 'dashboard' ? (
               <>
-                <Chips options={{ roomy: '3 across', standard: '4 across', tight: '5 across' }} value={w.density ?? 'standard'} onPick={(d) => view({ density: d === 'standard' ? undefined : d })} />
+                <Chips options={{ roomy: 'Roomy', standard: 'Default', tight: 'Tight' }} value={w.density ?? 'standard'} onPick={(d) => view({ density: d === 'standard' ? undefined : d })} />
                 <Chips options={ICON_SIZES} value={w.iconSize ?? 'medium'} onPick={(k) => view({ iconSize: k === 'medium' ? undefined : k })} />
               </>
             ) : null}
@@ -149,12 +149,14 @@ export default function WorkspaceSettings() {
             />
           </Section>
           {w.apps && (
-            <Section title="Apps in this workspace" footer="Turning an app off hides it here. It is not uninstalled.">
-              {lib!.apps.map((a) => (
-                <Row key={a.id} label={a.name}>
-                  <Switch accessibilityLabel={a.name} value={w.apps!.includes(a.id)} onValueChange={(on) => save((c) => ({ apps: setMember(c.apps ?? [], a.id, on) }))} />
-                </Row>
-              ))}
+            <Section title={`${SECTIONS[key]} in this workspace`} footer="Turning an app off hides it here. It is not uninstalled.">
+              {lib!.apps
+                .filter((a) => inSection(a, key))
+                .map((a) => (
+                  <Row key={a.id} label={a.name}>
+                    <Switch accessibilityLabel={a.name} value={w.apps!.includes(a.id)} onValueChange={(on) => save((c) => ({ apps: setMember(c.apps ?? [], a.id, on) }))} />
+                  </Row>
+                ))}
             </Section>
           )}
           <Action

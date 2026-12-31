@@ -37,7 +37,7 @@ test('portable preferences remap installations without exporting history', () =>
   const w = configure(legacy, 'scripts', { layout: 'dense', order: ['b'], favorites: ['b'], recent: ['b'] });
   const text = exportWorkspace(w, apps);
   assert.ok(!text.includes('recent'));
-  const result = importWorkspace({ apps: apps.map((a) => ({ ...a, id: a.id + '2' })) }, text, 'new');
+  const result = importWorkspace({ apps: apps.map((a) => ({ ...a, id: `${a.id}2` })) }, text, 'new');
   const v = sectionView(activeWorkspace(result.lib), 'scripts');
   assert.deepEqual(v.favorites, ['b2']);
   assert.deepEqual(v.order, ['b2']);

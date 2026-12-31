@@ -240,9 +240,9 @@ export function Chips<K extends string>({ options, value, onPick }: { options: R
           accessibilityRole="button"
           accessibilityState={{ selected: k === value }}
           onPress={() => onPick(k)}
-          style={{ minHeight: size.touch, paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 22, backgroundColor: k === value ? workspaceColor.tint : workspaceColor.elevated }}
+          style={{ minHeight: size.touch, paddingHorizontal: 10, justifyContent: 'center', borderRadius: 9, backgroundColor: k === value ? workspaceColor.elevated : undefined }}
         >
-          <Text maxFontSizeMultiplier={1.4} style={[font.body, { color: k === value ? workspaceColor.onTint : workspaceColor.text }]}>
+          <Text maxFontSizeMultiplier={1.4} style={[{ fontSize: 15, fontWeight: k === value ? '600' : '400', color: k === value ? workspaceColor.text : workspaceColor.dim }]}>
             {options[k]}
           </Text>
         </Pressable>
