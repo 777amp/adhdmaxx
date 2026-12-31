@@ -75,7 +75,7 @@ export function checkFiles(files: Record<string, string>) {
   for (const [path, text] of all) {
     if (path === ENTRY || path === 'main.ts' || path === 'manifest.json') throw new Error(`File not allowed: ${path} is a reserved name`);
     if (!/^[\w .-]+(\/[\w .-]+)*\.(js|ts|jsx|tsx|json|html|css|wasm|glb)$/i.test(path) || path.split('/').some((s) => /^\.+$/.test(s))) {
-      throw new Error(`File not allowed: ${path}. Use .js, .ts, .json, .html, .css, .wasm or .glb, with only letters, digits, spaces, _ . - in names.`);
+      throw new Error(`File not allowed: ${path}. Use .js, .ts, .jsx, .tsx, .json, .html, .css, .wasm or .glb, with only letters, digits, spaces, _ . - in names.`);
     }
     if (text.includes('\0')) throw new Error(`Not a text file: ${path}`);
   }
@@ -137,6 +137,23 @@ function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
 
 export const parseZip = (bytes: Uint8Array): Pack => readPackage(bytes).pack;
 
+/** The entry is installed at the root, so a path relative to its old folder would fail at run time. */
+function checkEntryImports(entry: string, code: string, files: Record<string, string>) {
+  const folder = entry.split('/').slice(0, -1);
+  if (!folder.length) return;
+  const found = (parts: string[], request: string) => {
+    const at = [...parts];
+    for (const s of request.split('/')) if (s === '..') at.pop();
+    else if (s && s !== '.') at.push(s);
+    const base = at.join('/');
+    return ['', '.ts', '.js', '.tsx', '.jsx', '.json', '/index.ts', '/index.js', '/index.tsx', '/index.jsx'].map((x) => base + x).find((p) => Object.hasOwn(files, p));
+  };
+  for (const [, , request] of code.matchAll(/(?:\brequire\s*\(\s*|\bfrom\s+|\bimport\s*\(\s*|^\s*import\s+)(['"])(\.{1,2}\/[^'"\n]*)\1/gm)) {
+    const meant = found(folder, request!);
+    if (meant && !found([], request!)) throw new Error(`${entry} imports '${request}', but the entry is installed at the top of the project. Write './${meant}' instead, or move the entry to the top.`);
+  }
+}
+
 export function readPackage(bytes: Uint8Array): { pack: Pack; verified: boolean } {
   if (bytes.length > ZIP_MAX) throw new Error(`File is too large (ZIP limit ${mb(ZIP_MAX)})`);
   const raw = unzip(bytes);
@@ -170,6 +187,7 @@ export function readPackage(bytes: Uint8Array): { pack: Pack; verified: boolean 
   delete files['manifest.json'];
   delete files[entry];
   checkFiles(files);
+  checkEntryImports(entry, code, files);
   return {
     verified,
     pack: {

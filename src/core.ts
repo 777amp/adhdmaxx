@@ -272,7 +272,8 @@ export function packageMeta(m: { version?: unknown; sdk?: unknown; id?: unknown;
   if (requires !== undefined) {
     if (!requires || typeof requires !== 'object' || Array.isArray(requires)) throw new Error('manifest "requires" must look like {"ui": 4}');
     for (const [name, least] of Object.entries(requires)) {
-      const has = name === 'ui' && !interactionUI ? 6 : Object.hasOwn(CAPABILITIES, name) ? CAPABILITIES[name as keyof typeof CAPABILITIES].version : 0;
+      const known = Object.hasOwn(CAPABILITIES, name) && !unavailable.has(name as keyof typeof CAPABILITIES);
+      const has = !known ? 0 : name === 'ui' && !interactionUI ? 6 : CAPABILITIES[name as keyof typeof CAPABILITIES].version;
       if (!Number.isInteger(least) || (least as number) < 1) throw new Error('manifest "requires" versions must be whole numbers, 1 or higher');
       if ((least as number) > has) throw new Error(`Needs ${name} ${least}; this ADHDMaxx has ${has || 'none'}. Update ADHDMaxx.`);
     }
@@ -404,12 +405,12 @@ const post = m => window.ReactNativeWebView.postMessage(JSON.stringify(m));
 const pending = new Map(); let next = 0;
 const bad = (code, message) => Object.assign(new Error(message), { code });
 const call = (method, key, value) => new Promise((ok, no) => {
+  const id = ++next;
   // The host drops off-contract messages without a reply, so refuse them here.
   if (typeof key !== 'string') return no(bad('invalid', 'Key or name must be text'));
   if (key.length > (/^net[.](fetch|stream|socket)$/.test(method) ? 2000 : 200)) return no(bad('limit', 'Key, name or URL is too long'));
-  const data = /^(run[.]save$|net[.](fetch|stream|socket|send)$|(storage|fs|kv|sql|folders|crypto|clipboard|share|transfer)[.])/.test(method);
-  if (method !== 'ui.render' && JSON.stringify({ id: next + 1, method, key, value }).length > (data ? ${DATA_MAX} : ${MAX})) return no(bad('limit', 'Message is too large (limit ' + (data ? '${mb(CALL_MAX)}' : '100 KB') + ')'));
-  const id = ++next;
+  const data = /${DATA_METHOD.source}/.test(method);
+  if (method !== 'ui.render' && JSON.stringify({ id, method, key, value }).length > (data ? ${DATA_MAX} : ${MAX})) return no(bad('limit', 'Message is too large (limit ' + (data ? '${mb(CALL_MAX)}' : '100 KB') + ')'));
   pending.set(id, { ok, no });
   try { post({ id, method, key, value }); } catch(e) { pending.delete(id); throw e; }
 });
@@ -557,8 +558,13 @@ const opened = (method, url, init) => {
     const { id: handle, ...head } = r || {};
     const key = String(handle);
     const close = () => { detach(); return call('net.close', key); };
-    const read = o => call('net.read', key, o).then(parts => {
-      if (parts == null) detach();
+    const aborted = () => signal && signal.aborted;
+    const cut = () => bad('cancelled', 'Request cancelled');
+    const read = o => aborted() ? Promise.reject(cut()) : call('net.read', key, o).then(parts => {
+      if (parts == null) {
+        if (aborted()) throw cut();
+        detach();
+      }
       return parts;
     }, e => {
       if (e.code !== 'timeout' && e.code !== 'invalid') detach();
@@ -591,16 +597,21 @@ const paper = (method, payload, options) => {
   return result.finally(()=>{if(signal)signal.removeEventListener('abort',abort)});
 };
 const compose=(files,pages,to,options)=>paper('pdf.compose',{files,pages,to},options);
+const list=(value,name)=>{if(!Array.isArray(value))throw bad('invalid',name+' must be a list');return value;};
+const partial=(e,done)=>{if(e&&typeof e==='object')e.completed=done;return e;};
+const sheets=(pages,name)=>list(pages,name).map(page=>({page}));
 const processImage=(input,to,opts)=>paper('image.process',{input,to},opts);
 const imageBatch=async(items,options={})=>{
   if(!Array.isArray(items)||items.length>100)throw bad('limit','Use up to 100 images per batch');
   const results=[];
-  for(const item of items){
-    const {input,to,...opts}=item;
-    const result=await processImage(input,to,{...opts,signal:options.signal});
-    results.push(result);
-    if(options.onProgress)await options.onProgress({completed:results.length,total:items.length,result});
-  }
+  try{
+    for(const item of items){
+      const {input,to,...opts}=item;
+      const result=await processImage(input,to,{...opts,signal:options.signal});
+      results.push(result);
+      if(options.onProgress)await options.onProgress({completed:results.length,total:items.length,result});
+    }
+  }catch(e){throw partial(e,results);}
   return results;
 };
 const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
@@ -656,10 +667,10 @@ const host = Object.freeze({ version: ${API_VERSION}, files, wasm, worker,
     text:(file,o)=>paper('pdf.text',{files:[file]},o),
     render:(file,page,to,o)=>paper('pdf.render',{files:[file],page,to},o),
     compose,
-    create:(pages,to,o)=>compose([],pages.map(text=>({text})),to,o),
+    create:async(pages,to,o)=>compose([],list(pages,'pages').map(text=>({text})),to,o),
     merge:(files,to,o)=>compose(files,undefined,to,o),
-    extract:(file,pages,to,o)=>compose([file],pages.map(page=>({page})),to,o),
-    split:async(file,parts,o)=>{const out=[]; for(const part of parts)out.push(await compose([file],part.pages.map(page=>({page})),part.to,o));return out;}
+    extract:async(file,pages,to,o)=>compose([file],sheets(pages,'pages'),to,o),
+    split:async(file,parts,o)=>{const todo=list(parts,'parts').map(part=>({pages:sheets(part&&part.pages,'part.pages'),to:part.to})); const out=[]; try{for(const part of todo)out.push(await compose([file],part.pages,part.to,o));}catch(e){throw partial(e,out);}return out;}
   }),
   quickLook:Object.freeze({show:(files,o)=>paper('quickLook.show',{files},o)}),
   crypto: Object.freeze({ hash: (data, algorithm) => call('crypto.hash', '', { data, algorithm }),

@@ -25,7 +25,7 @@ export const notifier: Notifier = {
 
 const permitLocation = async () => {
   if (!(await Location.requestForegroundPermissionsAsync()).granted) {
-    throw new HostError('permission', 'Location access is off. Allow it for Expo Go in iOS Settings.');
+    throw new HostError('permission', 'Location access is off. Allow it in iOS Settings (for ADHDMaxx, or for Expo Go).');
   }
 };
 const point = ({ coords }: Location.LocationObject) => ({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy ?? null });

@@ -11,6 +11,8 @@ export interface PaperBridge {
   cancelDocument(token: string): Promise<void>;
 }
 let sequence = 0;
+/** Document work shares the run's abort map but is not a network request. */
+export const documentRequests = new WeakSet<AbortController>();
 const invalid = (s: string): never => {
   throw new HostError('invalid', s);
 };
@@ -45,6 +47,7 @@ export async function paperCall(bridge: PaperBridge | null, store: GrantStore, a
   if (!bridge) throw new HostError('unsupported', 'PDFKit and Quick Look need the 0.81 IPA');
   if (requests.has(m.id)) throw new HostError('conflict', 'Duplicate request');
   const c = new AbortController();
+  documentRequests.add(c);
   requests.set(m.id, c);
   const token = 'paper-' + Date.now() + '-' + ++sequence;
   let started = false;

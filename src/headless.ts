@@ -11,13 +11,22 @@ const console = Object.freeze({ log, info: log, debug: log, warn: log, error: lo
 const setTimeout = (fn, ms) => { native.timer(Number(ms) || 0, fn); };
 const request = (url, init) => new Promise((resolve, reject) => {
   const o = init || {};
+  if (o.redirect !== undefined && o.redirect !== 'follow') return reject(fail("Only redirect 'follow' runs in the background", 'unsupported'));
+  if (o.timeout !== undefined) {
+    if (typeof o.timeout !== 'number' || !(o.timeout >= 1000 && o.timeout <= 120000)) return reject(fail('Timeout is 1000 to 120000 milliseconds', 'invalid'));
+    native.timer(o.timeout, () => reject(fail('Request timed out', 'timeout')));
+  }
   native.fetch(JSON.stringify({ url: String(url), method: o.method, headers: o.headers, body: o.body }), (raw) => {
     const r = JSON.parse(raw);
     if (r.error) return reject(fail(r.error, r.code || 'network'));
-    resolve(Object.freeze({ ok: r.status >= 200 && r.status < 300, status: r.status, headers: r.headers, text: async () => r.body, json: async () => JSON.parse(r.body) }));
+    resolve(Object.freeze({ ok: r.status >= 200 && r.status < 300, status: r.status, headers: r.headers, text: async () => r.body, json: () => JSON.parse(r.body) }));
   });
 });
 const api = {
+  version: 1,
+  // No capability is whole here, so detection reports none rather than a placeholder.
+  capabilities: Object.freeze({}),
+  files: Object.freeze({}),
   fetch: request,
   run: Object.freeze({ input, saved: undefined, progress: async (v) => { log(v); return null; } }),
   notify: Object.freeze({ schedule: async (name, o) => { native.notify(String(name), String(o && o.title || ''), String(o && o.body || ''), Number(o && o.seconds) || 1); return null; } }),

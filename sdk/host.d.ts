@@ -14,11 +14,13 @@ type SshFileOptions = {
 };
 
 export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'conflict' | 'failed';
+/** 'interrupted': the run ended before done(). */
+export type Job = { id: string; status: 'running' | 'interrupted' | 'done'; progress: number; checkpoint: unknown; result: unknown; session: string; updated: number };
 /** What a rejected host call throws. */
-export /** 'interrupted': the run ended before done(). */
-type Job = { id: string; status: 'running' | 'interrupted' | 'done'; progress: number; checkpoint: unknown; result: unknown; session: string; updated: number };
 export interface HostError extends Error {
   code: ErrorCode;
+  /** From image.batch and pdf.split: results already written before the failure. */
+  completed?: unknown[];
 }
 
 export interface Photo {
@@ -27,14 +29,39 @@ export interface Photo {
   height: number;
 }
 
-/** How a called script ended. */
-export interface Outcome {
-  status: 'ok' | 'error' | 'cancelled' | 'timeout';
-  result: unknown;
-  error: string | null;
-  logs: string[];
-  ms: number;
-}
+/** How a called script ended. Check `status` to narrow `result`. */
+export type Outcome<T = unknown> = { logs: string[]; ms: number } & (
+  | { status: 'ok'; result: T; error: null }
+  | { status: 'error' | 'cancelled' | 'timeout'; result: null; error: string | null }
+);
+
+export type CapabilityName =
+  | 'storage' | 'fs' | 'secrets' | 'net' | 'clipboard' | 'share' | 'device' | 'haptics' | 'photos' | 'notify' | 'location' | 'folders'
+  | 'image' | 'pdf' | 'quickLook' | 'crypto' | 'kv' | 'sql' | 'launcher' | 'events' | 'ui' | 'permissions' | 'wasm' | 'worker'
+  | 'run' | 'job' | 'activity' | 'transfer' | 'bluetooth' | 'network' | 'ssh' | 'mcp' | 'git';
+
+export type RequestOptions = {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
+  headers?: Record<string, string>;
+  body?: string;
+  /** Milliseconds, 1000 to 120000; default 8000. */
+  timeout?: number;
+  signal?: AbortSignal;
+  redirect?: 'follow' | 'manual' | 'error';
+};
+export type ResponseHead = { status: number; ok: boolean; headers: Record<string, string> };
+export type FetchResponse = ResponseHead & { text: string; json<T = unknown>(): T };
+export type StreamResponse = ResponseHead & {
+  /** Text that has arrived, or null at the end. An aborted signal rejects `cancelled`. */
+  read(options?: { timeout?: number }): Promise<string | null>;
+  cancel(): Promise<null>;
+};
+export type SocketConnection = {
+  send(text: string): Promise<null>;
+  /** Messages that have arrived, or null once closed. */
+  receive(options?: { timeout?: number }): Promise<string[] | null>;
+  close(): Promise<null>;
+};
 
 export interface Position {
   latitude: number;
@@ -198,14 +225,16 @@ export interface Host {
   };
 
   readonly version: 1;
-  readonly capabilities: Readonly<Record<string, number>>;
+  /** A missing name means this build or this kind of run does not have it. */
+  readonly capabilities: Readonly<Record<string, number> & Record<CapabilityName, number>>;
   /** Packaged text files; .wasm and .glb files are bytes. */
   readonly files: Readonly<Record<string, string | Uint8Array>>;
   /** imports needs capabilities.wasm 2. */
   wasm(path: string, imports?: Record<string, Record<string, unknown>>): Promise<Record<string, unknown>>;
   /** A Web Worker from a packaged .js file. No host, require or network inside; it ends when the app stops. */
   worker(path: string): Worker;
-  storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<null>; remove(key: string): Promise<boolean>; keys(): Promise<string[]> };
+  /** `get<T>` only types the result; the saved value is not checked. */
+  storage: { get<T = unknown>(key: string): Promise<T | null>; set(key: string, value: unknown): Promise<null>; remove(key: string): Promise<boolean>; keys(): Promise<string[]> };
   fs: {
     /** The whole file (up to 10 MB of characters), or the piece at `range`. */
     read(path: string, range?: { offset?: number; length?: number }): Promise<string | null>;
@@ -218,34 +247,11 @@ export interface Host {
     remove(path: string): Promise<boolean>;
   };
   secrets: { get(name: string): Promise<string | null>; set(name: string, text: string): Promise<null>; remove(name: string): Promise<boolean>; list(): Promise<string[]> };
-  fetch(
-    url: string,
-    init?: {
-      method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
-      headers?: Record<string, string>;
-      body?: string;
-      timeout?: number;
-      signal?: AbortSignal;
-      redirect?: 'follow' | 'manual' | 'error';
-    },
-  ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; text: string; json(): unknown }>;
+  fetch(url: string, init?: RequestOptions): Promise<FetchResponse>;
   /** A response read as it arrives (capabilities.net 3). Takes the same init as fetch. */
-  stream(
-    url: string,
-    init?: {
-      method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
-      headers?: Record<string, string>;
-      body?: string;
-      timeout?: number;
-      signal?: AbortSignal;
-      redirect?: 'follow' | 'manual' | 'error';
-    },
-  ): Promise<{ status: number; ok: boolean; headers: Record<string, string>; read(options?: { timeout?: number }): Promise<string | null>; cancel(): Promise<null> }>;
-  /** A ws:// or wss:// WebSocket with text messages (capabilities.net 3). receive() gives what has arrived, or null once closed. */
-  socket(
-    url: string,
-    options?: { timeout?: number; signal?: AbortSignal },
-  ): Promise<{ send(text: string): Promise<null>; receive(options?: { timeout?: number }): Promise<string[] | null>; close(): Promise<null> }>;
+  stream(url: string, init?: RequestOptions): Promise<StreamResponse>;
+  /** A ws:// or wss:// WebSocket with text messages (capabilities.net 3). */
+  socket(url: string, options?: { timeout?: number; signal?: AbortSignal }): Promise<SocketConnection>;
   clipboard: { read(): Promise<string>; write(text: string): Promise<null> };
   /** Text, or one of this app's host.fs files (capabilities.share 2, needs storage). */
   share(content: string | { file: string }): Promise<boolean>;
@@ -307,14 +313,14 @@ export interface Host {
   };
   /** Needs Allow storage and capabilities.kv. */
   kv: {
-    get(key: string): Promise<unknown>;
+    get<T = unknown>(key: string): Promise<T | null>;
     set(key: string, value: unknown): Promise<null>;
     remove(key: string): Promise<boolean>;
     keys(): Promise<string[]>;
   };
   /** Needs Allow storage and capabilities.sql. One database per mini-app. */
   sql: {
-    query(sql: string, params?: (string | number | boolean | null)[]): Promise<{ rows: Record<string, unknown>[]; changes: number; lastId: number }>;
+    query<Row = Record<string, unknown>>(sql: string, params?: (string | number | boolean | null)[]): Promise<{ rows: Row[]; changes: number; lastId: number }>;
     /** All or nothing. */
     batch(statements: (string | [string, (string | number | boolean | null)[]?])[]): Promise<{ changes: number }>;
     /** Runs the steps not yet applied; gives the schema version. */
@@ -460,7 +466,7 @@ export interface Host {
     /** Asks the user, then replaces this run with the named mini-app. False if declined. */
     open(name: string, input?: unknown): Promise<boolean>;
     /** Needs capabilities.run 2 and Allow running scripts. Runs a script with its own grants and no screen. */
-    call(name: string, options?: { input?: unknown; timeout?: number; signal?: AbortSignal }): Promise<Outcome>;
+    call<T = unknown>(name: string, options?: { input?: unknown; timeout?: number; signal?: AbortSignal }): Promise<Outcome<T>>;
     /** What the last unfinished run kept with save(), else null. */
     readonly saved: unknown;
     /** Keeps up to 10 MB for recovery; null clears it. A script that succeeds clears it. */

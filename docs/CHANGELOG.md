@@ -1,18 +1,22 @@
-0.83.5
-- Run host diagnostics and an isolated eight-case XCTest suite after device compilation on both providers. Share timeout handling and reports. Keep diagnostics advisory and preserve mandatory IPA checks.
-- Include summaries in Bark and release notes. Retain reports, logs and available Xcode result bundles with the build. See [diagnostic options](IOS-DIAGNOSTICS.md).
+0.83.7
+- ZIP import refuses a nested entry whose relative imports would fail at run time, and names the right path.
+- `image.batch` and `pdf.split` errors carry `completed`.
+- JavaScript only.
 
-0.83.4
-- Discard stale replies, child calls and timeouts across restarts. Release failed scripts, retained page state, late folder watches and jobs. Keep background transfers independent of guest lifetime.
-- Detach stream and socket handlers, release discarded responses and enforce response bounds while reading. Avoid temporary number arrays when decoding WebAssembly and workspace bytes. Revoke worker blob URLs.
-- Cancel headless Shortcuts downloads on completion and release timers by ID. Bound in-flight fetches to eight, pending callbacks to 4096 and retained log text to 2 MB per invocation. Keep the existing 25-second deadline and 2 MB response limit.
-- Clear Bluetooth waits on release and bound the peripheral cache. Drop late progress updates and verify the final download size before publishing.
-- Guard picker completion, Quick Look dismissal, document and image cancellation, stale editor actions and in-flight drag exports.
-- Ten regression tests added. Existing HTTP test now requires early cancellation at the character limit. Public SDK signatures, storage layout and dependencies unchanged. Requires a new IPA.
+0.83.6
+- Fix SSH, git and MCP calls over 100 KB being refused in the guest.
+- An aborted stream or socket read rejects `cancelled` instead of reading as a clean end.
+- Document work no longer uses network request slots. `requires` refuses capabilities this build lacks. `pdf.create`, `extract` and `split` reject bad lists with `invalid`.
+- Background scripts: empty capability detection, synchronous `json()`, `timeout` honoured, unsupported redirect modes refused.
+- Types: named request and response types, `Outcome` narrowing, generics for storage, kv, sql and run.call, `sdk/globals.d.ts`. `Outcome` is now a type alias, so it cannot be extended with `interface`.
+- JavaScript only. No new IPA beyond the pending 0.83.4 rebuild.
 
-0.83.3
-- Files only associates a rename when both sides are unique. Ignore entries that disappear during discovery. Preserve user-data filenames such as __proto__ and release folder access if setup throws.
-- Keep the Quick Look timeout from racing an accepted presentation or dismissal. Isolate preview UI on the main actor. Resolve implicit output areas consistently for later reads and enforce the advertised image bridge version.
-- Refresh rich text and transfer permissions after in-run approval. Reject invalidated local drags. Preserve HTML line-break styles and validate links after entity decoding.
-- Reset data view state on route changes, synchronize slider values after commit and wait for guest completion in ZIP and WebAssembly tests.
-- No dependency, public SDK or storage layout changes. Native changes require an IPA rebuild.
+0.83.6
+- SSH, git and MCP calls over 100 KB no longer reject `limit` in the guest. The guest and host now share one list of large-payload methods.
+- A stream or socket read after its signal aborts rejects `cancelled` instead of returning a clean end. A call refused in the guest still takes its id, so an abort cannot reach another request.
+- PDF, image and Quick Look work no longer counts against the limit of 8 network requests.
+- `pdf.create`, `extract` and `split` reject `invalid` for a non-list. `split` checks every part before writing.
+- `requires` is refused at import when the build lacks that capability.
+- Background Shortcuts: `host.capabilities` and `host.files` are empty instead of truthy placeholders, `host.version` is 1, `r.json()` reads like the app, `timeout` applies and other redirect modes reject `unsupported`.
+- Types: global `host` (`sdk/globals.d.ts`), generics for `storage.get`, `kv.get`, `sql.query`, `run.call` and `json()`, named request and response types, `Outcome` narrows on `status`.
+- Permission messages no longer name only Expo Go. SDK documents corrected. Findings: [SDK audit](SDK-AUDIT.md). JavaScript and TypeScript only.

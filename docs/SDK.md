@@ -1,10 +1,50 @@
 # Mini-app SDK (host API 1)
-Types: `sdk/host.d.ts`. In the app: Settings > SDK reference.
+Types: `sdk/host.d.ts`, plus `sdk/globals.d.ts` for the global `host` in an editor project. In the app: Settings > SDK reference.
+
+## Examples
+These compile against the published types (`tests/sdk-refinement.test.ts`). The app strips types and does not check them.
+
+Detect a capability before using it. A missing name means this build or this kind of run does not have it.
+
+```ts
+if (!host.capabilities.pdf) await host.ui.alert('This build cannot read PDFs.');
+```
+
+Branch on the error code. `get<T>` and `query<Row>` type a result without checking it.
+
+```ts
+try {
+  const saved = await host.storage.get<{ count: number }>('counter');
+  await host.storage.set('counter', { count: (saved?.count ?? 0) + 1 });
+} catch (e) {
+  if ((e as { code?: string }).code !== 'permission') throw e;
+}
+```
+
+Cancel a stream with a signal. A read after the abort rejects `cancelled`, so a cut response is never mistaken for a whole one.
+
+```ts
+const stop = new AbortController();
+const response = await host.stream('https://example.com', { signal: stop.signal });
+for (let part = await response.read(); part !== null; part = await response.read()) {
+  if (part.length > 1000) break;
+}
+await response.cancel();
+```
+
+Call a script. `status` narrows `result`.
+
+```ts
+const run = await host.run.call<number>('Count words', { input: 'one two' });
+if (run.status === 'ok') await host.ui.alert(`${run.result} words`);
+```
 
 ## Shortcuts
 A script with Allow in Shortcuts on can be run by the Run Script action: its text Input is `host.run.input`, its return value is the result. See docs/SHORTCUTS.md.
 
-The Run Script in Background action (0.79.0 IPA) runs such a script without opening the app. Only `host.run.input`, `host.fetch` (text and JSON, responses up to 2 MB), `host.notify.schedule` (notifications already allowed), `console` and `setTimeout` work. Other `host` calls reject with `unsupported`, and `require` is not available, so the script must be one file. The limit is 25 seconds. Passed on iPhone (0.83.0).
+The Run Script in Background action (0.79.0 IPA) runs such a script without opening the app. Only `host.run.input`, `host.fetch` (text and JSON, responses up to 2 MB), `host.version`, an empty `host.capabilities` and `host.files`, `host.notify.schedule` (notifications already allowed), `console` and `setTimeout` work. Other `host` calls reject with `unsupported`, and `require` is not available, so the script must be one file. The limit is 25 seconds. Passed on iPhone (0.83.0).
+
+Background `fetch` differs from the app: `r.text()` is an async function, not a string (use `await r.text()`); `r.json()` works as in the app; `timeout` rejects `timeout` (the request itself may finish later); a `redirect` other than `'follow'` rejects `unsupported`.
 
 ## Links
 With Allow links on (mini-app or script), `adhdmaxx://run/<id>?input=<percent-encoded text>` opens it after the user taps Open. `host.run.input` is the text (at most 2000 characters), else null. Any web page or app can send a link: treat the input as untrusted. The editor's Copy link gives the address. Every other URL is ignored.
@@ -21,7 +61,15 @@ With Allow links on (mini-app or script), `adhdmaxx://run/<id>?input=<percent-en
 - Modules run as CommonJS: top-level `await` works in the main script, not in a required file.
 
 ## Errors
-A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `limit`, `unsupported`, `network` (no connection or bad redirect), `timeout`, `cancelled`, `conflict` (the data changed or diverged: `folders`, `sql.migrate`, `git`) or `failed` (anything else). Check the code, not the message.
+A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `limit`, `unsupported`, `network` (no connection or bad redirect), `timeout`, `cancelled`, `conflict` (the data changed or diverged: `folders`, `sql.migrate`, `git`) or `failed` (anything else). Check the code, not the message. When `image.batch` or `pdf.split` fails partway, `error.completed` holds the results already written; those files stay.
+
+## Limits on one call
+- Data calls (`storage`, `fs`, `kv`, `sql`, `folders`, `crypto`, `clipboard`, `share`, `transfer`, `ssh`, `git`, `mcp`, `run.save`, fetch, stream and socket): 10 MB of message text. Each method's own limit may be lower.
+- Every other call, including `job.save`, `job.done`, `pdf.create` text, `run.call` and `run.open` input: 100 KB. `ui.render`: 2.9 MB.
+- A run that sends more than 50 messages within one second is stopped with "Too many messages". This cannot be caught. Calls and console lines both count, so batch tight loops (`sql.batch`, `fs.append` with larger pieces).
+
+## Resources and cleanup
+Stop, Restart, leaving the screen and a finished script cancel what the run holds: requests, streams, sockets, folder watches and jobs, key derivation, Bluetooth connections and event subscriptions. `host.transfer` downloads, `host.job`, Live Activities and scheduled notifications outlive the run. A page reclaimed by iOS in the background is started again; continue from `host.run.saved`.
 
 ## storage (needs Allow storage)
 - `await host.storage.get(key)`: Saved value or null.
@@ -45,7 +93,7 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 - `await host.secrets.list()`: Secret names, never values (`capabilities.secrets` 2).
 
 ## net (no permission)
-Mini apps reach any host. `host.fetch` has no CORS limit; the page's own `fetch`, `WebSocket` and `EventSource` work too, under the usual browser CORS rules. Plain `http` and `ws` need the next IPA.
+Mini apps reach any host. `host.fetch` has no CORS limit; the page's own `fetch`, `WebSocket` and `EventSource` work too, under the usual browser CORS rules. Plain `http` and `ws` work in the development and release IPAs.
 - `await host.fetch(url, init)`: Any http or https URL. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–120000 ms, default 8000. `init.redirect`: `'follow'` (default, up to 5, every target checked), `'manual'` or `'error'`. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
 - `await host.stream(url, init)` (`capabilities.net` 3): status, ok, headers, `read()` and `cancel()`. `read()` gives the text that has arrived, or null at the end; `read({ timeout })` rejects `timeout` and leaves the stream open. There is no total size limit.
 - `await host.socket(url, { timeout, signal })`: `ws://` or `wss://`, text only. `send(text)`, `receive()` (array of messages, or null once closed), `close()`. Unread messages past 5 MB close it. Streams, sockets and requests share the limit of 8, and all close when the run ends.
@@ -104,7 +152,7 @@ Keep keys and passwords in `host.secrets`, not in kv or sql.
 
 ## kv (needs Allow storage)
 Works in Expo Go and 0.60.0+ builds. Separate from `host.storage`; nothing is migrated automatically.
-- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 10 MB of characters; `keys` gives the first 1000.
+- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 10 MB of characters; `keys` gives up to 100,000.
 
 ## sql (needs Allow storage)
 Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), deleted with it and not copied with it.

@@ -1,4 +1,4 @@
-import { paperCall } from './paper';
+import { documentRequests, paperCall } from './paper';
 import { paperBridge } from './paper-native';
 /** Host calls that need no screen: shared by the run screen and called scripts. */
 import type { MiniApp, Request } from './core';
@@ -31,6 +31,8 @@ import { transferBridge } from './transfer-native';
 
 /** Open streams and sockets of each run. Their controllers stay in `requests`, so stopping the run closes them. */
 const sessions = new WeakMap<Map<number, AbortController>, Map<number, Session>>();
+
+const networkOpen = (requests: Map<number, AbortController>) => [...requests.values()].filter((c) => !documentRequests.has(c)).length;
 
 export async function serviceCall(app: MiniApp, m: Request, requests: Map<number, AbortController>, lifetime: AbortSignal): Promise<unknown> {
   if (lifetime.aborted) throw new HostError('cancelled', 'Run ended');
@@ -94,7 +96,7 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
     }
   }
   if (m.method === 'net.stream' || m.method === 'net.socket') {
-    if (requests.size >= NET_OPEN_MAX) throw new HostError('limit', `Too many requests at once (limit ${NET_OPEN_MAX})`);
+    if (networkOpen(requests) >= NET_OPEN_MAX) throw new HostError('limit', `Too many requests at once (limit ${NET_OPEN_MAX})`);
     const abort = new AbortController();
     requests.set(m.id, abort);
     try {
@@ -122,7 +124,7 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
     }
   }
   if (m.method.startsWith('mcp.')) {
-    if (requests.size >= NET_OPEN_MAX) throw new HostError('limit', `Too many requests at once (limit ${NET_OPEN_MAX})`);
+    if (networkOpen(requests) >= NET_OPEN_MAX) throw new HostError('limit', `Too many requests at once (limit ${NET_OPEN_MAX})`);
     const abort = new AbortController();
     requests.set(m.id, abort);
     try {
@@ -132,7 +134,7 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
     }
   }
   if (m.method === 'net.fetch') {
-    if (requests.size >= NET_OPEN_MAX) throw new HostError('limit', `Too many requests at once (limit ${NET_OPEN_MAX})`);
+    if (networkOpen(requests) >= NET_OPEN_MAX) throw new HostError('limit', `Too many requests at once (limit ${NET_OPEN_MAX})`);
     const abort = new AbortController();
     requests.set(m.id, abort);
     try {

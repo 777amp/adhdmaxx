@@ -25,7 +25,7 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
 | Calling any `host.*` API, checking Expo Go vs. dev build support, or capability versions | `references/host-api.md` |
 | Building native `host.ui` screens/dialogs, using `sdk/ui`, `sdk/store`, `sdk/format`, or styling HTML pages (`--host-*`) | `references/ui-and-modules.md` |
 | Writing `manifest.json`, declaring `needs`/`requires`, packaging `.json`/`.zip`, integrity hashes, Shortcuts, deep links, or limits | `references/manifest-and-packaging.md` |
-| Exact TypeScript signatures for `host.*` or `UiNode` | `references/host.d.ts` |
+| Exact TypeScript signatures for `host.*` or `UiNode` | `references/host.d.ts` (add `references/globals.d.ts` for the global `host`) |
 | Exact TypeScript signatures for `sdk/store`, `sdk/format`, `sdk/ui` | `references/modules.d.ts` |
 | Exact JSON Schema for manifest v1 | `references/manifest.schema.json` |
 | Capability versions and permissions | `references/compatibility.json` |
@@ -46,10 +46,11 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
    - **Called script** (`host.run.call`): **no screen** — `ui.*`, `events.*`, `photos.*`, `share`, `permissions.request`, and `run.open` all reject `unsupported`.
 7. **Recovery & Security**: iOS can terminate suspended JS with no callback — checkpoint with `await host.run.save(value)` and resume from `host.run.saved`. Treat `host.run.input` as untrusted. Keep secrets in `host.secrets`, never in `storage`, `kv`, or `sql`.
 
-## What works on the device (0.83.0 report, iOS 27.2.1)
+## What works on the device (iOS 27.2.1 reports)
 
-- **Passed**: native menus, context menu, slider, progress, charts, reorder, rich text, drag and drop, `host.stream`, `host.socket`, open network, `host.mcp.tools`, `host.git` clone/commit/push, `host.ssh` exec and SFTP, background Shortcuts scripts.
-- **Broken or unconfirmed**: `host.quickLook.show` (fix in 0.83.2, needs that IPA), `host.image`, `host.pdf`. Catch errors from them and say in the delivery note that they are unconfirmed.
+- **Passed on 0.83.0**: native menus, context menu, slider, progress, charts, reorder, rich text, drag and drop, `host.stream`, `host.socket`, open network, `host.mcp.tools`, `host.git` clone/commit/push, `host.ssh` exec and SFTP, background Shortcuts scripts.
+- **Passed on 0.83.3**: `host.quickLook.show`, `host.image`, `host.pdf`.
+- **Unconfirmed**: `host.share({ file })`, download resume, Bluetooth write and subscribe, `host.mcp.call`, `git.pull`, redirect modes, request cancellation, scheduled background runs.
 - Anything not listed: check the capability matrix in `references/host-api.md` and label it untested.
 
 ## Networking and devices

@@ -14,6 +14,7 @@ export function distribution(): Record<string, string> {
   const capabilities = Object.fromEntries(Object.entries(CAPABILITIES).map(([name, c]) => [name, { version: c.version, permission: c.permission }]));
   return {
     'references/host.d.ts': read('sdk/host.d.ts'),
+    'references/globals.d.ts': read('sdk/globals.d.ts'),
     'references/modules.d.ts': read('sdk/modules.d.ts'),
     'references/manifest.schema.json': read('sdk/manifest.schema.json'),
     'references/host-api.md': read('docs/SDK.md'),

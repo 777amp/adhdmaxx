@@ -49,7 +49,7 @@ export const native: Native = {
   },
   photo: async (source) => {
     if (source === 'take' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
-      throw new HostError('permission', 'Camera access is off. Allow it for Expo Go in iOS Settings.');
+      throw new HostError('permission', 'Camera access is off. Allow it in iOS Settings (for ADHDMaxx, or for Expo Go).');
     }
     const picked = await (source === 'take' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'] });
     const asset = picked.assets?.[0];

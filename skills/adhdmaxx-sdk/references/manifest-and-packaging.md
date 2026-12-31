@@ -18,7 +18,7 @@ Optional:
 
 ## Shortcuts & Deep Links
 - **Shortcuts**: Enable *Allow in Shortcuts* (scripts only). Text input arrives in `host.run.input`; return value is the output.
-- **Run Script in Background** (0.79.0 IPA): runs without opening the app. Available: `host.run.input`, `host.fetch` (text/JSON, 2 MB response), `host.notify.schedule`, `console`, `setTimeout`. No `require`, one file only, 25 s limit. Open ADHDMaxx once after changing the script so the new copy is published.
+- **Run Script in Background** (0.79.0 IPA): runs without opening the app. Available: `host.run.input`, `host.fetch` (`await r.text()`, `r.json()`, 2 MB response), `host.version`, empty `host.capabilities`/`host.files`, `host.notify.schedule`, `console`, `setTimeout`. No `require`, one file only, 25 s limit. Open ADHDMaxx once after changing the script so the new copy is published.
 - **Deep links**: Enable *Allow links*. URL format: `adhdmaxx://run/<id>?input=<percent-encoded text>` (max 2000 chars). User taps *Open* to confirm. Treat `host.run.input` as untrusted.
 
 ## Package & Data Limits (`src/limits.ts`)
@@ -30,6 +30,9 @@ Optional:
 - `host.storage`: 200 MB/app, 100,000 entries, 10 MB/call (1 MB Expo Go)
 - `host.fs`: 500 MB/app, 100,000 entries, 10 MB/call (1 MB Expo Go)
 - `host.kv` / `host.sql`: 10 MB per call; SQL query max 100,000 rows or 25 MB
+
+- One call: 10 MB of message text for data calls (including `ssh`, `git`, `mcp`), otherwise 100 KB; `ui.render` 2.9 MB
+- More than 50 messages in one second stops the run
 
 ## Versioning & Deprecation
 - Host API 1 only adds calls and options; each addition raises that capability's version.

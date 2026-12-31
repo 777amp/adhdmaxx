@@ -4,12 +4,12 @@ import type { Mark, Run } from './report';
 import { OFFICE_SAMPLE, ROTATED_PHOTO } from './test-files.ts';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.83.5';
+export const RELEASE = '0.83.7';
 
 /** Must equal RELEASE: a test fails until NEWS is rewritten for a new version. */
-export const NEWS_RELEASE = '0.83.5';
+export const NEWS_RELEASE = '0.83.7';
 
-export const NEWS = [{ icon: 'eye', title: 'Build diagnostics', body: 'CI reports automated checks separately. Use Testing on your iPhone to confirm visible previews.' }] as const;
+export const NEWS = [{ icon: 'wrench.and.screwdriver', title: 'SDK fixes', body: 'Large SSH, git and MCP calls work. Cancelled streams no longer look complete. ZIP imports explain broken entry paths. No new IPA needed.' }] as const;
 
 export type Check = {
   area: string;
@@ -179,7 +179,35 @@ return out;
 `,
 });
 
+/** Offline: each call is refused by the host or the guest, and the code shows which one. */
+const sdkApp: MiniApp = online(
+  'test-sdk-contract',
+  'SDK diagnostics',
+  `const code = async (call) => { try { await call(); return 'ok'; } catch (e) { return e.code; } };
+const big = 'x'.repeat(200000);
+const results = {
+  ssh: await code(() => host.ssh.write({ data: big })),
+  git: await code(() => host.git.write({ data: big })),
+  mcp: await code(() => host.mcp.call({ arguments: { big } })),
+  pdf: await code(() => host.pdf.create('not a list', 'a.pdf')),
+};
+const passed = (c) => c === 'invalid' || c === 'unsupported';
+const good = Object.values(results).every(passed) && results.pdf === 'invalid';
+const out = (good ? 'PASS' : 'FAILED') + ' | ' + Object.entries(results).map(([k, v]) => k + ': ' + v).join(', ');
+await host.ui.render({ type: 'text', value: out });
+return out;`,
+);
+
 export const CHECKS: Check[] = [
+  {
+    area: 'SDK',
+    title: 'Large calls reach the host',
+    open: 'run',
+    app: sdkApp,
+    steps: ['Tap Run. Nothing is sent over the network and no permission is asked.'],
+    pass: 'PASS with a code for each of the four calls',
+    judge: passes,
+  },
   {
     area: 'Images',
     title: 'Image processing',
