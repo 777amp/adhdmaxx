@@ -68,3 +68,22 @@ test('legacy fs migration is repeatable and namespaced, conflicts preserve disk'
   assert.equal(await documentCall(io, 'one', 'fs.read', 'lib/a', { offset: 1, length: 3 }), 'bcd');
   await assert.rejects(documentCall(io, 'two', 'fs.write', '../one/test', 'bad'));
 });
+test('two identical copies cannot claim a missing installation by directory order', async () => {
+  const { store, disk, records } = mock();
+  records.set('src:one', await store.save(app));
+  const original = disk.get('mini-apps/one')!;
+  disk.clear();
+  disk.set('mini-apps/a', original);
+  disk.set('mini-apps/b', original);
+  const changes = await store.changes([app]);
+  assert.deepEqual(
+    changes.filter((change) => change.id).map((change) => change.path),
+    ['mini-apps/one'],
+  );
+  assert.equal(changes.find((change) => change.id)?.missing, true);
+});
+test('user data preserves valid filenames inherited from Object.prototype', async () => {
+  const { io } = mock();
+  await documentCall(io, 'one', 'fs.write', '__proto__', 'note');
+  assert.equal(await documentCall(io, 'one', 'fs.read', '__proto__'), 'note');
+});

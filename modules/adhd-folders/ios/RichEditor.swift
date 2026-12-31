@@ -216,7 +216,7 @@ final class RichEditor:UITextView,UITextViewDelegate {
       return
     case "linkPrompt": linkPrompt();return
     case "link":
-      guard let input = value as? String,input.count<=2048,let url = URL(string:input),url.host != nil,["http","https"].contains(url.scheme?.lowercased() ?? "") else {error("Invalid web link");return}
+      guard let input = value as? String,input.utf16.count<=2048,let url = URL(string:input),url.absoluteString.utf16.count<=2048,url.host != nil,["http","https"].contains(url.scheme?.lowercased() ?? "") else {error("Invalid web link");return}
     default:break
     }
     let paragraph = string.paragraphRange(for:selected)

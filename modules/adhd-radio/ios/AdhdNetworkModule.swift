@@ -1,4 +1,5 @@
 // N-D02: connectivity now, and Bonjour discovery on the local network. Types must also be in NSBonjourServices.
+import Foundation
 import ExpoModulesCore
 import Network
 

@@ -101,3 +101,10 @@ test('interactive drag diagnostic handles ordering and typed drops', async () =>
   await g.fire(g.node((n) => n.type === 'transfer' && n.accept).onEvent, { phase: 'drop', payload: { kind: 'text', value: 'Hello' } });
   assert.ok(g.node((n) => n.value === 'text · Hello'));
 });
+test('HTML round trips styled line breaks and validates decoded link targets', async () => {
+  const g = await withStore(`const html=host.ui.exportRich([{text:'a\\nb',bold:true}],'html');
+  console.log(JSON.stringify(host.ui.importRich(html+'<a href="https://example.org/&quot;">bad</a>','html')))`);
+  const runs = JSON.parse(g.logs[0]!);
+  assert.equal(runs.find((r: { text: string }) => r.text === '\n').bold, true);
+  assert.equal(runs.at(-1).link, undefined);
+});

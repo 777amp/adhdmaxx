@@ -84,6 +84,8 @@ export default function Run() {
   const input = useRef<unknown>(null);
   // Granted during this run: added without reloading the guest.
   const grants = useRef<string[]>([]);
+  const [uiGrants, setUiGrants] = useState<string[]>([]);
+  const interactionApp = useMemo(() => (app && uiGrants.length ? withGrants(app, [...grantKeys(app), ...uiGrants]) : app), [app, uiGrants]);
   const [loadError, setLoadError] = useState('');
   const [fileEpoch, setFileEpoch] = useState(0);
   const [run, setRun] = useState(0);
@@ -238,6 +240,7 @@ export default function Run() {
           if (!left) {
             setLoadError('');
             grants.current = [];
+            setUiGrants([]);
             input.current = handoff.take(id) ?? input.current;
             setOff(!!found?.disabled);
             setApp(found && !found.disabled ? found : null);
@@ -373,6 +376,7 @@ export default function Run() {
         if (!ok || run !== current.current) return reply(true, false);
         await update((l) => ({ ...l, apps: l.apps.map((a) => (a.id === app.id ? withGrants(a, [...new Set([...grantKeys(a), m.key])]) : a)) }));
         mine.push(m.key);
+        if (mine === grants.current) setUiGrants([...mine]);
         reply(true, true);
       } else if (m.method === 'run.progress') {
         if (run === current.current) setProgress(parseProgress(m.value));
@@ -522,7 +526,7 @@ export default function Run() {
               style={{ flex: 1, backgroundColor: 'transparent' }}
             />
           </View>
-          <InteractionSession key={page.run} epoch={fileEpoch} app={app && grants.current.length ? withGrants(app, [...grantKeys(app), ...grants.current]) : app}>
+          <InteractionSession key={page.run} epoch={fileEpoch} app={interactionApp}>
             {ui?.type === 'navigation' ? (
               <Screens nav={nav} press={press} bottom={showConsole ? 0 : bottom} onError={(m) => log(m, 'error')} />
             ) : ui ? (

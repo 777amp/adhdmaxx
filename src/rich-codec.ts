@@ -55,7 +55,7 @@ const importRich=(value,format)=>{
       const tag=/^<(\/?)([a-z0-9]+)/i.exec(m[0]);
       if(!tag)continue;
       const t=tag[2].toLowerCase();
-      if(t==='br'){add('\n',{});continue}
+      if(t==='br'){add('\n',stack.at(-1));continue}
       if(!['b','strong','i','em','u','s','strike','del','a','h1','h2','h3','p','li','div'].includes(t))continue;
       if(tag[1]){
         if(stack.length>1)stack.pop();
@@ -69,7 +69,7 @@ const importRich=(value,format)=>{
       if(key)style[key]=true;
       if(t[0]==='h')style.heading=Number(t[1]);
       const href=/\shref\s*=\s*["']([^"']+)["']/i.exec(m[0]);
-      if(t==='a'&&href&&richUrl(href[1]))style.link=decode(href[1]);
+      if(t==='a'&&href&&richUrl(decode(href[1])))style.link=decode(href[1]);
       stack.push(style);
     }
     add(decode(value.slice(pos)),stack.at(-1));
