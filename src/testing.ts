@@ -4,15 +4,12 @@ import type { Mark, Run } from './report';
 import { OFFICE_SAMPLE, ROTATED_PHOTO } from './test-files.ts';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.83.3';
+export const RELEASE = '0.83.5';
 
 /** Must equal RELEASE: a test fails until NEWS is rewritten for a new version. */
-export const NEWS_RELEASE = '0.83.3';
+export const NEWS_RELEASE = '0.83.5';
 
-export const NEWS = [
-  { icon: 'folder', title: 'Files review', body: 'Identical copies no longer compete for the same missing installation.' },
-  { icon: 'eye', title: 'Preview dismissal', body: 'Recheck image and PDF previews with the new IPA, including cancellation.' },
-] as const;
+export const NEWS = [{ icon: 'eye', title: 'Build diagnostics', body: 'CI reports automated checks separately. Use Testing on your iPhone to confirm visible previews.' }] as const;
 
 export type Check = {
   area: string;
@@ -191,7 +188,7 @@ export const CHECKS: Check[] = [
     open: 'run',
     app: selfRun(imageApp, 'test', /^PASS/),
     steps: [
-      'Use the 0.83.3 IPA to test the latest preview changes.',
+      'Use the 0.83.4 IPA. After closing each preview, check that the next one still responds.',
       'Tap Run. Allow what it asks. Swipe through the four previews and tap Done.',
       'In the file picker open On My iPhone → ADHDMaxx → assets → test-files and pick rotated-photo.jpg. It should read TOP IS UP the right way up. Tap Done.',
       'Answer the last question.',
@@ -207,7 +204,7 @@ export const CHECKS: Check[] = [
     open: 'run',
     app: selfRun(paperApp, 'check', /dismissed true$/),
     steps: [
-      'Use the 0.83.3 IPA to test the latest preview changes.',
+      'Use the 0.83.4 IPA. After closing each preview, check that the next one still responds.',
       'Tap Run. Allow what it asks. Swipe through the three previews (rotated text, red rectangle, PNG) and tap Done.',
       'In the file picker open On My iPhone → ADHDMaxx → assets → test-files, pick office-sample.docx, read it and tap Done.',
       'Answer the last question.',

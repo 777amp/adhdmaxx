@@ -5,7 +5,7 @@ import { WebView } from 'react-native-webview';
 import { compile } from './compile';
 import { errorText } from './logs';
 import { denied, guestHtml, limiter, LOCKDOWN, parseEvent, unsupported, type MiniApp, type Request } from './core';
-import { errorCode } from './errors';
+import { errorCode, HostError } from './errors';
 import { GUEST_PROPS } from './guest';
 import { releaseBluetooth } from './bluetooth';
 import { bluetoothBridge } from './bluetooth-native';
@@ -17,7 +17,7 @@ import { serviceCall } from './host-call';
 import { collect } from './npm';
 import { grantKeys } from './permissions';
 import { parseProgress } from './run-sdk';
-import { admit, callOptions, headless, keepLog, orphaned, outcome, type Outcome, type Status } from './script';
+import { OPEN_MAX, admit, callOptions, headless, keepLog, orphaned, outcome, type Outcome, type Status } from './script';
 import { clearState, interruptJob, load, loadApp, loadState, packageSource } from './store';
 
 type Job = {
@@ -30,6 +30,7 @@ type Job = {
   spent: number;
   began: number;
   logs: string[];
+  lifetime: AbortController;
   requests: Map<number, AbortController>;
   done: (o: Outcome) => void;
 };
@@ -41,8 +42,7 @@ export function useCalls() {
   // A new run or a Stop: whatever was still being prepared must not start.
   const epoch = useRef(0);
   // Cancelled before the job existed.
-  const aborted = useRef(new Set<string>());
-  const preparing = useRef(0);
+  const preparing = useRef(new Map<string, AbortController>());
 
   const finish = useCallback((key: string, status: Status, result: unknown = null, error: string | null = null) => {
     const queue = [key];
@@ -52,6 +52,7 @@ export function useCalls() {
       const job = jobs.current.get(k);
       if (!job) continue;
       jobs.current.delete(k);
+      job.lifetime.abort();
       // Native jobs end with the last run of their mini-app.
       if (![...jobs.current.values()].some((j) => j.app.id === job.app.id)) {
         releaseFolders(folderBridge, job.app.id);
@@ -72,14 +73,15 @@ export function useCalls() {
   const cancelAll = useCallback(() => {
     epoch.current += 1;
     started.current = 0;
-    aborted.current.clear();
+    for (const controller of preparing.current.values()) controller.abort();
+    preparing.current.clear();
     for (const key of [...jobs.current.keys()]) finish(key, 'cancelled');
   }, [finish]);
 
   const abort = useCallback(
     (parent: string, id: string) => {
       const key = `${parent}:${id}`;
-      aborted.current.add(key);
+      preparing.current.get(key)?.abort();
       finish(key, 'cancelled');
     },
     [finish],
@@ -89,27 +91,36 @@ export function useCalls() {
     const at = epoch.current;
     const key = `${parent}:${id}`;
     const { input, timeout } = callOptions(value);
-    preparing.current += 1;
+    if (preparing.current.has(key) || jobs.current.has(key)) return outcome('error', 0, [], null, 'Duplicate call');
+    if (preparing.current.size + jobs.current.size >= OPEN_MAX) throw new HostError('limit', `${OPEN_MAX} scripts are already running`);
+    const lifetime = new AbortController();
+    preparing.current.set(key, lifetime);
+    const cancelled = () => at !== epoch.current || lifetime.signal.aborted || orphaned(chain, parent, jobs.current);
     let app: MiniApp;
     let html: string;
     try {
       const apps = (await load()).apps;
-      app = admit(apps, name, chain, jobs.current.size + preparing.current - 1, started.current);
+      if (cancelled()) return outcome('cancelled', 0, []);
+      app = admit(apps, name, chain, jobs.current.size + preparing.current.size - 1, started.current);
       started.current += 1;
       try {
         app = (await loadApp(app.id))!;
+        if (cancelled()) return outcome('cancelled', 0, []);
         const out = compile(app.code, app.files, app.ts);
         const packages = await collect(out.code, out.files, packageSource);
-        html = guestHtml(out.code, out.files, packages, input, { report: true, saved: await loadState(app.id) });
+        if (cancelled()) return outcome('cancelled', 0, []);
+        const saved = await loadState(app.id);
+        if (cancelled()) return outcome('cancelled', 0, []);
+        html = guestHtml(out.code, out.files, packages, input, { report: true, saved });
       } catch (e) {
         return outcome('error', 0, [], null, e instanceof Error ? e.message : String(e));
       }
     } finally {
-      preparing.current -= 1;
+      if (preparing.current.get(key) === lifetime) preparing.current.delete(key);
     }
-    if (at !== epoch.current || aborted.current.has(key) || orphaned(chain, parent, jobs.current)) return outcome('cancelled', 0, []);
+    if (cancelled()) return outcome('cancelled', 0, []);
     return new Promise((done) => {
-      jobs.current.set(key, { key, parent, chain: [...chain, app.id], app, html, timeout, spent: 0, began: Date.now(), logs: [], requests: new Map(), done });
+      jobs.current.set(key, { key, parent, chain: [...chain, app.id], app, html, timeout, spent: 0, began: Date.now(), logs: [], lifetime, requests: new Map(), done });
       setShown([...jobs.current.values()]);
     });
   }, []);
@@ -154,13 +165,14 @@ function Child({ job, finish, call, abort }: { job: Job; finish: (key: string, s
       if (m.method === 'run.progress') return void parseProgress(m.value);
       if (m.method === 'run.call') return call(job.key, job.chain, m.id, m.key, m.value);
       if (m.method === 'run.abort') return abort(job.key, m.key);
-      return serviceCall(job.app, m, job.requests);
+      return serviceCall(job.app, m, job.requests, job.lifetime.signal);
     },
     [job, call, abort],
   );
 
   const onMessage = useCallback(
     async (raw: string) => {
+      if (job.lifetime.signal.aborted) return;
       if (!allow.current(Date.now())) return finish(job.key, 'error', null, 'Too many messages');
       const m = parseEvent(raw);
       if (!m || m.method === 'ping') return;
@@ -174,7 +186,8 @@ function Child({ job, finish, call, abort }: { job: Job; finish: (key: string, s
         }
       }
       if (m.method === 'error') return finish(job.key, 'error', null, errorText(m));
-      const reply = (ok: boolean, v: unknown, code?: string) => web.current?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)},${JSON.stringify(code)});true;`);
+      const reply = (ok: boolean, v: unknown, code?: string) =>
+        !job.lifetime.signal.aborted && web.current?.injectJavaScript(`window.__reply(${m.id},${ok},${JSON.stringify(v ?? null)},${JSON.stringify(code)});true;`);
       const never = headless(m.method) ?? unsupported(job.app, m.method);
       if (never) return reply(false, never, 'unsupported');
       const refused = denied(job.app, m.method, m.key);

@@ -23,6 +23,7 @@ final class TransferTile:UIView,UIDragInteractionDelegate,UIDropInteractionDeleg
   private var emit:(InteractionData)->Void = {_ in}
   private var loading:Progress?
   private var importing:PaperFiles?
+  private var exports = [UUID:Progress]()
   fileprivate private(set) var token = UUID()
   private static var picked:LocalTransfer?
   private static let worker = DispatchQueue(label:"adhdmaxx.drop",qos:.userInitiated)
@@ -67,6 +68,8 @@ final class TransferTile:UIView,UIDragInteractionDelegate,UIDropInteractionDeleg
     token = UUID()
     loading?.cancel()
     importing?.stop.cancel()
+    exports.values.forEach { $0.cancel() }
+    exports.removeAll()
     loading = nil
     importing = nil
     if Self.picked?.origin === self { Self.picked = nil }
@@ -148,7 +151,13 @@ final class TransferTile:UIView,UIDragInteractionDelegate,UIDropInteractionDeleg
         let access = PaperFiles()
         DispatchQueue.main.async {
           guard let self,self.token==active,self.window != nil,self.exporting else {reply(nil,false,fail("cancelled","Source closed"));return}
-          Self.worker.async {
+          let id = UUID()
+          self.exports[id] = access.stop
+          Self.worker.async { [weak self] in
+            defer {
+              access.cleanup()
+              DispatchQueue.main.async { [weak self] in self?.exports[id] = nil }
+            }
             do {
               try access.check()
               let source = try access.resolve(ref,output:false)
@@ -161,8 +170,7 @@ final class TransferTile:UIView,UIDragInteractionDelegate,UIDropInteractionDeleg
               if image { _ = try ImagePipeline(local) }
               try access.check()
               reply(local,false,nil)
-              access.cleanup()
-            } catch {access.cleanup();reply(nil,false,error)}
+            } catch {reply(nil,false,error)}
           }
         }
         return access.stop
@@ -262,6 +270,7 @@ final class TransferTile:UIView,UIDragInteractionDelegate,UIDropInteractionDeleg
           guard let url else {finish(nil);return}
           try Self.validFile(url)
           if kind=="image" { _ = try ImagePipeline(url) }
+          try access.check()
           let ext = UTType(type)?.preferredFilenameExtension ?? "bin"
           let path = "Drops/" + UUID().uuidString + "." + ext
           try access.publish(url,PaperRequest.Ref(path:path,area:"documents",owner:owner,bookmark:nil))

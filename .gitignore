@@ -27,3 +27,4 @@ __pycache__/
 modules/adhd-ssh/rust/target/
 modules/adhd-ssh/ios/*.a
 adhdmaxx-sdk-skill.zip
+diagnostics-out/

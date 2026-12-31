@@ -32,16 +32,18 @@ import { transferBridge } from './transfer-native';
 /** Open streams and sockets of each run. Their controllers stay in `requests`, so stopping the run closes them. */
 const sessions = new WeakMap<Map<number, AbortController>, Map<number, Session>>();
 
-export async function serviceCall(app: MiniApp, m: Request, requests: Map<number, AbortController>): Promise<unknown> {
+export async function serviceCall(app: MiniApp, m: Request, requests: Map<number, AbortController>, lifetime: AbortSignal): Promise<unknown> {
+  if (lifetime.aborted) throw new HostError('cancelled', 'Run ended');
+  if (requests.has(m.id)) throw new HostError('conflict', 'Duplicate request');
   if (m.method.startsWith('image.') || m.method.startsWith('pdf.') || m.method === 'quickLook.show') return paperCall(paperBridge, folderGrants, app, m, requests);
   if (m.method.startsWith('storage.')) return storageCall(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('fs.')) return fsCall(app.id, m.method, m.key, m.value);
-  if (m.method.startsWith('folders.')) return folderCall(folderBridge, folderGrants, app.id, m.method, m.key, m.value);
+  if (m.method.startsWith('folders.')) return folderCall(folderBridge, folderGrants, app.id, m.method, m.key, m.value, lifetime);
   if (m.method.startsWith('bluetooth.')) return bluetoothCall(bluetoothBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('network.')) return networkCall(networkBridge, m.method, m.key, m.value);
   if (m.method.startsWith('ssh.')) return sshCall(sshBridge, sshKeys, m.method, m.value);
   if (m.method.startsWith('git.')) return gitCall(gitBridge, m.method, m.value);
-  if (m.method.startsWith('crypto.')) return cryptoCall(cryptoBridge, app.id, m.method, m.key, m.value);
+  if (m.method.startsWith('crypto.')) return cryptoCall(cryptoBridge, app.id, m.method, m.key, m.value, lifetime);
   if (m.method.startsWith('sql.') || m.method.startsWith('kv.')) return dbCall(sqlBridge, app.id, m.method, m.key, m.value);
   if (m.method.startsWith('secrets.')) return secrets(app.id, m.method, m.key, m.value);
   if (m.method.startsWith('job.')) return jobCall(app.id, m.method, m.value);
@@ -49,6 +51,7 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
   // The body comes from this app's files, never from the request itself.
   if (m.method === 'transfer.upload') {
     const body = await fsCall(app.id, 'fs.read', m.key, undefined);
+    if (lifetime.aborted) throw new HostError('cancelled', 'Run ended');
     return transferCall(transferBridge, app.id, m.method, m.key, { ...(m.value as object), body });
   }
   if (m.method.startsWith('transfer.')) return transferCall(transferBridge, app.id, m.method, m.key, m.value);
@@ -60,8 +63,9 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
   if (m.method === 'net.read' || m.method === 'net.send' || m.method === 'net.close') {
     const id = Number(m.key);
     const session = sessions.get(requests)?.get(id);
-    const gone = !session || requests.get(id)?.signal.aborted;
+    const gone = !session || !requests.has(id) || requests.get(id)?.signal.aborted;
     const end = () => {
+      if (!session || sessions.get(requests)?.get(id) !== session) return;
       sessions.get(requests)?.delete(id);
       requests.delete(id);
     };
@@ -96,8 +100,21 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
     try {
       const made =
         m.method === 'net.stream' ? await netStream(m.key, m.value, fetch, abort) : { head: {}, session: await netSocket(m.key, m.value, (url) => new WebSocket(url) as unknown as Socket, abort) };
+      if (abort.signal.aborted) {
+        made.session.close();
+        throw new HostError('cancelled', 'Request cancelled');
+      }
       if (!sessions.has(requests)) sessions.set(requests, new Map());
       sessions.get(requests)!.set(m.id, made.session);
+      abort.signal.addEventListener(
+        'abort',
+        () => {
+          if (requests.get(m.id) !== abort) return;
+          sessions.get(requests)?.delete(m.id);
+          requests.delete(m.id);
+        },
+        { once: true },
+      );
       return { ...made.head, id: String(m.id) };
     } catch (e) {
       requests.delete(m.id);
@@ -135,6 +152,10 @@ export async function serviceCall(app: MiniApp, m: Request, requests: Map<number
   }
   if (m.method.startsWith('notify.')) return notifyCall(notifier, app.id, m.method, m.key, m.value);
   // The path is checked and read inside this app's own files only.
-  if (m.method === 'share.file') return deviceCall(native, m.method, m.key, await fsCall(app.id, 'fs.read', m.key, undefined));
+  if (m.method === 'share.file') {
+    const file = await fsCall(app.id, 'fs.read', m.key, undefined);
+    if (lifetime.aborted) throw new HostError('cancelled', 'Run ended');
+    return deviceCall(native, m.method, m.key, file);
+  }
   return deviceCall(native, m.method, m.key, m.value);
 }

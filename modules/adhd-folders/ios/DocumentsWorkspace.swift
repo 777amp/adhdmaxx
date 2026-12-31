@@ -37,7 +37,8 @@ enum DocumentsWorkspace {
         guard !key.isEmpty, try type(url) == .typeRegular,
           let size = try fm.attributesOfItem(atPath: url.path)[.size] as? NSNumber, size.intValue <= remaining
         else { throw fail("limit", "Invalid or oversized workspace file") }
-        let bytes = try Data(contentsOf: url)
+        let bytes = try Data(contentsOf: url, options: .mappedIfSafe)
+        guard bytes.count <= remaining else { throw fail("limit", "Workspace file grew during read") }
         remaining -= bytes.count
         hash.update(data: Data(key.utf8))
         hash.update(data: Data([0]))
@@ -126,7 +127,8 @@ enum DocumentsWorkspace {
         if try type(url) == .typeRegular {
           guard files.count == 1, let encoded = files["main." + url.pathExtension], let bytes = Data(base64Encoded: encoded), bytes.count <= 50_000_000 else { throw fail("invalid", "Single scripts only support their original entry") }
           try bytes.write(to: url, options: .atomic)
-          return ["": try snapshot(url, false)[""]!]
+          guard let revision = try snapshot(url, false)[""] else { throw fail("conflict", "Script disappeared during save") }
+          return ["": revision]
         }
         let stage = support.appendingPathComponent(UUID().uuidString)
         try fm.createDirectory(at: stage, withIntermediateDirectories: false)

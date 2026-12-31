@@ -1,8 +1,11 @@
+#if !ADHD_DIAGNOSTICS
 import ExpoModulesCore
+#endif
 import UIKit
 
 typealias InteractionData = [String:Any]
 
+#if !ADHD_DIAGNOSTICS
 final class InteractionView: ExpoView {
   let onInteraction = EventDispatcher()
   private var content: UIView?
@@ -43,3 +46,4 @@ final class InteractionView: ExpoView {
     content?.frame = bounds
   }
 }
+#endif

@@ -430,3 +430,48 @@ test('the headless program returns results, fetches, and refuses screen-only cal
   assert.match((await run("await host.ui.alert('x')"))[1], /host.ui.alert needs the app open/);
   assert.match((await run('return ('))[1], /main.js/);
 });
+
+test('one throwing unsubscribe cannot stop the rest of run cleanup', async () => {
+  const received: string[] = [];
+  const source = (emit: (v: string) => void) => () => {
+    emit('late');
+    throw Error('gone');
+  };
+  const events = createEvents(
+    {
+      theme: source,
+      appstate: () => () => {
+        received.push('closed');
+      },
+      location: source,
+      notification: source,
+    },
+    (name) => received.push(name),
+  );
+  await events.on('theme');
+  await events.on('appstate');
+  events.clear();
+  events.clear();
+  assert.deepEqual(received, ['closed']);
+});
+test('worker construction releases the blob URL even on failure', async () => {
+  const released: string[] = [];
+  const source = guestHtml("host.worker('worker.js')", { 'worker.js': '0' });
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(source)![1]!, {
+    window: { ReactNativeWebView: { postMessage() {} } },
+    Blob,
+    setInterval: () => 0,
+    URL: { createObjectURL: () => 'blob:test', revokeObjectURL: (url: string) => released.push(url) },
+    Worker: class {
+      constructor() {
+        throw Error('unavailable');
+      }
+    },
+  });
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(released, ['blob:test']);
+});
+test('oversized guest errors reach the host within the event envelope', async () => {
+  const event = await runGuest("throw Error('x'.repeat(120000))");
+  assert.equal(parseEvent(JSON.stringify(event))?.method, 'error');
+});

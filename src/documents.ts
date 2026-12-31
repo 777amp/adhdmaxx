@@ -8,7 +8,12 @@ import { CALL_MAX, ENTRIES_MAX, FS_DATA_MAX } from './limits.ts';
 export type WorkspaceIO = (op: string, path: string, expected: string, files: Files) => Promise<Files>;
 export type Link = { path: string; revision: string; previous?: MiniApp['previous'] };
 export type Change = { path: string; revision: string; id?: string; missing?: boolean };
-const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const bytes = (s: string) => {
+  const decoded = atob(s);
+  const result = new Uint8Array(decoded.length);
+  for (let i = 0; i < result.length; i++) result[i] = decoded.charCodeAt(i);
+  return result;
+};
 const text = (s: string) => {
   const decoded = strFromU8(bytes(s));
   if (toBase64(strToU8(decoded)) !== s) throw Error('Invalid UTF-8');

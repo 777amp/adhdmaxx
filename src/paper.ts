@@ -83,6 +83,6 @@ export async function paperCall(bridge: PaperBridge | null, store: GrantStore, a
       );
     }
   } finally {
-    requests.delete(m.id);
+    if (requests.get(m.id) === c) requests.delete(m.id);
   }
 }

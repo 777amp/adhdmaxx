@@ -70,14 +70,16 @@ const count = (value: unknown, fallback: number) => {
 
 const object = (value: unknown) => (value ?? {}) as Record<string, unknown>;
 
-export async function folderCall(bridge: FolderBridge | null, store: GrantStore, app: string, method: string, id: string, value?: unknown): Promise<unknown> {
+export async function folderCall(bridge: FolderBridge | null, store: GrantStore, app: string, method: string, id: string, value?: unknown, signal?: AbortSignal): Promise<unknown> {
   if (!bridge) throw new HostError('unsupported', 'Folders need the ADHDMaxx development build');
   if (method === 'folders.list') return (await store.load(app)).map(({ id, name, file }) => ({ id, name, ...(file ? { file } : {}) }));
   if (method === 'folders.pick' || method === 'folders.pickFile') {
     const full = () => new HostError('limit', `At most ${MAX_GRANTS} folders and files; remove one first`);
     if ((await store.load(app)).length >= MAX_GRANTS) throw full();
+    if (signal?.aborted) throw new HostError('cancelled', 'Run ended');
     const file = method === 'folders.pickFile';
     const picked = await native(file ? bridge.pickFile() : bridge.pick());
+    if (signal?.aborted) throw new HostError('cancelled', 'Run ended');
     if (!picked) return null;
     const grant = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, ...picked, ...(file ? { file } : {}) };
     await store.change(app, (all) => [...all, grant]);
@@ -102,6 +104,7 @@ export async function folderCall(bridge: FolderBridge | null, store: GrantStore,
     return null;
   }
   const grant = (await store.load(app)).find((g) => g.id === id);
+  if (signal?.aborted) throw new HostError('cancelled', 'Run ended');
   if (method === 'folders.remove') {
     await store.change(app, (all) => all.filter((g) => g.id !== id));
     return !!grant;
@@ -116,6 +119,10 @@ export async function folderCall(bridge: FolderBridge | null, store: GrantStore,
   if (method === 'folders.watch') {
     if ([...watches.values()].filter((a) => a === app).length >= MAX_WATCHES) throw new HostError('limit', 'Too many watchers');
     const watch = await native(bridge.watch(grant.bookmark, at(value, true)));
+    if (signal?.aborted) {
+      await bridge.unwatch(watch).catch(() => {});
+      throw new HostError('cancelled', 'Run ended');
+    }
     watches.set(watch, app);
     return watch;
   }
@@ -126,6 +133,10 @@ export async function folderCall(bridge: FolderBridge | null, store: GrantStore,
     const zip = method === 'folders.zip';
     const { path, to } = object(value);
     const job = await native(hash ? bridge.start(grant.bookmark, 'hash', at(value), '') : bridge.start(grant.bookmark, zip ? 'zip' : 'unzip', relative(path, zip), relative(to, false)));
+    if (signal?.aborted) {
+      await bridge.cancel(job).catch(() => {});
+      throw new HostError('cancelled', 'Run ended');
+    }
     jobs.set(job, { app, done: false });
     return job;
   }

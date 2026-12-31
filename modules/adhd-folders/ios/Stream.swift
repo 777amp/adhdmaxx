@@ -1,5 +1,7 @@
 import CryptoKit
+#if !ADHD_DIAGNOSTICS
 import ExpoModulesCore
+#endif
 import Foundation
 
 private let maxChunk = 1 << 18

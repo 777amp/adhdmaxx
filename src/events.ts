@@ -13,8 +13,9 @@ export function createEvents(sources: Sources, emit: (name: EventName, data: unk
     return name as EventName;
   };
   const off = (name: EventName) => {
-    open.get(name)?.stop?.();
+    const entry = open.get(name);
     open.delete(name);
+    entry?.stop?.();
   };
   return {
     async on(raw: string) {
@@ -50,7 +51,13 @@ export function createEvents(sources: Sources, emit: (name: EventName, data: unk
       return null;
     },
     clear() {
-      [...open.keys()].forEach(off);
+      for (const name of [...open.keys()]) {
+        try {
+          off(name);
+        } catch {
+          /* One failed teardown must not strand the remaining sources. */
+        }
+      }
     },
   };
 }

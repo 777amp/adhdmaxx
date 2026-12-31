@@ -95,6 +95,7 @@ export default function Run() {
   const beat = useRef(0);
   const busy = useRef(0);
   const [waiting, setWaiting] = useState(0);
+  const lifetime = useRef(new AbortController());
   const requests = useRef(new Map<number, AbortController>());
   const events = useRef<ReturnType<typeof createEvents>>(null);
   const calls = useCalls();
@@ -106,10 +107,12 @@ export default function Run() {
     cancelAll();
     events.current?.clear();
     events.current = null;
-    requests.current.forEach((c) => {
-      c.abort();
-    });
-    requests.current.clear();
+    const previous = requests.current;
+    requests.current = new Map();
+    lifetime.current.abort();
+    lifetime.current = new AbortController();
+    for (const controller of previous.values()) controller.abort();
+    previous.clear();
     releaseFolders(folderBridge, id);
     releaseCrypto(cryptoBridge, id);
     releaseBluetooth(bluetoothBridge, id);
@@ -132,6 +135,7 @@ export default function Run() {
   const warned = useRef(new Set<string>());
   const compileError = useRef<{ id: string; error: string } | undefined>(undefined);
   const restart = useCallback(() => {
+    wasAway.current = false;
     warned.current.clear();
     cancel();
     busy.current = 0;
@@ -167,10 +171,11 @@ export default function Run() {
     (status: TestRun['status'], output: string) => {
       if (status === 'ok') answer(output, null);
       else answer(null, output);
+      const generation = current.current;
       if (check)
         addRun(RELEASE, check, { status, output, session: SESSION })
           // Run all: go back so Testing can start the next check.
-          .then(() => auto && setTimeout(() => router.back(), 300))
+          .then(() => auto && setTimeout(() => generation === current.current && router.back(), 300))
           .catch((e) => log(String(e), 'warn'));
     },
     [answer, auto, check, log],
@@ -195,11 +200,11 @@ export default function Run() {
   const measured = app?.id.startsWith('test-');
   useEffect(() => {
     // A new run starts a new reading.
-    if (!measured || run < 0) return;
+    if (!measured || run !== current.current || status !== 'Running') return;
     const watch = watchStall();
     stall.current = watch;
     return watch.stop;
-  }, [measured, run]);
+  }, [measured, run, status]);
   const [built, setBuilt] = useState<{ for: MiniApp; html: string }>();
   const html = built && built.for === app ? built.html : undefined;
   // One page per run, so a save during a run does not reload it.
@@ -212,6 +217,7 @@ export default function Run() {
     (async () => {
       const out = compile(app.code, app.files, app.ts);
       const packages = await collect(out.code, out.files, packageSource);
+      if (left) return;
       const state = await loadState(app.id);
       // A stale build must not hand its state to the app now open.
       if (left) return;
@@ -262,23 +268,29 @@ export default function Run() {
         cancel();
         current.current += 1;
         setApp(undefined);
+        setBuilt(undefined);
+        setUi(null);
+        setKeep(null);
+        saved.current = null;
       };
     }, [id, restart, cancel, answer]),
   );
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'background') wasAway.current = true;
-      setAway(s === 'background');
+      setAway(s !== 'active');
     });
     return () => sub.remove();
   }, []);
   const finished = script && status === 'Done';
+  const ended = finished || (script && status === 'Failed');
   // Once the guest has pinged, 5 s of silence means its thread is stuck.
   useEffect(() => {
     // A finished script has no guest left to watch.
-    if (status === 'Stopped' || finished || !app) return;
+    if (status === 'Stopped' || ended || !app) return;
     let last = Date.now();
     const t = setInterval(() => {
+      if (run !== current.current) return;
       const now = Date.now();
       // Silence while the app is away, or across a gap in this timer, is iOS pausing everything.
       if (AppState.currentState !== 'active' || now - last > 2500) {
@@ -287,7 +299,7 @@ export default function Run() {
       last = now;
     }, 1000);
     return () => clearInterval(t);
-  }, [status, finished, app, stop]);
+  }, [status, ended, app, stop, run]);
   // The Shortcuts app gave up or was cancelled.
   useEffect(() => {
     const sub = shortcuts?.addListener('onCancel', ({ token }) => {
@@ -304,7 +316,7 @@ export default function Run() {
     if (startup.current.run !== run) startup.current = { run, spent: 0 };
     const clock = startup.current,
       since = Date.now();
-    const t = setTimeout(() => stop('Stopped: startup took over 10 s'), Math.max(0, 10_000 - clock.spent));
+    const t = setTimeout(() => run === current.current && !busy.current && AppState.currentState === 'active' && stop('Stopped: startup took over 10 s'), Math.max(0, 10_000 - clock.spent));
     return () => {
       clearTimeout(t);
       clock.spent += Date.now() - since;
@@ -325,6 +337,7 @@ export default function Run() {
       // R61: build, load and first run, as the user feels it.
       if (dev) log(`${exitLine('ok', Date.now() - began.current)} (build ${buildMs.current} ms)`);
       if (m.result !== undefined) log(`Result: ${m.result}`);
+      if (script) current.current += 1;
       record('ok', String(m.result ?? ''));
       // Test apps only, for the Testing report.
       if (app.id.startsWith('test-'))
@@ -339,7 +352,11 @@ export default function Run() {
       return setStatus((s) => (s === 'Running' ? 'Done' : s));
     }
     if (m.method === 'error') {
-      if (script) log(exitLine('error', Date.now() - began.current), 'error');
+      if (script) {
+        current.current += 1;
+        cancel();
+        log(exitLine('error', Date.now() - began.current), 'error');
+      }
       setStatus('Failed');
       record('error', errorText(m));
       return log(errorText(m), 'error', m.file || m.line ? { file: m.file, line: m.line } : undefined);
@@ -399,8 +416,8 @@ export default function Run() {
       } else {
         // Set before the write: a script may return without awaiting it, and finishing clears this.
         if (m.method === 'run.save') saved.current = m.value ?? null;
-        const result = await serviceCall(held, m, requests.current);
-        if (m.method === 'folders.remove') setFileEpoch((e) => e + 1);
+        const result = await serviceCall(held, m, requests.current, lifetime.current.signal);
+        if (run === current.current && m.method === 'folders.remove') setFileEpoch((e) => e + 1);
         reply(true, result);
       }
     } catch (e) {
@@ -505,7 +522,7 @@ export default function Run() {
         </View>
       )}
       {calls.view}
-      {page && status !== 'Stopped' && !finished && (
+      {page && status !== 'Stopped' && !ended && (
         <View style={{ flex: 1 }}>
           {/* Stays mounted under a native screen: it is what runs the guest. */}
           <View style={{ flex: 1 }} accessibilityElementsHidden={!!ui}>
@@ -517,6 +534,7 @@ export default function Run() {
               injectedJavaScriptBeforeContentLoaded={LOCKDOWN}
               onMessage={(e) => onMessage(e.nativeEvent.data)}
               onContentProcessDidTerminate={() => {
+                if (page.run !== current.current) return;
                 // iOS may reclaim a paused page: start it again, once per trip away.
                 if (!wasAway.current) return stop('Guest process ended');
                 wasAway.current = false;

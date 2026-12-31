@@ -28,6 +28,7 @@ workflows:
 
           cd "$CM_BUILD_DIR"
           mkdir -p .cm-build out
+          date +%s > .cm-build/diag-start || true
 
           cat > .cm-build/notify.sh <<'BASH'
           #!/bin/bash
@@ -216,6 +217,14 @@ workflows:
 
           notify "Compilation succeeded"
 
+      - name: Optional iOS diagnostics
+        ignore_failure: true
+        test_report: diagnostics-out/junit.xml
+        script: |
+          DIAG_START="$(cat .cm-build/diag-start 2>/dev/null)" python3 tools/ios-diagnostics/run.py || echo 'Diagnostics unavailable'
+          source .cm-build/notify.sh
+          notify "$(cat diagnostics-out/summary.txt 2>/dev/null || echo 'Diagnostics unavailable')"
+
       - name: Package and verify unsigned IPA
         script: |
           #!/bin/bash
@@ -311,6 +320,7 @@ workflows:
           done
 
           {
+            cat diagnostics-out/summary.txt 2>/dev/null || echo 'Diagnostics unavailable'
             echo "provider: Codemagic"
             echo "build: $CM_BUILD_ID"
             echo "commit: $(git rev-parse HEAD)"
@@ -363,6 +373,7 @@ workflows:
           notify "Build succeeded; GitHub prerelease published"
 
     artifacts:
+      - diagnostics-out/*
       - out/*.ipa
       - out/build.txt
       - .cm-build/rust-build.log

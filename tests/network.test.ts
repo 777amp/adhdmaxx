@@ -51,7 +51,7 @@ test('a streamed response stops at the limit', async () => {
     netFetch('https://a.com/', {}, async (url) => ({ ...reply(url), body }) as any, new AbortController()),
     /too large/,
   );
-  assert.deepEqual([reads, stopped], [301, true]);
+  assert.deepEqual([reads, stopped], [101, true]);
 });
 test('the lockdown script removes network APIs and hides frame windows', () => {
   class Frame {
@@ -235,4 +235,89 @@ test('mcp speaks the new protocol, falls back to sessions, and runs a tool once'
   }
   const refused = async () => new Response('', { status: 401 });
   await assert.rejects(mcpCall(refused, 'mcp.tools', { url: 'https://x' }, new AbortController()), { code: 'permission' });
+});
+
+test('a socket detaches its handlers before closing even if onclose fires synchronously', async () => {
+  let closed = 0;
+  const socket: Socket = {
+    onopen: null,
+    onmessage: null,
+    onerror: null,
+    onclose: null,
+    send() {},
+    close() {
+      closed++;
+      if (closed === 1) socket.onclose?.({});
+    },
+  };
+  const abort = new AbortController();
+  const pending = netSocket('wss://example.org', {}, () => socket, abort);
+  socket.onopen?.();
+  const session = await pending;
+  session.close();
+  abort.abort();
+  assert.equal(closed, 1);
+  assert.equal(socket.onmessage, null);
+  assert.equal(await session.read(undefined), null);
+});
+
+test('an oversized socket message is rejected before it enters the read queue', async () => {
+  const socket: Socket = { onopen: null, onmessage: null, onerror: null, onclose: null, send() {}, close() {} };
+  const pending = netSocket('wss://example.org', {}, () => socket, new AbortController());
+  socket.onopen?.();
+  const session = await pending;
+  socket.onmessage?.({ data: 'a'.repeat(5_000_001) });
+  await assert.rejects(session.read(undefined), { code: 'limit' });
+});
+
+test('redirects and late stream headers release discarded bodies', async () => {
+  let cancelled = 0;
+  const body = {
+    getReader: () => ({
+      read: async () => ({ done: true }),
+      cancel: async () => {
+        cancelled++;
+      },
+    }),
+  };
+  const moved = { ...reply('https://a.org'), status: 302, body, headers: new Map([['location', 'https://b.org']]) };
+  await netFetch('https://a.org', {}, async (url) => (url === moved.url ? moved : reply(url)), new AbortController());
+  assert.equal(cancelled, 1);
+  const abort = new AbortController();
+  await assert.rejects(
+    netStream(
+      'https://a.org',
+      {},
+      async (url) => {
+        abort.abort();
+        return { ...reply(url), body };
+      },
+      abort,
+    ),
+    { code: 'cancelled' },
+  );
+  assert.equal(cancelled, 2);
+});
+
+test('stream fallback reports over-limit text instead of returning a truncated success', async () => {
+  const { session } = await netStream('https://a.org', {}, async (url) => ({ ...reply(url), text: async () => 'x'.repeat(10_000_001) }), new AbortController());
+  await assert.rejects(session.read(undefined), { code: 'limit' });
+});
+
+test('closing streams and reaching EOF remove guest abort listeners', async () => {
+  const methods: string[] = [];
+  const window: any = {
+    ReactNativeWebView: {
+      postMessage(raw: string) {
+        const m = JSON.parse(raw);
+        methods.push(m.method);
+        if (m.id) queueMicrotask(() => window.__reply(m.id, true, m.method === 'net.stream' ? { id: String(m.id) } : null));
+      },
+    },
+  };
+  const code =
+    "const c=new AbortController();const a=await host.stream('https://a.org',{signal:c.signal});await a.cancel();const b=await host.stream('https://a.org',{signal:c.signal});await b.read();c.abort()";
+  vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code))![1]!, { window, AbortController, setInterval: () => 0 });
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(methods, ['net.stream', 'net.close', 'net.stream', 'net.read', 'done']);
 });

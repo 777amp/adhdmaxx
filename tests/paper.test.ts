@@ -160,3 +160,13 @@ test('a destination with implicit exports can be used directly in Quick Look', a
   const preview = (await run('quickLook.show', { files: [file] })) as any;
   assert.deepEqual(preview.files, [{ area: 'exports', owner: app.id, path: 'one.pdf' }]);
 });
+
+test('a late cancelled preview cannot unregister a replacement request', async () => {
+  const requests = new Map<number, AbortController>();
+  const previous = run('quickLook.show', { files: ['a.pdf'] }, app, mock, requests);
+  requests.get(1)!.abort();
+  const replacement = new AbortController();
+  requests.set(1, replacement);
+  await assert.rejects(previous, { code: 'cancelled' });
+  assert.equal(requests.get(1), replacement);
+});
