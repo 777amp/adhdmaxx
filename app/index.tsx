@@ -32,7 +32,7 @@ import {
   arrange,
   FILE_MAX,
   importWorkspace,
-  listGroups,
+  collections,
   members,
   renameFolder,
   rows,
@@ -55,7 +55,7 @@ export default function Home() {
   const [editing, setEditing] = useState(false);
   const pending = useRef<() => void>(undefined);
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const base = lib ? activeWorkspace(lib) : undefined;
+  const base = useMemo(() => (lib ? activeWorkspace(lib) : undefined), [lib]);
   const section: SectionKey = base?.lastSection === 'scripts' ? 'scripts' : 'apps';
   const ws = useMemo(() => base && sectionView(base, section), [base, section]);
   const [filters, setFilters] = useState<Record<SectionKey, 'all' | 'favorites' | 'recent' | 'pinned'>>({ apps: 'all', scripts: 'all' });
@@ -66,7 +66,7 @@ export default function Home() {
   const active = all.includes(group) ? group : '';
   const layout = ws?.layout ?? 'grid';
   const { width, fontScale } = useWindowDimensions();
-  const { columns, side, grid: icons } = launcherMetrics(width, layout, fontScale, ws?.iconSize, ws?.density);
+  const { columns, side, grid: icons } = launcherMetrics(width, layout === 'grouped' ? 'grid' : layout, fontScale, ws?.iconSize, ws?.density);
   const circle = ws?.shape === 'circle';
   const wide = layout === 'dashboard' && icons ? (ws?.wide ?? []) : [];
   const shown = useMemo(() => {
@@ -84,11 +84,11 @@ export default function Home() {
   }, [inside, query, active, filter, ws]);
   const lines = useMemo(() => {
     const entries = tiles(shown, !query && !active && filter === 'all' && !selected && layout !== 'grouped');
-    const groups = layout === 'grouped' ? listGroups(entries) : [{ title: '', entries }];
+    const groups = layout === 'grouped' && filter !== 'recent' ? collections(entries, SECTIONS[section]) : [{ title: '', entries }];
     return groups.flatMap((g) =>
       rows(g.entries, selected ? 1 : columns, layout === 'dashboard' ? ws?.wide : []).map((row, i, items) => ({
         row,
-        heading: i === 0 && g.title ? (g.title === 'Pinned' ? g.title : SECTIONS[section]) : undefined,
+        heading: i === 0 && g.title ? g.title : undefined,
         last: i === items.length - 1,
       })),
     );
@@ -254,9 +254,15 @@ export default function Home() {
     await Share.share({ url: out.uri });
   };
   const toggle = (list: string[] = [], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const beginEditing = () => {
+    setQuery('');
+    setGroup('');
+    select(undefined);
+    setEditing(true);
+  };
   const actions = (app: MiniApp) => {
     const choices: [string, () => void][] = [
-      ['Rearrange apps', () => setEditing(true)],
+      ['Rearrange items', () => beginEditing()],
       ['Edit', () => router.push(`/edit/${app.id}`)],
       ['Data', () => router.push(`/data/${app.id}`)],
       ['Duplicate', () => duplicate(app.id)],
@@ -470,7 +476,7 @@ export default function Home() {
                       <Icon name="chevron.down" size={16} tint={workspaceColor.dim} />
                     </Pressable>
                     <WorkspaceButton label="Layout, sort and filter" icon="slider.horizontal.3" onPress={() => setPanel({ type: 'views' })} />
-                    <Action title={selected ? 'Done' : 'Edit'} onPress={() => (selected ? select(undefined) : setEditing(true))} />
+                    <Action title={selected ? 'Done' : 'Edit'} onPress={() => (selected ? select(undefined) : beginEditing())} />
                   </View>
                   {selected ? (
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -539,37 +545,44 @@ export default function Home() {
                     </View>
                   </View>
                 ) : (
-                  <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
-                    {row.map((e) =>
-                      e.app ? (
-                        <AppTile
-                          key={e.id}
-                          app={e.app}
-                          hideName={ws!.hideNames}
-                          side={side}
-                          circle={circle}
-                          wide={wide.includes(e.id)}
-                          classic={layout === 'classic'}
-                          onPress={() => run(e.id)}
-                          onOptions={() => setPanel({ type: 'app', id: e.id })}
-                        />
-                      ) : (
-                        <Tile
-                          key={e.id}
-                          label={e.folder!}
-                          hint="Opens the folder"
-                          hideName={ws!.hideNames}
-                          onPress={() => setPanel({ type: 'folder', name: e.folder! })}
-                          onOptions={() => folderOptions(e.folder!)}
-                        >
-                          <FolderIcon apps={e.apps} side={side} />
-                        </Tile>
-                      ),
-                    )}
-                    {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => (
-                      <View key={i} style={{ flex: 1 }} />
-                    ))}
-                  </View>
+                  <>
+                    {heading ? (
+                      <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: '600', color: workspaceColor.dim, padding: space.s }}>
+                        {heading}
+                      </Text>
+                    ) : null}
+                    <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
+                      {row.map((e) =>
+                        e.app ? (
+                          <AppTile
+                            key={e.id}
+                            app={e.app}
+                            hideName={ws!.hideNames}
+                            side={side}
+                            circle={circle}
+                            wide={wide.includes(e.id)}
+                            classic={layout === 'classic'}
+                            onPress={() => run(e.id)}
+                            onOptions={() => setPanel({ type: 'app', id: e.id })}
+                          />
+                        ) : (
+                          <Tile
+                            key={e.id}
+                            label={e.folder!}
+                            hint="Opens the folder"
+                            hideName={ws!.hideNames}
+                            onPress={() => setPanel({ type: 'folder', name: e.folder! })}
+                            onOptions={() => folderOptions(e.folder!)}
+                          >
+                            <FolderIcon apps={e.apps} side={side} />
+                          </Tile>
+                        ),
+                      )}
+                      {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => (
+                        <View key={i} style={{ flex: 1 }} />
+                      ))}
+                    </View>
+                  </>
                 )}
               </View>
             )}
@@ -771,7 +784,7 @@ export default function Home() {
 const ACTION_ICONS: Record<string, IconName> = {
   Edit: 'pencil',
   Data: 'externaldrive',
-  'Rearrange apps': 'arrow.up.arrow.down',
+  'Rearrange items': 'arrow.up.arrow.down',
   Duplicate: 'plus.square.on.square',
   'Share code': 'square.and.arrow.up',
   Pin: 'pin',

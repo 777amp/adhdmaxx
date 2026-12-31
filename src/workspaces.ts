@@ -113,10 +113,8 @@ export const setMember = (list: string[], id: string, on: boolean) => (on ? [...
 
 /** Pinned first, then by name or by the chosen order; apps without a place go last. */
 export function arrange(apps: MiniApp[], w: Workspace): MiniApp[] {
-  const at = (a: MiniApp) => {
-    const i = w.order?.indexOf(a.id) ?? -1;
-    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
-  };
+  const rank = new Map(w.order?.map((id, i) => [id, i]));
+  const at = (a: MiniApp) => rank.get(a.id) ?? Number.MAX_SAFE_INTEGER;
   return [...apps].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (w.byName ? a.name.localeCompare(b.name) : at(a) - at(b)));
 }
 
@@ -187,8 +185,11 @@ type Ref = { id: string; name: string; wide?: boolean };
 /** Settings and app references in launcher order. App code is not included. */
 export function exportWorkspace(w: Workspace, apps: MiniApp[]): string {
   const refs: Ref[] = arrange(members(apps, w), w).map((a) => ({ id: a.id, name: a.name, ...(w.wide?.includes(a.id) && { wide: true }) }));
+  const allowed = new Set(refs.map((r) => r.id));
+  const portable = (v?: ViewPrefs) => (v ? { ...v, recent: undefined, order: v.order?.filter((id) => allowed.has(id)), favorites: v.favorites?.filter((id) => allowed.has(id)) } : undefined);
   return JSON.stringify(
     {
+      views: w.views ? { apps: portable(w.views.apps), scripts: portable(w.views.scripts) } : undefined,
       adhdmaxxWorkspace: 1,
       name: w.name,
       layout: w.layout,
@@ -219,10 +220,12 @@ export function importWorkspace<T extends Stored & { apps: MiniApp[] }>(lib: T, 
   const found: string[] = [],
     wide: string[] = [],
     missing: string[] = [];
+  const remap = new Map<string, string>();
   for (const ref of m.apps as Partial<Ref>[]) {
     const app = lib.apps.find((a) => a.id === ref?.id) ?? lib.apps.find((a) => a.name === ref?.name);
     if (!app) missing.push(String(ref?.name ?? 'Unnamed').slice(0, 80));
     else if (!found.includes(app.id)) {
+      if (typeof ref.id === 'string') remap.set(ref.id, app.id);
       found.push(app.id);
       if (ref.wide) wide.push(app.id);
     }
@@ -231,7 +234,10 @@ export function importWorkspace<T extends Stored & { apps: MiniApp[] }>(lib: T, 
   const base = m.name.trim().slice(0, 30);
   let name = base;
   for (let n = 2; taken.has(name); n++) name = `${base.slice(0, 27)} ${n}`;
+  const mapped = (xs: unknown) => (Array.isArray(xs) ? xs.flatMap((x) => remap.get(x) ?? []) : undefined);
+  const restore = (v?: ViewPrefs) => (v ? { ...v, recent: undefined, order: mapped(v.order), favorites: mapped(v.favorites) } : undefined);
   const next: Workspace = {
+    ...(m.views && { views: { apps: restore(m.views.apps), scripts: restore(m.views.scripts) } }),
     id,
     name,
     apps: found,
@@ -246,7 +252,7 @@ export function importWorkspace<T extends Stored & { apps: MiniApp[] }>(lib: T, 
     hideNames: !!m.hideNames,
     iconSize: m.iconSize === 'small' || m.iconSize === 'large' ? m.iconSize : undefined,
   };
-  return { lib: { ...saveWorkspace(lib, next), active: id }, missing };
+  return { lib: { ...saveWorkspace(lib, repair({ apps: lib.apps, workspaces: [next] }).workspaces[0]!), active: id }, missing };
 }
 
 export type Entry<T> = { id: string; app?: T; folder?: string; apps: T[] };
@@ -254,11 +260,16 @@ export type Entry<T> = { id: string; app?: T; folder?: string; apps: T[] };
 /** Launcher tiles. A folder sits where its first app would. */
 export function tiles<T extends { id: string; folder?: string }>(apps: T[], folders: boolean): Entry<T>[] {
   const out: Entry<T>[] = [];
+  const index = new Map<string, Entry<T>>();
   for (const app of apps) {
     const folder = folders ? app.folder : undefined;
-    const found = folder ? out.find((e) => e.folder === folder) : undefined;
+    const found = folder ? index.get(folder) : undefined;
     if (found) found.apps.push(app);
-    else out.push(folder ? { id: `folder:${folder}`, folder, apps: [app] } : { id: app.id, app, apps: [app] });
+    else if (folder) {
+      const entry = { id: `folder:${folder}`, folder, apps: [app] };
+      index.set(folder, entry);
+      out.push(entry);
+    } else out.push({ id: app.id, app, apps: [app] });
   }
   return out;
 }
@@ -286,3 +297,16 @@ export function byKind<T extends { kind?: string }>(entries: Entry<T>[]) {
 
 /** Renames a folder, or dissolves it when `to` is blank. Apps are never removed. */
 export const renameFolder = <T extends { folder?: string }>(apps: T[], from: string, to = ''): T[] => apps.map((a) => (a.folder === from ? { ...a, folder: to.trim().slice(0, 30) || undefined } : a));
+
+/** Give each item one home, even when multiple tags match. */
+export function collections(entries: Entry<MiniApp>[], fallback: string) {
+  const buckets = new Map<string, Entry<MiniApp>[]>([['Pinned', []]]);
+  for (const e of entries) {
+    const a = e.apps[0]!;
+    const title = a.pinned ? 'Pinned' : a.folder ? `Folder · ${a.folder}` : a.tags?.[0] ? `#${a.tags[0]}` : fallback;
+    const bucket = buckets.get(title) ?? [];
+    bucket.push(e);
+    buckets.set(title, bucket);
+  }
+  return Array.from(buckets, ([title, entries]) => ({ title, entries })).filter((g) => g.entries.length);
+}

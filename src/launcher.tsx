@@ -155,7 +155,7 @@ export function Sheet({
       >
         <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.4)' }} />
         <View style={{ maxHeight: '85%', backgroundColor: workspaceColor.fill, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden' }}>
-          <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.xs }}>
+          <ScrollView keyboardDismissMode="interactive" bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.xs }}>
             {title ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: size.touch, gap: space.s }}>
                 <Text accessibilityRole="header" style={[font.body, { flex: 1, fontWeight: '600', color: workspaceColor.text }]}>
@@ -315,7 +315,7 @@ export function Backdrop({ value, children }: { value?: string; children: ReactN
 
 /** A small picture of the workspace as the launcher draws it: layout, icon size, shape, names, background. */
 export function Preview({ workspace: w, apps, width, fontScale }: { workspace: Workspace & { density?: 'tight' | 'roomy' }; apps: MiniApp[]; width: number; fontScale: number }) {
-  const { columns, side, grid } = launcherMetrics(width, w.layout ?? 'list', fontScale, w.iconSize, w.density);
+  const { columns, side, grid } = launcherMetrics(width, w.layout === 'grouped' ? 'grid' : (w.layout ?? 'list'), fontScale, w.iconSize, w.density);
   const shown = apps.slice(0, grid ? columns * 2 : 3);
   return (
     <View accessible accessibilityLabel={`Preview of ${w.name}`} style={{ height: 190, borderRadius: size.radius, overflow: 'hidden' }}>
