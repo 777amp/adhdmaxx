@@ -52,3 +52,14 @@ Missing or ambiguous:
 - Update references are light and show release notes only: nothing for progress, failure or rollback.
 - Workspace references use Crimson Pro and PT Sans; the system font rule wins.
 - Settings screenshot rows (Python packages, shell, remote push) are not features to add.
+
+## Host audit and delivery order
+
+1. Keep the native stack, dynamic palette, SF Symbols, 44 pt actions and editor gear. Use hairline dividers and a shared small section heading. Keep guest views and runtime controls independent.
+2. Home currently splits rows after folding mixed folders, hiding scripts under Apps. Partition before grouping. Project each section from one workspace and inherit legacy settings until changed.
+3. Bring layout and sorting out of edit mode. Retain existing compact grids and wide tiles. Add dense code rows, scoped favorites, recent launches and selection without touching project paths.
+4. Keep Settings and Add in the navigation bar. Switch sections in place and preserve native search. Present contextual actions through the existing sheet.
+5. Prioritize preferences over release metadata. Make SDK browsing lazy and permission lookup searchable. Keep install trust decisions and destructive confirmations explicit.
+6. Reuse Expo haptics, native stack gestures and keyboard dismissal. Honor reduced motion during rearrangement and release timers when leaving.
+7. Index manual order and folder membership. Avoid building edit geometry while browsing.
+8. Exercise migration and projections in Node. Verify interactive transitions, keyboard, appearance and VoiceOver on iPhone before release.

@@ -1,7 +1,7 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { HintTarget } from './hint-target';
 import { Children, isValidElement, type ReactNode } from 'react';
-import { Alert, ActivityIndicator, Appearance, DynamicColorIOS, useWindowDimensions, PlatformColor, Pressable, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
+import { StyleSheet, Alert, ActivityIndicator, Appearance, DynamicColorIOS, useWindowDimensions, PlatformColor, Pressable, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 import { dark, light } from './theme';
 
 const tone = (key: keyof typeof dark) => DynamicColorIOS({ light: key === 'onAccent' ? light[key] : PlatformColor(light[key]), dark: dark[key] });
@@ -20,6 +20,7 @@ export const color = {
 export const space = { xs: 4, s: 8, m: 16, l: 24 };
 export const size = { touch: 44, row: 52, tile: 96, editor: 240, console: 160, radius: 12 };
 export const font = {
+  section: {fontSize:15,fontWeight:'600'},
   body: { fontSize: 17 },
   code: { fontSize: 14, fontFamily: 'Menlo' },
   log: { fontSize: 13, fontFamily: 'Menlo' },
@@ -65,13 +66,13 @@ export function Section({ title, footer, separators = true, children }: { title?
   return (
     <View style={{ gap: space.s }}>
       {title ? (
-        <Text accessibilityRole="header" style={[note, { fontSize: 15, fontWeight: '600' }]}>
+        <Text accessibilityRole="header" style={[note, font.section]}>
           {title}
         </Text>
       ) : null}
       <View style={{ backgroundColor: color.fill, borderRadius: size.radius, borderCurve: 'continuous', paddingHorizontal: space.m }}>
         {Children.toArray(children).map((child, i) => (
-          <View key={isValidElement(child) ? child.key : i} style={i && separators ? { borderTopWidth: 0.5, borderTopColor: color.line } : undefined}>
+          <View key={isValidElement(child) ? child.key : i} style={i && separators ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line } : undefined}>
             {child}
           </View>
         ))}
@@ -134,7 +135,7 @@ export const confirmDestructive = (title: string, message: string, label: string
   ]);
 
 export function Field({ code, style, ...props }: TextInputProps & { code?: boolean }) {
-  return <TextInput {...props} style={[code ? font.code : font.body, { color: color.text, backgroundColor: color.fill, padding: space.m, borderRadius: size.radius }, style]} />;
+  return <TextInput clearButtonMode={code ? 'never' : 'while-editing'} {...props} style={[code ? font.code : font.body, { color: color.text, backgroundColor: color.fill, padding: space.m, borderRadius: size.radius }, style]} />;
 }
 
 export function State({ loading, message, error, retry, icon }: { loading?: boolean; message?: string; error?: string; retry?: () => void; icon?: IconName }) {
