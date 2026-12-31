@@ -1,4 +1,4 @@
-//! N-D03: one SSH command per call. C ABI: JSON in, JSON out.
+//! N-D03: one SSH command or SFTP operation per call. C ABI: JSON in, JSON out.
 use std::ffi::{c_char, CStr, CString};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -6,10 +6,15 @@ use std::time::Duration;
 use russh::client::{self, AuthResult};
 use russh::keys::{decode_secret_key, HashAlg, PrivateKeyWithHashAlg, PublicKeyOrCertificate};
 use russh::ChannelMsg;
+use base64::{engine::general_purpose::STANDARD, Engine};
+use russh_sftp::client::SftpSession;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 const MAX_OUTPUT: usize = 1024 * 1024;
+const MAX_FILE: usize = 5 * 1024 * 1024;
+const MAX_ENTRIES: usize = 5_000;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,7 +25,14 @@ struct Request {
     password: Option<String>,
     private_key: Option<String>,
     passphrase: Option<String>,
-    command: String,
+    /// Absent: run `command`. Otherwise an SFTP operation on `path`.
+    op: Option<String>,
+    command: Option<String>,
+    path: Option<String>,
+    to: Option<String>,
+    /// File content for sftp write: text, or base64 when encoding says so.
+    data: Option<String>,
+    encoding: Option<String>,
     /// Expected server key fingerprint ("SHA256:..."). Absent: accept and report it.
     host_key: Option<String>,
     timeout_ms: Option<u64>,
@@ -85,8 +97,22 @@ async fn execute(r: &Request, seen: Arc<Mutex<Option<String>>>) -> Result<Value,
         return Err(Failure("auth", "The server refused the login".into()));
     }
 
+    let reply = match &r.op {
+        None => command(&session, r).await?,
+        Some(op) => sftp(&session, r, op).await?,
+    };
+    let _ = session.disconnect(russh::Disconnect::ByApplication, "", "en").await;
+    Ok(reply)
+}
+
+fn required<'a>(value: &'a Option<String>, name: &str) -> Result<&'a str, Failure> {
+    value.as_deref().ok_or_else(|| Failure("input", format!("{name} is required")))
+}
+
+async fn command(session: &client::Handle<Server>, r: &Request) -> Result<Value, Failure> {
+    let command = required(&r.command, "command")?;
     let mut channel = session.channel_open_session().await?;
-    channel.exec(true, r.command.as_bytes()).await?;
+    channel.exec(true, command.as_bytes()).await?;
     let (mut out, mut err, mut code) = (Vec::new(), Vec::new(), None);
     while let Some(message) = channel.wait().await {
         match message {
@@ -100,12 +126,101 @@ async fn execute(r: &Request, seen: Arc<Mutex<Option<String>>>) -> Result<Value,
             return Err(Failure("size", "Output is larger than 1 MB".into()));
         }
     }
-    let _ = session.disconnect(russh::Disconnect::ByApplication, "", "en").await;
     Ok(json!({
         "stdout": String::from_utf8_lossy(&out),
         "stderr": String::from_utf8_lossy(&err),
         "code": code,
     }))
+}
+
+fn remote(e: russh_sftp::client::error::Error) -> Failure {
+    Failure("sftp", e.to_string())
+}
+
+fn io(e: std::io::Error) -> Failure {
+    Failure("sftp", e.to_string())
+}
+
+async fn sftp(session: &client::Handle<Server>, r: &Request, op: &str) -> Result<Value, Failure> {
+    let path = required(&r.path, "path")?;
+    let channel = session.channel_open_session().await?;
+    channel.request_subsystem(true, "sftp").await?;
+    let files = SftpSession::new(channel.into_stream()).await.map_err(remote)?;
+    let reply = match op {
+        "list" => {
+            let mut entries = Vec::new();
+            for entry in files.read_dir(path).await.map_err(remote)? {
+                if entries.len() == MAX_ENTRIES {
+                    return Err(Failure("size", "More than 5000 entries".into()));
+                }
+                let meta = entry.metadata();
+                let kind = if meta.is_dir() {
+                    "dir"
+                } else if meta.is_symlink() {
+                    "link"
+                } else {
+                    "file"
+                };
+                entries.push(json!({
+                    "name": entry.file_name().to_string(),
+                    "type": kind,
+                    "size": meta.size.unwrap_or(0),
+                    "modified": meta.mtime,
+                }));
+            }
+            json!({ "entries": entries })
+        }
+        "read" => {
+            let file = files.open(path).await.map_err(remote)?;
+            let mut data = Vec::new();
+            file.take(MAX_FILE as u64 + 1).read_to_end(&mut data).await.map_err(io)?;
+            if data.len() > MAX_FILE {
+                return Err(Failure("size", "File is larger than 5 MB".into()));
+            }
+            if r.encoding.as_deref() == Some("base64") {
+                json!({ "data": STANDARD.encode(data) })
+            } else {
+                let text = String::from_utf8(data)
+                    .map_err(|_| Failure("input", "Not UTF-8 text; use encoding: 'base64'".into()))?;
+                json!({ "data": text })
+            }
+        }
+        "write" => {
+            let input = required(&r.data, "data")?;
+            let data = if r.encoding.as_deref() == Some("base64") {
+                STANDARD.decode(input).map_err(|e| Failure("input", e.to_string()))?
+            } else {
+                input.as_bytes().to_vec()
+            };
+            if data.len() > MAX_FILE {
+                return Err(Failure("size", "File is larger than 5 MB".into()));
+            }
+            let mut file = files.create(path).await.map_err(remote)?;
+            file.write_all(&data).await.map_err(io)?;
+            file.shutdown().await.map_err(io)?;
+            json!({})
+        }
+        "mkdir" => {
+            files.create_dir(path).await.map_err(remote)?;
+            json!({})
+        }
+        "rename" => {
+            files.rename(path, required(&r.to, "to")?).await.map_err(remote)?;
+            json!({})
+        }
+        "remove" => {
+            // One file or one empty folder; never recursive.
+            if files.symlink_metadata(path).await.map_err(remote)?.is_dir() {
+                files.remove_dir(path).await.map_err(remote)?;
+            } else {
+                files.remove_file(path).await.map_err(remote)?;
+            }
+            json!({})
+        }
+        _ => return Err(Failure("input", format!("Unknown operation {op}"))),
+    };
+    let _ = files.close().await;
+    Ok(reply)
 }
 
 /// Runs one request and always returns a JSON reply.

@@ -3,7 +3,7 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.74.1';
+export const RELEASE = '0.75.0';
 
 export const NEWS = [{ icon: 'wrench', title: 'Typecheck fixed', body: 'The editor no longer calls a removed setting. Tests and agent rules fixed. No new IPA needed for this update.' }] as const;
 
@@ -67,7 +67,26 @@ return (r.code === 0 && r.stdout.trim() === 'maxx' ? 'PASS' : 'FAILED') + ': ' +
   ),
 };
 
+const sftpApp: MiniApp = {
+  ...online(
+    'test-sftp',
+    'Maxx SFTP',
+    `const ask = async (label, secure) => { const v = await host.ui.prompt(label, { secure }); if (!v) throw new Error('Cancelled'); return v; };
+const login = { host: await ask('SSH server address'), username: await ask('User name'), password: await ask('Password', true) };
+const dir = 'maxx-test-' + Date.now();
+await host.ssh.mkdir({ ...login, path: dir });
+await host.ssh.write({ ...login, path: dir + '/a.txt', data: 'maxx' });
+await host.ssh.rename({ ...login, path: dir + '/a.txt', to: dir + '/b.txt' });
+const names = (await host.ssh.list({ ...login, path: dir })).map((e) => e.name).join();
+const text = await host.ssh.read({ ...login, path: dir + '/b.txt' });
+await host.ssh.remove({ ...login, path: dir + '/b.txt' });
+await host.ssh.remove({ ...login, path: dir });
+return (names === 'b.txt' && text === 'maxx' ? 'PASS' : 'FAILED') + ': ' + names + ' ' + text;`,
+  ),
+};
+
 export const CHECKS: Check[] = [
+  { area: 'Network', title: 'SFTP files', steps: ['Needs the 0.75.0 IPA.', 'Tap Run, then enter your server address, user and password.', 'It makes and removes one test folder.'], pass: 'PASS: b.txt maxx', app: sftpApp, open: 'run', judge: passes },
   { area: 'Network', title: 'SSH command', steps: ['Needs the 0.74.0 IPA.', 'Tap Run, then enter your server address, user and password.'], pass: 'PASS: maxx', app: sshApp, open: 'run', judge: passes },
   { area: 'Network', vital: true, title: 'Streamed response', steps: ['Tap Run and wait a few seconds.'], pass: 'PASS: 5 characters, in 2 or more reads', app: streamApp, open: 'run', judge: passes },
   { area: 'Network', title: 'WebSocket echo', steps: ['Tap Run.'], pass: 'PASS: hello maxx', app: socketApp, open: 'run', judge: passes },

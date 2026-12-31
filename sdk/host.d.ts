@@ -1,4 +1,16 @@
 /** Types for the `host` object inside a mini-app (API version 1). */
+type SshFileOptions = {
+  host: string;
+  port?: number;
+  username: string;
+  password?: string;
+  privateKey?: string;
+  passphrase?: string;
+  timeout?: number;
+  acceptNewHostKey?: boolean;
+  path: string;
+};
+
 export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'failed';
 /** What a rejected host call throws. */
 export /** 'interrupted': the run ended before done(). */
@@ -245,7 +257,7 @@ export interface Host {
     changes(id: string, service: string, characteristic: string): Promise<string[]>;
     disconnect(id: string): Promise<null>;
   };
-  /** capabilities.ssh 1. One command per connection. The server key is remembered on first use. */
+  /** capabilities.ssh 2. One command or file operation per connection. The server key is remembered on first use. */
   ssh: {
     exec(options: {
       host: string;
@@ -261,6 +273,16 @@ export interface Host {
       /** Trust a changed server key and remember the new one. */
       acceptNewHostKey?: boolean;
     }): Promise<{ stdout: string; stderr: string; code: number | null; hostKey: string }>;
+    /** SFTP (ssh 2). Takes the login options of exec, plus path. */
+    list(options: SshFileOptions): Promise<{ name: string; type: 'file' | 'dir' | 'link'; size: number; modified: number | null }[]>;
+    /** Up to 5 MB. Text unless encoding is 'base64'. */
+    read(options: SshFileOptions & { encoding?: 'utf8' | 'base64' }): Promise<string>;
+    /** Creates or replaces the file. Up to 5 MB. */
+    write(options: SshFileOptions & { data: string; encoding?: 'utf8' | 'base64' }): Promise<null>;
+    mkdir(options: SshFileOptions): Promise<null>;
+    rename(options: SshFileOptions & { to: string }): Promise<null>;
+    /** One file or one empty folder. */
+    remove(options: SshFileOptions): Promise<null>;
   };
   /** capabilities.network 1. */
   network: {

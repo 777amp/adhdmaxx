@@ -49,7 +49,7 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
 ## Networking and devices
 
 - Network access is open: no allow list and no network permission. `fetch`, `WebSocket` and `EventSource` work in the page, and so do `host.fetch`, `host.stream` (read a response as it arrives) and `host.socket` (text WebSocket).
-- `host.ssh.exec` runs one command (0.74.0 IPA; no SFTP yet).
+- `host.ssh.exec` runs one command; `host.ssh.list/read/write/mkdir/rename/remove` do SFTP (0.75.0 IPA).
 - `host.network` gives status and local discovery; discovery needs `lan`.
 - `host.bluetooth` (LE, app open) needs `bluetooth`.
 

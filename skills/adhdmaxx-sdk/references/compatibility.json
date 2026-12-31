@@ -110,7 +110,7 @@
       "permission": null
     },
     "ssh": {
-      "version": 1,
+      "version": 2,
       "permission": null
     }
   }
