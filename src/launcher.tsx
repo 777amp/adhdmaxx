@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Modal, PlatformColor, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MiniApp } from './core';
@@ -12,7 +12,7 @@ const KEYS = Object.keys(ACCENTS) as Accent[];
 /** Apps without a chosen color get a stable one from their id. */
 export const appTint = (a: MiniApp) => a.tint ?? KEYS[[...a.id].reduce((n, c) => n + c.charCodeAt(0), 0) % (KEYS.length - 1)]!;
 
-export function Squircle({ icon, tint, side, circle, neutral }: { icon: string; tint: Accent; side: number; circle?: boolean; neutral?: boolean }) {
+export const Squircle = memo(function Squircle({ icon, tint, side, circle, neutral }: { icon: string; tint: Accent; side: number; circle?: boolean; neutral?: boolean }) {
   return (
     <View
       style={{
@@ -20,6 +20,7 @@ export function Squircle({ icon, tint, side, circle, neutral }: { icon: string; 
         height: side,
         borderRadius: circle ? side / 2 : side * 0.23,
         borderCurve: 'continuous',
+        overflow: 'hidden',
         backgroundColor: neutral ? workspaceColor.elevated : ACCENT[tint],
         alignItems: 'center',
         justifyContent: 'center',
@@ -36,11 +37,17 @@ export function Squircle({ icon, tint, side, circle, neutral }: { icon: string; 
       )}
     </View>
   );
-}
+});
 
 export const AppIcon = ({ app, side, circle }: { app: MiniApp; side: number; circle?: boolean }) => (
   <View style={{ opacity: app.disabled ? 0.4 : 1 }}>
-    <Squircle icon={app.disabled ? 'pause.fill' : (app.icon ?? 'curlybraces')} tint={appTint(app)} side={side} circle={circle} neutral={!app.tint} />
+    <Squircle
+      icon={app.disabled ? 'pause.fill' : (app.icon ?? (app.kind === 'script' ? 'terminal.fill' : 'app.fill'))}
+      tint={appTint(app)}
+      side={side}
+      circle={circle}
+      neutral={!app.tint && !!app.icon}
+    />
   </View>
 );
 
@@ -101,7 +108,7 @@ export function Tile({
         gap: space.xs,
         paddingVertical: space.s,
         opacity: pressed ? 0.6 : 1,
-        transform: [{ scale: pressed ? 0.94 : 1 }],
+
         ...(wide && { flexDirection: 'row', gap: space.m, padding: space.m, backgroundColor: workspaceColor.fill, borderRadius: 22, borderCurve: 'continuous' }),
       })}
     >

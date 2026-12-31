@@ -1,6 +1,7 @@
+import { selectionAsync } from 'expo-haptics';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { type ReactNode, useEffect, useState } from 'react';
-import { LayoutAnimation, PanResponder, ScrollView, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import { AccessibilityInfo, LayoutAnimation, PanResponder, ScrollView, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { moveTo, slotAt } from './drag';
 import { workspaceColor } from './launcher';
@@ -12,7 +13,19 @@ type Drag = { id: string; x: number; y: number };
 const EDGE = 90;
 
 /** Edit mode: touch an app and drag it. One column draws rows, more draw a grid. */
-export function ArrangeGrid({ items, columns, onMove, onSettings }: { items: ArrangeItem[]; columns: number; onMove: (ids: string[]) => void; onSettings: () => void }) {
+export function ArrangeGrid({
+  items,
+  columns,
+  onMove,
+  onFolder,
+  onSettings,
+}: {
+  items: ArrangeItem[];
+  columns: number;
+  onFolder: (id: string) => void;
+  onMove: (ids: string[]) => void;
+  onSettings: () => void;
+}) {
   const { bottom } = useSafeAreaInsets();
   const [order, setOrder] = useState(items);
   // Pad by however much of the header overlaps: none when the screen already starts below it.
@@ -21,6 +34,8 @@ export function ArrangeGrid({ items, columns, onMove, onSettings }: { items: Arr
   const [top, setTop] = useState(0);
   const [given, setGiven] = useState(items.map((i) => i.id).join());
   const [drag, setDrag] = useState<Drag>();
+  const [target, setTarget] = useState<ViewInstance | null>(null);
+  const [over, setOver] = useState(false);
   const [width, setWidth] = useState(0);
   const grid = columns > 1;
   const cellHeight = grid ? 104 : 56;
@@ -32,6 +47,14 @@ export function ArrangeGrid({ items, columns, onMove, onSettings }: { items: Arr
     cellHeight,
     columns,
     onMove,
+    timer: undefined as ReturnType<typeof setInterval> | undefined,
+    motion: false,
+    over: false,
+    dropTop: 0,
+    dropBottom: 0,
+    target,
+    onFolder,
+    items,
     offset: 0,
     height: 0,
     content: 0,
@@ -46,27 +69,53 @@ export function ArrangeGrid({ items, columns, onMove, onSettings }: { items: Arr
     setOrder(items);
   }
   useEffect(() => {
-    Object.assign(live, { order, cellWidth, cellHeight, columns, onMove });
+    let active = true;
+    const change = (reduced: boolean) => {
+      if (active) live.motion = !reduced;
+    };
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', change);
+    AccessibilityInfo.isReduceMotionEnabled().then(change, () => change(true));
+    return () => {
+      active = false;
+      sub.remove();
+      clearInterval(live.timer);
+    };
+  }, [live]);
+  useEffect(() => {
+    Object.assign(live, { order, cellWidth, cellHeight, columns, onMove, target, onFolder, items });
   });
   const [responder] = useState(() => {
     let held: { id: string; x: number; y: number; startX: number; startY: number; offset: number; dx: number; dy: number; pageY: number } | undefined;
-    let timer: ReturnType<typeof setInterval> | undefined;
+
     const place = () => {
       if (!held) return;
       const l = live;
       const x = held.startX + held.dx,
         y = held.startY + held.dy + l.offset - held.offset;
       setDrag({ id: held.id, x: x - held.x, y: y - held.y });
+      const over = !held.id.startsWith('folder:') && held.pageY >= l.dropTop && held.pageY < l.dropBottom;
+      if (l.over !== over) {
+        l.over = over;
+        setOver(over);
+        if (over) selectionAsync().catch(() => undefined);
+      }
+      if (over) return;
       const next = moveTo(l.order, held.id, slotAt(x, y, l.cellWidth, l.cellHeight, l.columns, l.order.length));
       if (next !== l.order) {
-        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        if (l.motion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         l.order = next;
         setOrder(next);
       }
     };
-    const end = () => {
-      clearInterval(timer);
-      if (held) live.onMove(live.order.map((i) => i.id));
+    const end = (cancel = false) => {
+      clearInterval(live.timer);
+      if (held && (cancel || live.over)) {
+        live.order = live.items;
+        setOrder(live.items);
+        if (!cancel) live.onFolder(held.id);
+      } else if (held && live.order.some((item, i) => item.id !== live.items[i]?.id)) live.onMove(live.order.map((i) => i.id));
+      live.over = false;
+      setOver(false);
       held = undefined;
       setDrag(undefined);
     };
@@ -80,6 +129,11 @@ export function ArrangeGrid({ items, columns, onMove, onSettings }: { items: Arr
         const item = l.order[slot];
         // Empty space below the last app starts nothing.
         if (!item || y >= Math.ceil(l.order.length / l.columns) * l.cellHeight) return;
+        live.target?.measureInWindow((_x, y, _width, height) => {
+          live.dropTop = y;
+          live.dropBottom = y + height;
+        });
+        selectionAsync().catch(() => undefined);
         held = {
           id: item.id,
           x: x - (slot % l.columns) * l.cellWidth,
@@ -94,11 +148,11 @@ export function ArrangeGrid({ items, columns, onMove, onSettings }: { items: Arr
         live.frame?.measureInWindow((_x, top) => {
           live.top = top;
         });
-        clearInterval(timer);
+        clearInterval(live.timer);
         // Scrolls while the finger rests near the top or bottom.
-        timer = setInterval(() => {
+        live.timer = setInterval(() => {
           const now = live;
-          if (!held) return;
+          if (!held || now.over) return;
           const at = held.pageY - now.top;
           const step = at < EDGE ? -8 : at > now.height - EDGE ? 8 : 0;
           const offset = Math.min(Math.max(0, now.content - now.height), Math.max(0, now.offset + step));
@@ -116,14 +170,17 @@ export function ArrangeGrid({ items, columns, onMove, onSettings }: { items: Arr
         held.pageY = e.nativeEvent.pageY;
         place();
       },
-      onPanResponderRelease: end,
-      onPanResponderTerminate: end,
+      onPanResponderRelease: () => end(),
+      onPanResponderTerminate: () => end(true),
     });
   });
   const nudge = (id: string, by: number) => onMove(moveTo(order, id, order.findIndex((i) => i.id === id) + by).map((i) => i.id));
 
   return (
     <View ref={setPage} onLayout={() => page?.measureInWindow((_x, y) => setTop(y))} style={{ flex: 1, paddingTop: Math.max(0, header - top) }}>
+      <View ref={setTarget} collapsable={false} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: over ? workspaceColor.elevated : workspaceColor.bg }}>
+        <Text style={[font.caption, { color: over ? workspaceColor.tint : workspaceColor.dim }]}>{over ? 'Release to choose a folder' : 'Drop an item here to choose a folder'}</Text>
+      </View>
       <View
         ref={(v) => {
           Object.assign(live, { frame: v });
@@ -143,7 +200,7 @@ export function ArrangeGrid({ items, columns, onMove, onSettings }: { items: Arr
           }}
           contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: bottom + space.l }}
         >
-          <Text style={[font.caption, { color: workspaceColor.dim, textAlign: 'center', paddingTop: space.m }]}>Drag apps to move them. Pinned apps stay first.</Text>
+          <Text style={[font.caption, { color: workspaceColor.dim, textAlign: 'center', paddingTop: space.m }]}>Drag to rearrange. Pinned items stay first.</Text>
           <Action title="Workspace settings" onPress={onSettings} />
           <View {...responder.panHandlers} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: Math.ceil(order.length / columns) * cellHeight }}>
             {width
@@ -171,7 +228,7 @@ export function ArrangeGrid({ items, columns, onMove, onSettings }: { items: Arr
                         justifyContent: grid ? 'center' : 'flex-start',
                         gap: space.s,
                         zIndex: lifted ? 1 : 0,
-                        transform: [{ scale: lifted ? 1.1 : 1 }],
+                        transform: [{ scale: lifted && live.motion ? 1.04 : 1 }],
                         opacity: lifted ? 0.85 : 1,
                       }}
                     >

@@ -61,6 +61,8 @@ export default function Home() {
   const [filters, setFilters] = useState<Record<SectionKey, 'all' | 'favorites' | 'recent' | 'pinned'>>({ apps: 'all', scripts: 'all' });
   const filter = filters[section];
   const [selected, select] = useState<string[]>();
+  const selecting = !!selected;
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
   const inside = useMemo(() => (lib && ws ? members(lib.apps, ws).filter((a) => inSection(a, section)) : []), [lib, ws, section]);
   const all = useMemo(() => groups(inside), [inside]);
   const active = all.includes(group) ? group : '';
@@ -83,16 +85,16 @@ export default function Home() {
     );
   }, [inside, query, active, filter, ws]);
   const lines = useMemo(() => {
-    const entries = tiles(shown, !query && !active && filter === 'all' && !selected && layout !== 'grouped');
+    const entries = tiles(shown, !query && !active && filter === 'all' && !selecting && layout !== 'grouped');
     const groups = layout === 'grouped' && filter !== 'recent' ? collections(entries, SECTIONS[section]) : [{ title: '', entries }];
     return groups.flatMap((g) =>
-      rows(g.entries, selected ? 1 : columns, layout === 'dashboard' ? ws?.wide : []).map((row, i, items) => ({
+      rows(g.entries, selecting ? 1 : columns, layout === 'dashboard' ? ws?.wide : []).map((row, i, items) => ({
         row,
         heading: i === 0 && g.title ? g.title : undefined,
         last: i === items.length - 1,
       })),
     );
-  }, [shown, query, active, filter, selected, layout, columns, ws, section]);
+  }, [shown, query, active, filter, selecting, layout, columns, ws, section]);
   const flush = () => {
     clearTimeout(closing.current);
     const job = pending.current;
@@ -154,7 +156,7 @@ export default function Home() {
   const change = (patch: (w: Workspace) => Partial<Workspace>) =>
     update((l) => {
       const w = activeWorkspace(l);
-      return saveWorkspace(l, { ...w, ...patch(w) });
+      return w.id === ws?.id ? saveWorkspace(l, { ...w, ...patch(w) }) : l;
     }).then(setLib, fail);
   const open = (id: string) =>
     update((l) => ({ ...l, active: id })).then((l) => {
@@ -338,7 +340,7 @@ export default function Home() {
     return choices;
   };
   const picked = panel && 'id' in panel ? lib?.apps.find((a) => a.id === panel.id) : undefined;
-  const folders = [...new Set((lib?.apps ?? []).flatMap((a) => (a.folder ? [a.folder] : [])))];
+  const folders = useMemo(() => [...new Set((lib?.apps ?? []).flatMap((a) => (a.folder ? [a.folder] : [])))], [lib]);
   const batch = (patch: Pick<MiniApp, 'folder' | 'pinned'>) => {
     const ids = new Set(selected);
     update((l) => ({ ...l, apps: l.apps.map((a) => (ids.has(a.id) ? { ...a, ...patch } : a)) })).then((l) => {
@@ -370,7 +372,10 @@ export default function Home() {
   };
   /** Folders move as one tile, so the saved order is every app of every tile. */
   const entriesAll = editing && ws ? tiles(arrange(inside, ws), true) : [];
-  const reorder = (ids: string[]) => viewChange(() => ({ byName: false, order: ids.flatMap((id) => entriesAll.find((e) => e.id === id)?.apps.map((a) => a.id) ?? []) }));
+  const reorder = (ids: string[]) => {
+    const byId = new Map(entriesAll.map((e) => [e.id, e.apps.map((a) => a.id)]));
+    return viewChange(() => ({ byName: false, order: ids.flatMap((id) => byId.get(id) ?? []) }));
+  };
 
   return (
     <>
@@ -416,7 +421,7 @@ export default function Home() {
       <Backdrop value={ws?.background}>
         {editing && ws ? (
           <ArrangeGrid
-            key={ws.id}
+            key={`${ws.id}:${section}:${columns}`}
             columns={icons ? columns : 1}
             items={entriesAll.map((e) => ({
               id: e.id,
@@ -424,6 +429,7 @@ export default function Home() {
               pinned: e.apps.some((a) => a.pinned),
               lead: e.app ? <AppIcon app={e.app} side={icons ? side : 34} circle={circle} /> : <FolderIcon apps={e.apps} side={icons ? side : 36} />,
             }))}
+            onFolder={(id) => setPanel({ type: 'move', id })}
             onMove={reorder}
             onSettings={() => {
               setEditing(false);
@@ -433,7 +439,7 @@ export default function Home() {
         ) : (
           <FlatList
             contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: space.l, gap: icons ? space.s : 0 }}
-            key={(ws?.id ?? '') + ':' + section}
+            key={`${ws?.id ?? ''}:${section}`}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             data={lines}
@@ -444,7 +450,7 @@ export default function Home() {
                 <View style={{ gap: space.s }}>
                   {changes.map((c) =>
                     c.missing ? (
-                      <Text key={c.path} style={{ color: 'orange' }}>
+                      <Text key={c.path} style={{ color: workspaceColor.warn }}>
                         Missing in Files · {c.path}. Restore the folder or uninstall.
                       </Text>
                     ) : (
@@ -511,7 +517,7 @@ export default function Home() {
             renderItem={({ item: { row, heading, last } }) => (
               <View>
                 {selected ? (
-                  <Row label={row[0]!.app!.name} selected={selected.includes(row[0]!.id)} onPress={() => select(toggle(selected, row[0]!.id))} />
+                  <Row label={row[0]!.app!.name} selected={selectedIds.has(row[0]!.id)} onPress={() => select(toggle(selected, row[0]!.id))} />
                 ) : !icons ? (
                   <View>
                     {heading ? (
@@ -614,15 +620,12 @@ export default function Home() {
       >
         {panel?.type === 'views' && ws && (
           <>
+            <MenuRow icon="checkmark.circle" label="Select items" onPress={() => close(() => select([]))} />
+            <Chips options={{ all: 'All', favorites: 'Favorites', recent: 'Recent', pinned: 'Pinned' }} value={filter} onPick={(k) => close(() => setFilters({ ...filters, [section]: k }))} />
+            <Chips options={{ manual: 'Manual order', name: 'Name' }} value={ws.byName ? 'name' : 'manual'} onPick={(k) => close(() => viewChange(() => ({ byName: k === 'name' })))} />
             {Object.entries(LAYOUTS).map(([key, label]) => (
               <MenuRow key={key} label={label} checked={key === layout} onPress={() => close(() => viewChange(() => ({ layout: key as Workspace['layout'] })))} />
             ))}
-            <MenuRow label="Manual order" checked={!ws.byName} onPress={() => close(() => viewChange(() => ({ byName: false })))} />
-            <MenuRow label="Sort by name" checked={!!ws.byName} onPress={() => close(() => viewChange(() => ({ byName: true })))} />
-            {(['all', 'favorites', 'recent', 'pinned'] as const).map((k) => (
-              <MenuRow key={k} label={k[0]!.toUpperCase() + k.slice(1)} checked={filter === k} onPress={() => close(() => setFilters({ ...filters, [section]: k }))} />
-            ))}
-            <MenuRow icon="checkmark.circle" label="Select items" onPress={() => close(() => select([]))} />
             <MenuRow icon="paintbrush" label="Customize workspace" onPress={() => close(() => router.push(`/workspace?id=${ws.id}&section=${section}`))} />
           </>
         )}

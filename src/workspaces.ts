@@ -107,7 +107,11 @@ export function removeWorkspace<T extends Stored>(lib: T, id: string): T {
   return { ...lib, workspaces: workspaces(lib).filter((w) => w.id !== id && !(untouchedHome(lib, id) && w.id === HOME)), active: lib.active === id ? HOME : lib.active };
 }
 
-export const members = (apps: MiniApp[], w: Workspace) => (w.apps ? apps.filter((a) => w.apps!.includes(a.id)) : apps);
+export function members(apps: MiniApp[], w: Workspace) {
+  if (!w.apps) return apps;
+  const ids = new Set(w.apps);
+  return apps.filter((a) => ids.has(a.id));
+}
 
 export const setMember = (list: string[], id: string, on: boolean) => (on ? [...new Set([...list, id])] : list.filter((x) => x !== id));
 

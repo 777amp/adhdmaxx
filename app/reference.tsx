@@ -9,7 +9,6 @@ export default function Reference() {
   const shown = filterReference(query);
   return (
     <>
-      {' '}
       <FlatList
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
