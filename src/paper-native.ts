@@ -10,3 +10,6 @@ if (!paperBridge) {
 
 export const imageAvailable = typeof paperBridge?.imageVersion === 'function' && paperBridge.imageVersion() === 1;
 if (!imageAvailable) unavailable.add('image');
+
+/** Older builds delete the files under an open preview, so the preview checks wait for this. */
+export const previewAvailable = paperBridge?.previewVersion?.() === 2;

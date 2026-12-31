@@ -326,7 +326,7 @@ From the 0.83.0 device report (iOS 27.2.1, 2026-12-30). Build on these freely.
 
 Known broken or unconfirmed:
 
-- `host.quickLook.show` can reject `failed` ("Preview presentation failed"), and the app was once stopped as not responding afterwards. A fix in 0.83.1 (new IPA) is not yet confirmed. Catch the error and keep the screen usable.
+- `host.quickLook.show` can reject `failed` ("Preview presentation failed"), and the app was once stopped as not responding afterwards. Previews also opened showing only a name and icon. A fix in 0.83.2 (new IPA) is not yet confirmed. Catch the error and keep the screen usable.
 - The image and PDF diagnostics failed. Treat `host.image` and `host.pdf` as unconfirmed.
 
 ## Capability matrix
@@ -348,7 +348,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | folders | 3 | experimental | development build only; not device-tested |
 | image | 1 | experimental | native IPA 0.82 or later; check failed on iPhone (0.83.0), cause not recorded |
 | pdf | 1 | experimental | native IPA 0.81 or later; check failed on iPhone (0.83.0), cause not recorded |
-| quickLook | 1 | experimental | preview reported failure on iPhone (0.83.0); fix in 0.83.1 not device-checked |
+| quickLook | 1 | experimental | preview reported failure on iPhone (0.83.0); fix in 0.83.2 not device-checked |
 | crypto | 1 | experimental | development build only; not device-tested |
 | kv | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
 | sql | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |

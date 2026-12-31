@@ -1,16 +1,17 @@
 /** Device checks for this patch, shown in Settings > Testing and once after each update. Only this patch's checks: replace them every time, [] if none. */
 import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
+import { OFFICE_SAMPLE, ROTATED_PHOTO } from './test-files.ts';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.83.1';
+export const RELEASE = '0.83.2';
 
 /** Must equal RELEASE: a test fails until NEWS is rewritten for a new version. */
-export const NEWS_RELEASE = '0.83.1';
+export const NEWS_RELEASE = '0.83.2';
 
 export const NEWS = [
-  { icon: 'eye', title: 'Preview fix', body: 'Quick Look no longer gives up before the preview has opened. Needs the 0.83.1 IPA.' },
-  { icon: 'checklist', title: 'Two checks left', body: 'Image and PDF checks run by themselves and report why they failed.' },
+  { icon: 'eye', title: 'Preview fix', body: 'Quick Look keeps its files while the preview is open. Needs the 0.83.2 IPA.' },
+  { icon: 'folder', title: 'Test files included', body: 'The image and document checks put their sample files in Files for you.' },
 ] as const;
 
 export type Check = {
@@ -23,13 +24,15 @@ export type Check = {
   steps: string[];
   pass: string;
   /** Native part the installed IPA must have; without it the check is blocked. */
-  native?: 'interaction' | 'image' | 'paper' | 'expo-ui' | 'background' | 'app-icon';
+  native?: 'interaction' | 'image' | 'paper' | 'expo-ui' | 'background' | 'app-icon' | 'preview';
   open?: 'add' | 'run' | 'edit' | 'reference' | 'permissions' | 'settings' | 'home' | 'data';
   app?: MiniApp;
   apps?: MiniApp[];
   workspace?: Workspace;
   saves?: { file: string; text: string | Uint8Array }[];
   expect?: string;
+  /** Written to Files before the check opens. */
+  installs?: { file: string; base64: string }[];
   /** A URL to copy and open from another app. */
   link?: string;
   /** Pass or fail from the recorded runs, oldest first; undefined while another run is needed. */
@@ -169,9 +172,11 @@ const go = async (pick) => {
 const own = await go(false);
 const picked = await go(true);
 const last = own.at(-1), chosen = picked.at(-1);
-const good = last.startsWith('PASS') && ${ok}.test(chosen);
+// A preview can open and still show only a name and an icon, which only a person can see.
+const shown = await host.ui.confirm('Did every preview show the picture or page itself, not just a name and icon?', { ok: 'Yes' });
+const good = shown && last.startsWith('PASS') && ${ok}.test(chosen);
 const after = (seen) => (seen.length > 1 ? ' (after: ' + seen.at(-2) + ')' : '');
-const out = (good ? 'PASS' : 'FAILED') + ' | self-test: ' + last + (good ? '' : after(own)) + ' | picked: ' + chosen + (good ? '' : after(picked));
+const out = (good ? 'PASS' : 'FAILED') + ' | self-test: ' + last + (good ? '' : after(own)) + ' | picked: ' + chosen + (good ? '' : after(picked)) + ' | content shown: ' + (shown ? 'yes' : 'no');
 await host.ui.render({ type: 'text', value: out });
 return out;
 `,
@@ -181,13 +186,15 @@ export const CHECKS: Check[] = [
   {
     area: 'Images',
     title: 'Image processing',
-    native: 'image',
+    native: 'preview',
+    installs: [ROTATED_PHOTO],
     open: 'run',
-    app: selfRun(imageApp, 'test', /^(PASS|Picker cancelled)/),
+    app: selfRun(imageApp, 'test', /^PASS/),
     steps: [
-      'Needs the 0.83.1 IPA.',
+      'Needs the 0.83.2 IPA.',
       'Tap Run. Allow what it asks. Swipe through the four previews and tap Done.',
-      'In the file picker choose a rotated HEIC or a transparent PNG, check how it looks, and tap Done.',
+      'In the file picker open On My iPhone → ADHDMaxx → assets → test-files and pick rotated-photo.jpg. It should read TOP IS UP the right way up. Tap Done.',
+      'Answer the last question.',
     ],
     pass: 'PASS, the images are upright, and the report shows both results',
     judge: passes,
@@ -195,13 +202,15 @@ export const CHECKS: Check[] = [
   {
     area: 'Documents',
     title: 'PDFKit and Quick Look',
-    native: 'paper',
+    native: 'preview',
+    installs: [OFFICE_SAMPLE],
     open: 'run',
-    app: selfRun(paperApp, 'check', /dismissed true$|^Picker cancelled$/),
+    app: selfRun(paperApp, 'check', /dismissed true$/),
     steps: [
-      'Needs the 0.83.1 IPA.',
+      'Needs the 0.83.2 IPA.',
       'Tap Run. Allow what it asks. Swipe through the three previews (rotated text, red rectangle, PNG) and tap Done.',
-      'In the file picker choose an Office file, check that it previews, and tap Done.',
+      'In the file picker open On My iPhone → ADHDMaxx → assets → test-files, pick office-sample.docx, read it and tap Done.',
+      'Answer the last question.',
     ],
     pass: 'PASS, and the second preview opens and closes',
     judge: passes,

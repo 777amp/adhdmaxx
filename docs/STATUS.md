@@ -1,3 +1,5 @@
+0.83.2 keeps previewed files until Quick Look is gone, blocks the preview checks on older IPAs and installs their test files. Needs a new IPA; device checks pending.
+
 0.83.1 fixes how Quick Look judges a presentation and makes the image and PDF checks report their errors. 13 checks passed on 0.83.0 (iOS 27.2.1) and were removed. Needs a new IPA; device checks pending.
 
 0.83.0 adds UI 7 rich text editing and native transfer tiles. New IPA and physical device checks pending.

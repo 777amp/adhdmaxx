@@ -34,6 +34,8 @@ public class AdhdFoldersModule: Module {
       Prop("config") { (view: InteractionView, config: String) in view.update(config) }
     }
     Function("imageVersion") { 1 }
+    // 2: Quick Look keeps its files until it is really gone (0.83.2).
+    Function("previewVersion") { 2 }
     AsyncFunction("processDocument") { (token: String, json: String, promise: Promise) in
       self.paper.start(token, json, promise) { [weak self] in
         self?.appContext?.utilities?.currentViewController()

@@ -61,6 +61,8 @@ def safe_path(name):
         or path.suffix.lower() in {
             ".pem", ".p12", ".key", ".ipa", ".zip"
         }
+        # The one tracked archive: the claude.ai skill, kept as a zip on purpose.
+        and name != "skills/adhdmaxx-miniapp.zip"
     ):
         abort(f"Excluded or sensitive path: {name}")
 
