@@ -153,7 +153,7 @@ Keep keys and passwords in `host.secrets`, not in kv or sql.
 
 ## kv (needs Allow storage)
 Works in Expo Go and 0.60.0+ builds. Separate from `host.storage`; nothing is migrated automatically.
-- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 10 MB of characters; `keys` gives up to 100,000. Keys and values are at most 200 characters.
+- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 10 MB of characters; `keys` gives up to 100,000. Keys are at most 200 characters.
 
 ## sql (needs Allow storage)
 Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), deleted with it and not copied with it.
@@ -528,5 +528,3 @@ Use 1–6 columns, up to 50 unique IDs per board. Set onChange to receive reorde
 Payloads are {kind:'text',value}, {kind:'url',value} for HTTP/S, or {kind:'image'|'file',file:ref} using the existing document references and grants. A local drop returns the reference. An external file drop requires storage and copies one regular file up to 128 MB to documents/<installation ID>/Drops with a unique name. Use the resulting reference with host.quickLook.show, host.pdf or host.image. Picker grants remain until removed via host.folders.remove. Events include begin, enter, leave, drop, move, cancel, end and error. Dropping outside the app may finish after the drag ends. Only a drop event confirms a received item.
 
 On device, check the accessory bar, undo/redo, emoji selection, draft restore, revoked clipboard, scrolling and swipe-back. Verify external text, image and Office file drops, type rejection, cancellation, denied grants, VoiceOver reorder and isolation after changing runs. Check the existing reorder list still scrolls and moves normally.
-still scrolls and moves normally.
-olation after changing runs. Check the existing reorder list still scrolls and moves normally.
