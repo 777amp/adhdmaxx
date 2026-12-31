@@ -17,12 +17,13 @@ Optional:
 - `integrity`: `{ [path]: sha256 }` over every file except `manifest.json` (delete after manual edits)
 
 ## Shortcuts & Deep Links
-- **Shortcuts**: Enable *Allow in Shortcuts*. Text input arrives in `host.run.input`; return value is the output.
+- **Shortcuts**: Enable *Allow in Shortcuts* (scripts only). Text input arrives in `host.run.input`; return value is the output.
+- **Run Script in Background** (0.79.0 IPA): runs without opening the app. Available: `host.run.input`, `host.fetch` (text/JSON, 2 MB response), `host.notify.schedule`, `console`, `setTimeout`. No `require`, one file only, 25 s limit. Open ADHDMaxx once after changing the script so the new copy is published.
 - **Deep links**: Enable *Allow links*. URL format: `adhdmaxx://run/<id>?input=<percent-encoded text>` (max 2000 chars). User taps *Open* to confirm. Treat `host.run.input` as untrusted.
 
 ## Package & Data Limits (`src/limits.ts`)
-- ZIP package: 10 MB
-- Unpacked package: 25 MB, 1,000 files
+- ZIP package: 20 MB
+- Unpacked package: 50 MB, 1,000 files
 - Single added file: 10 MB
 - Script import / editor main source: 5 MB chars
 - npm package cache: 30 MB, 500 files

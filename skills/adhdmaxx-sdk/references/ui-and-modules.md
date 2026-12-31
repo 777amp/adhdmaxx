@@ -1,10 +1,10 @@
 # Native UI, Built-in Modules & HTML Pages
 
-## `host.ui` Dialogs (cap v4)
+## `host.ui` Dialogs (`capabilities.ui` 4)
 Available in apps and standalone scripts (NOT in scripts invoked via `host.run.call`). One dialog at a time; max 5 back-to-back (else `limit`).
 - `await host.ui.alert(message, { title? })` → `null`
 - `await host.ui.confirm(message, { title?, ok?, destructive? })` → `boolean`
-- `await host.ui.choose(title, options)` → `string | null` (up to 20 options)
+- `await host.ui.choose(title, options)` → `string | null` (up to 100 options)
 - `await host.ui.prompt(title, { message?, value?, secure? })` → `string | null`
 - `await host.ui.announce(text)` → `null` (VoiceOver announcement)
 
@@ -22,9 +22,16 @@ Available in apps and standalone scripts (NOT in scripts invoked via `host.run.c
   - `image` (`src`: PNG/JPEG `data:` URL, `height`, `label`)
 - **Actions & Overlays**:
   - `button` (`title`, `onPress`, `style`: `'filled'|'plain'|'danger'`, `icon`, `disabled`, `label`)
-  - `menu` (`title`, `items`: `{ title, onPress, destructive? }[]`)
+  - `menu` (`title`, `items`, `style`: `'menu'|'sheet'`; `'sheet'` slides up from the bottom, use it for confirmations)
+  - `contextMenu` (`items`, `children` — long press the children)
+  - `items` is 1–20 of `{ title, onPress, icon?, destructive? }`
   - `sheet` (`title`, `open`, `onClose`, `children` — set `open: false` in `onClose`)
+- **Data** (`chart` and `reorder` need `capabilities.ui >= 6`):
+  - `chart` (`data`: 1–100 `{ x: string, y: number }`, `kind`: `'bar'|'line'|'area'|'point'|'pie'`, `height`, `title`)
+  - `reorder` (`items`: 1–50 different strings, `onChange` gets the new order)
+  - `progress` (`title`, `value` 0–1; omit `value` for a spinner)
 - **Inputs**:
+  - `slider` (`value`, `onChange`, `title`, `min`, `max`, `step`; `onChange` fires when the finger lifts)
   - `input` (`value`, `label`, `placeholder`, `keyboard`: `'default'|'number'|'decimal'|'email'|'url'`, `secure`, `multiline`, `onChange`, `onSubmit`)
   - `toggle` (`title`, `value`, `onChange`)
   - `stepper` (`title`, `value`, `min`, `max`, `step`, `onChange`)

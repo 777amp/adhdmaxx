@@ -2511,6 +2511,13 @@ test('host.share({ file }) needs storage and shares only the named file', async 
   await assert.rejects(deviceCall(native, 'share.file', 'none', null), /No file/);
 });
 
+test('public error codes and skill limits match the runtime', () => {
+  const codes = (path: string) => /type ErrorCode = ([^;]+);/.exec(readFileSync(path, 'utf8'))?.[1];
+  assert.equal(codes('sdk/host.d.ts'), codes('src/errors.ts'));
+  const guide = readFileSync('skills/adhdmaxx-sdk/references/manifest-and-packaging.md', 'utf8');
+  assert.ok(guide.includes('ZIP package: 20 MB') && guide.includes('Unpacked package: 50 MB'));
+});
+
 test('the SDK distribution matches its sources', () => {
   for (const [name, text] of Object.entries(distribution())) assert.equal(readFileSync(`skills/adhdmaxx-sdk/${name}`, 'utf8'), text, `${name}: run npm run sdk`);
 });

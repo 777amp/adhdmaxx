@@ -13,7 +13,7 @@ type SshFileOptions = {
   path: string;
 };
 
-export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'failed';
+export type ErrorCode = 'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'conflict' | 'failed';
 /** What a rejected host call throws. */
 export /** 'interrupted': the run ended before done(). */
 type Job = { id: string; status: 'running' | 'interrupted' | 'done'; progress: number; checkpoint: unknown; result: unknown; session: string; updated: number };

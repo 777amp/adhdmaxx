@@ -8,10 +8,10 @@ description: >-
   `host.on`, `host.wasm`, `host.worker`, `host.launcher`, `host.notify`,
   `host.photos`, `host.location`, `host.clipboard`, `host.permissions`, `host.share`,
   `host.job`, `host.activity`, `host.transfer`, `host.stream`, `host.socket`,
-  `host.bluetooth`, `host.network`, `host.ssh`), the
+  `host.bluetooth`, `host.network`, `host.ssh`, `host.git`, `host.mcp`), the
   built-in modules (`sdk/store`, `sdk/format`, `sdk/ui`), ADHDMaxx `manifest.json`
   v1 packages (`.json` or `.zip`), `adhdmaxx://run/` deep links, or Shortcuts
-  scripts. Do not use for modifying the Expo/React Native host app itself.
+  scripts, including background Shortcuts runs. Do not use for modifying the Expo/React Native host app itself.
 ---
 
 # ADHDMaxx Mini-App SDK (Host API v1)
@@ -38,8 +38,8 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
 3. **npm packages**: `require('pkg@1.2.3')` downloads from `esm.sh` on first run and caches offline. Always pin versions (only `react`, `react-dom`, `three` are pinned automatically). Limits: 500 files, 30 MB.
 4. **Errors**: Always check `error.code`, never `error.message`.
    Codes: `'permission' | 'invalid' | 'limit' | 'unsupported' | 'network' | 'timeout' | 'cancelled' | 'conflict' | 'failed'`.
-   *(`'conflict'` is emitted at runtime by `folders.write` with `ifVersion`, `folders.move`, and `sql.migrate`, even though `sdk/host.d.ts` omits it.)*
-5. **Capabilities**: Check `host.capabilities` before calling experimental, dev-build-only (`folders`, `crypto`), or versioned APIs (`wasm` imports v2, `net` AbortSignal v2, `ui` v3/v4, `run` v2, `worker`).
+   `'conflict'` means the data changed or diverged (`folders.write` with `ifVersion`, `folders.move`, `sql.migrate`, `git`).
+5. **Capabilities**: Check `host.capabilities` before calling experimental, dev-build-only (`folders`, `crypto`), or versioned APIs (`wasm` imports v2, `net` AbortSignal v2, `ui` v3/v4/v6, `run` v2, `worker`).
 6. **Apps vs. Scripts**:
    - **App**: stays open until Stop/leave; supports `host.ui.render`/`mount` and `host.on(...)`.
    - **Script**: exits when main code returns — **await all async work**. Dialogs work, `ui.render`/`mount` and `host.on` reject `unsupported`.
@@ -50,8 +50,14 @@ This skill covers building and packaging **ADHDMaxx** mini-apps (`"type": "app"`
 
 - Network access is open: no allow list and no network permission. `fetch`, `WebSocket` and `EventSource` work in the page, and so do `host.fetch`, `host.stream` (read a response as it arrives) and `host.socket` (text WebSocket).
 - `host.ssh.exec` runs one command; `host.ssh.list/read/write/mkdir/rename/remove` do SFTP (0.75.0 IPA).
+- `host.git` clones, pulls, commits and pushes over http(s) (0.76.0 IPA). Keep tokens in `host.secrets`.
+- `host.mcp.tools` / `host.mcp.call` use remote MCP servers over Streamable HTTP (token auth, no OAuth).
 - `host.network` gives status and local discovery; discovery needs `lan`.
 - `host.bluetooth` (LE, app open) needs `bluetooth`.
+
+## Background Shortcuts runs
+
+The Run Script in Background action has only a small part of `host`. Before writing a script meant for it, read the Shortcuts section of `references/manifest-and-packaging.md`; most APIs reject with `unsupported` there.
 
 ## Minimal Templates
 
