@@ -7,6 +7,7 @@ description: >-
   `host.secrets`, `host.fetch`, `host.folders`, `host.crypto`, `host.run`,
   `host.on`, `host.wasm`, `host.worker`, `host.launcher`, `host.notify`,
   `host.photos`, `host.location`, `host.clipboard`, `host.permissions`, `host.share`,
+  `host.device`, `host.haptics`,
   `host.job`, `host.activity`, `host.transfer`, `host.stream`, `host.socket`,
   `host.bluetooth`, `host.network`, `host.ssh`, `host.git`, `host.mcp`), the
   built-in modules (`sdk/store`, `sdk/format`, `sdk/ui`), ADHDMaxx `manifest.json`
