@@ -1,0 +1,7 @@
+{
+  "name": "adhdmaxx-sdk",
+  "version": "0.83.7",
+  "description": "ADHDMaxx mini-app SDK: build, edit, debug, review and package mini-apps and headless scripts against Host API v1, with the full host API reference, public types, manifest schema, examples and limits.",
+  "author": { "name": "777amp" },
+  "keywords": ["adhdmaxx", "mini-app", "sdk", "host-api", "expo", "react-native", "ios"]
+}

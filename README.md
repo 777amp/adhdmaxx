@@ -39,3 +39,5 @@ The device build and SideStore installation are separate, not yet validated for 
 ## Claude skill
 
 `skills/adhdmaxx-miniapp.zip` is the claude.ai mini-app skill. Unzip it to edit, then zip the `adhdmaxx-miniapp` folder again.
+
+The SDK skill ships as a Claude plugin in [`docs/claude`](docs/claude): `.claude-plugin/plugin.json`, the `adhdmaxx-sdk` skill under `skills/`, a generated `llms-full.txt`, and `adhdmaxx-sdk.zip`. Build it with `npm run sdk`.

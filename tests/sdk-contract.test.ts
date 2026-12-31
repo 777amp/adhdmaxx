@@ -259,9 +259,24 @@ test('guests may start workers from packaged files only, and test apps show thei
 test('public error codes and skill limits match the runtime', () => {
   const codes = (path: string) => /type ErrorCode = ([^;]+);/.exec(readFileSync(path, 'utf8'))?.[1];
   assert.equal(codes('sdk/host.d.ts'), codes('src/errors.ts'));
-  const guide = readFileSync('skills/adhdmaxx-sdk/references/manifest-and-packaging.md', 'utf8');
+  const guide = readFileSync('docs/claude/skills/adhdmaxx-sdk/references/manifest-and-packaging.md', 'utf8');
   assert.ok(guide.includes(`ZIP package: ${mb(ZIP_MAX)}`) && guide.includes(`Unpacked package: ${mb(UNPACKED_MAX)}`));
 });
 test('the SDK distribution matches its sources', () => {
-  for (const [name, text] of Object.entries(distribution())) assert.equal(readFileSync(`skills/adhdmaxx-sdk/${name}`, 'utf8'), text, `${name}: run npm run sdk`);
+  for (const [name, text] of Object.entries(distribution())) assert.equal(readFileSync(`docs/claude/skills/adhdmaxx-sdk/${name}`, 'utf8'), text, `${name}: run npm run sdk`);
+});
+test('SDK docs have no duplicated trailing fragments and consistent kv limits', () => {
+  const sdk = readFileSync('docs/SDK.md', 'utf8');
+  const lines = sdk.split('\n').filter((l) => l.trim());
+  // A botched edit can leave a sentence fragment duplicated on the following
+  // lines; the byte-identity test cannot see it because both copies share it.
+  const last = lines.at(-1)!;
+  const prev = lines.at(-2) ?? '';
+  assert.ok(!prev.endsWith(last), `trailing duplicate fragment: ${last}`);
+  assert.ok(!last.endsWith(prev.slice(-20)), `trailing duplicated sentence tail in ${last}`);
+  // kv values are bounded by the 10 MB call limit, not by the 200-char key cap.
+  const kv = sdk.match(/^- .*host\.kv\.get.*$/m)?.[0] ?? '';
+  assert.match(kv, /10 MB/);
+  assert.match(kv, /Keys are at most 200 characters/);
+  assert.ok(!/values at most 200 characters/.test(kv), kv);
 });

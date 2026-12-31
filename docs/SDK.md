@@ -65,7 +65,8 @@ A rejected host call has `error.code`: `permission`, `invalid` (bad argument), `
 
 ## Limits on one call
 - Data calls (`storage`, `fs`, `kv`, `sql`, `folders`, `crypto`, `clipboard`, `share`, `transfer`, `ssh`, `git`, `mcp`, `run.save`, fetch, stream and socket): 10 MB of message text. Each method's own limit may be lower.
-- Every other call, including `job.save`, `job.done`, `pdf.create` text, `run.call` and `run.open` input: 100 KB. `ui.render`: 2.9 MB.
+- Every other call, including `job.save`, `job.done`, `pdf.create` text, `run.call` and `run.open` input: 100 KB. `ui.render`: 3 MB.
+- Keys, names and URLs are at most 200 characters (2000 for fetch, stream and socket URLs).
 - A run that sends more than 50 messages within one second is stopped with "Too many messages". This cannot be caught. Calls and console lines both count, so batch tight loops (`sql.batch`, `fs.append` with larger pieces).
 
 ## Resources and cleanup
@@ -94,7 +95,7 @@ Stop, Restart, leaving the screen and a finished script cancel what the run hold
 
 ## net (no permission)
 Mini apps reach any host. `host.fetch` has no CORS limit; the page's own `fetch`, `WebSocket` and `EventSource` work too, under the usual browser CORS rules. Plain `http` and `ws` work in the development and release IPAs.
-- `await host.fetch(url, init)`: Any http or https URL. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–120000 ms, default 8000. `init.redirect`: `'follow'` (default, up to 5, every target checked), `'manual'` or `'error'`. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`.
+- `await host.fetch(url, init)`: Any http or https URL. Gives status, ok, headers, text and `json()`. `init.timeout`: 1000–120000 ms, default 8000. `init.redirect`: `'follow'` (default, up to 5, every target checked), `'manual'` or `'error'`. `init.signal`: from an `AbortController`, to cancel (`capabilities.net` 2). Send auth in `headers`. Methods are GET, POST, PUT, PATCH, DELETE and HEAD; the body must be text.
 - `await host.stream(url, init)` (`capabilities.net` 3): status, ok, headers, `read()` and `cancel()`. `read()` gives the text that has arrived, or null at the end; `read({ timeout })` rejects `timeout` and leaves the stream open. There is no total size limit.
 - `await host.socket(url, { timeout, signal })`: `ws://` or `wss://`, text only. `send(text)`, `receive()` (array of messages, or null once closed), `close()`. Unread messages past 5 MB close it. Streams, sockets and requests share the limit of 8, and all close when the run ends.
 
@@ -109,7 +110,7 @@ Needs the development build. Elsewhere `capabilities.folders` is absent and call
 - `await host.folders.pickFile()`: `{ id, name, file: true }`, edited in place; use path `''` with read, write and stat.
 - `await host.folders.stat(id, path)`: `{ dir, size, modified, version, conflicts }` or null. `conflicts` counts unresolved provider versions.
 - `await host.folders.mkdir(id, path)`, `move(id, path, to)`, `delete(id, path, { recursive })`: never overwrite; the granted item cannot be deleted.
-- `await host.folders.zip(id, path, to)`, `unzip(id, path, to)`: a job id. Destination must be new. 1 GB, 10000 entries; no ZIP64, encryption or links.
+- `await host.folders.zip(id, path, to)`, `unzip(id, path, to)`: a job id. Destination must be new. 1 GB, 10000 entries; no ZIP64, encryption or links. Up to 4 folder jobs per mini-app.
 - `await host.folders.job(job)`, `cancel(job)`: `{ state, done, total, result, code, error }`. Closing the mini-app cancels its jobs.
 - `await host.folders.readChunk(id, path, { offset, length })`: `{ data, size, eof }`; base64, up to 262144 bytes per call.
 - `await host.folders.writeChunk(id, path, data, { offset })`: base64 up to 10 MB of characters at `offset`, dropping what followed; offset 0 starts over. Not atomic.
@@ -121,12 +122,12 @@ Needs the development build. Elsewhere `capabilities.folders` is absent and call
 Remote MCP servers over Streamable HTTP, both the 2026-07-28 and the older session protocol. A token goes in `Authorization: Bearer`. No OAuth, follow-up questions, resources, prompts or custom parameter headers.
 
 - `await host.mcp.tools({ url, token, headers, timeout })`: Tools on a remote MCP server: { name, description, inputSchema }.
-- `await host.mcp.call({ url, token, name, arguments })`: Runs a tool: { content, structuredContent, isError }.
+- `await host.mcp.call({ url, token, name, arguments })`: Runs a tool: { content, structuredContent, isError }. Replies are at most 2 MB; `timeout` is 1000–120000 ms (default 30000). Requests past the 8-open limit reject `limit`.
 
 ## git (no permission)
 Needs the 0.76.0 IPA. Git over http or https. Repositories are shared by all apps, apart from `host.fs`. Keep tokens in `host.secrets`. Stopping a run does not stop a git operation; `timeout` (default 60000 ms, up to 300000) does. No SSH remotes, submodules, LFS, force push or conflict editing.
 
-- `await host.git.repos()`: Local repository names.
+- `await host.git.repos(path?)`: Local repository names, those in `path` if given.
 - `await host.git.clone({ repo, url, token, username, branch, timeout })`: { branch }. http or https only; token for private repositories.
 - `await host.git.status({ repo })`: { branch, changes: [{ path, state }] }.
 - `await host.git.pull({ repo, token, name, email })`: Fast-forward or merge. A conflict changes nothing.
@@ -136,27 +137,27 @@ Needs the 0.76.0 IPA. Git over http or https. Repositories are shared by all app
 - `await host.git.log({ repo, limit })`: Newest commits, 20 by default.
 - `await host.git.list({ repo, path })`: Folder entries without .git.
 - `await host.git.read({ repo, path, encoding })`: File text, or base64. Up to 5 MB.
-- `await host.git.write({ repo, path, data, encoding })`: Creates or replaces a file.
+- `await host.git.write({ repo, path, data, encoding })`: Creates or replaces a file. Up to 10 MB.
 - `await host.git.remove({ repo, path })`: Removes one file or empty folder.
 - `await host.git.delete({ repo })`: Deletes the local repository.
 
 ## crypto
-Needs a 0.60.0+ development build. Elsewhere `capabilities.crypto` is absent and calls reject `unsupported`. Data and keys are base64, at most 10 MB of characters.
+Needs a 0.60.0+ build with the native crypto module. Elsewhere `capabilities.crypto` is absent and calls reject `unsupported`. Data and keys are base64, at most 10 MB of characters.
 - `await host.crypto.hash(data, algorithm)`, `hmac(key, data, algorithm)`: hex; sha256 (default), sha384, sha512.
 - `await host.crypto.encrypt(key, data)`, `decrypt(key, data)`: AES-256-GCM, 32-byte key; output is nonce, ciphertext, tag.
 - `await host.crypto.random(length)`: up to 1024 secure random bytes.
-- `await host.crypto.derive(password, salt, { iterations, length })`: a PBKDF2-SHA256 job. Default 600000 iterations (max 2000000), 32 bytes (max 64).
+- `await host.crypto.derive(password, salt, { iterations, length })`: a PBKDF2-SHA256 job. The password is 1 to 1000 characters; default 600000 iterations (max 2000000), 32 bytes (max 64).
 - `await host.crypto.job(job)`, `cancel(job)`: `{ state, done, total, result: { key } }`. 4 running per mini-app, cancelled on close.
 
 Keep keys and passwords in `host.secrets`, not in kv or sql.
 
 ## kv (needs Allow storage)
 Works in Expo Go and 0.60.0+ builds. Separate from `host.storage`; nothing is migrated automatically.
-- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 10 MB of characters; `keys` gives up to 100,000.
+- `await host.kv.get(key)`, `set(key, value)`, `remove(key)`, `keys()`: JSON values up to 10 MB of characters; `keys` gives up to 100,000. Keys are at most 200 characters.
 
 ## sql (needs Allow storage)
 Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), deleted with it and not copied with it.
-- `await host.sql.query(sql, params)`: `{ rows, changes, lastId }`. One statement; up to 100,000 rows or 25 MB; no blobs.
+- `await host.sql.query(sql, params)`: `{ rows, changes, lastId }`. One statement; up to 100,000 rows, 10 MB of message text and 100 parameters; no blobs.
 - `await host.sql.batch(statements)`: up to 100 `[sql, params]` in one transaction.
 - `await host.sql.migrate(steps)`: runs the steps after the stored version; a newer database rejects `conflict`.
 
@@ -164,24 +165,24 @@ Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), del
 
 ## clipboard (needs Allow clipboard)
 - `await host.clipboard.read()`: Clipboard text.
-- `await host.clipboard.write(text)`: Copies text.
+- `await host.clipboard.write(text)`: Copies text, at most 200 characters.
 
 ## share
 - `await host.share(text)`: Share sheet. False if dismissed.
 - `await host.share({ file })`: Shares a `host.fs` file, for example to Files. Needs Allow storage; `share` 2.
 
 ## device
-- `await host.device()`: os, version, width, height, fontScale, theme, locale, app.
+- `await host.device()`: os, version, width, height, fontScale, theme, locale, app. app: { id, name, kind }.
 
 ## haptics
 - `await host.haptics(type)`: light, medium, heavy, success, warning, error or selection.
 
 ## photos (needs Allow camera and photos)
-- `await host.photos.pick()`: JPEG { uri, width, height }, or null if cancelled.
+- `await host.photos.pick()`: JPEG { uri, width, height }, or null if cancelled. The URI is at most 2000 characters.
 - `await host.photos.take()`: Same, from the camera.
 
 ## notify (needs Allow notifications)
-- `await host.notify.schedule(name, { title, body, seconds })`: Local notification; the same name replaces it.
+- `await host.notify.schedule(name, { title, body, seconds })`: Local notification; the same name replaces it. The title is 1–200 characters, the body at most 1000, `seconds` 1–31536000 (default 60).
 - `await host.notify.cancel(name)`: Removes a pending one.
 - `await host.notify.list()`: Pending names (20 at most).
 
@@ -225,7 +226,7 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - Valid but broken trees log a warning. The list button on the run screen prints the drawn tree.
 - `await host.ui.render(node)`: Native screen. Call again to update it.
 - Components: column, row (gap, padding, align), section (title), text (value, style, color, align), icon (name, size, color, label), image (PNG or JPEG data: URL, height, label), spacer (size), divider.
-- Unknown components or props are rejected with their path. Limits: depth 10, 500 components.
+- Unknown components or props are rejected with their path. Limits: depth 10, 500 components, text nodes 10,000 characters and 2 MB of image data URLs.
 - `await host.ui.mount(state, (state, set) => node)`: Draws again after set(patch). Returns { state, set }.
 - `{ type: 'button', title, onPress, style, icon, disabled, label }`: style: filled, plain, danger. label: VoiceOver text.
 - `{ type: 'menu', title, items }`: items: { title, onPress, icon, destructive }. icon: SF Symbol name.
@@ -243,18 +244,27 @@ Settings > Permissions revokes access per app. Saved data and secrets are kept; 
 - `{ type: 'datetime', title, value, min, onChange }`: Native date and time. Values are milliseconds since 1970. Needs host.capabilities.ui 3.
 - `{ type: 'navigation', onBack, children }`: Root only. 1 to 10 screens, last one shows. Remove the last in onBack.
 - `{ type: 'screen', title, children }`: One page of a navigation.
+- `{ type: 'richText', runs, label, height, revision, command, onEvent }`: Native text editor with a formatting bar. `runs` is a list of styled runs; `revision` replaces the content and resets undo when it changes; `command` sends an editing command; `onEvent` gets change, selection and focus events. (`capabilities.ui` 7).
+- `{ type: 'transfer', items, columns, label, accept, external, onChange, onEvent }`: Drag-and-drop tiles. `items` are { id, label, payload } with payload kinds text, url, image or file; `columns` 1–6; `accept` lists allowed payload kinds; `external` enables import, export or both. (`capabilities.ui` 7).
+- `host.ui.importRich(text, 'markdown' | 'html')` / `host.ui.exportRich(runs, 'html' | 'markdown')`: Converts between runs and limited text (no DOM, CSS, scripts, images or remote loads). (`capabilities.ui` 7).
 
 ## Package manifest
+A package needs a `main.js` (or `main.ts`) file as its entry point. `manifest.json` lists its details.
 Optional `"changelog": "text"` (release notes, up to 2000 characters) is shown before install or update.
 Optional `"version": "1.0.0"` (the mini-app's own) and `"sdk": 1` (oldest host API it runs on). A higher `sdk` than the app's is refused at import.
+Optional `"entry": "main.js"` names the entry file, default `main.js`. A `main.ts` file is used automatically and exported as TypeScript.
+Optional `"folder"` groups the mini-app in the workspace launcher; `"tags": ["text"]` shows under it on the launcher screen (one line, up to 60 characters).
 Exports add `"integrity": {path: sha256}` over every file except manifest.json. Packages without it are not checked. Delete it after editing a package by hand.
 Optional `"id"` identifies the package: importing the same id with new code offers an update. Exports set it.
 
 ## Built-in modules
 `require('sdk/store' | 'sdk/format' | 'sdk/ui')`, or `import` in TypeScript. Types: `sdk/modules.d.ts`.
+- `sdk/store`: `value(key, initial)` returns `{ get(), set(next) }` for one value, and `collection(key)` returns `{ all(), add(item), update(id, patch), remove(id) }` for a list of records (each gets a number id). Needs Allow storage.
+- `sdk/format`: `plural(n, word, many?)`, `bytes(n)`, `ago(time, now?)` formatting helpers.
+- `sdk/ui`: `text`, `title`, `caption`, `column`, `row`, `section`, `button`, `field`, `stat`, `list` and `confirm` builders used by `host.ui.mount`.
 
 ## Manifest `needs`
-Optional list shown at install with an Allow switch for each: `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `scripts`, `folders`, `bluetooth`, `lan`. `net:<host>` is accepted but not enforced. Only what the user switches on is granted. An update removes grants it no longer lists.
+Optional list shown at install with an Allow switch for each: `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `scripts`, `folders`, `bluetooth`, `lan`. `lan` also covers the local-network permission for `network` discovery. `net:<host>` is accepted but not enforced. Only what the user switches on is granted. An update removes grants it no longer lists.
 
 ## More calls and UI nodes
 - `await host.launcher.get()`: The open workspace and its apps.
@@ -303,7 +313,7 @@ ZIP 20 MB, 50 MB unpacked, 1000 files, 10 MB per added file, 5 MB per script imp
 ## Script calls (`capabilities.run` 2)
 - `await host.run.call(name, { input, timeout, signal })` resolves to `{ status: 'ok' | 'error' | 'cancelled' | 'timeout', result, error, logs, ms }`. It rejects only when the call cannot start: `permission`, `invalid` (no such name), `unsupported` (not a script), `limit`.
 - Needs `needs: ["scripts"]` / Allow running scripts. The script uses its own grants, so this grant lets the caller use whatever the scripts here can do.
-- Limits: 3 deep, no cycles, 4 at once, 20 per run, timeout 100-30000 ms (default 10000), result 10 MB, last 100 log lines.
+- Limits: 3 deep, no cycles, 4 at once, 20 per run, timeout 100-30000 ms (default 10000), result 10 MB, last 100 log lines. Calling a script that is not open and not installed rejects `invalid`.
 - A called script has no screen: `ui.*`, `events.*`, `photos.*`, `share`, `permissions.request` and `run.open` are `unsupported`.
 - `await host.run.save(value)` and `host.run.saved`: see below.
 - Arguments are `host.run.input`; the result is the returned value (JSON). Progress from a called script is checked but not shown.
@@ -320,16 +330,16 @@ There is no termination callback and no resume of suspended JavaScript after iOS
 
 ## Jobs
 `host.job` (capability `job` 1, no permission) keeps one job per app: `{ id, status, progress, checkpoint, result, session, updated }`. A run that ends before `done` leaves it `interrupted`.
-- `await host.job.save({ progress, checkpoint })`
+- `await host.job.save({ progress, checkpoint })`: progress must be a number from 0 to 1.
 - `await host.job.get()`
 - `await host.job.done(result)`
 - `await host.job.clear()`
 
 `host.activity` (capability `activity` 1):
-- `await host.activity.show({ title, text, progress })`: Starts or updates this app’s Live Activity. progress is 0 to 1, or leave it out. Start it while the app is open.
+- `await host.activity.show({ title, text, progress })`: Starts or updates this app’s Live Activity. The title is at most 80 characters and the text at most 200; progress is 0 to 1, or leave it out. Start it while the app is open.
 - `await host.activity.end()`: Removes it.
 
-`host.transfer` (capability `transfer` 2) downloads in the background. Redirects are followed by iOS (to another host: needs an IPA built from 0.73.0 or later). A force-quit cancels running downloads.
+`host.transfer` (capability `transfer` 2) downloads in the background. Redirects are followed by iOS (to another host: needs an IPA built from 0.73.0 or later). A force-quit cancels running downloads. URLs are at most 2000 characters.
 - `const id = await host.transfer.start(url)`: Downloads in the background, up to 100 MB; 5 at once.
 - `await host.transfer.upload(url, path, { method })`: Sends a host.fs text file in the background (POST or PUT). Needs storage; transfer 2. iOS follows redirects, so the body can reach the redirect target.
 - `await host.transfer.resume(id)`: Continues a failed download. False when there is nothing to resume.
@@ -340,9 +350,9 @@ There is no termination callback and no resume of suspended JavaScript after iOS
 It stores state only; it does not run code in the background.
 
 ## bluetooth (needs Allow Bluetooth)
-Capability `bluetooth` 1, from the 0.71.0 IPA. LE only, while ADHDMaxx is open. One operation per device at a time; an operation that takes over 15 s ends the connection.
+Capability `bluetooth` 1, from the 0.71.0 IPA. LE only, while ADHDMaxx is open. One operation per device at a time; an operation that takes over 15 s ends the connection. UUIDs must be uppercase or lowercase hex with optional `-`.
 - `await host.bluetooth.state()`: Needs Allow Bluetooth. 'on', 'off', 'denied', 'unsupported' or 'unknown'.
-- `await host.bluetooth.scan({ seconds, services })`: Nearby LE devices, strongest first: { id, name, rssi, services }. 1 to 30 s.
+- `await host.bluetooth.scan({ seconds, services })`: Nearby LE devices, strongest first: { id, name, rssi, services }. `seconds` 1–30, `services` up to 20 UUIDs.
 - `await host.bluetooth.connect(id)`: Connects and returns services and characteristics. At most 4; connections end with the run.
 - `await host.bluetooth.read(id, service, characteristic)`: The value as base64.
 - `await host.bluetooth.write(id, service, characteristic, data, { response })`: Up to 512 bytes as base64.
@@ -352,10 +362,11 @@ Capability `bluetooth` 1, from the 0.71.0 IPA. LE only, while ADHDMaxx is open. 
 
 ## ssh
 
-- `await host.ssh.exec({ host, username, command, password, privateKey, passphrase, port, timeout, acceptNewHostKey })`: { stdout, stderr, code, hostKey }. Output up to 1 MB. The server key is remembered on first use.
+`port` defaults to 22 (1–65535) and is reused on every call of one connection. The server key is remembered on first use (`acceptNewHostKey`).
+- `await host.ssh.exec({ host, username, command, password, privateKey, passphrase, port, timeout, acceptNewHostKey })`: { stdout, stderr, code, hostKey }. Output up to 1 MB.
 - `await host.ssh.list({ ...login, path })`: SFTP folder entries: { name, type, size, modified }. login is the exec options without command.
 - `await host.ssh.read({ ...login, path, encoding })`: File text, or base64. Up to 5 MB.
-- `await host.ssh.write({ ...login, path, data, encoding })`: Creates or replaces a file. Up to 5 MB.
+- `await host.ssh.write({ ...login, path, data, encoding })`: Creates or replaces a file. Up to 10 MB.
 - `await host.ssh.mkdir({ ...login, path })`: Makes a folder.
 - `await host.ssh.rename({ ...login, path, to })`: Renames or moves.
 - `await host.ssh.remove({ ...login, path })`: Removes one file or empty folder.
@@ -366,16 +377,17 @@ Capability `network` 1, from the 0.71.0 IPA. The first search shows the iOS Loca
 - `await host.network.discover(type, { seconds })`: Needs Allow local network. { name, host, port } for each service. Types: _http._tcp, _https._tcp, _ssh._tcp, _sftp-ssh._tcp, _smb._tcp, _ipp._tcp, _ipps._tcp, _printer._tcp, _airplay._tcp, _raop._tcp, _googlecast._tcp, _hap._tcp, _companion-link._tcp, _workstation._tcp.
 
 ## Verified on iPhone
-From the 0.83.0 device report (iOS 27.2.1, 2026-12-30). Build on these freely.
+From the device reports up to 0.83.3 (iOS 27.2.1, 2026-12-30). Build on these freely.
 
 - Native UI: menus, context menu, slider and progress; bar and pie charts; drag to reorder; rich text editing with saved drafts; drag and drop between transfer tiles.
+- Documents: `host.image`, `host.pdf` and `host.quickLook.show` passed the Settings → Testing diagnostics on 0.83.3.
 - Network: `host.fetch` and the page's `fetch` with no allow list, `host.stream`, `host.socket`, `host.mcp.tools`, `host.git` clone, commit and push, `host.ssh.exec` and SFTP.
 - Background Shortcuts: a finished script returns its input without opening the app.
 
-Known broken or unconfirmed:
+Unconfirmed or still pending:
 
-- `host.quickLook.show` can reject `failed` ("Preview presentation failed"), and the app was once stopped as not responding afterwards. Previews also opened showing only a name and icon. A fix in 0.83.2 (new IPA) is not yet confirmed. Catch the error and keep the screen usable.
-- The image and PDF diagnostics failed. Treat `host.image` and `host.pdf` as unconfirmed.
+- `host.image`, `host.pdf` and `host.quickLook.show` failed the diagnostics on 0.83.0, then passed on 0.83.3; keep the 0.83.3 re-check in mind when judging older builds. Catch `failed` errors and keep the screen usable.
+- `host.transfer.start` and `.resume`, `host.bluetooth.write` and `.subscribe`, `host.run.call`, `host.folders`, `host.crypto` and `host.worker` are not device-checked on the newest build.
 
 ## Capability matrix
 All run in Expo Go. Status is from code and automated tests; device results are in docs/VALIDATION.md.
@@ -393,11 +405,11 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | photos | 1 | implemented | resized JPEG |
 | notify | 1 | implemented | local only |
 | location | 1 | implemented | foreground only |
-| folders | 3 | experimental | development build only; not device-tested |
-| image | 1 | experimental | native IPA 0.82 or later; check failed on iPhone (0.83.0), cause not recorded |
-| pdf | 1 | experimental | native IPA 0.81 or later; check failed on iPhone (0.83.0), cause not recorded |
-| quickLook | 1 | experimental | preview reported failure on iPhone (0.83.0); fix in 0.83.2 not device-checked |
-| crypto | 1 | experimental | development build only; not device-tested |
+| folders | 3 | experimental | native module (0.57.0+); not device-tested |
+| image | 1 | experimental | native IPA 0.82 or later; passed on iPhone (0.83.3) |
+| pdf | 1 | experimental | native IPA 0.81 or later; passed on iPhone (0.83.3) |
+| quickLook | 1 | experimental | passed on iPhone (0.83.3); failed on 0.83.0 |
+| crypto | 1 | experimental | native module (0.60.0+); not device-tested |
 | kv | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
 | sql | 1 | experimental | Expo Go or 0.60.0+ build; not device-tested |
 | launcher | 1 | implemented |  |
@@ -405,7 +417,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | ui | 7 | partial | menus, slider, charts, reorder, rich text and drag and drop passed on iPhone (0.83.0); Quick Look of a dropped item failed. Rich text and drag and drop need IPA 0.83 |
 | permissions | 1 | implemented |  |
 | wasm | 2 | partial | memory uncapped |
-| worker | 1 | experimental | `host.worker(path)`; device check pending |
+| worker | 1 | experimental | `host.worker(path)`; not device-tested |
 | run | 2 | experimental | script calls not device-tested |
 | job | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
 | activity | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
@@ -422,7 +434,9 @@ Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, 
 
 Check host.capabilities.pdf and host.capabilities.quickLook for version 1. Use the Document diagnostics example in the SDK examples. The new IPA includes both modules.
 
-With Allow storage, input strings resolve under documents/<installation ID>/ and output strings under exports/<installation ID>/ in On My iPhone → ADHDMaxx. Reuse the returned file reference to read an output. Explicit references use {area:'assets',path:'logo.png'} with the same installation namespace. Areas include documents, assets, exports and read-only user-data for host.fs text. Keep binaries out of user-data. With Allow folders, pass {id: grant.id} for a picked file, or {id: folder.id,path:'reports/x.pdf'} for a relative path inside a granted folder. Existing provider folders must exist. This also supports shared workspace files. Never pass a raw URL or bookmark. Outputs require a new filename.
+String input references resolve under documents/<installation ID>/ and string destinations under exports/<installation ID>/ in On My iPhone → ADHDMaxx, and need Allow storage. Reuse the returned file reference to read an output. Explicit references use {area:'assets',path:'logo.png'} with the same installation namespace. Areas include documents, assets, exports and read-only user-data for host.fs text. Keep binaries out of user-data. With Allow folders, pass {id: grant.id} for a picked file, or {id: folder.id,path:'reports/x.pdf'} for a relative path inside a granted folder. Existing provider folders must exist. This also supports shared workspace files. Never pass a raw URL or bookmark. Outputs require a new filename. All references are at most 200 characters and paths at most 500.
+
+Task input is checked before the first file is opened, but the guest runs on a 10 s wire budget, so split a large job into steps.
 
 ```js
 const task = new AbortController();
@@ -471,7 +485,7 @@ const outputs = await host.image.batch([
 await host.quickLook.show(outputs.map(item=>item.file),{signal});
 ```
 
-- inspect returns raw and upright dimensions, EXIF orientation, frame count, UTI, alpha and bounded EXIF, GPS, TIFF and IPTC fields. No image bytes cross the guest bridge. Only the first frame is processed.
+- inspect returns rawWidth, rawHeight, width, height, upright dimensions, EXIF orientation, frame count, UTI, hasAlpha, and bounded exif, gps, tiff and iptc fields. No image bytes cross the guest bridge. Only the first frame is processed.
 - Output extension selects JPEG, PNG, HEIC, TIFF or single-frame GIF when available. filters returns device-supported extensions and a curated list of Core Image names and safe numeric parameter ranges. For example use {op:'filter',name:'CISepiaTone',parameters:{inputIntensity:0.5}} when listed. JPEG and HEIC quality ranges from 0 to 1. JPEG flattens onto white. GIF supports at most binary transparency. Choose PNG for reliable transparency. Output is 8-bit sRGB.
 - Orientation is applied once. Coordinates start at the upper left of the current canvas in pixels. Steps execute in order. Resize accepts width or height to preserve aspect, both to stretch. Thumbnail never enlarges. Crop requires width and height, with optional x and y. Rotate uses clockwise degrees and expands the canvas. Flip axis is horizontal or vertical.
 - Adjust supports brightness (−1 to 1), contrast (0–4), saturation (0–2), exposure (−8 to 8 EV), blur (0–60 radius) and sharpen (0–2). Overlay accepts input, optional width and height, x, y and opacity. Watermarks use white text with a shadow and 6–256 pixel font size.
