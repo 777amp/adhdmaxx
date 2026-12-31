@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 test('the IPA workflow is manual, unsigned and least-privileged', () => {
@@ -11,4 +11,15 @@ test('the IPA workflow is manual, unsigned and least-privileged', () => {
 test('the share extension is built with extension-only APIs', async () => {
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync('plugins/withShareExtension.js', 'utf8'), /APPLICATION_EXTENSION_API_ONLY: 'YES'/);
+});
+
+test('every app icon choice is built into the IPA', () => {
+  const plugins = JSON.parse(readFileSync('app.json', 'utf8')).expo.plugins;
+  const [, icons] = plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-alternate-app-icons') as [string, { name: string; ios: string }[]];
+  const offered = [...readFileSync('src/app-icon.ts', 'utf8').matchAll(/\['(\w+)', '\w+'\]/g)].map((m) => m[1]);
+  assert.deepEqual(
+    offered,
+    icons.map((i) => i.name),
+  );
+  for (const icon of icons) assert.ok(existsSync(icon.ios), icon.ios);
 });

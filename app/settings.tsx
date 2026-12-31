@@ -1,7 +1,8 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, ScrollView, Switch } from 'react-native';
+import { ActionSheetIOS, Alert, ScrollView, Switch } from 'react-native';
+import { APP_ICONS, appIcons } from '../src/app-icon';
 import { API_VERSION } from '../src/core';
 import { editorPrefs, FONT_SIZES, INDENTS, type EditorPrefs } from '../src/editor';
 import { load, update } from '../src/store';
@@ -12,6 +13,7 @@ export default function Settings() {
   const [prefs, setPrefs] = useState<EditorPrefs>();
   const [theme, setTheme] = useState<'light' | 'dark'>();
   const [error, setError] = useState('');
+  const [icon, setIcon] = useState(() => appIcons?.getAppIconName() ?? null);
   const fail = useCallback((e: unknown) => setError(String(e)), []);
   useEffect(() => {
     load().then((l) => {
@@ -37,6 +39,14 @@ export default function Settings() {
       applyTheme(next);
       update((l) => ({ ...l, theme: next })).catch(fail);
     });
+  const pickIcon = () => {
+    if (!appIcons) return Alert.alert('New IPA needed', 'Build and install a new IPA to change the app icon.');
+    ActionSheetIOS.showActionSheetWithOptions({ title: 'App icon', options: ['Cancel', ...APP_ICONS.map(([, name]) => name)], cancelButtonIndex: 0 }, (i) => {
+      const chosen = APP_ICONS[i - 1];
+      if (chosen) appIcons!.setAlternateAppIcon(chosen[0]).then(() => setIcon(chosen[0]), fail);
+    });
+  };
+  const iconName = APP_ICONS.find(([key]) => key === icon)?.[1] ?? 'Original';
   const themeName = theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System';
 
   return (
@@ -55,6 +65,7 @@ export default function Settings() {
         <>
           <Section title="Appearance" footer="Dark uses warm charcoal. Workspaces have their own layout and background.">
             <Row icon="circle.lefthalf.filled" tile="systemIndigo" label="Theme" value={themeName} onPress={pickTheme} />
+            <Row icon="app" tile="systemIndigo" label="App icon" value={iconName} onPress={pickIcon} />
           </Section>
           <Section title="Editor" footer="Applies to every mini-app’s code.">
             <Row icon="textformat.size" tile="systemBlue" label="Text size" value={sizes.find(([k]) => k === prefs.size)![1]} onPress={() => pick('Text size', sizes, (size) => edit({ size }))} />
