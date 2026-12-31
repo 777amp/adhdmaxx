@@ -26,3 +26,4 @@ __pycache__/
 # Rust build output
 modules/adhd-ssh/rust/target/
 modules/adhd-ssh/ios/*.a
+adhdmaxx-sdk-skill.zip

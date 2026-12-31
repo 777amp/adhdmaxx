@@ -11,7 +11,8 @@ Optional:
 - `sdk`: minimum Host API integer version (e.g. `1`)
 - `requires`: capability minimums, e.g. `{ "ui": 4, "run": 2 }`
 - `needs`: permission names shown at install with Allow toggles:
-  `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `scripts`, `folders` *(supported in `src/permissions.ts`)*, `net:<host>`
+  `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `scripts`, `folders`, `bluetooth`, `lan`.
+  `net:<host>` is still accepted but not enforced; new packages do not need it.
 - `icon`, `color`, `folder`, `tags`, `changelog` (max 2000 chars)
 - `integrity`: `{ [path]: sha256 }` over every file except `manifest.json` (delete after manual edits)
 

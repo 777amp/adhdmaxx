@@ -133,7 +133,7 @@ Works in Expo Go and 0.60.0+ builds. One database per mini-app (about 1 GB), del
 - Paths are relative to the .html file. Remote URLs in `<script src>` and stylesheet tags of packaged .html files are still refused.
 
 ## Permissions
-- `await host.permissions.list()`: Granted names, such as storage or net:example.com.
+- `await host.permissions.list()`: Granted names, such as storage or bluetooth.
 - `await host.permissions.request(name)`: Asks the user; true if granted. With manifest needs, only listed names.
 Settings > Permissions revokes access per app. Saved data and secrets are kept; pending notifications are cancelled.
 
@@ -175,7 +175,7 @@ Optional `"id"` identifies the package: importing the same id with new code offe
 `require('sdk/store' | 'sdk/format' | 'sdk/ui')`, or `import` in TypeScript. Types: `sdk/modules.d.ts`.
 
 ## Manifest `needs`
-Optional list shown at install with an Allow switch for each: `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `net:<host>`. Only what the user switches on is granted. An update removes grants it no longer lists.
+Optional list shown at install with an Allow switch for each: `storage`, `secrets`, `clipboard`, `photos`, `notify`, `location`, `launcher`, `scripts`, `folders`, `bluetooth`, `lan`. `net:<host>` is accepted but not enforced. Only what the user switches on is granted. An update removes grants it no longer lists.
 
 ## More calls and UI nodes
 - `await host.launcher.get()`: The open workspace and its apps.
@@ -250,9 +250,9 @@ There is no termination callback and no resume of suspended JavaScript after iOS
 - `await host.activity.show({ title, text, progress })`: Starts or updates this app’s Live Activity. progress is 0 to 1, or leave it out. Start it while the app is open.
 - `await host.activity.end()`: Removes it.
 
-`host.transfer` (capability `transfer` 2, network permission) downloads in the background. Redirects are followed by iOS; a file from a host that is not allowed is discarded, but that host still receives the request. A force-quit cancels running downloads.
-- `const id = await host.transfer.start(url)`: Needs network access to the host. Downloads in the background, up to 100 MB; 5 at once.
-- `await host.transfer.upload(url, path, { method })`: Sends a host.fs text file in the background (POST or PUT). Needs storage and network access; transfer 2. iOS follows redirects, so the body can reach the redirect target.
+`host.transfer` (capability `transfer` 2) downloads in the background. Redirects are followed by iOS (to another host: needs an IPA built from 0.73.0 or later). A force-quit cancels running downloads.
+- `const id = await host.transfer.start(url)`: Downloads in the background, up to 100 MB; 5 at once.
+- `await host.transfer.upload(url, path, { method })`: Sends a host.fs text file in the background (POST or PUT). Needs storage; transfer 2. iOS follows redirects, so the body can reach the redirect target.
 - `await host.transfer.resume(id)`: Continues a failed download. False when there is nothing to resume.
 - `await host.transfer.list()`: { id, url, status, received, total, error }; status is running, done or failed.
 - `await host.transfer.read(id)`: A finished file as base64, up to 7 MB.
@@ -288,7 +288,7 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | storage | 2 | implemented | 200 MB per app, 10 MB per call |
 | fs | 2 | implemented | text files only; 10 MB per call |
 | secrets | 2 | implemented | Expo Go shares its keychain |
-| net | 3 | partial | streams, sockets, redirect and frame limits unverified on device |
+| net | 3 | partial | stream, WebSocket and open network passed on iPhone (0.73.1); redirect modes and limits unverified |
 | clipboard | 1 | implemented |  |
 | share | 2 | implemented | text, or one host.fs file |
 | device | 1 | implemented |  |
@@ -310,8 +310,8 @@ All run in Expo Go. Status is from code and automated tests; device results are 
 | job | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
 | activity | 1 | implemented | passed on iPhone, iOS 27.2.1 (0.68.0) |
 | transfer | 2 | experimental | upload passed on iPhone (0.70.0); resume not device-tested |
-| bluetooth | 1 | experimental | 0.71.0 IPA; not device-tested |
-| network | 1 | experimental | 0.71.0 IPA; not device-tested |
+| bluetooth | 1 | experimental | scan, connect, read passed (0.71.2); write, subscribe unverified |
+| network | 1 | experimental | status and discovery passed (0.71.2) |
 | ssh | 1 | experimental | Needs the 0.74.0 IPA; password or private key |
 
 Unsupported in Expo Go (needs a native build, Roadmap 6): background execution, custom native modules, remote push. Unsupported by design: Python, downloaded native code.

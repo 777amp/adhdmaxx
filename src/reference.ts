@@ -228,10 +228,10 @@ export const REFERENCE: { group: string; permission?: string; calls: [string, st
   {
     group: 'transfer',
     calls: [
-      ['const id = await host.transfer.start(url)', 'Needs network access to the host. Downloads in the background, up to 100 MB; 5 at once.'],
+      ['const id = await host.transfer.start(url)', 'Downloads in the background, up to 100 MB; 5 at once.'],
       [
         'await host.transfer.upload(url, path, { method })',
-        'Sends a host.fs text file in the background (POST or PUT). Needs storage and network access; transfer 2. iOS follows redirects, so the body can reach the redirect target.',
+        'Sends a host.fs text file in the background (POST or PUT). Needs storage; transfer 2. iOS follows redirects, so the body can reach the redirect target.',
       ],
       ['await host.transfer.resume(id)', 'Continues a failed download. False when there is nothing to resume.'],
       ['await host.transfer.list()', '{ id, url, status, received, total, error }; status is running, done or failed.'],
