@@ -1,3 +1,6 @@
+## 0.79.2
+- Tests are split by area (`tests/<area>.test.ts`, shared fakes in `tests/support/`); `npm test` picks up new files by itself. Same 199 tests.
+
 ## 0.79.1
 - SDK types include the `conflict` error code. SDK docs and skill cover background runs, newer UI nodes, git and MCP, and correct the package and `choose` limits.
 
