@@ -160,11 +160,14 @@ export default function Home() {
       const w = activeWorkspace(l);
       return w.id === ws?.id ? saveWorkspace(l, { ...w, ...patch(w) }) : l;
     }).then(setLib, fail);
-  useEffect(() => {
+  const [scope, setScope] = useState(base?.id);
+  if (scope !== base?.id) {
+    setScope(base?.id);
+    setEditing(false);
     select(undefined);
     setTagsBySection({ apps: '', scripts: '' });
     setFilters({ apps: 'all', scripts: 'all' });
-  }, [base?.id]);
+  }
   const open = (id: string) =>
     updateWorkspace((l) => ({ ...l, active: id })).then((l) => {
       setLib(l);
