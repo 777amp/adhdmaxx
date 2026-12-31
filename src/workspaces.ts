@@ -1,6 +1,6 @@
 import type { MiniApp } from './core';
 
-export const LAYOUTS = { grid:'Launcher', grouped:'Grouped',list:'List',dense:'Compact',classic:'Classic',compact:'Compact grid', dashboard: 'Wide tiles' } as const;
+export const LAYOUTS = { grid: 'Launcher', grouped: 'Grouped', list: 'List', dense: 'Compact', classic: 'Classic', compact: 'Compact grid', dashboard: 'Wide tiles' } as const;
 export const ACCENTS = { blue: 'Blue', purple: 'Purple', pink: 'Pink', orange: 'Orange', green: 'Green', red: 'Red', teal: 'Teal', indigo: 'Indigo', gray: 'Gray' } as const;
 export const SYMBOLS = [
   'curlybraces',
@@ -32,15 +32,22 @@ export const ICON_SIZES = { small: 'Small', medium: 'Medium', large: 'Large' } a
 export type Layout = keyof typeof LAYOUTS;
 export type Accent = keyof typeof ACCENTS;
 /** `apps` is the collection; Home has none and shows everything. `wide` marks full-width dashboard tiles. */
-export const SECTIONS = {apps:'Apps', scripts:'Scripts'} as const;
+export const SECTIONS = { apps: 'Apps', scripts: 'Scripts' } as const;
 export type SectionKey = keyof typeof SECTIONS;
 export type ViewPrefs = {
- layout?: Layout; order?:string[]; byName?:boolean; iconSize?:'small'|'large'; hideNames?:boolean; shape?:'circle';
- density?: 'roomy'|'tight'; favorites?:string[]; recent?:string[];
+  layout?: Layout;
+  order?: string[];
+  byName?: boolean;
+  iconSize?: 'small' | 'large';
+  hideNames?: boolean;
+  shape?: 'circle';
+  density?: 'roomy' | 'tight';
+  favorites?: string[];
+  recent?: string[];
 };
 export type Workspace = {
- views?: Partial<Record<SectionKey, ViewPrefs>>;
- lastSection?:SectionKey;
+  views?: Partial<Record<SectionKey, ViewPrefs>>;
+  lastSection?: SectionKey;
   id: string;
   name: string;
   apps?: string[];
@@ -56,16 +63,16 @@ export type Workspace = {
   iconSize?: 'small' | 'large';
   background?: string;
 };
-export function sectionView(w:Workspace, key:SectionKey):Workspace & ViewPrefs {
- const v=w.views?.[key];
- return {...w,...v,layout:v?.layout??w.layout??'grid'};
+export function sectionView(w: Workspace, key: SectionKey): Workspace & ViewPrefs {
+  const v = w.views?.[key];
+  return { ...w, ...v, layout: v?.layout ?? w.layout ?? 'grid' };
 }
-export function configure(w:Workspace,key:SectionKey,patch:Partial<ViewPrefs>):Workspace {
- const {layout,order,byName,iconSize,hideNames,shape,density,favorites,recent}=sectionView(w,key);
- return {...w,views:{...w.views,[key]:{layout,order,byName,iconSize,hideNames,shape,density,favorites,recent,...patch}}};
+export function configure(w: Workspace, key: SectionKey, patch: Partial<ViewPrefs>): Workspace {
+  const { layout, order, byName, iconSize, hideNames, shape, density, favorites, recent } = sectionView(w, key);
+  return { ...w, views: { ...w.views, [key]: { layout, order, byName, iconSize, hideNames, shape, density, favorites, recent, ...patch } } };
 }
-export function inSection(app:{kind?:string},key:SectionKey){
- return (app.kind==='script')===(key==='scripts');
+export function inSection(app: { kind?: string }, key: SectionKey) {
+  return (app.kind === 'script') === (key === 'scripts');
 }
 type Stored = { workspaces?: Workspace[]; active?: string; grid?: boolean; byName?: boolean };
 
@@ -136,20 +143,27 @@ export function repair<T extends Stored & { apps: { id: string }[] }>(lib: T): T
   const real = new Set(lib.apps.map((a) => a.id)),
     seen = new Set<string>();
   const ids = (list: unknown) => (Array.isArray(list) ? [...new Set(list.filter((x): x is string => real.has(x)))] : undefined);
-  const clean=(v?:ViewPrefs):ViewPrefs|undefined=>v && typeof v==='object'?{
- layout:v.layout && Object.hasOwn(LAYOUTS,v.layout)?v.layout:undefined,
- order:ids(v.order), favorites:ids(v.favorites), recent:ids(v.recent)?.slice(0,30),
- shape:v.shape==='circle'?'circle':undefined, byName:!!v.byName, hideNames:!!v.hideNames,
- iconSize:v.iconSize==='small'||v.iconSize==='large'?v.iconSize:undefined,
- density:v.density==='tight'||v.density==='roomy'?v.density:undefined
-}:undefined;
+  const clean = (v?: ViewPrefs): ViewPrefs | undefined =>
+    v && typeof v === 'object'
+      ? {
+          layout: v.layout && Object.hasOwn(LAYOUTS, v.layout) ? v.layout : undefined,
+          order: ids(v.order),
+          favorites: ids(v.favorites),
+          recent: ids(v.recent)?.slice(0, 30),
+          shape: v.shape === 'circle' ? 'circle' : undefined,
+          byName: !!v.byName,
+          hideNames: !!v.hideNames,
+          iconSize: v.iconSize === 'small' || v.iconSize === 'large' ? v.iconSize : undefined,
+          density: v.density === 'tight' || v.density === 'roomy' ? v.density : undefined,
+        }
+      : undefined;
   const saved = (Array.isArray(lib.workspaces) ? lib.workspaces : []).flatMap((w) => {
     if (!w || typeof w.id !== 'string' || typeof w.name !== 'string' || !w.name.trim() || seen.has(w.id)) return [];
     seen.add(w.id);
     return [
       {
         ...w,
-        ...(w.views && {views:{apps:clean(w.views.apps),scripts:clean(w.views.scripts)}}),
+        ...(w.views && { views: { apps: clean(w.views.apps), scripts: clean(w.views.scripts) } }),
         apps: w.id === HOME ? undefined : (ids(w.apps) ?? []),
         order: ids(w.order),
         wide: ids(w.wide),

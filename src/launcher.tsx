@@ -314,8 +314,8 @@ export function Backdrop({ value, children }: { value?: string; children: ReactN
 }
 
 /** A small picture of the workspace as the launcher draws it: layout, icon size, shape, names, background. */
-export function Preview({ workspace: w, apps, width, fontScale }: { workspace: Workspace; apps: MiniApp[]; width: number; fontScale: number }) {
-  const { columns, side, grid } = launcherMetrics(width, w.layout ?? 'list', fontScale, w.iconSize);
+export function Preview({ workspace: w, apps, width, fontScale }: { workspace: Workspace & { density?: 'tight' | 'roomy' }; apps: MiniApp[]; width: number; fontScale: number }) {
+  const { columns, side, grid } = launcherMetrics(width, w.layout ?? 'list', fontScale, w.iconSize, w.density);
   const shown = apps.slice(0, grid ? columns * 2 : 3);
   return (
     <View accessible accessibilityLabel={`Preview of ${w.name}`} style={{ height: 190, borderRadius: size.radius, overflow: 'hidden' }}>
