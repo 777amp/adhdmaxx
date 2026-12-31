@@ -1,3 +1,6 @@
+## 0.80.1
+- `reorder` shows drag handles, so a drag moves the row instead of scrolling the screen.
+
 ## 0.80.0
 - Settings > App icon: Original, Paper, Terminal, Amber and Indigo (`expo-alternate-app-icons`). Needs a new IPA.
 

@@ -64,12 +64,12 @@ export function NativeChart({ ui, kind, data, height }: { ui: NonNullable<typeof
   );
 }
 
-/** Drag a row to move it. */
+/** Edit mode shows drag handles. Without it a drag scrolls the screen and moving needs a long press. */
 export function NativeReorder({ ui, items, move }: { ui: NonNullable<typeof swift>; items: string[]; move: (from: number[], to: number) => void }) {
-  const { listStyle, scrollDisabled } = require('@expo/ui/swift-ui/modifiers') as typeof import('@expo/ui/swift-ui/modifiers');
+  const { environment, listStyle, scrollDisabled } = require('@expo/ui/swift-ui/modifiers') as typeof import('@expo/ui/swift-ui/modifiers');
   return (
     <ui.Host style={{ height: items.length * 48 + 24, alignSelf: 'stretch' }}>
-      <ui.List modifiers={[listStyle('plain'), scrollDisabled()]}>
+      <ui.List modifiers={[listStyle('plain'), scrollDisabled(), environment('editMode', 'active')]}>
         <ui.List.ForEach data={items} keyExtractor={(item) => item} recycling={false} onMove={move}>
           {({ item }) => <ui.Text>{item}</ui.Text>}
         </ui.List.ForEach>

@@ -3,12 +3,13 @@ import type { MiniApp } from './core';
 import type { Mark, Run } from './report';
 import type { Workspace } from './workspaces';
 
-export const RELEASE = '0.80.0';
+export const RELEASE = '0.80.1';
 
 /** Must equal RELEASE: a test fails until NEWS is rewritten for a new version. */
-export const NEWS_RELEASE = '0.80.0';
+export const NEWS_RELEASE = '0.80.1';
 
 export const NEWS = [
+  { icon: 'line.3.horizontal', title: 'Drag handles', body: 'Reorderable lists now show a handle, so dragging moves the row instead of scrolling. No new IPA needed.' },
   { icon: 'app', title: 'Choose your app icon', body: 'Settings > App icon has four new colours. Needs a new IPA.' },
   { icon: 'exclamationmark.triangle', title: 'Old IPA is now flagged', body: 'Checks that need a newer IPA say so instead of running. The Delete check now shows that it worked.' },
   { icon: 'bolt', title: 'Scripts run in the background', body: 'Shortcuts can run an allowed script without opening the app. Needs the 0.79.0 IPA. The test now adds its script for you.' },
@@ -169,7 +170,7 @@ const menuApp = online(
 export const CHECKS: Check[] = [
   { area: 'Settings', title: 'App icon', native: 'app-icon', steps: ['Open Settings, tap App icon and pick Terminal.', 'Go to the home screen and look, then pick Original again.'], pass: 'The home screen icon changes both times', open: 'settings' },
   { area: 'Shortcuts', title: 'Script in background', native: 'background', steps: ['Needs the 0.79.0 IPA.', 'Tap Add script.', 'In Shortcuts add Run Script in Background, pick Maxx Background, set Input to maxx, add Show Result.', 'Swipe ADHDMaxx away, then run the shortcut.'], pass: 'Shortcuts shows PASS maxx and ADHDMaxx does not open', app: headlessApp, open: 'add' },
-  { area: 'Native UI', title: 'Charts and reorder', native: 'expo-ui', steps: ['Needs the 0.77.0 IPA.', 'Tap Run. Drag Three above One.', 'Tap Delete, then Delete it in the sheet. The line below must change to Deleted: yes.'], pass: 'Both charts draw and the Order line follows the drag', app: chartApp, open: 'run' },
+  { area: 'Native UI', title: 'Charts and reorder', native: 'expo-ui', steps: ['Needs the 0.77.0 IPA.', 'Tap Run. Drag the ≡ handle beside Three above One.', 'Tap Delete, then Delete it in the sheet. The line below must change to Deleted: yes.'], pass: 'Both charts draw and the Order line follows the drag', app: chartApp, open: 'run' },
   { area: 'Network', title: 'MCP tools', steps: ['Tap Run, then enter a remote MCP server URL and its token.'], pass: 'PASS: and the number of tools', app: mcpApp, open: 'run', judge: passes },
   { area: 'Native UI', title: 'Menus and slider', native: 'expo-ui', steps: ['Needs the 0.77.0 IPA.', 'Tap Run. Choose from Menu, then long press the line and choose Pin.', 'Drag the slider and let go.'], pass: 'Menus open at the button or line, the text shows each choice, and the bar follows the slider', app: menuApp, open: 'run' },
   { area: 'Network', title: 'Git clone and commit', steps: ['Needs the 0.76.0 IPA.', 'Tap Run and wait.'], pass: 'PASS: maxx', app: gitApp, open: 'run', judge: passes },
