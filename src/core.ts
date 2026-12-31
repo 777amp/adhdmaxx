@@ -184,7 +184,9 @@ const DATA_METHOD = /^(done$|run\.save$|net\.(fetch|stream|socket|send)$|(storag
 const DATA_MAX = CALL_MAX + 1000;
 
 /** Assigned once; data is keyed by it, so renaming or editing never changes it. */
-export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+// A burst of imports can share a clock tick, even with identical random prefixes.
+let sequence = 0;
+export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${(sequence++).toString(36)}`;
 
 /** Changes only the given fields of one app. */
 export const patchApp = (apps: MiniApp[], id: string, patch: Partial<MiniApp>): MiniApp[] => apps.map((a) => (a.id === id ? { ...a, ...patch } : a));
