@@ -113,9 +113,9 @@ test('example packages install as verified packages', () => {
 test('the example kit adds through WASM and survives refused permissions', async () => {
   const out = compile(KIT.code, KIT.files, true);
   const g = await withStore(out.code, new Map(), out.files);
-  await g.fire(g.node((n) => n.title === 'Add one').onPress);
+  await g.fire((await g.waitForNode((n) => n.title === 'Add one')).onPress);
+  assert.ok(await g.waitForNode((n) => n.value === '1'));
   assert.deepEqual(g.errors, []);
-  assert.ok(g.node((n) => n.value === '1'));
 });
 test('the SDK document lists every reference call', () => {
   const doc = readFileSync(new URL('../docs/SDK.md', import.meta.url), 'utf8');

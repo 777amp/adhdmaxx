@@ -1,0 +1,4 @@
+# Used by actionlint locally and in PR validation.
+self-hosted-runner:
+  # build-ios.yml uses this label, which actionlint does not know. It is not ours to change here.
+  labels: [xcode-27]
