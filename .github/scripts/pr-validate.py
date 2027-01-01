@@ -11,6 +11,7 @@ import sys
 import tarfile
 import time
 import urllib.request
+from urllib.parse import urlsplit
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -180,6 +181,13 @@ def check_sdk():
     return not drift
 
 
+def valid_actionlint_url(url):
+    parsed = urlsplit(url)
+    return (parsed.scheme == "https" and parsed.netloc == "github.com"
+            and parsed.path.startswith("/rhysd/actionlint/releases/download/")
+            and not parsed.query and not parsed.fragment)
+
+
 def check_workflows(targets):
     machine = platform.machine()
     if machine not in ACTIONLINT_SHA256:
@@ -189,6 +197,9 @@ def check_workflows(targets):
     archive = report_dir().parent / f"actionlint-{arch}.tar.gz"
     url = (f"https://github.com/rhysd/actionlint/releases/download/v{ACTIONLINT}/"
            f"actionlint_{ACTIONLINT}_linux_{arch}.tar.gz")
+    if not valid_actionlint_url(url):
+        print("Invalid actionlint download URL")
+        return False
     with urllib.request.urlopen(url, timeout=60) as response:
         archive.write_bytes(response.read())
     if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
@@ -296,8 +307,7 @@ def cmd_report():
     lines = [
         "## PR validation",
         f"- Change class: **{plan['kind']}** ({plan['reason']})",
-        f"- Runner: {env('RUNNER_LABEL', 'local')} ({env('RUNNER_ARCH', platform.machine())}, "
-        f"{os.cpu_count()} CPU reported)",
+        f"- Runner: {env('RUNNER_LABEL', 'local')} ({env('RUNNER_ARCH', platform.machine())}, {os.cpu_count()} CPU reported)",
         f"- Duration since first step: {elapsed}",
         f"- npm download cache: {cache}; npm ci: {npm + 's' if npm else 'not run'}",
     ]

@@ -102,6 +102,15 @@ class IntegrationTest(unittest.TestCase):
             task = next(c for c in pv.planned_checks(plan("README.md")) if c[0] == "actionlint")
             self.assertIsNone(task[2])
 
+    def test_actionlint_download_url(self):
+        valid = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint.tar.gz"
+        self.assertTrue(pv.valid_actionlint_url(valid))
+        for url in (valid.replace("https:", "http:"),
+                    valid.replace("github.com", "github.com.evil.test"),
+                    valid.replace("github.com", "evil.test@github.com"),
+                    valid.replace("/rhysd/", "/other/"), valid + "?x=1"):
+            self.assertFalse(pv.valid_actionlint_url(url), url)
+
     def test_actionlint_checksum_and_invocation(self):
         archive = io.BytesIO()
         with tarfile.open(fileobj=archive, mode="w:gz") as tar:

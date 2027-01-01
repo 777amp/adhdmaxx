@@ -218,12 +218,23 @@ export const withStore = async (code: string, store = new Map<string, unknown>()
   vm.runInNewContext(/<script>([\s\S]*)<\/script>/.exec(guestHtml(code, files))![1]!, { window, setInterval: () => 0, atob, WebAssembly });
   const tick = () => new Promise((r) => setTimeout(r, 15));
   await tick();
-  const find = (node: any, match: (n: any) => boolean): any => (match(node) ? node : (node.children ?? []).map((c: any) => find(c, match)).find(Boolean));
+  const find = (node: any, match: (n: any) => boolean): any => (node == null ? undefined : match(node) ? node : (node.children ?? []).map((c: any) => find(c, match)).find(Boolean));
   return {
     errors,
     logs,
     store,
     node: (match: (n: any) => boolean) => find(sent.at(-1), match),
+    // WASM compilation and UI messages can outlast a timer tick on a busy CI runner.
+    waitForNode: async (match: (n: any) => boolean) => {
+      const deadline = Date.now() + 2000;
+      do {
+        const found = find(sent.at(-1), match);
+        if (found) return found;
+        if (errors.length) throw new Error('Guest failed before rendering: ' + errors.join('; '));
+        await tick();
+      } while (Date.now() < deadline);
+      throw new Error('Expected guest UI node did not render within 2 seconds');
+    },
     fire: async (id: string, value?: unknown) => {
       window.__ui(id, value);
       await tick();
