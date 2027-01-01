@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
 import type { MiniApp } from '../src/core';
@@ -9,6 +9,8 @@ import { notifier } from '../src/system';
 import { Action, confirmDestructive, Row, Section, space, State } from '../src/ui';
 
 export default function Permissions() {
+  const [query, search] = useState('');
+  const term = query.trim().toLowerCase();
   const [apps, setApps] = useState<MiniApp[]>();
   const [error, setError] = useState('');
   const fail = useCallback((e: unknown) => setError(String(e)), []);
@@ -35,12 +37,15 @@ export default function Permissions() {
       ]),
     );
   };
-  const holders = apps?.filter((a) => granted(a).length);
+  const holders = apps?.filter((a) => granted(a).length && [a.name, ...granted(a).map((p) => p.label), ...(a.hosts ?? [])].some((t) => t.toLowerCase().includes(term)));
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.m, gap: space.l }}>
+    <ScrollView keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.m, gap: space.l }}>
+      <Stack.Screen
+        options={{ headerSearchBarOptions: { placeholder: 'Search permissions', autoCapitalize: 'none', onChangeText: (e) => search(e.nativeEvent.text), onCancelButtonPress: () => search('') } }}
+      />
       {error ? <State error={error} /> : apps === undefined ? <State loading /> : null}
-      {holders?.length === 0 ? <State icon="lock.shield" message="No mini-app has any permission" /> : null}
+      {holders?.length === 0 ? <State icon="lock.shield" message={term ? 'No matches' : 'No mini-app has any permission'} /> : null}
       {holders?.map((app) => (
         <Section key={app.id} title={app.name}>
           {granted(app).map(({ key, label }) => (

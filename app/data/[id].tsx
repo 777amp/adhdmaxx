@@ -133,7 +133,7 @@ function InstallationData({ id, item }: { id: string; item: Item | undefined }) 
     names.length ? (
       <Section title={title}>
         {(all ? names : names.slice(0, SHOWN)).map((n) => (
-          <Row key={n} label={n} onPress={() => open({ type, name: n })} />
+          <Row key={n} label={n} icon={type === 'storage' ? 'key' : 'cylinder'} onPress={() => open({ type, name: n })} />
         ))}
       </Section>
     ) : null;
@@ -181,7 +181,7 @@ function InstallationData({ id, item }: { id: string; item: Item | undefined }) 
             </>
           ) : null}
           {files.folders.length || files.files.length ? (
-            <Section title="Files" footer={selecting ? 'Tap files or folders to select them. Multiple files download as a ZIP.' : undefined}>
+            <Section title={folder || 'Files'} footer={selecting ? 'Tap files or folders to select them. Multiple files download as a ZIP.' : undefined}>
               {files.folders.map((f) => (
                 <Row
                   key={f.path}

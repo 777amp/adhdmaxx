@@ -2,7 +2,7 @@ import { interactionAvailable } from '../src/interaction-ui';
 import { imageAvailable, paperBridge, previewAvailable } from '../src/paper-native';
 import * as Clipboard from 'expo-clipboard';
 import { Directory, File, Paths } from 'expo-file-system';
-import { router, useFocusEffect } from 'expo-router';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { backgroundReport, probeBackground } from '../src/background';
@@ -20,6 +20,8 @@ import { Action, color, confirmDestructive, font, Icon, size, space } from '../s
 const row = { flexDirection: 'row', gap: space.s, alignItems: 'flex-start' } as const;
 
 export default function Testing() {
+  const [query, search] = useState('');
+  const term = query.trim().toLowerCase();
   const failed = (e: unknown) => Alert.alert('Test setup failed', e instanceof Error ? e.message : String(e));
   const [marks, setMarks] = useState<Marks>({});
   useEffect(() => {
@@ -44,7 +46,15 @@ export default function Testing() {
     }, []),
   );
   const auto = judged(CHECKS, runs);
-  const built = { interaction: interactionAvailable, image: imageAvailable, paper: !!paperBridge, 'expo-ui': !!swift, background: !!shortcuts?.setHeadless, 'app-icon': !!appIcons, preview: previewAvailable };
+  const built = {
+    interaction: interactionAvailable,
+    image: imageAvailable,
+    paper: !!paperBridge,
+    'expo-ui': !!swift,
+    background: !!shortcuts?.setHeadless,
+    'app-icon': !!appIcons,
+    preview: previewAvailable,
+  };
   const mark = (title: string, value: Mark) => {
     const next = toggleMark(marks, title, value);
     setMarks(next);
@@ -129,11 +139,18 @@ export default function Testing() {
     Alert.alert(`Removed ${apps.length} test apps`);
   };
 
+  const matches = byArea(CHECKS)
+    .map((g) => ({ ...g, checks: g.checks.filter(({ check, number }) => [g.area, String(number), check.title, ...check.steps].some((t) => t.toLowerCase().includes(term))) }))
+    .filter((g) => g.checks.length);
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.m, gap: space.m }}>
+    <ScrollView keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.m, gap: space.m }}>
+      <Stack.Screen
+        options={{ headerSearchBarOptions: { placeholder: 'Search testing', autoCapitalize: 'none', onChangeText: (e) => search(e.nativeEvent.text), onCancelButtonPress: () => search('') } }}
+      />
       {CHECKS.length ? null : <Text style={[font.body, { color: color.dim }]}>Nothing to test in this update.</Text>}
       {CHECKS.some((c) => c.judge) ? <Action title="Run all" icon="play.fill" onPress={() => runAll().catch(failed)} /> : null}
-      {byArea(CHECKS).map((group) => (
+      {term && !matches.length ? <Text style={{ color: color.dim }}>No matching tests</Text> : null}
+      {matches.map((group) => (
         <View key={group.area} style={{ gap: space.s }}>
           <Text accessibilityRole="header" style={[font.caption, { color: color.dim, fontWeight: '600', paddingHorizontal: space.m }]}>
             {group.area}

@@ -1,5 +1,12 @@
 /** Pure rules for dragging launcher items into a new order. */
 
+export type DropBounds = { top: number; bottom: number };
+
+/** Folder tiles cannot be dropped into folders; use the final release coordinate. */
+export function isFolderDrop(id: string, pageY: number, bounds?: DropBounds) {
+  return !!bounds && !id.startsWith('folder:') && pageY >= bounds.top && pageY < bounds.bottom;
+}
+
 /** The slot under a point, kept inside the list. */
 export function slotAt(x: number, y: number, cellWidth: number, cellHeight: number, columns: number, count: number) {
   const column = Math.min(columns - 1, Math.max(0, Math.floor(x / cellWidth)));

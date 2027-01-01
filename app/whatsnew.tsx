@@ -5,11 +5,11 @@ import { CHECKS, NEWS } from '../src/testing';
 import { Action, color, Feature, PrimaryButton, space } from '../src/ui';
 
 export default function WhatsNew() {
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
-      <ScrollView contentContainerStyle={{ padding: space.l, paddingTop: space.l * 2, gap: space.l }}>
-        <Text accessibilityRole="header" style={{ fontSize: 28, fontWeight: '700', color: color.text }}>
+      <ScrollView contentContainerStyle={{ padding: space.l, paddingTop: top + space.l, gap: space.l }}>
+        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', color: color.text }}>
           What’s New in ADHDMaxx
         </Text>
         {NEWS.map((n) => (

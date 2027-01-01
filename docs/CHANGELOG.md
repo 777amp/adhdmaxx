@@ -1,3 +1,11 @@
+Unreleased host UI
+- Independent Apps and Scripts views, favorites, recent launches, grouping, folder drops and bulk organization.
+- Search in project files, permissions and tests. Virtualized SDK reference and lighter preference writes.
+- New installation IDs prefer Web Crypto and include a sequence to avoid same-tick collisions; older hosts retain the non-secret local ID fallback. Existing IDs remain unchanged. No native build changes.
+- Partial imported section preferences inherit workspace defaults, while explicitly configured views preserve cleared settings.
+- Preserve workspace-wide launcher SDK appearance updates when Apps and Scripts have independent preferences.
+- Clear selection and editing on section changes without render-phase updates; guard delayed batch actions and use premeasured folder drop bounds and final release positions.
+
 0.83.7
 - ZIP import refuses a nested entry whose relative imports would fail at run time, and names the right path.
 - `image.batch` and `pdf.split` errors carry `completed`.

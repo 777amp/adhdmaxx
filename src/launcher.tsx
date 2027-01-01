@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Modal, PlatformColor, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MiniApp } from './core';
@@ -12,7 +12,7 @@ const KEYS = Object.keys(ACCENTS) as Accent[];
 /** Apps without a chosen color get a stable one from their id. */
 export const appTint = (a: MiniApp) => a.tint ?? KEYS[[...a.id].reduce((n, c) => n + c.charCodeAt(0), 0) % (KEYS.length - 1)]!;
 
-export function Squircle({ icon, tint, side, circle, neutral }: { icon: string; tint: Accent; side: number; circle?: boolean; neutral?: boolean }) {
+export const Squircle = memo(function Squircle({ icon, tint, side, circle, neutral }: { icon: string; tint: Accent; side: number; circle?: boolean; neutral?: boolean }) {
   return (
     <View
       style={{
@@ -20,6 +20,7 @@ export function Squircle({ icon, tint, side, circle, neutral }: { icon: string; 
         height: side,
         borderRadius: circle ? side / 2 : side * 0.23,
         borderCurve: 'continuous',
+        overflow: 'hidden',
         backgroundColor: neutral ? workspaceColor.elevated : ACCENT[tint],
         alignItems: 'center',
         justifyContent: 'center',
@@ -36,11 +37,17 @@ export function Squircle({ icon, tint, side, circle, neutral }: { icon: string; 
       )}
     </View>
   );
-}
+});
 
 export const AppIcon = ({ app, side, circle }: { app: MiniApp; side: number; circle?: boolean }) => (
   <View style={{ opacity: app.disabled ? 0.4 : 1 }}>
-    <Squircle icon={app.disabled ? 'pause.fill' : (app.icon ?? 'curlybraces')} tint={appTint(app)} side={side} circle={circle} neutral={!app.tint} />
+    <Squircle
+      icon={app.disabled ? 'pause.fill' : (app.icon ?? (app.kind === 'script' ? 'terminal.fill' : 'app.fill'))}
+      tint={appTint(app)}
+      side={side}
+      circle={circle}
+      neutral={!app.tint && !!app.icon}
+    />
   </View>
 );
 
@@ -101,7 +108,7 @@ export function Tile({
         gap: space.xs,
         paddingVertical: space.s,
         opacity: pressed ? 0.6 : 1,
-        transform: [{ scale: pressed ? 0.94 : 1 }],
+
         ...(wide && { flexDirection: 'row', gap: space.m, padding: space.m, backgroundColor: workspaceColor.fill, borderRadius: 22, borderCurve: 'continuous' }),
       })}
     >
@@ -155,7 +162,7 @@ export function Sheet({
       >
         <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.4)' }} />
         <View style={{ maxHeight: '85%', backgroundColor: workspaceColor.fill, borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden' }}>
-          <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.xs }}>
+          <ScrollView keyboardDismissMode="interactive" bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.xs }}>
             {title ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: size.touch, gap: space.s }}>
                 <Text accessibilityRole="header" style={[font.body, { flex: 1, fontWeight: '600', color: workspaceColor.text }]}>
@@ -233,9 +240,9 @@ export function Chips<K extends string>({ options, value, onPick }: { options: R
           accessibilityRole="button"
           accessibilityState={{ selected: k === value }}
           onPress={() => onPick(k)}
-          style={{ minHeight: size.touch, paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 22, backgroundColor: k === value ? workspaceColor.tint : workspaceColor.elevated }}
+          style={{ minHeight: size.touch, paddingHorizontal: 10, justifyContent: 'center', borderRadius: 9, backgroundColor: k === value ? workspaceColor.elevated : undefined }}
         >
-          <Text maxFontSizeMultiplier={1.4} style={[font.body, { color: k === value ? workspaceColor.onTint : workspaceColor.text }]}>
+          <Text maxFontSizeMultiplier={1.4} style={[{ fontSize: 15, fontWeight: k === value ? '600' : '400', color: k === value ? workspaceColor.text : workspaceColor.dim }]}>
             {options[k]}
           </Text>
         </Pressable>
@@ -314,8 +321,8 @@ export function Backdrop({ value, children }: { value?: string; children: ReactN
 }
 
 /** A small picture of the workspace as the launcher draws it: layout, icon size, shape, names, background. */
-export function Preview({ workspace: w, apps, width, fontScale }: { workspace: Workspace; apps: MiniApp[]; width: number; fontScale: number }) {
-  const { columns, side, grid } = launcherMetrics(width, w.layout ?? 'list', fontScale, w.iconSize);
+export function Preview({ workspace: w, apps, width, fontScale }: { workspace: Workspace & { density?: 'tight' | 'roomy' }; apps: MiniApp[]; width: number; fontScale: number }) {
+  const { columns, side, grid } = launcherMetrics(width, w.layout === 'grouped' ? 'grid' : (w.layout ?? 'list'), fontScale, w.iconSize, w.density);
   const shown = apps.slice(0, grid ? columns * 2 : 3);
   return (
     <View accessible accessibilityLabel={`Preview of ${w.name}`} style={{ height: 190, borderRadius: size.radius, overflow: 'hidden' }}>

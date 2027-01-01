@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Alert, FlatList, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { copyApp, fromTemplate, groups, newId, visibleApps, type MiniApp } from '../src/core';
 import { loadFromFolder, saveToFolder } from '../src/folder';
@@ -14,46 +14,91 @@ import { mb } from '../src/limits';
 import { readCapped } from '../src/read-capped';
 import type { Change } from '../src/documents';
 import { disk } from '../src/documents-native';
-import { scanDocuments, acceptDocument, load, loadApp, remove, update, type Library } from '../src/store';
+import { scanDocuments, acceptDocument, load, loadApp, remove, updateWorkspace, update, type Library } from '../src/store';
 import { NEWS, RELEASE } from '../src/testing';
 import { pickImage } from '../src/pick-image';
 import { ArrangeGrid } from '../src/arrange-grid';
 import { AppIcon, Backdrop, appTint, Chips, FolderIcon, IconPicker, MenuRow, Sheet, Squircle, Tile, workspaceColor } from '../src/launcher';
-import { Action, confirmDestructive, Icon, size, space, State, type IconName } from '../src/ui';
-import { activeWorkspace, arrange, byKind, FILE_MAX, importWorkspace, listGroups, members, renameFolder, rows, saveWorkspace, tiles, workspaces, type Workspace } from '../src/workspaces';
+import { Action, Row, confirmDestructive, Icon, size, space, State, type IconName } from '../src/ui';
+import {
+  activeWorkspace,
+  configure,
+  sectionView,
+  transientReset,
+  scopedSelection,
+  inSection,
+  SECTIONS,
+  LAYOUTS,
+  type ViewPrefs,
+  type SectionKey,
+  arrange,
+  FILE_MAX,
+  importWorkspace,
+  collections,
+  members,
+  renameFolder,
+  rows,
+  saveWorkspace,
+  tiles,
+  workspaces,
+  type Workspace,
+} from '../src/workspaces';
 
 import { launcherMetrics } from '../src/workspace-style';
 
-type Panel = { type: 'spaces' | 'add' | 'templates' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };
+type Panel = { type: 'views' | 'batch' | 'spaces' | 'add' | 'templates' } | { type: 'folder'; name: string } | { type: 'app' | 'icon' | 'move'; id: string };
 
 export default function Home() {
   const [lib, setLib] = useState<Library>();
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('');
+  const [tagsBySection, setTagsBySection] = useState({ apps: '', scripts: '' });
   const [panel, setPanel] = useState<Panel>();
   const [editing, setEditing] = useState(false);
   const pending = useRef<() => void>(undefined);
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const ws = lib ? activeWorkspace(lib) : undefined;
-  const inside = lib && ws ? members(lib.apps, ws) : [];
-  const all = groups(inside);
+  const base = useMemo(() => (lib ? activeWorkspace(lib) : undefined), [lib]);
+  const section: SectionKey = base?.lastSection === 'scripts' ? 'scripts' : 'apps';
+  const group = tagsBySection[section];
+  const setGroup = (value: string) => setTagsBySection((old) => ({ ...old, [section]: value }));
+  const ws = useMemo(() => base && sectionView(base, section), [base, section]);
+  const [filters, setFilters] = useState<Record<SectionKey, 'all' | 'favorites' | 'recent' | 'pinned'>>({ apps: 'all', scripts: 'all' });
+  const filter = filters[section];
+  const [selected, select] = useState<string[]>();
+  const selecting = !!selected;
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
+  const inside = useMemo(() => (lib && ws ? members(lib.apps, ws).filter((a) => inSection(a, section)) : []), [lib, ws, section]);
+  const all = useMemo(() => groups(inside), [inside]);
   const active = all.includes(group) ? group : '';
-  const layout = ws?.layout ?? 'list';
+  const layout = ws?.layout ?? 'grid';
   const { width, fontScale } = useWindowDimensions();
-  const { columns, side, grid: icons } = launcherMetrics(width, layout, fontScale, ws?.iconSize);
-  const shown = ws ? arrange(visibleApps(inside, query, false, active), ws) : [];
+  const { columns, side, grid: icons } = launcherMetrics(width, layout === 'grouped' ? 'grid' : layout, fontScale, ws?.iconSize, ws?.density);
   const circle = ws?.shape === 'circle';
   const wide = layout === 'dashboard' && icons ? (ws?.wide ?? []) : [];
-  const entries = tiles(shown, !query && !active);
-  const lines = byKind(entries).flatMap((kind) =>
-    layout === 'grouped'
-      ? listGroups(kind.entries).flatMap((g, at) =>
-          g.entries.map((entry, i) => ({ row: [entry], title: at === 0 && i === 0 ? kind.title : undefined, heading: i === 0 ? g.title : undefined, last: i === g.entries.length - 1 })),
-        )
-      : rows(kind.entries, columns, wide).map((row, i) => ({ row, title: i === 0 ? kind.title : undefined, heading: undefined, last: false })),
-  );
-  const ordered = ws ? arrange(inside, ws) : [];
+  const shown = useMemo(() => {
+    if (!ws) return [];
+    const found = visibleApps(inside, query, false, active);
+    if (filter === 'recent') {
+      const lookup = new Map(found.map((a) => [a.id, a]));
+      return (ws.recent ?? []).flatMap((id) => lookup.get(id) ?? []);
+    }
+    const favorites = new Set(ws.favorites);
+    return arrange(
+      found.filter((a) => filter === 'all' || (filter === 'pinned' ? a.pinned : favorites.has(a.id))),
+      ws,
+    );
+  }, [inside, query, active, filter, ws]);
+  const lines = useMemo(() => {
+    const entries = tiles(shown, !query && !active && filter === 'all' && !selecting && layout !== 'grouped');
+    const groups = layout === 'grouped' && !selecting && filter !== 'recent' ? collections(entries, SECTIONS[section]) : [{ title: '', entries }];
+    return groups.flatMap((g) =>
+      rows(g.entries, selecting ? 1 : columns, layout === 'dashboard' ? ws?.wide : []).map((row, i, items) => ({
+        row,
+        heading: i === 0 && g.title ? g.title : undefined,
+        last: i === items.length - 1,
+      })),
+    );
+  }, [shown, query, active, filter, selecting, layout, columns, ws, section]);
   const flush = () => {
     clearTimeout(closing.current);
     const job = pending.current;
@@ -109,24 +154,41 @@ export default function Home() {
   /** A new app also joins the open workspace's collection. */
   const join = (l: Library, id: string) => {
     const w = activeWorkspace(l);
-    return w.apps ? saveWorkspace(l, { ...w, apps: [...w.apps, id] }) : l;
+    return saveWorkspace(l, { ...w, apps: w.apps ? [...w.apps, id] : undefined, lastSection: l.apps.find((a) => a.id === id)?.kind === 'script' ? 'scripts' : 'apps' });
   };
   /** Changes the open workspace. */
   const change = (patch: (w: Workspace) => Partial<Workspace>) =>
-    update((l) => {
+    updateWorkspace((l) => {
       const w = activeWorkspace(l);
-      return saveWorkspace(l, { ...w, ...patch(w) });
+      return w.id === ws?.id ? saveWorkspace(l, { ...w, ...patch(w) }) : l;
     }).then(setLib, fail);
+  const workspaceId = base?.id;
+  const scope = useRef({ id: workspaceId, section });
+  // Reset before the changed section paints, not during render.
+  useLayoutEffect(() => {
+    const next = { id: workspaceId, section };
+    const reset = transientReset(scope.current, next);
+    scope.current = next;
+    if (reset === 'none') return;
+    setEditing(false);
+    select(undefined);
+    setPanel((old) => (old?.type === 'batch' ? undefined : old));
+    if (reset === 'all') {
+      setTagsBySection({ apps: '', scripts: '' });
+      setFilters({ apps: 'all', scripts: 'all' });
+    }
+  }, [workspaceId, section]);
   const open = (id: string) =>
-    update((l) => ({ ...l, active: id })).then((l) => {
+    updateWorkspace((l) => ({ ...l, active: id })).then((l) => {
       setLib(l);
       setGroup('');
+      select(undefined);
     }, fail);
   const createWorkspace = () =>
     Alert.prompt('New workspace', undefined, (name) => {
       if (!name.trim()) return;
       const id = newId();
-      update((l) => ({ ...saveWorkspace(l, { id, name: name.trim(), apps: [], layout: 'list' }), active: id })).then(
+      updateWorkspace((l) => ({ ...saveWorkspace(l, { id, name: name.trim(), apps: [], layout: 'grid' }), active: id })).then(
         (l) => {
           setLib(l);
           router.push(`/workspace?id=${id}`);
@@ -140,7 +202,7 @@ export default function Home() {
     const text = decodeText(file.name, await readCapped(new File(file.uri), FILE_MAX, 'Workspace file is too large'));
     let missing: string[] = [];
     setLib(
-      await update((l) => {
+      await updateWorkspace((l) => {
         const r = importWorkspace(l, text, newId());
         missing = r.missing;
         return r.lib;
@@ -214,9 +276,15 @@ export default function Home() {
     await Share.share({ url: out.uri });
   };
   const toggle = (list: string[] = [], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const beginEditing = () => {
+    setQuery('');
+    setGroup('');
+    select(undefined);
+    setEditing(true);
+  };
   const actions = (app: MiniApp) => {
     const choices: [string, () => void][] = [
-      ['Rearrange apps', () => setEditing(true)],
+      ['Rearrange items', () => beginEditing()],
       ['Edit', () => router.push(`/edit/${app.id}`)],
       ['Data', () => router.push(`/data/${app.id}`)],
       ['Duplicate', () => duplicate(app.id)],
@@ -292,7 +360,19 @@ export default function Home() {
     return choices;
   };
   const picked = panel && 'id' in panel ? lib?.apps.find((a) => a.id === panel.id) : undefined;
-  const folders = [...new Set((lib?.apps ?? []).flatMap((a) => (a.folder ? [a.folder] : [])))];
+  const folders = useMemo(() => [...new Set((lib?.apps ?? []).flatMap((a) => (a.folder ? [a.folder] : [])))], [lib]);
+  const batch = (patch: Pick<MiniApp, 'folder' | 'pinned'>) => {
+    const ids = new Set(selected);
+    update((l) => {
+      // A delayed sheet/alert action must not modify items in a hidden section.
+      const eligible = scopedSelection(l, { id: workspaceId, section }, ids);
+      if (!eligible.size) return l;
+      return { ...l, apps: l.apps.map((a) => (eligible.has(a.id) ? { ...a, ...patch } : a)) };
+    }).then((l) => {
+      setLib(l);
+      select(undefined);
+    }, fail);
+  };
   const moveTo = (id: string, folder?: string) => {
     replace(id, (a) => ({ ...a, folder }));
     close();
@@ -310,16 +390,45 @@ export default function Home() {
     ]);
   const tags = all.filter((g) => g.startsWith('#'));
   const inFolder = panel?.type === 'folder' ? shown.filter((a) => a.folder === panel.name) : [];
-  const run = (id: string) => router.push(`/run/${id}`);
+  const viewChange = (patch: (view: ViewPrefs) => ViewPrefs) => change((w) => configure(w, section, patch(sectionView(w, section))));
+  const run = (id: string) => {
+    router.push(`/run/${id}`);
+    void viewChange((v) => ({ recent: [id, ...(v.recent ?? []).filter((x) => x !== id)].slice(0, 30) }));
+  };
   /** Folders move as one tile, so the saved order is every app of every tile. */
-  const entriesAll = tiles(ordered, true);
-  const reorder = (ids: string[]) => change(() => ({ byName: false, order: ids.flatMap((id) => entriesAll.find((e) => e.id === id)?.apps.map((a) => a.id) ?? []) }));
+  const entriesAll = editing && ws ? tiles(arrange(inside, ws), true) : [];
+  const reorder = (ids: string[]) => {
+    const byId = new Map(entriesAll.map((e) => [e.id, e.apps.map((a) => a.id)]));
+    return viewChange(() => ({ byName: false, order: ids.flatMap((id) => byId.get(id) ?? []) }));
+  };
 
   return (
     <>
       <Stack.Screen
         options={{
-          title: editing ? (ws?.name ?? '') : '',
+          title: editing ? SECTIONS[section] : '',
+          headerTitle: editing
+            ? undefined
+            : () => (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  {(['apps', 'scripts'] as const).map((k) => (
+                    <Pressable
+                      key={k}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: k === section }}
+                      onPress={() => {
+                        if (k !== section) {
+                          select(undefined);
+                          change(() => ({ lastSection: k }));
+                        }
+                      }}
+                      style={{ minHeight: size.touch, justifyContent: 'center', paddingHorizontal: space.s }}
+                    >
+                      <Text style={{ fontWeight: k === section ? '700' : '400', fontSize: 16, color: k === section ? workspaceColor.text : workspaceColor.dim }}>{SECTIONS[k]}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ),
           headerSearchBarOptions: editing
             ? undefined
             : {
@@ -330,13 +439,24 @@ export default function Home() {
               },
           contentStyle: { backgroundColor: workspaceColor.bg },
           headerLeft: editing ? () => null : () => <WorkspaceButton label="Settings" icon="gearshape" onPress={() => router.push('/settings')} />,
-          headerRight: editing ? () => <Action title="Done" onPress={() => setEditing(false)} /> : () => <WorkspaceButton label="Add" icon="plus" onPress={() => setPanel({ type: 'add' })} />,
+          headerRight: editing
+            ? () => <Action title="Done" onPress={() => setEditing(false)} />
+            : () => (
+                <WorkspaceButton
+                  label="Add"
+                  icon="plus"
+                  onPress={() => {
+                    select(undefined);
+                    setPanel({ type: 'add' });
+                  }}
+                />
+              ),
         }}
       />
       <Backdrop value={ws?.background}>
         {editing && ws ? (
           <ArrangeGrid
-            key={ws.id}
+            key={`${ws.id}:${section}:${columns}`}
             columns={icons ? columns : 1}
             items={entriesAll.map((e) => ({
               id: e.id,
@@ -344,16 +464,19 @@ export default function Home() {
               pinned: e.apps.some((a) => a.pinned),
               lead: e.app ? <AppIcon app={e.app} side={icons ? side : 34} circle={circle} /> : <FolderIcon apps={e.apps} side={icons ? side : 36} />,
             }))}
+            onFolder={(id) => setPanel({ type: 'move', id })}
             onMove={reorder}
             onSettings={() => {
               setEditing(false);
-              router.push(`/workspace?id=${ws.id}`);
+              router.push(`/workspace?id=${ws.id}&section=${section}`);
             }}
           />
         ) : (
           <FlatList
             contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: space.l, gap: icons ? space.s : 0 }}
-            keyboardDismissMode="on-drag"
+            key={`${ws?.id ?? ''}:${section}`}
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
             data={lines}
             keyExtractor={({ row }) => `${columns}:${row[0]!.id}`}
             contentInsetAdjustmentBehavior="automatic"
@@ -362,7 +485,7 @@ export default function Home() {
                 <View style={{ gap: space.s }}>
                   {changes.map((c) =>
                     c.missing ? (
-                      <Text key={c.path} style={{ color: 'orange' }}>
+                      <Text key={c.path} style={{ color: workspaceColor.warn }}>
                         Missing in Files · {c.path}. Restore the folder or uninstall.
                       </Text>
                     ) : (
@@ -393,15 +516,16 @@ export default function Home() {
                       </Text>
                       <Icon name="chevron.down" size={16} tint={workspaceColor.dim} />
                     </Pressable>
-                    <Action
-                      title="Edit"
-                      onPress={() => {
-                        setQuery('');
-                        setGroup('');
-                        setEditing(true);
-                      }}
-                    />
+                    <WorkspaceButton label={`Layout, sort and filter. ${LAYOUTS[layout]}`} icon="slider.horizontal.3" onPress={() => setPanel({ type: 'views' })} />
+                    <Action title={selected ? 'Done' : 'Edit'} onPress={() => (selected ? select(undefined) : beginEditing())} />
                   </View>
+                  {selected ? (
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <Action title="Select all" onPress={() => select(shown.map((a) => a.id))} />
+                      {selected.length ? <Action title={`Actions (${selected.length})`} onPress={() => setPanel({ type: 'batch' })} /> : null}
+                    </View>
+                  ) : null}
+                  {filter !== 'all' ? <Action title={`${filter} ×`} onPress={() => setFilters({ ...filters, [section]: 'all' })} /> : null}
                   {tags.length ? (
                     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                       <Chips options={Object.fromEntries([['', 'All'], ...tags.map((t) => [t, t])])} value={active} onPick={setGroup} />
@@ -418,21 +542,26 @@ export default function Home() {
                   <State
                     loading={!lib}
                     icon={lib ? (query ? 'magnifyingglass' : 'square.stack') : undefined}
-                    message={lib ? (query ? 'No matches' : ws?.apps ? 'Tap + to add a mini-app, or pick apps in Workspace settings.' : 'No mini-apps. Tap + to add one.') : undefined}
+                    message={lib ? (query || active || filter !== 'all' ? 'No matches' : `No ${section} here yet`) : undefined}
                   />
-                  {lib && !query ? <Action title="Add mini-app" onPress={() => setPanel({ type: 'add' })} /> : null}
-                  {lib && !query && ws?.apps ? <Action title="Choose apps" onPress={() => router.push(`/workspace?id=${ws.id}`)} /> : null}
+                  {lib && !query ? (
+                    <Action
+                      title={section === 'scripts' ? 'Add script' : 'Add app'}
+                      onPress={() => {
+                        select(undefined);
+                        setPanel({ type: 'add' });
+                      }}
+                    />
+                  ) : null}
+                  {lib && !query && ws?.apps ? <Action title="Choose apps" onPress={() => router.push(`/workspace?id=${ws.id}&section=${section}`)} /> : null}
                 </View>
               )
             }
-            renderItem={({ item: { row, title, heading, last } }) => (
+            renderItem={({ item: { row, heading, last } }) => (
               <View>
-                {title ? (
-                  <Text accessibilityRole="header" style={{ fontSize: 17, fontWeight: '600', color: workspaceColor.text, paddingTop: 12, paddingBottom: 4, paddingHorizontal: 6 }}>
-                    {title}
-                  </Text>
-                ) : null}
-                {!icons ? (
+                {selected ? (
+                  <Row label={row[0]!.app!.name} selected={selectedIds.has(row[0]!.id)} onPress={() => select(toggle(selected, row[0]!.id))} />
+                ) : !icons ? (
                   <View>
                     {heading ? (
                       <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '600', color: workspaceColor.dim, paddingTop: 16, paddingBottom: 6, paddingHorizontal: 6 }}>
@@ -452,7 +581,7 @@ export default function Home() {
                       }}
                     >
                       {row[0]!.app ? (
-                        <MenuList app={row[0]!.app} last={last} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
+                        <MenuList app={row[0]!.app} last={last} dense={layout === 'dense'} onPress={() => run(row[0]!.id)} onOptions={() => setPanel({ type: 'app', id: row[0]!.id })} />
                       ) : (
                         <MenuRow
                           label={row[0]!.folder!}
@@ -465,36 +594,44 @@ export default function Home() {
                     </View>
                   </View>
                 ) : (
-                  <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
-                    {row.map((e) =>
-                      e.app ? (
-                        <AppTile
-                          key={e.id}
-                          app={e.app}
-                          hideName={ws!.hideNames}
-                          side={side}
-                          circle={circle}
-                          wide={wide.includes(e.id)}
-                          onPress={() => run(e.id)}
-                          onOptions={() => setPanel({ type: 'app', id: e.id })}
-                        />
-                      ) : (
-                        <Tile
-                          key={e.id}
-                          label={e.folder!}
-                          hint="Opens the folder"
-                          hideName={ws!.hideNames}
-                          onPress={() => setPanel({ type: 'folder', name: e.folder! })}
-                          onOptions={() => folderOptions(e.folder!)}
-                        >
-                          <FolderIcon apps={e.apps} side={side} />
-                        </Tile>
-                      ),
-                    )}
-                    {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => (
-                      <View key={i} style={{ flex: 1 }} />
-                    ))}
-                  </View>
+                  <>
+                    {heading ? (
+                      <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: '600', color: workspaceColor.dim, padding: space.s }}>
+                        {heading}
+                      </Text>
+                    ) : null}
+                    <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
+                      {row.map((e) =>
+                        e.app ? (
+                          <AppTile
+                            key={e.id}
+                            app={e.app}
+                            hideName={ws!.hideNames}
+                            side={side}
+                            circle={circle}
+                            wide={wide.includes(e.id)}
+                            classic={layout === 'classic'}
+                            onPress={() => run(e.id)}
+                            onOptions={() => setPanel({ type: 'app', id: e.id })}
+                          />
+                        ) : (
+                          <Tile
+                            key={e.id}
+                            label={e.folder!}
+                            hint="Opens the folder"
+                            hideName={ws!.hideNames}
+                            onPress={() => setPanel({ type: 'folder', name: e.folder! })}
+                            onOptions={() => folderOptions(e.folder!)}
+                          >
+                            <FolderIcon apps={e.apps} side={side} />
+                          </Tile>
+                        ),
+                      )}
+                      {Array.from({ length: wide.includes(row[0]!.id) ? 0 : columns - row.length }, (_, i) => (
+                        <View key={i} style={{ flex: 1 }} />
+                      ))}
+                    </View>
+                  </>
                 )}
               </View>
             )}
@@ -505,21 +642,67 @@ export default function Home() {
         open={!!panel}
         at={panel?.type === 'spaces' ? 'top' : panel?.type === 'folder' ? 'center' : 'bottom'}
         title={
-          panel?.type === 'spaces'
-            ? 'Workspaces'
-            : panel?.type === 'folder'
-              ? panel.name
-              : panel?.type === 'add'
-                ? 'Add'
-                : panel?.type === 'templates'
-                  ? 'Templates'
-                  : panel?.type === 'move'
-                    ? 'Move to folder'
-                    : picked?.name
+          panel?.type === 'views'
+            ? SECTIONS[section]
+            : panel?.type === 'batch'
+              ? `${selected?.length} selected`
+              : panel?.type === 'spaces'
+                ? 'Workspaces'
+                : panel?.type === 'folder'
+                  ? panel.name
+                  : panel?.type === 'add'
+                    ? 'Add'
+                    : panel?.type === 'templates'
+                      ? 'Templates'
+                      : panel?.type === 'move'
+                        ? 'Move to folder'
+                        : picked?.name
         }
         onClose={() => close()}
         onDismiss={flush}
       >
+        {panel?.type === 'views' && ws && (
+          <>
+            <MenuRow icon="checkmark.circle" label="Select items" onPress={() => close(() => select([]))} />
+            <Chips options={{ all: 'All', favorites: 'Favorites', recent: 'Recent', pinned: 'Pinned' }} value={filter} onPick={(k) => close(() => setFilters({ ...filters, [section]: k }))} />
+            <Chips options={{ manual: 'Manual order', name: 'Name' }} value={ws.byName ? 'name' : 'manual'} onPick={(k) => close(() => viewChange(() => ({ byName: k === 'name' })))} />
+            {Object.entries(LAYOUTS).map(([key, label]) => (
+              <MenuRow key={key} label={label} checked={key === layout} onPress={() => close(() => viewChange(() => ({ layout: key as Workspace['layout'] })))} />
+            ))}
+            <MenuRow icon="paintbrush" label="Customize workspace" onPress={() => close(() => router.push(`/workspace?id=${ws.id}&section=${section}`))} />
+          </>
+        )}
+        {panel?.type === 'batch' && selected && (
+          <>
+            <MenuRow
+              label="Add to favorites"
+              icon="star"
+              onPress={() =>
+                close(() => {
+                  viewChange((v) => ({ favorites: [...new Set([...(v.favorites ?? []), ...selected])] }));
+                  select(undefined);
+                })
+              }
+            />
+            <MenuRow label="Pin" icon="pin" onPress={() => close(() => batch({ pinned: true }))} />
+            <MenuRow label="Unpin" icon="pin.slash" onPress={() => close(() => batch({ pinned: false }))} />
+            <MenuRow
+              label="New folder"
+              icon="folder.badge.plus"
+              onPress={() =>
+                close(() =>
+                  Alert.prompt('New folder', 'Applies across workspaces', (name) => {
+                    if (name.trim()) batch({ folder: name.trim().slice(0, 30) });
+                  }),
+                )
+              }
+            />
+            <MenuRow label="Remove from folder" onPress={() => close(() => batch({ folder: undefined }))} />
+            {folders.map((folder) => (
+              <MenuRow key={folder} icon="folder" label={`Move to ${folder}`} onPress={() => close(() => batch({ folder }))} />
+            ))}
+          </>
+        )}
         {panel?.type === 'spaces' && lib && (
           <>
             {workspaces(lib).map((w) => (
@@ -535,7 +718,7 @@ export default function Home() {
                 }}
               />
             ))}
-            <MenuRow label="Workspace settings" icon="paintbrush" onPress={() => close(() => router.push(`/workspace?id=${ws!.id}`))} />
+            <MenuRow label="Workspace settings" icon="paintbrush" onPress={() => close(() => router.push(`/workspace?id=${ws!.id}&section=${section}`))} />
             <MenuRow label="New workspace" icon="plus" onPress={() => close(createWorkspace)} />
             <MenuRow
               label="Import workspace"
@@ -597,6 +780,11 @@ export default function Home() {
         )}
         {panel?.type === 'app' && picked && (
           <>
+            <MenuRow
+              label={ws?.favorites?.includes(picked.id) ? 'Remove from favorites' : 'Add to favorites'}
+              icon="star"
+              onPress={() => close(() => viewChange((v) => ({ favorites: toggle(v.favorites, picked.id) })))}
+            />
             <MenuRow label="Icon and color" icon="paintpalette" onPress={() => setPanel({ type: 'icon', id: picked.id })} />
             <MenuRow label="Move to folder" icon="folder" onPress={() => setPanel({ type: 'move', id: picked.id })} />
             {actions(picked).map(([name, job]) => (
@@ -642,7 +830,7 @@ export default function Home() {
 const ACTION_ICONS: Record<string, IconName> = {
   Edit: 'pencil',
   Data: 'externaldrive',
-  'Rearrange apps': 'arrow.up.arrow.down',
+  'Rearrange items': 'arrow.up.arrow.down',
   Duplicate: 'plus.square.on.square',
   'Share code': 'square.and.arrow.up',
   Pin: 'pin',
@@ -667,6 +855,7 @@ function AppTile({
   side,
   circle,
   wide,
+  classic,
   onPress,
   onOptions,
 }: {
@@ -675,12 +864,13 @@ function AppTile({
   side: number;
   circle?: boolean;
   wide?: boolean;
+  classic?: boolean;
   onPress: () => void;
   onOptions: () => void;
 }) {
   return (
     <Tile pinned={app.pinned} label={app.name} hint={app.kind === 'script' ? 'Runs the script' : 'Runs the app'} hideName={hideName} wide={wide} onPress={onPress} onOptions={onOptions}>
-      <AppIcon app={app} side={side} circle={circle} />
+      <AppIcon app={app} side={classic ? Math.min(side, 48) : side} circle={circle} />
     </Tile>
   );
 }
@@ -700,7 +890,7 @@ function WorkspaceButton({ label, icon, onPress, disabled }: { label: string; ic
   );
 }
 
-function MenuList({ app, last, onPress, onOptions }: { app: MiniApp; last: boolean; onPress: () => void; onOptions: () => void }) {
+function MenuList({ app, dense, last, onPress, onOptions }: { app: MiniApp; dense: boolean; last: boolean; onPress: () => void; onOptions: () => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', borderBottomWidth: last ? 0 : 0.5, borderBottomColor: workspaceColor.line }}>
       <Pressable
@@ -708,12 +898,14 @@ function MenuList({ app, last, onPress, onOptions }: { app: MiniApp; last: boole
         accessibilityLabel={[app.name, app.kind === 'script' && 'script', app.pinned && 'pinned', app.disabled && 'deactivated'].filter(Boolean).join(', ')}
         onPress={onPress}
         onLongPress={onOptions}
-        style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 5, opacity: pressed ? 0.5 : 1 })}
+        style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: dense ? 44 : 56, paddingVertical: 5, opacity: pressed ? 0.5 : 1 })}
       >
-        <AppIcon app={app} side={34} />
+        <AppIcon app={app} side={dense ? 24 : 36} />
         <View style={{ flex: 1, gap: 1 }}>
-          <Text style={{ fontSize: 16, color: workspaceColor.text }}>{app.name}</Text>
-          <Text style={{ fontSize: 12, color: workspaceColor.dim }}>{app.disabled ? 'Deactivated' : `${app.kind === 'script' ? 'Script · ' : ''}${app.ts ? 'TypeScript' : 'JavaScript'}`}</Text>
+          <Text style={{ fontSize: dense ? 14 : 16, fontFamily: dense ? 'Menlo' : undefined, color: workspaceColor.text }}>{app.name}</Text>
+          {dense && !app.disabled ? null : (
+            <Text style={{ fontSize: 12, color: workspaceColor.dim }}>{app.disabled ? 'Deactivated' : `${app.kind === 'script' ? 'Script · ' : ''}${app.ts ? 'TypeScript' : 'JavaScript'}`}</Text>
+          )}
         </View>
         {app.pinned ? <Icon name="pin.fill" size={13} tint={workspaceColor.dim} /> : null}
       </Pressable>

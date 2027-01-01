@@ -1,5 +1,5 @@
 import { guestHtml, newId, visibleApps, fromTemplate } from '../src/core.ts';
-import { activeWorkspace, arrange, members, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles, byKind } from '../src/workspaces.ts';
+import { activeWorkspace, arrange, members, removeWorkspace, rows, saveWorkspace, workspaces, exportWorkspace, importWorkspace, repair, tiles, byKind, configure, sectionView } from '../src/workspaces.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { launcherCall } from '../src/launcher-sdk.ts';
@@ -119,6 +119,20 @@ test('host.launcher changes the workspace and icons, refusing bad values', () =>
   assert.equal((launcherCall(set, 'launcher.get', '', null).result as any).workspace.background, 'teal');
   assert.equal(launcherCall(lib, 'launcher.app', 'A', { icon: '🎨' }).lib.apps[0]!.icon, '🎨');
   assert.throws(() => launcherCall(lib, 'launcher.set', '', { color: 'nope' }), /color/);
+});
+test('host.launcher reads the visible section and applies workspace settings despite section overrides', () => {
+  const base = { id: 'w', name: 'Work', lastSection: 'scripts' as const };
+  const w = configure(configure(base, 'apps', { layout: 'grid', favorites: ['a'] }), 'scripts', { layout: 'dense', shape: 'circle' });
+  const lib = { apps: [{ id: 'a', name: 'A', code: '', storage: false }], workspaces: [w], active: 'w' };
+  assert.equal((launcherCall(lib, 'launcher.get', '', null).result as any).workspace.layout, 'dense');
+  const next = activeWorkspace(launcherCall(lib, 'launcher.set', '', { layout: 'list', shape: 'squircle', names: false }).lib);
+  for (const key of ['apps', 'scripts'] as const) {
+    const view = sectionView(next, key);
+    assert.equal(view.layout, 'list');
+    assert.equal(view.shape, undefined);
+    assert.equal(view.hideNames, true);
+  }
+  assert.deepEqual(sectionView(next, 'apps').favorites, ['a']);
 });
 test('stored workspaces drop icons and backgrounds that are not text', () => {
   const [w] = repair({ apps: [], workspaces: [{ id: 'w', name: 'W', icon: 5, background: {} } as any] }).workspaces!;

@@ -9,7 +9,13 @@ export const RELEASE = '0.83.7';
 /** Must equal RELEASE: a test fails until NEWS is rewritten for a new version. */
 export const NEWS_RELEASE = '0.83.7';
 
-export const NEWS = [{ icon: 'wrench.and.screwdriver', title: 'SDK fixes', body: 'Large SSH, git and MCP calls work. Cancelled streams no longer look complete. ZIP imports explain broken entry paths. No new IPA needed.' }] as const;
+export const NEWS = [
+  {
+    icon: 'wrench.and.screwdriver',
+    title: 'SDK fixes',
+    body: 'Large SSH, git and MCP calls work. Cancelled streams no longer look complete. ZIP imports explain broken entry paths. No new IPA needed.',
+  },
+] as const;
 
 export type Check = {
   area: string;
@@ -239,5 +245,24 @@ export const CHECKS: Check[] = [
     ],
     pass: 'PASS, and the second preview opens and closes',
     judge: passes,
+  },
+  {
+    area: 'Workspace',
+    title: 'Apps and Scripts retain separate layouts',
+    open: 'home',
+    workspace: { id: 'test-launcher-0837', name: 'Test 0.83.7 Launcher', apps: ['test-launcher-a-0837', 'test-launcher-b-0837', 'test-launcher-c-0837', 'test-launcher-d-0837'] },
+    apps: [
+      { id: 'test-launcher-a-0837', name: 'Atlas', folder: 'Samples', storage: false, code: "return 'Atlas'" },
+      { id: 'test-launcher-b-0837', name: 'Beacon', folder: 'Samples', storage: false, kind: 'script', code: "return 'Beacon'" },
+      { id: 'test-launcher-c-0837', name: 'Compass', storage: false, code: "return 'Compass'" },
+      { id: 'test-launcher-d-0837', name: 'Delta', storage: false, kind: 'script', code: "return 'Delta'" },
+    ],
+    steps: [
+      'Open the sample workspace once. Opening this test again resets the samples.',
+      'Open Samples on Apps, then on Scripts. Run Beacon and return.',
+      'Use the sliders to choose List for Scripts and Grouped for Apps. Close and reopen ADHDMaxx.',
+      'Return to Settings › What to test to mark the result.',
+    ],
+    pass: 'Atlas appears only in Apps and Beacon only in Scripts. Both layouts survive reopening. Recent on Scripts includes Beacon.',
   },
 ];
