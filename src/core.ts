@@ -186,7 +186,15 @@ const DATA_MAX = CALL_MAX + 1000;
 /** Assigned once; data is keyed by it, so renaming or editing never changes it. */
 // A burst of imports can share a clock tick, even with identical random prefixes.
 let sequence = 0;
-export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${(sequence++).toString(36)}`;
+export function newId() {
+  // These are local storage keys, never credentials. Prefer Web Crypto when the
+  // host exposes it; older hosts must still be able to install apps without a native rebuild.
+  const crypto = globalThis.crypto;
+  const random = typeof crypto?.getRandomValues === 'function'
+    ? Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) => n.toString(16).padStart(8, '0')).join('')
+    : Math.random().toString(36).slice(2, 10);
+  return `${Date.now().toString(36)}-${random}-${(sequence++).toString(36)}`;
+}
 
 /** Changes only the given fields of one app. */
 export const patchApp = (apps: MiniApp[], id: string, patch: Partial<MiniApp>): MiniApp[] => apps.map((a) => (a.id === id ? { ...a, ...patch } : a));

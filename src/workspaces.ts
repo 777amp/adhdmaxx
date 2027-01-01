@@ -35,6 +35,8 @@ export type Accent = keyof typeof ACCENTS;
 export const SECTIONS = { apps: 'Apps', scripts: 'Scripts' } as const;
 export type SectionKey = keyof typeof SECTIONS;
 export type ViewPrefs = {
+  /** Configured views snapshot defaults; imported partial views inherit absent fields. */
+  snapshot?: true;
   layout?: Layout;
   order?: string[];
   byName?: boolean;
@@ -65,11 +67,12 @@ export type Workspace = {
 };
 export function sectionView(w: Workspace, key: SectionKey): Workspace & ViewPrefs {
   const v = w.views?.[key];
-  return { ...w, ...v, layout: v?.layout ?? w.layout ?? 'grid' };
+  const defaults = v?.snapshot ? { order: v.order, byName: v.byName, iconSize: v.iconSize, hideNames: v.hideNames, shape: v.shape } : {};
+  return { ...w, ...defaults, ...v, layout: v?.layout ?? w.layout ?? 'grid' };
 }
 export function configure(w: Workspace, key: SectionKey, patch: Partial<ViewPrefs>): Workspace {
   const { layout, order, byName, iconSize, hideNames, shape, density, favorites, recent } = sectionView(w, key);
-  return { ...w, views: { ...w.views, [key]: { layout, order, byName, iconSize, hideNames, shape, density, favorites, recent, ...patch } } };
+  return { ...w, views: { ...w.views, [key]: { layout, order, byName, iconSize, hideNames, shape, density, favorites, recent, ...patch, snapshot: true } } };
 }
 type Scope = { id?: string; section: SectionKey };
 /** What transient launcher state to drop: selection and editing on a section change, tags and filters too on a workspace change. */
@@ -159,15 +162,16 @@ export function repair<T extends Stored & { apps: { id: string }[] }>(lib: T): T
   const clean = (v?: ViewPrefs): ViewPrefs | undefined =>
     v && typeof v === 'object'
       ? {
-          layout: v.layout && Object.hasOwn(LAYOUTS, v.layout) ? v.layout : undefined,
-          order: ids(v.order),
-          favorites: ids(v.favorites),
-          recent: ids(v.recent)?.slice(0, 30),
-          shape: v.shape === 'circle' ? 'circle' : undefined,
-          byName: !!v.byName,
-          hideNames: !!v.hideNames,
-          iconSize: v.iconSize === 'small' || v.iconSize === 'large' ? v.iconSize : undefined,
-          density: v.density === 'tight' || v.density === 'roomy' ? v.density : undefined,
+          ...(v.snapshot === true && { snapshot: true as const }),
+          ...(v.layout && Object.hasOwn(LAYOUTS, v.layout) && { layout: v.layout }),
+          ...(Array.isArray(v.order) && { order: ids(v.order) }),
+          ...(Array.isArray(v.favorites) && { favorites: ids(v.favorites) }),
+          ...(Array.isArray(v.recent) && { recent: ids(v.recent)?.slice(0, 30) }),
+          ...(v.shape === 'circle' && { shape: v.shape }),
+          ...(typeof v.byName === 'boolean' && { byName: v.byName }),
+          ...(typeof v.hideNames === 'boolean' && { hideNames: v.hideNames }),
+          ...((v.iconSize === 'small' || v.iconSize === 'large') && { iconSize: v.iconSize }),
+          ...((v.density === 'tight' || v.density === 'roomy') && { density: v.density }),
         }
       : undefined;
   const saved = (Array.isArray(lib.workspaces) ? lib.workspaces : []).flatMap((w) => {

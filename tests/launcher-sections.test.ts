@@ -46,6 +46,25 @@ test('portable preferences remap installations without exporting history', () =>
   assert.deepEqual(v.order, ['b2']);
   assert.equal(v.layout, 'dense');
 });
+test('partial imported views inherit defaults while configured views can clear them', () => {
+  const original = { ...legacy, byName: true, hideNames: true, shape: 'circle' as const, views: { apps: { favorites: ['a'] }, scripts: { byName: false, hideNames: false } } };
+  const installed = apps.map((a) => ({ ...a, id: `${a.id}2` }));
+  const imported = activeWorkspace(importWorkspace({ apps: installed }, exportWorkspace(original, apps), 'new').lib);
+  const view = sectionView(imported, 'apps');
+  assert.equal(view.layout, 'list');
+  assert.equal(view.iconSize, 'large');
+  assert.equal(view.shape, 'circle');
+  assert.equal(view.byName, true);
+  assert.equal(view.hideNames, true);
+  assert.deepEqual(view.order, imported.order);
+  assert.deepEqual(view.favorites, ['a2']);
+  assert.equal(sectionView(imported, 'scripts').byName, false);
+  assert.equal(sectionView(imported, 'scripts').hideNames, false);
+  const configured = configure(imported, 'apps', { iconSize: undefined, shape: undefined });
+  const roundTrip = activeWorkspace(importWorkspace({ apps: installed }, exportWorkspace(configured, installed), 'copy').lib);
+  assert.equal(sectionView(roundTrip, 'apps').iconSize, undefined);
+  assert.equal(sectionView(roundTrip, 'apps').shape, undefined);
+});
 test('collections show each entry once with pins before folder and tag groups', () => {
   const grouped = collections(tiles([apps[0], { ...apps[1], pinned: true }, { ...apps[2], folder: undefined, tags: ['work', 'other'] }], false), 'Apps');
   assert.deepEqual(
@@ -69,6 +88,14 @@ test('density respects width and accessibility text', () => {
   assert.equal(launcherMetrics(393, 'dense', 1).grid, false);
 });
 test('same-tick local installs remain distinct when random prefixes repeat', (t) => {
+  t.mock.method(Date, 'now', () => 12345);
+  t.mock.method(globalThis.crypto, 'getRandomValues', () => new Uint32Array(3));
+  const first = newId();
+  assert.match(first, /^9ix-0{24}-[a-z0-9]+$/);
+  assert.notEqual(first, newId());
+});
+test('local installs still work on hosts without Web Crypto', (t) => {
+  t.mock.getter(globalThis, 'crypto', () => undefined);
   t.mock.method(Date, 'now', () => 12345);
   t.mock.method(Math, 'random', () => 0.5);
   assert.notEqual(newId(), newId());
