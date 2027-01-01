@@ -71,6 +71,9 @@ export function configure(w: Workspace, key: SectionKey, patch: Partial<ViewPref
   const { layout, order, byName, iconSize, hideNames, shape, density, favorites, recent } = sectionView(w, key);
   return { ...w, views: { ...w.views, [key]: { layout, order, byName, iconSize, hideNames, shape, density, favorites, recent, ...patch } } };
 }
+type Scope = { id?: string; section: SectionKey };
+/** What transient launcher state to drop: selection and editing on a section change, tags and filters too on a workspace change. */
+export const transientReset = (was: Scope, now: Scope) => (was.id !== now.id ? 'all' : was.section !== now.section ? 'selection' : 'none');
 export function inSection(app: { kind?: string }, key: SectionKey) {
   return (app.kind === 'script') === (key === 'scripts');
 }
@@ -228,8 +231,10 @@ export function importWorkspace<T extends Stored & { apps: MiniApp[] }>(lib: T, 
   for (const ref of m.apps as Partial<Ref>[]) {
     const app = lib.apps.find((a) => a.id === ref?.id) ?? lib.apps.find((a) => a.name === ref?.name);
     if (!app) missing.push(String(ref?.name ?? 'Unnamed').slice(0, 80));
-    else if (!found.includes(app.id)) {
+    else {
+      // Every resolved reference maps, even a duplicate: preferences may name either.
       if (typeof ref.id === 'string') remap.set(ref.id, app.id);
+      if (found.includes(app.id)) continue;
       found.push(app.id);
       if (ref.wide) wide.push(app.id);
     }

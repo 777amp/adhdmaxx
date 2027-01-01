@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { ActionSheetIOS, Alert, Pressable, View } from 'react-native';
-import { ENTRY, fileTree } from './pack';
+import { ENTRY, fileTree, toggleCollapsed } from './pack';
 import { Action, Field, Icon, Row, Section, space } from './ui';
 
 type Props = {
@@ -60,7 +60,7 @@ export function FileExplorer({ paths, current, entryName, onOpen, onAdd, onRenam
               accessibilityState={{ expanded: !!query || !collapsed.includes(e.path) }}
               onPress={() => {
                 search('');
-                fold((old) => (old.includes(e.path) ? old.filter((x) => x !== e.path) : [...old, e.path]));
+                fold((old) => toggleCollapsed(old, e.path, !!query));
               }}
               onLongPress={() => folderOptions(e.path)}
               accessibilityActions={[{ name: 'options', label: 'Options' }]}

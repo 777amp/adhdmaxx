@@ -224,6 +224,10 @@ export function wasmName(path: string, code: string): string {
 
 export type Entry = { path: string; name: string; depth: number; folder: boolean };
 
+/** Search shows every folder open, so a tap then always collapses. */
+export const toggleCollapsed = (collapsed: string[], path: string, searching: boolean) =>
+  !collapsed.includes(path) ? [...collapsed, path] : searching ? collapsed : collapsed.filter((x) => x !== path);
+
 /** Paths as rows: folders first, each above its contents. */
 export function fileTree(paths: string[]): Entry[] {
   const rows: Entry[] = [];

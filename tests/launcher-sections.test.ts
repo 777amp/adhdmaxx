@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeWorkspace, arrange, configure, sectionView, inSection, collections, tiles, repair, exportWorkspace, importWorkspace, LAYOUTS } from '../src/workspaces.ts';
+import { activeWorkspace, arrange, configure, sectionView, inSection, collections, tiles, repair, exportWorkspace, importWorkspace, LAYOUTS, transientReset } from '../src/workspaces.ts';
+import { toggleCollapsed } from '../src/pack.ts';
+import { readFileSync } from 'node:fs';
 import { launcherMetrics } from '../src/workspace-style.ts';
 import { newId } from '../src/core.ts';
 const apps = ['a', 'b', 'c'].map((id) => ({ id, name: id, code: '', storage: false, kind: id === 'b' ? 'script' : 'app', folder: 'Shared' }));
@@ -69,4 +71,42 @@ test('same-tick local installs remain distinct when random prefixes repeat', (t)
   t.mock.method(Date, 'now', () => 12345);
   t.mock.method(Math, 'random', () => 0.5);
   assert.notEqual(newId(), newId());
+});
+test('a section change drops selection, and only a workspace change drops filters', () => {
+  const at = { id: 'w', section: 'apps' } as const;
+  assert.equal(transientReset(at, at), 'none');
+  assert.equal(transientReset(at, { id: 'w', section: 'scripts' }), 'selection');
+  assert.equal(transientReset(at, { id: 'x', section: 'apps' }), 'all');
+});
+test('tapping a folder shown open by a search collapses it', () => {
+  assert.deepEqual(toggleCollapsed(['src/'], 'src/', true), ['src/']);
+  assert.deepEqual(toggleCollapsed([], 'src/', true), ['src/']);
+  assert.deepEqual(toggleCollapsed(['src/'], 'src/', false), []);
+  assert.deepEqual(toggleCollapsed([], 'src/', false), ['src/']);
+});
+test('the SDK types accept every launcher layout', () => {
+  const union = readFileSync('sdk/host.d.ts', 'utf8').match(/set\(patch: \{ layout\?: ([^;]+);/)![1]!;
+  assert.deepEqual(
+    union
+      .split('|')
+      .map((s) => s.trim().slice(1, -1))
+      .sort(),
+    Object.keys(LAYOUTS).sort(),
+  );
+});
+test('references with the same name all restore their preferences', () => {
+  const text = JSON.stringify({
+    adhdmaxxWorkspace: 1,
+    name: 'Dup',
+    apps: [
+      { id: 'a', name: 'same' },
+      { id: 'b', name: 'same' },
+    ],
+    views: { apps: { favorites: ['b'], order: ['b', 'a'] } },
+  });
+  const result = importWorkspace({ apps: [{ id: 'c', name: 'same', code: '', storage: false }] }, text, 'new');
+  const w = activeWorkspace(result.lib);
+  assert.deepEqual(w.apps, ['c']);
+  assert.deepEqual(sectionView(w, 'apps').favorites, ['c']);
+  assert.deepEqual(sectionView(w, 'apps').order, ['c']);
 });

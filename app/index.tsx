@@ -24,6 +24,7 @@ import {
   activeWorkspace,
   configure,
   sectionView,
+  transientReset,
   inSection,
   SECTIONS,
   LAYOUTS,
@@ -160,13 +161,16 @@ export default function Home() {
       const w = activeWorkspace(l);
       return w.id === ws?.id ? saveWorkspace(l, { ...w, ...patch(w) }) : l;
     }).then(setLib, fail);
-  const [scope, setScope] = useState(base?.id);
-  if (scope !== base?.id) {
-    setScope(base?.id);
+  const [scope, setScope] = useState({ id: base?.id, section });
+  const reset = transientReset(scope, { id: base?.id, section });
+  if (reset !== 'none') {
+    setScope({ id: base?.id, section });
     setEditing(false);
     select(undefined);
-    setTagsBySection({ apps: '', scripts: '' });
-    setFilters({ apps: 'all', scripts: 'all' });
+    if (reset === 'all') {
+      setTagsBySection({ apps: '', scripts: '' });
+      setFilters({ apps: 'all', scripts: 'all' });
+    }
   }
   const open = (id: string) =>
     updateWorkspace((l) => ({ ...l, active: id })).then((l) => {
