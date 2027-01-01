@@ -1,8 +1,11 @@
+import hashlib
 import importlib.util
+import io
 import json
 import os
 import re
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -78,6 +81,69 @@ class ClassifyTest(unittest.TestCase):
             self.assertEqual(pv.run_checks([("cannot run", True, boom, "")]), 1)
 
 
+class IntegrationTest(unittest.TestCase):
+    def test_actionlint_targets_for_config_changes_and_deleted_workflows(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(pv, "ROOT", Path(tmp)):
+            workflow = Path(tmp) / ".github/workflows/present.yml"
+            workflow.parent.mkdir(parents=True)
+            workflow.touch()
+            cases = [
+                ([".github/actionlint.yaml"], []),
+                ([".github/actionlint.yml"], []),
+                ([".github/workflows/deleted.yml"], []),
+                ([".github/workflows/present.yml", ".github/workflows/deleted.yml"], []),
+                ([".github/workflows/present.yml"], [".github/workflows/present.yml"]),
+            ]
+            for paths, targets in cases:
+                with self.subTest(paths=paths), mock.patch.object(pv, "check_workflows", return_value=True) as check:
+                    task = next(c for c in pv.planned_checks(plan(*paths)) if c[0] == "actionlint")
+                    self.assertTrue(task[2]())
+                    check.assert_called_once_with(targets)
+            task = next(c for c in pv.planned_checks(plan("README.md")) if c[0] == "actionlint")
+            self.assertIsNone(task[2])
+
+    def test_actionlint_checksum_and_invocation(self):
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+            executable = b"fixture executable"
+            member = tarfile.TarInfo("actionlint")
+            member.size = len(executable)
+            tar.addfile(member, io.BytesIO(executable))
+        payload = archive.getvalue()
+        digest = hashlib.sha256(payload).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"RUNNER_TEMP": tmp}), \
+                mock.patch.object(pv.platform, "machine", return_value="fixture"), \
+                mock.patch.object(pv, "ACTIONLINT_SHA256", {"fixture": ("amd64", digest)}), \
+                mock.patch.object(pv.urllib.request, "urlopen", side_effect=lambda *a, **k: io.BytesIO(payload)), \
+                mock.patch.object(pv, "run_logged", return_value=True) as run:
+            self.assertTrue(pv.check_workflows([]))
+            self.assertEqual((Path(tmp) / "actionlint").read_bytes(), executable)
+            run.assert_called_once_with("actionlint", [str(Path(tmp) / "actionlint"), "-no-color", "-shellcheck=", "-pyflakes="])
+            run.reset_mock()
+            with mock.patch.object(pv, "ACTIONLINT_SHA256", {"fixture": ("amd64", "bad")}):
+                self.assertFalse(pv.check_workflows([]))
+                run.assert_not_called()
+
+    def test_sdk_drift_and_report(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"RUNNER_TEMP": tmp}), \
+                mock.patch.object(pv, "run_logged", return_value=True) as run, \
+                mock.patch.object(pv, "git", return_value=b" M docs/claude/llms-full.txt"):
+            self.assertFalse(pv.check_sdk())
+            run.assert_called_once_with("sdk-generate", ["npm", "run", "sdk"])
+            self.assertTrue((pv.report_dir() / "sdk-drift.log").is_file())
+            (pv.report_dir() / "plan.json").write_text(json.dumps(plan("sdk/host.d.ts")))
+            self.assertEqual(pv.run_checks([("SDK", True, lambda: False, "")]), 1)
+            self.assertEqual(pv.cmd_report(), 0)
+            self.assertIn("| SDK | failed |", (pv.report_dir() / "report.md").read_text())
+
+    def test_programming_errors_are_not_swallowed(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"RUNNER_TEMP": tmp}):
+            def bug():
+                raise AssertionError("unexpected bug")
+            with self.assertRaises(AssertionError):
+                pv.run_checks([("unexpected", True, bug, "")])
+
+
 class ChangeDetectionTest(unittest.TestCase):
     def test_shallow_merge_commit_lists_exactly_the_pr_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -116,6 +182,10 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("permissions:\n  contents: read\n", text)
         self.assertIn("persist-credentials: false", text)
         self.assertIn("name: PR validation", text)
+        self.assertIn("runs-on: ubuntu-slim", text)
+        self.assertIn("RUNNER_LABEL: ubuntu-slim", text)
+        self.assertNotIn("inputs.runner", text)
+        self.assertIn("ready_for_review, edited]", text)
         self.assertNotRegex(text, r"macos|windows|self-hosted|xcode")
         for ref in re.findall(r"uses: \S+@(\S+)", text):
             self.assertRegex(ref, r"^[0-9a-f]{40}$")

@@ -1,15 +1,9 @@
 name: PR validation
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-  # Full run of every check: runner benchmarking, and seeding the npm cache from main.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  # Full run of every check, including seeding the npm cache from main.
   workflow_dispatch:
-    inputs:
-      runner:
-        description: Linux runner to benchmark
-        type: choice
-        default: ubuntu-slim
-        options: [ubuntu-slim, ubuntu-24.04, ubuntu-24.04-arm]
 permissions:
   contents: read
 concurrency:
@@ -19,12 +13,12 @@ jobs:
   validate:
     # Keep this name stable: it is the check to require in branch protection.
     name: PR validation
-    runs-on: ${{ inputs.runner || 'ubuntu-slim' }}
+    runs-on: ubuntu-slim
     timeout-minutes: 12
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
-      RUNNER_LABEL: ${{ inputs.runner || 'ubuntu-slim' }}
+      RUNNER_LABEL: ubuntu-slim
     steps:
       - name: Start timer
         run: echo "STARTED=$(date +%s)" >> "$GITHUB_ENV"

@@ -28,6 +28,7 @@ SDK_FILES = ("docs/SDK.md", "src/core.ts", "src/reference.ts", "src/limits.ts", 
              "package.json", "package-lock.json")
 LINTABLE = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts")
 LINT_ALL = ("eslint.config.js", "package.json", "package-lock.json", "tsconfig.json")
+ACTIONLINT_CONFIG = (".github/actionlint.yaml", ".github/actionlint.yml")
 
 ACTIONLINT = "1.7.12"
 ACTIONLINT_SHA256 = {
@@ -124,7 +125,9 @@ def classify(files, manifest_check=manifest_is_native):
         "install": bool(code),
         "sdk": any(p.startswith(SDK_PREFIXES) or p in SDK_FILES for p in files),
         "lint": lint,
-        "workflows": [p for p in files if p.startswith(".github/workflows/") and p.endswith((".yml", ".yaml"))],
+        "workflows": "all" if any(p in ACTIONLINT_CONFIG for p in files) else [
+            p for p in files if p.startswith(".github/workflows/") and p.endswith((".yml", ".yaml"))
+        ],
     }
 
 
@@ -151,7 +154,7 @@ def cmd_classify():
 def run_logged(name, command):
     log = report_dir() / f"{name}.log"
     with log.open("w", encoding="utf-8", errors="replace") as out:
-        code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, check=False).returncode
     text = log.read_text(encoding="utf-8", errors="replace")
     print(text[-8000:], flush=True)
     if code == 0:
@@ -178,7 +181,11 @@ def check_sdk():
 
 
 def check_workflows(targets):
-    arch, digest = ACTIONLINT_SHA256[platform.machine()]
+    machine = platform.machine()
+    if machine not in ACTIONLINT_SHA256:
+        print(f"Unsupported actionlint runner architecture: {machine}")
+        return False
+    arch, digest = ACTIONLINT_SHA256[machine]
     archive = report_dir().parent / f"actionlint-{arch}.tar.gz"
     url = (f"https://github.com/rhysd/actionlint/releases/download/v{ACTIONLINT}/"
            f"actionlint_{ACTIONLINT}_linux_{arch}.tar.gz")
@@ -189,7 +196,16 @@ def check_workflows(targets):
         return False
     binary = archive.parent / "actionlint"
     with tarfile.open(archive) as tar:
-        binary.write_bytes(tar.extractfile("actionlint").read())
+        try:
+            member = tar.getmember("actionlint")
+        except KeyError:
+            print("actionlint executable missing from archive")
+            return False
+        if not member.isfile():
+            print("actionlint archive member is not a regular file")
+            return False
+        with tar.extractfile(member) as executable:
+            binary.write_bytes(executable.read())
     binary.chmod(0o755)
     # External linters are off so results do not depend on what the runner image ships.
     return run_logged("actionlint", [str(binary), "-no-color", "-shellcheck=", "-pyflakes=", *targets])
@@ -206,10 +222,11 @@ def planned_checks(plan):
         present = [p for p in plan["lint"] if (ROOT / p).is_file()]
         lint = ["npx", "--no-install", "eslint", "--no-warn-ignored", "--", *present] if present else None
     workflows = plan["workflows"]
-    if workflows == "all":
+    if workflows == "all" or any(not (ROOT / p).is_file() for p in workflows):
+        # No explicit targets asks actionlint to discover all remaining workflows.
         targets = []
     else:
-        targets = [p for p in workflows if (ROOT / p).is_file()]
+        targets = workflows
     diagnostics = files is None or any(p.startswith("tools/ios-diagnostics/") for p in files)
     unittest = [sys.executable, "-m", "unittest", "discover", "-s"]
     return [
@@ -225,7 +242,7 @@ def planned_checks(plan):
         ("SDK generated references", True, check_sdk if code and plan["sdk"] else None,
          none if not code else "SDK sources unchanged"),
         ("actionlint", True,
-         (lambda: check_workflows(targets)) if workflows == "all" or targets else None, "no workflow changes"),
+         (lambda: check_workflows(targets)) if workflows else None, "no workflow changes"),
         ("iOS diagnostics tool tests", False,
          (lambda: run_logged("ios-diagnostics", [*unittest, "tools/ios-diagnostics"]))
          if diagnostics else None, "diagnostics tool unchanged"),
@@ -242,7 +259,8 @@ def run_checks(checks):
         start = time.monotonic()
         try:
             ok = function()
-        except Exception as error:  # a check that cannot run has not passed
+        except (OSError, subprocess.SubprocessError, tarfile.TarError) as error:
+            # Expected operational failures are failed checks, not successes.
             print(f"{type(error).__name__}: {error}")
             ok = False
         status = "passed" if ok else "failed" if required else "failed (non-blocking)"
