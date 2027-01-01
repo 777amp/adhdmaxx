@@ -1,6 +1,7 @@
 Unreleased host UI
 - Linux against 58d6ab5. Installed dependencies, passed 261 tests including SDK contracts, TypeScript, changed-file ESLint and Biome (eight existing informational suggestions), Expo dependency and whitespace checks.
 - Full check stops at repository Biome. Final standalone Biome found 27 errors compared with 30 on main. Full ESLint reported five existing warnings. npm reported four dependency vulnerabilities. No dependency changes.
+- Review follow-up: four focused Node tests passed (scoped selection, transition reset, folder-target boundary and duplicate import); the launcher reset and stale batch guards still need physical-device verification. Full host checks must be rerun on the updated branch.
 - No simulator or physical iPhone execution, screenshots or performance measurements. Follow DESIGN.md and Settings → What to test → Workspace.
 
 0.83.7

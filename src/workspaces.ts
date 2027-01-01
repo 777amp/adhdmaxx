@@ -116,6 +116,14 @@ export function members(apps: MiniApp[], w: Workspace) {
   return apps.filter((a) => ids.has(a.id));
 }
 
+/** Ignore delayed batch actions from a different workspace or section. */
+export function scopedSelection(lib: Stored & { apps: MiniApp[] }, scope: Scope, ids: ReadonlySet<string>) {
+  const current = activeWorkspace(lib);
+  const currentSection = current.lastSection === 'scripts' ? 'scripts' : 'apps';
+  if (current.id !== scope.id || currentSection !== scope.section) return new Set<string>();
+  return new Set(members(lib.apps, current).filter((a) => inSection(a, scope.section) && ids.has(a.id)).map((a) => a.id));
+}
+
 export const setMember = (list: string[], id: string, on: boolean) => (on ? [...new Set([...list, id])] : list.filter((x) => x !== id));
 
 /** Pinned first, then by name or by the chosen order; apps without a place go last. */

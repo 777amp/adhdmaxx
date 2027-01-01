@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { activeWorkspace, arrange, configure, sectionView, inSection, collections, tiles, repair, exportWorkspace, importWorkspace, LAYOUTS, transientReset } from '../src/workspaces.ts';
+import { activeWorkspace, arrange, configure, sectionView, inSection, collections, tiles, repair, exportWorkspace, importWorkspace, LAYOUTS, transientReset, scopedSelection } from '../src/workspaces.ts';
 import { toggleCollapsed } from '../src/pack.ts';
 import { readFileSync } from 'node:fs';
 import { launcherMetrics } from '../src/workspace-style.ts';
+import { isFolderDrop } from '../src/drag.ts';
 import { newId } from '../src/core.ts';
 const apps = ['a', 'b', 'c'].map((id) => ({ id, name: id, code: '', storage: false, kind: id === 'b' ? 'script' : 'app', folder: 'Shared' }));
 const legacy = { id: 'w', name: 'Work', apps: ['a', 'b', 'c'], order: ['c', 'b', 'a'], layout: 'list', iconSize: 'large' };
@@ -72,11 +73,29 @@ test('same-tick local installs remain distinct when random prefixes repeat', (t)
   t.mock.method(Math, 'random', () => 0.5);
   assert.notEqual(newId(), newId());
 });
+test('a delayed batch action only targets current workspace and section members', () => {
+  const lib = { apps, active: 'w', workspaces: [{ ...legacy, apps: ['a', 'b'], lastSection: 'apps' as const }] };
+  const ids = new Set(['a', 'b', 'c']);
+  assert.deepEqual([...scopedSelection(lib, { id: 'w', section: 'apps' }, ids)], ['a']);
+  assert.equal(scopedSelection(lib, { id: 'w', section: 'scripts' }, ids).size, 0);
+  assert.equal(scopedSelection(lib, { id: 'home', section: 'apps' }, ids).size, 0);
+  const switched = { ...lib, workspaces: [{ ...lib.workspaces[0]!, lastSection: 'scripts' as const }] };
+  assert.equal(scopedSelection(switched, { id: 'w', section: 'apps' }, ids).size, 0);
+});
 test('a section change drops selection, and only a workspace change drops filters', () => {
   const at = { id: 'w', section: 'apps' } as const;
   assert.equal(transientReset(at, at), 'none');
   assert.equal(transientReset(at, { id: 'w', section: 'scripts' }), 'selection');
   assert.equal(transientReset(at, { id: 'x', section: 'apps' }), 'all');
+});
+test('folder drops use the final position against the premeasured target', () => {
+  const bounds = { top: 100, bottom: 148 };
+  assert.equal(isFolderDrop('a', 99, bounds), false);
+  assert.equal(isFolderDrop('a', 100, bounds), true);
+  assert.equal(isFolderDrop('a', 147, bounds), true);
+  assert.equal(isFolderDrop('a', 148, bounds), false);
+  assert.equal(isFolderDrop('folder:Shared', 120, bounds), false);
+  assert.equal(isFolderDrop('a', 120), false);
 });
 test('tapping a folder shown open by a search collapses it', () => {
   assert.deepEqual(toggleCollapsed(['src/'], 'src/', true), ['src/']);

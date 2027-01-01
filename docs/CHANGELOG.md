@@ -3,6 +3,7 @@ Unreleased host UI
 - Search in project files, permissions and tests. Virtualized SDK reference and lighter preference writes.
 - New installation IDs include a sequence to avoid same-tick collisions. Existing IDs remain unchanged. No native build changes.
 - Preserve workspace-wide launcher SDK appearance updates when Apps and Scripts have independent preferences.
+- Clear selection and editing on section changes without render-phase updates; guard delayed batch actions and use premeasured folder drop bounds and final release positions.
 
 0.83.7
 - ZIP import refuses a nested entry whose relative imports would fail at run time, and names the right path.

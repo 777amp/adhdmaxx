@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Alert, FlatList, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { copyApp, fromTemplate, groups, newId, visibleApps, type MiniApp } from '../src/core';
 import { loadFromFolder, saveToFolder } from '../src/folder';
@@ -25,6 +25,7 @@ import {
   configure,
   sectionView,
   transientReset,
+  scopedSelection,
   inSection,
   SECTIONS,
   LAYOUTS,
@@ -161,17 +162,22 @@ export default function Home() {
       const w = activeWorkspace(l);
       return w.id === ws?.id ? saveWorkspace(l, { ...w, ...patch(w) }) : l;
     }).then(setLib, fail);
-  const [scope, setScope] = useState({ id: base?.id, section });
-  const reset = transientReset(scope, { id: base?.id, section });
-  if (reset !== 'none') {
-    setScope({ id: base?.id, section });
+  const workspaceId = base?.id;
+  const scope = useRef({ id: workspaceId, section });
+  // Reset before the changed section paints, not during render.
+  useLayoutEffect(() => {
+    const next = { id: workspaceId, section };
+    const reset = transientReset(scope.current, next);
+    scope.current = next;
+    if (reset === 'none') return;
     setEditing(false);
     select(undefined);
+    setPanel((old) => (old?.type === 'batch' ? undefined : old));
     if (reset === 'all') {
       setTagsBySection({ apps: '', scripts: '' });
       setFilters({ apps: 'all', scripts: 'all' });
     }
-  }
+  }, [workspaceId, section]);
   const open = (id: string) =>
     updateWorkspace((l) => ({ ...l, active: id })).then((l) => {
       setLib(l);
@@ -357,7 +363,12 @@ export default function Home() {
   const folders = useMemo(() => [...new Set((lib?.apps ?? []).flatMap((a) => (a.folder ? [a.folder] : [])))], [lib]);
   const batch = (patch: Pick<MiniApp, 'folder' | 'pinned'>) => {
     const ids = new Set(selected);
-    update((l) => ({ ...l, apps: l.apps.map((a) => (ids.has(a.id) ? { ...a, ...patch } : a)) })).then((l) => {
+    update((l) => {
+      // A delayed sheet/alert action must not modify items in a hidden section.
+      const eligible = scopedSelection(l, { id: workspaceId, section }, ids);
+      if (!eligible.size) return l;
+      return { ...l, apps: l.apps.map((a) => (eligible.has(a.id) ? { ...a, ...patch } : a)) };
+    }).then((l) => {
       setLib(l);
       select(undefined);
     }, fail);

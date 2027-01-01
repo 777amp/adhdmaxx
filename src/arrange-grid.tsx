@@ -1,9 +1,9 @@
 import { selectionAsync } from 'expo-haptics';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { AccessibilityInfo, LayoutAnimation, PanResponder, ScrollView, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { moveTo, slotAt } from './drag';
+import { isFolderDrop, moveTo, slotAt, type DropBounds } from './drag';
 import { workspaceColor } from './launcher';
 import { Action, font, Icon, space } from './ui';
 
@@ -50,9 +50,8 @@ export function ArrangeGrid({
     timer: undefined as ReturnType<typeof setInterval> | undefined,
     motion: false,
     over: false,
-    dropTop: 0,
-    dropBottom: 0,
-    target,
+    dropBounds: undefined as DropBounds | undefined,
+    dropMeasure: 0,
     onFolder,
     items,
     offset: 0,
@@ -82,8 +81,24 @@ export function ArrangeGrid({
     };
   }, [live]);
   useEffect(() => {
-    Object.assign(live, { order, cellWidth, cellHeight, columns, onMove, target, onFolder, items });
+    Object.assign(live, { order, cellWidth, cellHeight, columns, onMove, onFolder, items });
   });
+  const measureDrop = useCallback(() => {
+    const revision = ++live.dropMeasure;
+    if (!target) {
+      live.dropBounds = undefined;
+      return;
+    }
+    target.measureInWindow((_x, y, _width, height) => {
+      if (revision === live.dropMeasure && height > 0) live.dropBounds = { top: y, bottom: y + height };
+    });
+  }, [live, target]);
+  // Measure during layout, before a gesture can begin. Late callbacks from
+  // previous layout revisions cannot overwrite the current drop target.
+  useLayoutEffect(() => {
+    measureDrop();
+    return () => { ++live.dropMeasure; };
+  }, [measureDrop, header, top, width, live]);
   const [responder] = useState(() => {
     let held: { id: string; x: number; y: number; startX: number; startY: number; offset: number; dx: number; dy: number; pageY: number } | undefined;
 
@@ -93,7 +108,7 @@ export function ArrangeGrid({
       const x = held.startX + held.dx,
         y = held.startY + held.dy + l.offset - held.offset;
       setDrag({ id: held.id, x: x - held.x, y: y - held.y });
-      const over = !held.id.startsWith('folder:') && held.pageY >= l.dropTop && held.pageY < l.dropBottom;
+      const over = isFolderDrop(held.id, held.pageY, l.dropBounds);
       if (l.over !== over) {
         l.over = over;
         setOver(over);
@@ -107,9 +122,10 @@ export function ArrangeGrid({
         setOrder(next);
       }
     };
-    const end = (cancel = false) => {
+    const end = (cancel = false, releaseY?: number) => {
       clearInterval(live.timer);
-      if (held && (cancel || live.over)) {
+      const dropped = held && isFolderDrop(held.id, releaseY ?? held.pageY, live.dropBounds);
+      if (held && (cancel || dropped)) {
         live.order = live.items;
         setOrder(live.items);
         if (!cancel) live.onFolder(held.id);
@@ -129,10 +145,6 @@ export function ArrangeGrid({
         const item = l.order[slot];
         // Empty space below the last app starts nothing.
         if (!item || y >= Math.ceil(l.order.length / l.columns) * l.cellHeight) return;
-        live.target?.measureInWindow((_x, y, _width, height) => {
-          live.dropTop = y;
-          live.dropBottom = y + height;
-        });
         selectionAsync().catch(() => undefined);
         held = {
           id: item.id,
@@ -170,7 +182,7 @@ export function ArrangeGrid({
         held.pageY = e.nativeEvent.pageY;
         place();
       },
-      onPanResponderRelease: () => end(),
+      onPanResponderRelease: (e) => end(false, e.nativeEvent.pageY),
       onPanResponderTerminate: () => end(true),
     });
   });
@@ -178,7 +190,7 @@ export function ArrangeGrid({
 
   return (
     <View ref={setPage} onLayout={() => page?.measureInWindow((_x, y) => setTop(y))} style={{ flex: 1, paddingTop: Math.max(0, header - top) }}>
-      <View ref={setTarget} collapsable={false} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: over ? workspaceColor.elevated : workspaceColor.bg }}>
+      <View ref={setTarget} onLayout={measureDrop} collapsable={false} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: over ? workspaceColor.elevated : workspaceColor.bg }}>
         <Text style={[font.caption, { color: over ? workspaceColor.tint : workspaceColor.dim }]}>{over ? 'Release to choose a folder' : 'Drop an item here to choose a folder'}</Text>
       </View>
       <View
